@@ -1,0 +1,26 @@
+{
+  "profile": {
+    "uuid": "acc1bb3d-b039-430c-b45e-035e6fd77e12",
+    "metadata": {
+      "title": "GRC Engineering pipeline profile",
+      "last-modified": "2026-08-16T14:05:00.000+00:00",
+      "version": "1.0.0",
+      "oscal-version": "1.2.2"
+    },
+    "imports": [
+      {
+        "href": "https://raw.githubusercontent.com/usnistgov/oscal-content/main/nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_catalog.json",
+        "include-controls": [
+          {
+            "with-ids": [
+              "sc-28",
+              "ac-3",
+              "cm-6",
+              "au-3"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,237 @@
+{
+  "Findings": [
+    {
+      "SchemaVersion": "2018-10-08",
+      "Id": "arn:aws:securityhub:us-east-1:111122223333:security-control/S3.8/finding/001",
+      "ProductArn": "arn:aws:securityhub:us-east-1::product/aws/securityhub",
+      "GeneratorId": "security-control/S3.8",
+      "AwsAccountId": "111122223333",
+      "CreatedAt": "2026-06-01T09:00:00.000Z",
+      "UpdatedAt": "2026-06-05T09:00:00.000Z",
+      "Title": "S3 general purpose buckets should block public access",
+      "Description": "S3 bucket public access block settings are not fully enabled.",
+      "Severity": {
+        "Label": "HIGH",
+        "Normalized": 70
+      },
+      "Compliance": {
+        "Status": "FAILED",
+        "SecurityControlId": "S3.8",
+        "RelatedRequirements": [
+          "NIST.800-53.r5 AC-3",
+          "ISO 27001:2022 A.8.3"
+        ],
+        "AssociatedStandards": [
+          {
+            "StandardsId": "standards/aws-foundational-security-best-practices/v/1.0.0"
+          }
+        ]
+      },
+      "Workflow": {
+        "Status": "NEW"
+      },
+      "RecordState": "ACTIVE",
+      "Resources": [
+        {
+          "Type": "AwsS3Bucket",
+          "Id": "arn:aws:s3:::customer-data-prod",
+          "Region": "us-east-1"
+        }
+      ]
+    },
+    {
+      "SchemaVersion": "2018-10-08",
+      "Id": "arn:aws:securityhub:us-east-1:111122223333:security-control/IAM.6/finding/002",
+      "ProductArn": "arn:aws:securityhub:us-east-1::product/aws/securityhub",
+      "GeneratorId": "security-control/IAM.6",
+      "AwsAccountId": "111122223333",
+      "CreatedAt": "2026-05-22T12:30:00.000Z",
+      "UpdatedAt": "2026-06-05T08:45:00.000Z",
+      "Title": "Hardware MFA should be enabled for the root user",
+      "Description": "The AWS account root user does not have hardware MFA enabled.",
+      "Severity": {
+        "Label": "CRITICAL",
+        "Normalized": 95
+      },
+      "Compliance": {
+        "Status": "FAILED",
+        "SecurityControlId": "IAM.6",
+        "RelatedRequirements": [
+          "NIST.800-53.r5 IA-2",
+          "CIS AWS Foundations Benchmark 1.5"
+        ],
+        "AssociatedStandards": [
+          {
+            "StandardsId": "standards/aws-foundational-security-best-practices/v/1.0.0"
+          }
+        ]
+      },
+      "Workflow": {
+        "Status": "NOTIFIED"
+      },
+      "RecordState": "ACTIVE",
+      "Resources": [
+        {
+          "Type": "AwsAccount",
+          "Id": "AWS::::Account:111122223333",
+          "Region": "us-east-1"
+        }
+      ]
+    },
+    {
+      "SchemaVersion": "2018-10-08",
+      "Id": "arn:aws:securityhub:eu-central-1:444455556666:security-control/CloudTrail.1/finding/003",
+      "ProductArn": "arn:aws:securityhub:eu-central-1::product/aws/securityhub",
+      "GeneratorId": "security-control/CloudTrail.1",
+      "AwsAccountId": "444455556666",
+      "CreatedAt": "2026-05-28T10:20:00.000Z",
+      "UpdatedAt": "2026-06-04T18:10:00.000Z",
+      "Title": "CloudTrail should be enabled and configured with at least one multi-Region trail",
+      "Description": "No multi-Region CloudTrail trail was detected.",
+      "Severity": {
+        "Label": "HIGH",
+        "Normalized": 80
+      },
+      "Compliance": {
+        "Status": "FAILED",
+        "SecurityControlId": "CloudTrail.1",
+        "RelatedRequirements": [
+          "NIST.800-53.r5 AU-2",
+          "ISO 27001:2022 A.8.15"
+        ],
+        "AssociatedStandards": [
+          {
+            "StandardsId": "standards/aws-foundational-security-best-practices/v/1.0.0"
+          }
+        ]
+      },
+      "Workflow": {
+        "Status": "NEW"
+      },
+      "RecordState": "ACTIVE",
+      "Resources": [
+        {
+          "Type": "AwsCloudTrailTrail",
+          "Id": "arn:aws:cloudtrail:eu-central-1:444455556666:trail/local-only",
+          "Region": "eu-central-1"
+        }
+      ]
+    },
+    {
+      "SchemaVersion": "2018-10-08",
+      "Id": "arn:aws:securityhub:us-east-1:111122223333:security-control/EC2.2/finding/004",
+      "ProductArn": "arn:aws:securityhub:us-east-1::product/aws/securityhub",
+      "GeneratorId": "security-control/EC2.2",
+      "AwsAccountId": "111122223333",
+      "CreatedAt": "2026-06-02T16:00:00.000Z",
+      "UpdatedAt": "2026-06-05T07:55:00.000Z",
+      "Title": "The VPC default security group should not allow inbound and outbound traffic",
+      "Description": "The default security group allows traffic.",
+      "Severity": {
+        "Label": "MEDIUM",
+        "Normalized": 40
+      },
+      "Compliance": {
+        "Status": "WARNING",
+        "SecurityControlId": "EC2.2",
+        "RelatedRequirements": [
+          "NIST.800-53.r5 AC-4",
+          "ISO 27001:2022 A.8.20"
+        ],
+        "AssociatedStandards": [
+          {
+            "StandardsId": "standards/aws-foundational-security-best-practices/v/1.0.0"
+          }
+        ]
+      },
+      "Workflow": {
+        "Status": "NEW"
+      },
+      "RecordState": "ACTIVE",
+      "Resources": [
+        {
+          "Type": "AwsEc2SecurityGroup",
+          "Id": "sg-0123456789abcdef0",
+          "Region": "us-east-1"
+        }
+      ]
+    },
+    {
+      "SchemaVersion": "2018-10-08",
+      "Id": "arn:aws:securityhub:us-east-1:111122223333:security-control/RDS.3/finding/005",
+      "ProductArn": "arn:aws:securityhub:us-east-1::product/aws/securityhub",
+      "GeneratorId": "security-control/RDS.3",
+      "AwsAccountId": "111122223333",
+      "CreatedAt": "2026-06-01T11:00:00.000Z",
+      "UpdatedAt": "2026-06-05T11:00:00.000Z",
+      "Title": "RDS DB instances should have encryption at rest enabled",
+      "Description": "RDS storage encryption is enabled.",
+      "Severity": {
+        "Label": "LOW",
+        "Normalized": 10
+      },
+      "Compliance": {
+        "Status": "PASSED",
+        "SecurityControlId": "RDS.3",
+        "RelatedRequirements": [
+          "NIST.800-53.r5 SC-28",
+          "ISO 27001:2022 A.8.24"
+        ],
+        "AssociatedStandards": [
+          {
+            "StandardsId": "standards/aws-foundational-security-best-practices/v/1.0.0"
+          }
+        ]
+      },
+      "Workflow": {
+        "Status": "RESOLVED"
+      },
+      "RecordState": "ACTIVE",
+      "Resources": [
+        {
+          "Type": "AwsRdsDbInstance",
+          "Id": "arn:aws:rds:us-east-1:111122223333:db:customer-prod",
+          "Region": "us-east-1"
+        }
+      ]
+    },
+    {
+      "SchemaVersion": "2018-10-08",
+      "Id": "arn:aws:securityhub:us-east-1:111122223333:security-control/Lambda.1/finding/006",
+      "ProductArn": "arn:aws:securityhub:us-east-1::product/aws/securityhub",
+      "GeneratorId": "security-control/Lambda.1",
+      "AwsAccountId": "111122223333",
+      "CreatedAt": "2026-05-12T14:00:00.000Z",
+      "UpdatedAt": "2026-05-20T14:00:00.000Z",
+      "Title": "Lambda functions should prohibit public access",
+      "Description": "The finding was suppressed because the function is intentionally public and has compensating controls.",
+      "Severity": {
+        "Label": "MEDIUM",
+        "Normalized": 50
+      },
+      "Compliance": {
+        "Status": "FAILED",
+        "SecurityControlId": "Lambda.1",
+        "RelatedRequirements": [
+          "NIST.800-53.r5 AC-3"
+        ],
+        "AssociatedStandards": [
+          {
+            "StandardsId": "standards/aws-foundational-security-best-practices/v/1.0.0"
+          }
+        ]
+      },
+      "Workflow": {
+        "Status": "SUPPRESSED"
+      },
+      "RecordState": "ACTIVE",
+      "Resources": [
+        {
+          "Type": "AwsLambdaFunction",
+          "Id": "arn:aws:lambda:us-east-1:111122223333:function:public-webhook",
+          "Region": "us-east-1"
+        }
+      ]
+    }
+  ]
+}

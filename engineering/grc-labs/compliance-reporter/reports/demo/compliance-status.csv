@@ -1,0 +1,25 @@
+control_id,status,fail_count,warn_count,pass_count,worst_severity,owner,last_evidence_at,sources,resources,title
+AC-3,FAIL,2,0,1,critical,Identity,2026-08-18T00:00:00+00:00,"iam-audit, security-hub",arn:aws:iam::123456789012:role/lambda-reader; arn:aws:iam::123456789012:role/open-admin; arn:aws:s3:::demo-public,Role trust policy allows Principal=*
+AC-6,FAIL,5,0,4,critical,Identity,2026-08-18T00:00:00+00:00,iam-audit,account/123456789012/root; arn:aws:iam::123456789012:policy/WideS3; arn:aws:iam::123456789012:role/lambda-reader; arn:aws:iam::123456789012:role/open-admin; arn:aws:iam::123456789012:user/alice,IAM user has AdministratorAccess
+IA-2,FAIL,3,0,1,critical,Identity,2026-08-18T00:00:00+00:00,"iam-audit, security-hub",AWS::::Account:123456789012; account/123456789012/root; arn:aws:iam::123456789012:user/alice; arn:aws:iam::123456789012:user/carol,Root account MFA must be enabled
+IA-5,FAIL,3,0,1,critical,Identity,2026-08-18T00:00:00+00:00,iam-audit,account/123456789012/password-policy; account/123456789012/root; arn:aws:iam::123456789012:user/alice/access-key/AKIAIOSFODNN7EXAMPLE; arn:aws:iam::123456789012:user/svc-deploy/access-key/AKIAI44QH8DHBEXAMPLE,Root access keys must not exist
+IAM-004,FAIL,1,0,3,critical,Identity,2026-08-18T00:00:00+00:00,iam-audit,arn:aws:iam::123456789012:user/alice; arn:aws:iam::123456789012:user/bob; arn:aws:iam::123456789012:user/carol; arn:aws:iam::123456789012:user/svc-deploy,IAM user has AdministratorAccess
+IAM-005,FAIL,1,0,0,critical,Identity,2026-08-18T00:00:00+00:00,iam-audit,arn:aws:iam::123456789012:user/svc-deploy/inline/deploy,Identity allows Action=* on Resource=*
+IAM-006,FAIL,1,0,0,critical,Identity,2026-08-18T00:00:00+00:00,iam-audit,account/123456789012/root,Root access keys must not exist
+IAM-007,FAIL,1,0,0,critical,Identity,2026-08-18T00:00:00+00:00,iam-audit,account/123456789012/root,Root account MFA must be enabled
+IAM-009,FAIL,1,0,1,critical,Identity,2026-08-18T00:00:00+00:00,iam-audit,arn:aws:iam::123456789012:role/lambda-reader; arn:aws:iam::123456789012:role/open-admin,Role trust policy allows Principal=*
+IAM.6,FAIL,1,0,0,critical,Identity,2026-08-17T08:00:00.000Z,security-hub,AWS::::Account:123456789012,Hardware MFA should be enabled for the root user
+A.8.3,FAIL,1,0,0,high,Storage,2026-08-17T09:00:00.000Z,security-hub,arn:aws:s3:::demo-public,S3 general purpose buckets should block public access
+AU-2,FAIL,1,0,0,high,Logging,2026-08-17T22:15:00+00:00,cloudtrail,demo-trail,CloudTrail multi-Region trail is logging
+AU-3,FAIL,1,0,0,high,Logging,2026-08-17T22:15:00+00:00,cloudtrail,demo-trail,CloudTrail multi-Region trail is logging
+CloudTrail.1,FAIL,1,0,0,high,Logging,2026-08-17T22:15:00+00:00,cloudtrail,demo-trail,CloudTrail multi-Region trail is logging
+IAM-001,FAIL,1,0,1,high,Identity,2026-08-18T00:00:00+00:00,iam-audit,arn:aws:iam::123456789012:user/alice; arn:aws:iam::123456789012:user/carol,Console user has no MFA
+IAM-002,FAIL,1,0,1,high,Identity,2026-08-18T00:00:00+00:00,iam-audit,arn:aws:iam::123456789012:user/alice/access-key/AKIAIOSFODNN7EXAMPLE; arn:aws:iam::123456789012:user/svc-deploy/access-key/AKIAI44QH8DHBEXAMPLE,Active access key is older than 90 days
+IAM-008,FAIL,1,0,0,high,Identity,2026-08-18T00:00:00+00:00,iam-audit,account/123456789012/password-policy,Account password policy is missing or too short
+S3.8,FAIL,1,0,0,high,Storage,2026-08-17T09:00:00.000Z,security-hub,arn:aws:s3:::demo-public,S3 general purpose buckets should block public access
+AC-2,FAIL,2,0,4,medium,Identity,2026-08-18T00:00:00+00:00,iam-audit,arn:aws:iam::123456789012:user/alice; arn:aws:iam::123456789012:user/alice/access-key/AKIAIOSFODNN7EXAMPLE; arn:aws:iam::123456789012:user/bob; arn:aws:iam::123456789012:user/carol; arn:aws:iam::123456789012:user/svc-deploy,Active access key is unused for 90 days
+IAM-003,FAIL,1,0,1,medium,Identity,2026-08-18T00:00:00+00:00,iam-audit,arn:aws:iam::123456789012:user/alice/access-key/AKIAIOSFODNN7EXAMPLE; arn:aws:iam::123456789012:user/svc-deploy/access-key/AKIAI44QH8DHBEXAMPLE,Active access key is unused for 90 days
+IAM-010,FAIL,1,0,3,medium,Identity,2026-08-18T00:00:00+00:00,iam-audit,arn:aws:iam::123456789012:user/alice; arn:aws:iam::123456789012:user/bob; arn:aws:iam::123456789012:user/carol; arn:aws:iam::123456789012:user/svc-deploy,IAM user has no recorded use for 90 days
+IAM-012,FAIL,1,0,0,medium,Identity,2026-08-18T00:00:00+00:00,iam-audit,arn:aws:iam::123456789012:policy/WideS3,Customer policy allows a service-wide Action on Resource=*
+RDS.3,PASS,0,0,1,low,Storage,2026-08-16T11:00:00.000Z,security-hub,arn:aws:rds:us-east-1:123456789012:db:demo,RDS DB instances should have encryption at rest enabled
+SC-28,PASS,0,0,1,low,Storage,2026-08-16T11:00:00.000Z,security-hub,arn:aws:rds:us-east-1:123456789012:db:demo,RDS DB instances should have encryption at rest enabled

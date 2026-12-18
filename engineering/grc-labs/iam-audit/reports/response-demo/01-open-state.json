@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "policy": {
+    "id": "iam007-lab-v1",
+    "owner": "Michael Huber",
+    "acknowledge_hours": 1,
+    "remediate_hours": 24,
+    "evidence_max_age_hours": 1,
+    "escalation_target": "Security risk owner (simulated by Michael Huber)"
+  },
+  "cases": [
+    {
+      "id": "123456789012:IAM-007:1",
+      "owner": "Michael Huber",
+      "status": "open",
+      "first_seen_at": "2026-09-07T09:00:00+00:00",
+      "acknowledge_by": "2026-09-07T10:00:00+00:00",
+      "remediate_by": "2026-09-08T09:00:00+00:00",
+      "acknowledged_at": null,
+      "closed_at": null,
+      "breaches": [],
+      "events": [
+        {
+          "type": "opened",
+          "at": "2026-09-07T09:00:00+00:00",
+          "observation": {
+            "collected_at": "2026-09-07T09:00:00+00:00",
+            "sha256": "0319e57234e60036eeba9582dda431fe6f52f70f219e5ca528a6f0a12f75a5ba",
+            "status": "FAIL",
+            "evidence": "AccountMFAEnabled=0"
+          }
+        }
+      ]
+    }
+  ],
+  "last_processed_at": "2026-09-07T09:00:00+00:00",
+  "last_observation": {
+    "collected_at": "2026-09-07T09:00:00+00:00",
+    "sha256": "0319e57234e60036eeba9582dda431fe6f52f70f219e5ca528a6f0a12f75a5ba",
+    "status": "FAIL",
+    "evidence": "AccountMFAEnabled=0"
+  },
+  "account_id": "123456789012",
+  "source": "fixture"
+}

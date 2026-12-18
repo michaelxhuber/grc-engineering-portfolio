@@ -1,0 +1,2 @@
+user_id,display_name,department,manager,account_status,last_login,privileged,review_decision,reviewer,reviewed_on,role
+u006,Finley Davis,HR,Taylor Green,Enabled,2026-05-28,false,Approve,Taylor Green,2026-06-01,HR Analyst

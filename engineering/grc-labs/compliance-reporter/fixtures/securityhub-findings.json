@@ -1,0 +1,58 @@
+{
+  "Findings": [
+    {
+      "SchemaVersion": "2018-10-08",
+      "Id": "arn:aws:securityhub:us-east-1:123456789012:security-control/S3.8/finding/001",
+      "AwsAccountId": "123456789012",
+      "CreatedAt": "2026-08-01T09:00:00.000Z",
+      "UpdatedAt": "2026-08-17T09:00:00.000Z",
+      "Title": "S3 general purpose buckets should block public access",
+      "Description": "S3 bucket public access block settings are not fully enabled.",
+      "Severity": { "Label": "HIGH" },
+      "Compliance": {
+        "Status": "FAILED",
+        "SecurityControlId": "S3.8",
+        "RelatedRequirements": ["NIST.800-53.r5 AC-3", "ISO 27001:2022 A.8.3"]
+      },
+      "Workflow": { "Status": "NEW" },
+      "RecordState": "ACTIVE",
+      "Resources": [{ "Type": "AwsS3Bucket", "Id": "arn:aws:s3:::demo-public", "Region": "us-east-1" }]
+    },
+    {
+      "SchemaVersion": "2018-10-08",
+      "Id": "arn:aws:securityhub:us-east-1:123456789012:security-control/IAM.6/finding/002",
+      "AwsAccountId": "123456789012",
+      "CreatedAt": "2026-08-01T12:00:00.000Z",
+      "UpdatedAt": "2026-08-17T08:00:00.000Z",
+      "Title": "Hardware MFA should be enabled for the root user",
+      "Description": "The AWS account root user does not have hardware MFA enabled.",
+      "Severity": { "Label": "CRITICAL" },
+      "Compliance": {
+        "Status": "FAILED",
+        "SecurityControlId": "IAM.6",
+        "RelatedRequirements": ["NIST.800-53.r5 IA-2"]
+      },
+      "Workflow": { "Status": "NEW" },
+      "RecordState": "ACTIVE",
+      "Resources": [{ "Type": "AwsAccount", "Id": "AWS::::Account:123456789012", "Region": "us-east-1" }]
+    },
+    {
+      "SchemaVersion": "2018-10-08",
+      "Id": "arn:aws:securityhub:us-east-1:123456789012:security-control/RDS.3/finding/003",
+      "AwsAccountId": "123456789012",
+      "CreatedAt": "2026-08-01T11:00:00.000Z",
+      "UpdatedAt": "2026-08-16T11:00:00.000Z",
+      "Title": "RDS DB instances should have encryption at rest enabled",
+      "Description": "RDS storage encryption is enabled.",
+      "Severity": { "Label": "LOW" },
+      "Compliance": {
+        "Status": "PASSED",
+        "SecurityControlId": "RDS.3",
+        "RelatedRequirements": ["NIST.800-53.r5 SC-28"]
+      },
+      "Workflow": { "Status": "RESOLVED" },
+      "RecordState": "ACTIVE",
+      "Resources": [{ "Type": "AwsRdsDbInstance", "Id": "arn:aws:rds:us-east-1:123456789012:db:demo", "Region": "us-east-1" }]
+    }
+  ]
+}

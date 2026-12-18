@@ -1,0 +1,12 @@
+[
+  {
+    "check_id": "SSH-01",
+    "exception_id": "EXC-01",
+    "expires": "2027-06-05"
+  },
+  {
+    "check_id": "NET-01",
+    "exception_id": "EXC-02",
+    "expires": "2027-06-05"
+  }
+]

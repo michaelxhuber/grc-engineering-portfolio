@@ -1,0 +1,6 @@
+finding_id,control_id,date_found,severity,condition,status,exception_ref,owner,due_date
+F-01,ITGC-ACC-04,2026-12-13,Medium,Effective sshd setting permitrootlogin is prohibit-password (key-only root login) instead of no.,Risk accepted until 2027-06-05,workbook/exceptions/EXC-01.md,System owner,2027-06-05
+F-02,ITGC-OPS-04,2026-12-13,Low,Runtime net.ipv4.ip_forward is 1; baseline expects 0. Container networking and the VPN need it.,Risk accepted until 2027-06-05,workbook/exceptions/EXC-02.md,System owner,2027-06-05
+F-03,ITGC-OPS-03,2026-12-14,Medium,Lynis 3.1.6 raised warning PKGS-7392: 3 installed packages have known vulnerabilities (libva2 and two related libraries). Hardening index 71 (threshold 70).,Open,,System owner,,
+F-04,ITGC-CHG-01,2026-12-14,Medium,PR 227 was merged (2026-07-27) despite CI failing,Open,,System owner,2027-06-05
+F-05,ITGC-ACC-01,2026-12-14,Medium,Finance account U0018 (REQ-1018) was granted on 2026-08-31 and approved retroactively on 2026-09-03 by owner-finance (3 days late; 1 of 5 sampled accounts failed).,Open,,System owner,,

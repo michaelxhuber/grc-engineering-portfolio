@@ -1,0 +1,22 @@
+{
+  "as_of": "2026-06-05",
+  "checks": [
+    {
+      "name": "Evidence is not stale",
+      "type": "freshness",
+      "date_column": "collected_on",
+      "max_age_column": "max_age_days"
+    },
+    {
+      "name": "Evidence owner is assigned",
+      "type": "required",
+      "column": "owner"
+    },
+    {
+      "name": "Evidence quality is acceptable",
+      "type": "allowed_values",
+      "column": "quality",
+      "allowed": ["Strong", "Medium"]
+    }
+  ]
+}

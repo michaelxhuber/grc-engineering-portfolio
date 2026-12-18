@@ -1,0 +1,2 @@
+# Python CSV writers use CRLF. Treat that line ending as valid whitespace.
+*.csv whitespace=cr-at-eol

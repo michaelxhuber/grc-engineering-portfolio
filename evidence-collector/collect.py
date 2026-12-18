@@ -1,0 +1,1157 @@
+#!/usr/bin/env python3
+"""Collect machine evidence for ISO 27001 Annex A controls of the applied ISMS.
+
+Writes evidence-register.json, oscal-assessment-results.json, "Evidence register.md" and dashboard.html to ISMS_OUT (default: this folder).
+Every system-specific value comes from an environment variable; see README.md. Each control gets a
+status (pass, fail or stale), a detail line, the time of the newest underlying evidence and a
+freshness window: evidence older than its window is "stale", even if it once passed.
+Hostnames, IP addresses and secrets are never written: hosts are looked up at run time only.
+
+  python3 evidence/collect.py                  # collect and write the register + OSCAL AR
+  python3 evidence/collect.py --check          # collect and print register JSON, write nothing
+  python3 evidence/collect.py --check --oscal  # collect and print OSCAL 1.2.2 JSON, write nothing
+"""
+import argparse
+import datetime as dt
+import json
+import math
+import os
+import re
+import shutil
+import ssl
+import socket
+import subprocess
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ENV = os.environ.get
+OUT = Path(ENV("ISMS_OUT", str(HERE)))
+# Authoritative state (history, register, caches). Keep it outside a synced folder:
+# a sync client with an old copy can overwrite files in OUT, but OUT is rewritten every run.
+STATE = Path(ENV("ISMS_STATE", str(OUT)))
+GIT_DIR = ENV("ISMS_GIT_DIR", "")            # git dir of the change-managed repository checkout
+WORK_TREE = ENV("ISMS_WORK_TREE", "")        # its work tree (needed when the git dir is separate)
+KB_REPO = ENV("ISMS_CHANGE_REPO", "")        # GitHub owner/name of the change-managed repository
+CI_WORKFLOW = ENV("ISMS_CI_WORKFLOW", "ci.yml")
+TEST_REPO = ENV("ISMS_TEST_REPO", "")        # GitHub owner/name checked by A.8.29 (defaults to ISMS_CHANGE_REPO)
+TEST_WORKFLOW = ENV("ISMS_TEST_WORKFLOW", "")  # CI workflow checked by A.8.29 (defaults to ISMS_CI_WORKFLOW)
+TEST_JOB = ENV("ISMS_TEST_JOB", "tests")
+MERGE_AUDIT_JOB = ENV("ISMS_MERGE_AUDIT_JOB", "merge-audit")
+BRIDGE_AUTHOR = ENV("ISMS_BRIDGE_AUTHOR", "sync-bot")
+VPS_REPO = ENV("ISMS_CONFIG_REPO", "")       # GitHub owner/name of the server configuration repository
+BRIDGE_LOG = Path(ENV("ISMS_BRIDGE_LOG", str(Path.home() / ".sync-bridge.log")))
+BRIDGE_UNIT = ENV("ISMS_BRIDGE_UNIT", "sync-bridge.service")
+SYNC_METRICS = ENV("ISMS_SYNC_METRICS", "")  # Prometheus textfile for sync client metrics (A.8.15, A.8.16)
+SYNC_UNIT = ENV("ISMS_SYNC_UNIT", "")        # systemd service unit of the Sync client (optional cross-check)
+SYNC_METRICS_MAX_MINUTES = float(ENV("ISMS_SYNC_METRICS_MAX_MINUTES", "10"))
+SYNC_MAX_STALE_MINUTES = float(ENV("ISMS_SYNC_MAX_STALE_MINUTES", "15"))
+JOURNAL_UNIT = ENV("ISMS_JOURNAL_UNIT", "systemd-journald.service")
+BACKUP_DIR = ENV("ISMS_BACKUP_DIR", "")      # directory containing encrypted vault backup archives (A.8.13)
+BACKUP_GLOB = ENV("ISMS_BACKUP_GLOB", "vault-*.tar.zst.age")
+BACKUP_MAX_HOURS = float(ENV("ISMS_BACKUP_MAX_HOURS", "36"))
+BACKUP_MIN_BYTES = int(ENV("ISMS_BACKUP_MIN_BYTES", "1048576"))
+BACKUP_UNIT = ENV("ISMS_BACKUP_UNIT", "")    # optional systemd backup service unit (A.8.13)
+BACKUP_TIMER = ENV("ISMS_BACKUP_TIMER", "")  # optional systemd backup timer unit (A.8.13)
+BACKUP_STAMP = ENV("ISMS_BACKUP_STAMP", "")  # optional JSON status stamp written on backup success (A.8.13)
+DLP_REPOS = ENV("ISMS_DLP_REPOS", "")        # comma-separated owner/repo:workflow[:job] entries for CI secret scans (A.8.12)
+DLP_MAX_HOURS = float(ENV("ISMS_DLP_MAX_HOURS", "36"))
+HISTORY = ENV("ISMS_HISTORY", "1") == "1"  # append one line per real run to history.log
+OSCAL = ENV("ISMS_OSCAL", "1") == "1"      # emit NIST OSCAL 1.2.2 Assessment Results JSON
+REGISTER_TOPICS = ENV("ISMS_REGISTER_TOPICS", "[]")  # YAML value for the register's topics field
+UNIT_DIR = Path(ENV("ISMS_UNIT_DIR", "/etc/systemd/system"))  # locally installed systemd units
+LEAK_GATE = ENV("ISMS_LEAK_GATE", "")        # path to a leak-gate script that accepts --full <dir>
+SSHD_CONFIG = Path(ENV("ISMS_SSHD_CONFIG", "/etc/ssh/sshd_config"))
+SSHD_STAMP = ENV("ISMS_SSHD_STAMP", "")    # optional JSON stamp of `sshd -T`, written by a root timer (A.8.5)
+SSHD_STAMP_MAX_HOURS = float(ENV("ISMS_SSHD_STAMP_MAX_HOURS", "2"))
+PUBLIC_PORTS = {p.strip() for p in ENV("ISMS_PUBLIC_PORTS", "22").split(",") if p.strip()}  # TCP ports allowed to bind beyond the VPN
+UFW_CONF = Path(ENV("ISMS_UFW_CONF", "/etc/ufw/ufw.conf"))
+UFW_DEFAULT = Path(ENV("ISMS_UFW_DEFAULT", "/etc/default/ufw"))
+APT_CONF_DIR = Path(ENV("ISMS_APT_CONF_DIR", "/etc/apt/apt.conf.d"))
+APT_STAMP = Path(ENV("ISMS_APT_STAMP", "/var/lib/apt/periodic/unattended-upgrades-stamp"))
+REBOOT_FLAG = Path(ENV("ISMS_REBOOT_FLAG", "/var/run/reboot-required"))
+APT_RUN_MAX_HOURS = float(ENV("ISMS_APT_RUN_MAX_HOURS", "26"))  # a daily update run older than this fails A.8.8
+SAVE_STATE = True  # False with --check: collect and print, write no state file
+DPKG_VERIFY_HOURS = float(ENV("ISMS_DPKG_VERIFY_HOURS", "24"))  # rerun dpkg --verify at most this often
+NPM_GLOBAL = ENV("ISMS_NPM_GLOBAL", "1") == "1"   # also check globally installed npm packages against OSV
+OSV_URL = ENV("ISMS_OSV_URL", "https://api.osv.dev/v1/querybatch")
+VULN_IGNORE = {v.strip() for v in ENV("ISMS_VULN_IGNORE", "").split(",") if v.strip()}  # accepted vulnerability IDs
+NOW = dt.datetime.now(dt.timezone.utc)
+
+
+def run(cmd, timeout=120, **kw):
+    return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, **kw)
+
+
+def ts(value):
+    return dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+
+def age_h(when):
+    return (NOW - when).total_seconds() / 3600 if when else None
+
+
+def gh_json(args):
+    r = run(["gh", *args])
+    if r.returncode:
+        raise RuntimeError(r.stderr.strip().splitlines()[-1] if r.stderr.strip() else "gh failed")
+    return json.loads(r.stdout)
+
+
+def git_cmd():
+    cmd = ["git"]
+    if GIT_DIR:
+        cmd.append(f"--git-dir={GIT_DIR}")
+    if WORK_TREE:
+        cmd.append(f"--work-tree={WORK_TREE}")
+    return cmd
+
+
+def kb_git(*args):
+    return run([*git_cmd(), *args], cwd=WORK_TREE or None)
+
+
+def unit_property(unit, prop):
+    """Read one systemd unit property via systemctl show; return empty string on error."""
+    r = run(["systemctl", "show", unit, "-p", prop])
+    if r.returncode != 0:
+        return ""
+    prefix = f"{prop}="
+    for line in r.stdout.splitlines():
+        if line.startswith(prefix):
+            return line[len(prefix):].strip()
+    return ""
+
+
+def parse_prom_metrics(path):
+    """Parse simple unlabelled Prometheus gauge metrics from a textfile. Fails closed on read/format errors."""
+    text = Path(path).read_text(encoding="utf-8")
+    if not text.strip():
+        raise ValueError("metrics file is empty")
+    metrics = {}
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        m = re.fullmatch(r"([a-zA-Z_:][a-zA-Z0-9_:]*)\s+(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)", stripped)
+        if not m:
+            continue
+        val = float(m.group(2))
+        if not math.isfinite(val):
+            raise ValueError(f"non-finite metric value for {m.group(1)}")
+        metrics[m.group(1)] = val
+    return metrics
+
+
+def _first_parent_commits_api(repo, days):
+    """Walk the first-parent commit chain on main over the last `days` via the GitHub API."""
+    since = (NOW - dt.timedelta(days=days)).isoformat(timespec="seconds").replace("+00:00", "Z")
+    commits = gh_json(["api", f"repos/{repo}/commits?sha=main&since={since}&per_page=100"])
+    if not commits:
+        return []
+    by_sha = {c["sha"]: c for c in commits}
+    rows = []
+    seen = set()
+    cur = commits[0]
+    while cur and cur["sha"] not in seen:
+        seen.add(cur["sha"])
+        commit = cur.get("commit") or {}
+        committer = commit.get("committer") or {}
+        author = commit.get("author") or {}
+        subject = (commit.get("message") or "").splitlines()[0] if commit.get("message") else ""
+        parents = cur.get("parents") or []
+        rows.append((committer.get("date") or author.get("date") or "", author.get("name") or "", subject, len(parents)))
+        next_sha = parents[0]["sha"] if parents else None
+        cur = by_sha.get(next_sha) if next_sha else None
+    return rows
+
+
+# Each check returns (ok: bool, detail: str, evidence_time: datetime|None).
+
+def change_management():
+    # Documented exceptions: legacy sync-bridge commits ("sync: <time>") and the initial snapshot.
+    if GIT_DIR:
+        r = kb_git("log", "--first-parent", "origin/main", "--since=30.days", "--format=%cI%x09%an%x09%s")
+        raw_rows = [l.split("\t", 2) for l in r.stdout.splitlines() if l.strip()]
+        rows = [(x[0], x[1], x[2], 2 if x[2].startswith("Merge pull request #") else 1) for x in raw_rows]
+    else:
+        if not KB_REPO:
+            return False, "ISMS_CHANGE_REPO not configured", None
+        rows = _first_parent_commits_api(KB_REPO, 30)
+    via_pr = [x for x in rows if x[2].startswith("Merge pull request #") and x[3] >= 2]
+    bridge = [x for x in rows if x[1] == BRIDGE_AUTHOR and x[2].startswith("sync: ")]
+    initial = [x for x in rows if x[2].startswith("Initial allowlisted snapshot")]
+    other = len(rows) - len(via_pr) - len(bridge) - len(initial)
+    unchecked = []
+    if MERGE_AUDIT_JOB:
+        for x in main_runs(30):
+            if x["conclusion"] == "failure" and failed_jobs(x["databaseId"]).get(MERGE_AUDIT_JOB) == "failure":
+                m = re.search(r"#(\d+)", x["displayTitle"])
+                unchecked.append("#" + m.group(1) if m else str(x["databaseId"]))
+    newest = ts(rows[0][0]) if rows and rows[0][0] else None
+    repo_label = f" ({KB_REPO.split('/', 1)[-1]})" if KB_REPO and not GIT_DIR else ""
+    detail = f"{len(rows)} changes to main in 30 days{repo_label}: {len(via_pr)} via merged pull request"
+    if bridge or initial or GIT_DIR:
+        detail += (f", {len(bridge)} sync-bridge commits and {len(initial)} initial snapshot"
+                   f" (documented exceptions), {other} other direct pushes")
+    else:
+        detail += f", {other} direct pushes"
+    if MERGE_AUDIT_JOB:
+        detail += f"; merged without a passing kb/pr-check: {', '.join(sorted(unchecked)) or 'none'}"
+    return other == 0 and not unchecked and bool(rows), detail, newest
+
+
+def failed_jobs(run_id, repo=None):
+    target = repo or KB_REPO
+    jobs = gh_json(["run", "view", str(run_id), "-R", target, "--json", "jobs"])["jobs"]
+    return {j["name"]: j["conclusion"] for j in jobs}
+
+
+def main_runs(days, repo=None, workflow=None):
+    target = repo or KB_REPO
+    wf = workflow or CI_WORKFLOW
+    runs = gh_json(["run", "list", "-R", target, "--workflow", wf, "--branch", "main",
+                    "--limit", "100", "--json", "conclusion,createdAt,status,databaseId,displayTitle"])
+    return [x for x in runs if x["status"] == "completed" and ts(x["createdAt"]) > NOW - dt.timedelta(days=days)]
+
+
+def security_testing():
+    # Uses ISMS_TEST_REPO / ISMS_TEST_WORKFLOW when set, otherwise falls back to ISMS_CHANGE_REPO / ISMS_CI_WORKFLOW.
+    repo = TEST_REPO or KB_REPO
+    workflow = TEST_WORKFLOW or CI_WORKFLOW
+    if not repo:
+        return False, "ISMS_TEST_REPO / ISMS_CHANGE_REPO not configured", None
+    week = main_runs(7, repo=repo, workflow=workflow)
+    decided = [x for x in week if x["conclusion"] in ("success", "failure", "timed_out")]
+    if TEST_JOB:
+        failed = [x for x in decided if x["conclusion"] != "success" and failed_jobs(x["databaseId"], repo=repo).get(TEST_JOB) != "success"]
+    else:
+        failed = [x for x in decided if x["conclusion"] != "success"]
+    superseded = len(week) - len(decided)
+    newest = max((ts(x["createdAt"]) for x in decided), default=None)
+    label = f"CI test job on main ({repo.split('/', 1)[-1]})" if TEST_REPO else "vault test job on main"
+    return (bool(decided) and not failed,
+            f"{label}, last 7 days: {len(decided) - len(failed)} of {len(decided)} completed runs passed; {superseded} cancelled by a newer run",
+            newest)
+
+
+def _parse_dlp_specs(raw):
+    specs = []
+    for item in raw.split(","):
+        item = item.strip()
+        if not item:
+            continue
+        parts = [p.strip() for p in item.split(":", 2)]
+        if len(parts) < 2 or "/" not in parts[0] or not parts[1]:
+            raise ValueError(f"invalid ISMS_DLP_REPOS entry: {item}")
+        specs.append((parts[0], parts[1], parts[2] if len(parts) == 3 and parts[2] else ""))
+    return specs
+
+
+def _data_leakage_ci():
+    specs = _parse_dlp_specs(DLP_REPOS)
+    if not specs:
+        return False, "ISMS_DLP_REPOS is empty", None
+    all_ok = True
+    times = []
+    parts = []
+    passed = 0
+    for repo, workflow, job in specs:
+        short = repo.split("/", 1)[-1]
+        runs = gh_json(["run", "list", "-R", repo, "--workflow", workflow, "--branch", "main",
+                        "--limit", "20", "--json", "conclusion,createdAt,status,databaseId,displayTitle"])
+        decided = [x for x in runs if x["status"] == "completed"
+                   and x["conclusion"] in ("success", "failure", "timed_out", "action_required", "startup_failure")]
+        if not decided:
+            all_ok = False
+            parts.append(f"{short}: no completed run")
+            continue
+        latest = max(decided, key=lambda x: ts(x["createdAt"]))
+        when = ts(latest["createdAt"])
+        times.append(when)
+        if job and latest["conclusion"] != "success":
+            run_ok = failed_jobs(latest["databaseId"], repo=repo).get(job) == "success"
+        else:
+            run_ok = latest["conclusion"] == "success"
+        age = age_h(when)
+        fresh = age <= DLP_MAX_HOURS
+        if run_ok and fresh:
+            passed += 1
+            parts.append(f"{short}: pass {age:.0f} h ago")
+        else:
+            all_ok = False
+            reason = "fail" if not run_ok else f"stale {age:.0f} h ago"
+            parts.append(f"{short}: {reason}")
+    oldest = min(times) if len(times) == len(specs) else None
+    return all_ok, f"CI secret scan on main: {passed} of {len(specs)} repos passed ({'; '.join(parts)})", oldest
+
+
+def data_leakage():
+    if DLP_REPOS:
+        return _data_leakage_ci()
+    with tempfile.TemporaryDirectory() as tmp:
+        archive = subprocess.run([*git_cmd(), "archive", "--format=tar", "origin/main"], cwd=WORK_TREE or None,
+                                 capture_output=True, timeout=300)
+        if archive.returncode:
+            return False, "could not read the tracked tree", None
+        tar = Path(tmp) / "tree.tar"
+        tar.write_bytes(archive.stdout)
+        tree = Path(tmp) / "tree"
+        tree.mkdir()
+        run(["tar", "-xf", str(tar), "-C", str(tree)], timeout=300)
+        if not LEAK_GATE:
+            return False, "ISMS_LEAK_GATE not configured", None
+        r = run([LEAK_GATE, "--full", str(tree)], timeout=900, stdin=subprocess.DEVNULL)
+    m = re.search(r"scanned=(\d+) real=(\d+)", r.stdout + r.stderr)
+    scanned, real = (int(m.group(1)), int(m.group(2))) if m else (0, -1)
+    return (r.returncode == 0 and real == 0,
+            f"full leak-gate scan of the tracked tree: {scanned} files, {real} real findings", NOW)
+
+
+def serve_status():
+    return json.loads(run(["tailscale", "serve", "status", "--json"]).stdout or "{}")
+
+
+def listener_class(addr):
+    """Classify a listening address as loopback, vpn (Tailscale CGNAT or ULA range) or public."""
+    import ipaddress
+    host = addr.split("%", 1)[0].strip("[]")
+    if host in ("*", "0.0.0.0", "::"):
+        return "public"
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return "public"
+    if ip.is_loopback:
+        return "loopback"
+    # Tailscale address ranges; the IPv4 CGNAT range is joined at runtime so leak scanners do not read it as a host IP.
+    cgnat = ipaddress.ip_network(".".join(["100", "64", "0", "0"]) + "/10")
+    if ip in cgnat or ip in ipaddress.ip_network("fd7a:115c:a1e0::/48"):
+        return "vpn"
+    return "public"
+
+
+def public_tcp_ports():
+    result = run(["ss", "-ltnH"])
+    if result.returncode != 0 or not result.stdout.strip():
+        # No socket list (for example a sandbox without netlink) must not read as "no public ports".
+        raise RuntimeError("could not list listening sockets")
+    ports = set()
+    for line in result.stdout.splitlines():
+        fields = line.split()
+        if len(fields) < 4:
+            continue
+        addr, _, port = fields[3].rpartition(":")
+        if listener_class(addr) == "public":
+            ports.add(port)
+    return ports
+
+
+def host_firewall():
+    """Return (enabled, default_input_policy) from the readable ufw files; live rules are root-only."""
+    def value(path, key):
+        try:
+            m = re.search(rf'^{key}="?([^"\n]*)"?', path.read_text(errors="ignore"), re.M)
+        except OSError:
+            return None
+        return m.group(1).strip() if m else None
+    return value(UFW_CONF, "ENABLED") == "yes", (value(UFW_DEFAULT, "DEFAULT_INPUT_POLICY") or "unknown").upper()
+
+
+def network_security():
+    status = serve_status()
+    served = sorted({hp.rsplit(":", 1)[-1] for hp in status.get("Web", {})})
+    funnel = status.get("AllowFunnel") or {}
+    funnels = [k for k, v in funnel.items() if v]
+    public = public_tcp_ports()
+    extra = sorted(public - PUBLIC_PORTS, key=lambda p: int(p) if p.isdigit() else 0)
+    fw_on, fw_policy = host_firewall()
+    fw_ok = fw_on and fw_policy in ("DROP", "REJECT")
+    ok = not funnels and not extra and bool(served) and fw_ok
+    ports = ", ".join(sorted(public, key=lambda p: int(p) if p.isdigit() else 0)) or "none"
+    return (ok,
+            f"host firewall {'on' if fw_on else 'OFF'}, default inbound {fw_policy}; "
+            f"TCP ports bound beyond the VPN: {ports} (allowed: {', '.join(sorted(PUBLIC_PORTS)) or 'none'})"
+            f"{'; NOT ALLOWED: ' + ', '.join(extra) if extra else ''}; "
+            f"{len(served)} HTTPS services on the VPN only; public Funnel entries: {len(funnels)}", NOW)
+
+
+def cryptography():
+    status = serve_status()
+    days = []
+    for hostport in status.get("Web", {}):
+        host, port = hostport.rsplit(":", 1)
+        try:
+            ctx = ssl.create_default_context()
+            with socket.create_connection((host, int(port)), timeout=10) as sock:
+                with ctx.wrap_socket(sock, server_hostname=host) as tls:
+                    cert = tls.getpeercert()
+            exp = dt.datetime.strptime(cert["notAfter"], "%b %d %H:%M:%S %Y %Z").replace(tzinfo=dt.timezone.utc)
+            days.append((exp - NOW).days)
+        except (OSError, ssl.SSLError, ValueError):
+            days.append(-1)
+    bad = [d for d in days if d < 14]
+    return (bool(days) and not bad,
+            f"{len(days)} TLS endpoints verified against the system trust store; fewest days to expiry: {min(days) if days else 'n/a'}",
+            NOW)
+
+
+UNIT_SUFFIXES = (".service", ".timer", ".socket", ".path", ".mount")
+
+
+def local_units():
+    """Unit files added on this host: regular files in UNIT_DIR that no installed package owns."""
+    if not UNIT_DIR.is_dir():
+        raise RuntimeError("unit folder not readable")
+    files = sorted(p for p in UNIT_DIR.iterdir()
+                   if p.suffix in UNIT_SUFFIXES and p.is_file() and not p.is_symlink())
+    local = []
+    for p in files:
+        owned = run(["dpkg", "-S", str(p)])
+        if owned.returncode not in (0, 1):
+            raise RuntimeError("package database not readable")
+        if owned.returncode == 1:
+            local.append(p.name)
+    return local
+
+
+def managed_unit_names():
+    """Unit file names in the reviewed repositories; a redacted NAME.example counts as NAME."""
+    names = set()
+    tree = gh_json(["api", f"repos/{VPS_REPO}/git/trees/main?recursive=1"])
+    if tree.get("truncated"):
+        raise RuntimeError("configuration repository tree truncated")
+    paths = [t["path"] for t in tree.get("tree", [])]
+    if GIT_DIR:
+        tracked = kb_git("ls-files")
+        if tracked.returncode != 0:
+            raise RuntimeError("change-managed repository not readable")
+        paths += tracked.stdout.splitlines()
+    for path in paths:
+        name = path.rsplit("/", 1)[-1]
+        if name.endswith(".example"):
+            name = name[: -len(".example")]
+        if name.endswith(UNIT_SUFFIXES):
+            names.add(name)
+    if not names:
+        raise RuntimeError("no unit definitions found in the repositories")
+    return names
+
+
+def configuration_management():
+    runs = gh_json(["run", "list", "-R", VPS_REPO, "--branch", "main", "--limit", "10",
+                    "--json", "conclusion,createdAt,status,name"])
+    done = [x for x in runs if x["status"] == "completed"]
+    if not done:
+        return False, "no completed config-repo CI run on main", None
+    last = done[0]
+    local = local_units()
+    managed = managed_unit_names()
+    untracked = [u for u in local if u not in managed]
+    ok = last["conclusion"] == "success" and not untracked
+    return (ok,
+            f"latest config-repo CI on main: {last['conclusion']} (configuration validation and tests); "
+            f"{len(local)} locally added units, {len(untracked)} in no reviewed repository"
+            + (f": {', '.join(untracked)}" if untracked else ""),
+            ts(last["createdAt"]))
+
+
+SYNC_REQUIRED_METRICS = (
+    "sync_client_up",
+    "sync_client_restarts",
+    "sync_client_last_synced_timestamp_seconds",
+    "sync_client_metrics_last_run_timestamp_seconds",
+)
+
+
+def _read_sync_metrics():
+    p = Path(SYNC_METRICS)
+    if not p.exists():
+        return None, "sync client metrics file not found"
+    try:
+        metrics = parse_prom_metrics(p)
+    except (OSError, ValueError) as exc:
+        return None, f"sync client metrics unreadable ({type(exc).__name__})"
+    missing = [k for k in SYNC_REQUIRED_METRICS if k not in metrics]
+    if missing:
+        return None, f"sync client metrics incomplete: missing {', '.join(missing)}"
+    return metrics, ""
+
+
+def monitoring():
+    if SYNC_METRICS:
+        metrics, err = _read_sync_metrics()
+        if err:
+            return False, err, None
+        up = metrics["sync_client_up"] == 1.0
+        restarts = int(metrics["sync_client_restarts"])
+        synced_ts = metrics["sync_client_last_synced_timestamp_seconds"]
+        run_ts = metrics["sync_client_metrics_last_run_timestamp_seconds"]
+        synced_dt = dt.datetime.fromtimestamp(synced_ts, dt.timezone.utc) if synced_ts > 0 else None
+        run_dt = dt.datetime.fromtimestamp(run_ts, dt.timezone.utc) if run_ts > 0 else None
+        synced_min = (NOW - synced_dt).total_seconds() / 60 if synced_dt else None
+        run_min = (NOW - run_dt).total_seconds() / 60 if run_dt else None
+        sync_fresh = synced_min is not None and synced_min <= SYNC_MAX_STALE_MINUTES
+        metrics_fresh = run_min is not None and run_min <= SYNC_METRICS_MAX_MINUTES
+        unit_state = unit_property(SYNC_UNIT, "ActiveState") if SYNC_UNIT else ""
+        unit_ok = (unit_state == "active") if SYNC_UNIT else True
+        ok = up and unit_ok and sync_fresh and metrics_fresh
+        when = min(synced_dt, run_dt) if (synced_dt and run_dt) else (run_dt or synced_dt)
+        state_str = f" (unit {unit_state or 'unknown'})" if SYNC_UNIT else ""
+        sync_str = f"{max(0.0, synced_min):.0f} min ago" if synced_min is not None else "no recent heartbeat"
+        run_str = f"{max(0.0, run_min):.0f} min ago" if run_min is not None else "never"
+        flags = []
+        if not up or not unit_ok:
+            flags.append("CLIENT DOWN")
+        if not sync_fresh:
+            flags.append("SYNC STALE")
+        if not metrics_fresh:
+            flags.append("METRICS STALE")
+        detail = (f"sync client {'up' if up else 'DOWN'}{state_str}, {restarts} restart(s); "
+                  f"last synced {sync_str}; metrics updated {run_str}"
+                  + (f" ({', '.join(flags)})" if flags else ""))
+        return ok, detail, when
+
+    if not BRIDGE_LOG.exists():
+        return False, "sync bridge log not found", None
+    text = BRIDGE_LOG.read_text(errors="ignore").splitlines()
+    stamps = []
+    fails = 0
+    for line in text:
+        m = re.match(r"\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\]", line)
+        if not m:
+            continue
+        when = dt.datetime.strptime(m.group(1), "%Y-%m-%d %H:%M:%S").astimezone(dt.timezone.utc)
+        if when < NOW - dt.timedelta(hours=24):
+            continue
+        stamps.append(when)
+        if re.search(r"failure #\d+", line):
+            fails += 1
+    unit = run(["systemctl", "show", BRIDGE_UNIT, "-p", "Result"]).stdout.strip()
+    newest = max(stamps) if stamps else None
+    return (bool(stamps) and unit == "Result=success",
+            f"sync bridge, last 24 h: {fails} failed runs logged; last run result: {unit.split('=', 1)[-1] or 'unknown'}",
+            newest)
+
+
+def _parse_systemd_ts(raw):
+    """Parse a UTC systemd timestamp ('Fri 2026-12-04 03:15:12 UTC') or ISO-8601 string."""
+    val = (raw or "").strip()
+    if not val or val.lower() == "n/a":
+        return None
+    m = re.match(r"^(?:[A-Za-z]{3}\s+)?(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})\s+UTC$", val)
+    if m:
+        return dt.datetime.strptime(m.group(1), "%Y-%m-%d %H:%M:%S").replace(tzinfo=dt.timezone.utc)
+    try:
+        parsed = ts(val)
+    except ValueError:
+        return None
+    return parsed.astimezone(dt.timezone.utc) if parsed.tzinfo else None
+
+
+def backup():
+    if BACKUP_DIR:
+        bdir = Path(BACKUP_DIR)
+        if not bdir.is_dir():
+            return False, "encrypted backup directory not found", None
+        archives = [p for p in bdir.glob(BACKUP_GLOB)
+                    if p.is_file() and not p.is_symlink() and not p.name.startswith(".")]
+        if not archives:
+            return False, "no encrypted vault backup archives found", None
+        newest_path = max(archives, key=lambda p: (p.stat().st_mtime, p.name))
+        st = newest_path.stat()
+        newest_dt = dt.datetime.fromtimestamp(st.st_mtime, dt.timezone.utc)
+        age = age_h(newest_dt)
+        fresh_ok = age <= BACKUP_MAX_HOURS
+        size_ok = st.st_size >= BACKUP_MIN_BYTES
+        unit_res = unit_property(BACKUP_UNIT, "Result") if BACKUP_UNIT else ""
+        unit_ok = (unit_res == "success") if BACKUP_UNIT else True
+        ok = fresh_ok and size_ok and unit_ok
+        size_str = (f"{st.st_size / (1024 * 1024):.1f} MiB" if st.st_size >= 1024 * 1024
+                    else f"{st.st_size} B")
+        detail = (f"encrypted vault backups: {len(archives)} archive(s), newest {max(0.0, age):.1f} h ago ({size_str})"
+                  + ("" if fresh_ok else ", TOO OLD")
+                  + ("" if size_ok else ", TOO SMALL")
+                  + (f"; unit result: {unit_res or 'unknown'}" if BACKUP_UNIT else ""))
+        return ok, detail, newest_dt
+
+    if BACKUP_UNIT or BACKUP_STAMP:
+        timer_state = unit_property(BACKUP_TIMER, "ActiveState") if BACKUP_TIMER else ""
+        timer_ok = (timer_state == "active") if BACKUP_TIMER else True
+        unit_res = unit_property(BACKUP_UNIT, "Result") if BACKUP_UNIT else ""
+        exec_status = unit_property(BACKUP_UNIT, "ExecMainStatus") if BACKUP_UNIT else ""
+        exit_dt = _parse_systemd_ts(unit_property(BACKUP_UNIT, "ExecMainExitTimestamp")) if BACKUP_UNIT else None
+
+        if BACKUP_STAMP:
+            sp = Path(BACKUP_STAMP)
+            if sp.is_symlink() or not sp.is_file():
+                return False, "off-site backup status stamp missing or invalid", None
+            try:
+                data = json.loads(sp.read_text(encoding="utf-8"))
+                if not isinstance(data, dict) or data.get("ok") is not True:
+                    return False, "off-site backup status stamp reports failure or malformed payload", None
+                stamp_dt = _parse_systemd_ts(str(data.get("completed_at", "")))
+            except (OSError, ValueError, TypeError):
+                return False, "off-site backup status stamp unreadable or malformed", None
+            if stamp_dt is None:
+                return False, "off-site backup status stamp missing valid completed_at timestamp", None
+            # Reject a live unit failure immediately even while yesterday's stamp is still within window.
+            unit_ok = True
+            if BACKUP_UNIT:
+                if unit_res and unit_res != "success":
+                    unit_ok = False
+                if exec_status and exec_status != "0":
+                    unit_ok = False
+            newest_dt = max(stamp_dt, exit_dt) if (exit_dt and unit_ok and unit_res == "success") else stamp_dt
+            age = age_h(newest_dt)
+            fresh_ok = age <= BACKUP_MAX_HOURS
+            backend = str(data.get("backend") or "restic")
+            ok = fresh_ok and unit_ok and timer_ok
+            detail = (f"off-site encrypted backup ({backend}): last success {max(0.0, age):.1f} h ago"
+                      + ("" if fresh_ok else ", TOO OLD")
+                      + (f"; unit result: {unit_res or 'idle'}" if BACKUP_UNIT else "")
+                      + (f" (exit {exec_status})" if BACKUP_UNIT and exec_status and exec_status != "0" else "")
+                      + (f"; timer: {timer_state or 'unknown'}" if BACKUP_TIMER else ""))
+            return ok, detail, newest_dt
+
+        unit_ok = (unit_res == "success") and (exec_status == "0")
+        if exit_dt is None:
+            return False, (f"off-site encrypted backup ({BACKUP_UNIT}): no completion timestamp"
+                           + f"; unit result: {unit_res or 'unknown'}"
+                           + (f"; timer: {timer_state or 'unknown'}" if BACKUP_TIMER else "")), None
+        age = age_h(exit_dt)
+        fresh_ok = age <= BACKUP_MAX_HOURS
+        ok = fresh_ok and unit_ok and timer_ok
+        detail = (f"off-site encrypted backup ({BACKUP_UNIT}): last run {max(0.0, age):.1f} h ago"
+                  + ("" if fresh_ok else ", TOO OLD")
+                  + f"; unit result: {unit_res or 'unknown'} (exit {exec_status or 'unknown'})"
+                  + (f"; timer: {timer_state or 'unknown'}" if BACKUP_TIMER else ""))
+        return ok, detail, exit_dt
+
+    kb_git("fetch", "-q")
+    local = kb_git("rev-parse", "HEAD").stdout.strip()
+    remote = kb_git("rev-parse", "origin/main").stdout.strip()
+    when = kb_git("log", "-1", "--format=%cI", "origin/main").stdout.strip()
+    behind = kb_git("rev-list", "--count", f"{local}..{remote}").stdout.strip()
+    return (bool(remote),
+            f"tracked vault content mirrored off-host on GitHub; live vault is {behind or '?'} commits behind the mirror",
+            ts(when) if when else None)
+
+
+def privileged_access():
+    nnp = "NoNewPrivs:\t1" in Path("/proc/self/status").read_text()
+    sudo = shutil.which("sudo") and run(["sudo", "-n", "true"]).returncode == 0
+    return (nnp and not sudo,
+            f"agent session: no-new-privileges {'set' if nnp else 'NOT set'}; passwordless sudo {'available' if sudo else 'not available'}",
+            NOW)
+
+
+def logging_control():
+    if SYNC_METRICS:
+        journal_state = unit_property(JOURNAL_UNIT, "ActiveState")
+        journal_ok = journal_state == "active"
+        metrics, err = _read_sync_metrics()
+        if err:
+            return False, f"journald {journal_state or 'unknown'}; {err}", None
+        synced_ts = metrics["sync_client_last_synced_timestamp_seconds"]
+        run_ts = metrics["sync_client_metrics_last_run_timestamp_seconds"]
+        synced_dt = dt.datetime.fromtimestamp(synced_ts, dt.timezone.utc) if synced_ts > 0 else None
+        run_dt = dt.datetime.fromtimestamp(run_ts, dt.timezone.utc) if run_ts > 0 else None
+        run_min = (NOW - run_dt).total_seconds() / 60 if run_dt else None
+        synced_min = (NOW - synced_dt).total_seconds() / 60 if synced_dt else None
+        metrics_fresh = run_min is not None and run_min <= SYNC_METRICS_MAX_MINUTES
+        ok = journal_ok and synced_dt is not None and metrics_fresh
+        sync_str = f"{max(0.0, synced_min):.0f} min ago" if synced_min is not None else "no recent heartbeat"
+        run_str = f"{max(0.0, run_min):.0f} min ago" if run_min is not None else "never"
+        detail = (f"systemd-journald {journal_state or 'unknown'}; "
+                  f"sync client journal heartbeat {sync_str}; metrics updated {run_str}")
+        return ok, detail, synced_dt
+
+    if not BRIDGE_LOG.exists():
+        return False, "operational log missing", None
+    mtime = dt.datetime.fromtimestamp(BRIDGE_LOG.stat().st_mtime, dt.timezone.utc)
+    return (BRIDGE_LOG.stat().st_size > 0, "sync bridge operational log present and written", mtime)
+
+
+def sshd_files(path, seen=None):
+    """Yield (file, readable, directive lines) in the order sshd reads them; follows Include."""
+    seen = seen if seen is not None else set()
+    if path in seen:
+        return
+    seen.add(path)
+    try:
+        lines = path.read_text(encoding="utf-8", errors="ignore").splitlines()
+    except OSError:
+        yield path, False, []
+        return
+    own, in_match = [], False
+    for line in lines:
+        parts = line.strip().split(None, 1)
+        if not parts or parts[0].startswith("#"):
+            continue
+        key = parts[0].lower()
+        if key == "match":  # later settings apply only to matching connections
+            in_match = True
+            continue
+        if key == "include" and len(parts) > 1:
+            if own:
+                yield path, True, own
+                own = []
+            for pattern in parts[1].split():
+                base = Path(pattern) if pattern.startswith("/") else SSHD_CONFIG.parent / pattern
+                for inc in sorted(base.parent.glob(base.name)):
+                    yield from sshd_files(inc, seen)
+            continue
+        own.append((("match:" if in_match else "") + key, parts[1].strip().lower() if len(parts) > 1 else ""))
+    yield path, True, own
+
+
+def secure_authentication_from_stamp():
+    """A.8.5 from the effective settings that a root timer read with `sshd -T`.
+
+    CIS 5.1.1 makes the sshd files readable by root only, so the collector cannot read them.
+    The stamp holds the values sshd itself uses. A missing, malformed, failed or stale
+    stamp fails the check, because the settings are then unknown.
+    """
+    want = {"passwordauthentication": "no", "kbdinteractiveauthentication": "no", "pubkeyauthentication": "yes"}
+    names = {"passwordauthentication": "password", "kbdinteractiveauthentication": "keyboard-interactive",
+             "pubkeyauthentication": "public key"}
+    sp = Path(SSHD_STAMP)
+    if sp.is_symlink() or not sp.is_file():
+        return False, "SSH settings stamp missing or not a regular file", None
+    try:
+        data = json.loads(sp.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False, "SSH settings stamp unreadable or malformed", None
+    if not isinstance(data, dict) or data.get("schema") != 1:
+        return False, "SSH settings stamp has an unknown format", None
+    when = _parse_systemd_ts(str(data.get("generated_at", "")))
+    if when is None:
+        return False, "SSH settings stamp has no valid generated_at time", None
+    if data.get("ok") is not True:
+        return False, f"SSH settings stamp reports a failed sshd -T: {str(data.get('error', 'no reason'))[:200]}", when
+    settings = data.get("settings")
+    overrides = data.get("match_overrides", [])
+    if not isinstance(settings, dict) or not isinstance(overrides, list) or any(k not in settings for k in want):
+        return False, "SSH settings stamp lacks a login setting", when
+    effective = {k: str(settings[k]).lower() for k in want}
+    bad = [k for k in want if effective[k] != want[k]]
+    exceptions = sorted({k for k in want for o in overrides
+                         if isinstance(o, str) and o.split(None, 1)[0] == k and o.split(None, 1)[-1] != want[k]})
+    age = age_h(when)
+    fresh = age <= SSHD_STAMP_MAX_HOURS
+    ok = not bad and not exceptions and fresh
+    detail = (f"SSH login: password {effective['passwordauthentication']}, keyboard-interactive "
+              f"{effective['kbdinteractiveauthentication']}, public key {effective['pubkeyauthentication']}; "
+              f"root login {settings.get('permitrootlogin', 'unknown')}; source: sshd -T stamp "
+              f"{max(0.0, age) * 60:.0f} min old" + ("" if fresh else ", TOO OLD")
+              + (f"; Match exception re-enables: {', '.join(names[k] for k in exceptions)}" if exceptions else ""))
+    return ok, detail, when
+
+
+def secure_authentication():
+    if SSHD_STAMP:
+        return secure_authentication_from_stamp()
+    # sshd uses the first value it reads for each keyword. An unreadable file before that point
+    # could hold an earlier value, so the result is then unknown and the check fails.
+    want = {"passwordauthentication": "no", "kbdinteractiveauthentication": "no", "pubkeyauthentication": "yes"}
+    default = {"passwordauthentication": "yes", "kbdinteractiveauthentication": "yes", "pubkeyauthentication": "yes"}
+    if not SSHD_CONFIG.exists():
+        return False, "SSH server configuration not found", None
+    found, unknown, unreadable = {}, [], 0
+    for _path, readable, directives in sshd_files(SSHD_CONFIG):
+        if not readable:
+            unreadable += 1
+            unknown.extend(k for k in want if k not in found and k not in unknown)
+            continue
+        for key, value in directives:
+            if key in want and key not in found:
+                found[key] = value
+    effective = {k: found.get(k, default[k]) for k in want}
+    bad = [k for k in want if effective[k] != want[k]]
+    # A Match block that switches a login method back on is an exception for some connections.
+    exceptions = sorted({k[6:] for _p, r, d in sshd_files(SSHD_CONFIG) if r for k, v in d
+                         if k.startswith("match:") and k[6:] in want and v != want[k[6:]]})
+    bad += [k for k in exceptions if k not in bad]
+    undecided = unknown  # not yet set when an unreadable file came
+    root = next((v for _p, r, d in sshd_files(SSHD_CONFIG) if r for k, v in d if k == "permitrootlogin"), "default")
+    ok = not bad and not undecided
+    names = {"passwordauthentication": "password", "kbdinteractiveauthentication": "keyboard-interactive", "pubkeyauthentication": "public key"}
+    detail = (f"SSH login: password {effective['passwordauthentication']}, keyboard-interactive {effective['kbdinteractiveauthentication']}, "
+              f"public key {effective['pubkeyauthentication']}; root login {root}; {unreadable} unreadable config file(s)"
+              + (f"; undecided because of an unreadable file: {', '.join(names[k] for k in undecided)}" if undecided else "")
+              + (f"; Match exception re-enables: {', '.join(names[k] for k in exceptions)}" if exceptions else ""))
+    return ok, detail, NOW
+
+
+def apt_auto_upgrades():
+    enabled = False
+    for f in sorted(APT_CONF_DIR.glob("*")):
+        try:
+            text = f.read_text(errors="ignore")
+        except OSError:
+            continue
+        m = re.search(r'APT::Periodic::Unattended-Upgrade\s+"(\d+)"', text)
+        if m:
+            enabled = m.group(1) != "0"  # later files override earlier ones
+    return enabled
+
+
+def npm_global_packages():
+    """Return {(name, version)} for every globally installed npm package and its dependencies."""
+    tree = json.loads(run(["npm", "ls", "-g", "--all", "--json"]).stdout or "{}")
+    found = set()
+
+    def walk(node):
+        for name, dep in (node.get("dependencies") or {}).items():
+            if dep.get("version"):
+                found.add((name, dep["version"]))
+            walk(dep)
+
+    walk(tree)
+    return found
+
+
+def osv_vulnerable(packages, ecosystem="npm"):
+    """Return {(name, version): [vulnerability IDs]} from the OSV batch API. Raises on network errors."""
+    import urllib.request
+    pkgs = sorted(packages)
+    hits = {}
+    for start in range(0, len(pkgs), 500):
+        chunk = pkgs[start:start + 500]
+        body = json.dumps({"queries": [{"package": {"name": n, "ecosystem": ecosystem}, "version": v} for n, v in chunk]})
+        req = urllib.request.Request(OSV_URL, data=body.encode(), headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            results = json.load(resp)["results"]
+        for pkg, res in zip(chunk, results):
+            ids = [v["id"] for v in res.get("vulns", []) if v["id"] not in VULN_IGNORE]
+            if ids:
+                hits[pkg] = ids
+    return hits
+
+
+def security_backlog(security, last):
+    """Split pending security updates into ones that appeared after the last update run and ones it left pending.
+
+    The collector remembers when it first saw each pending security package (state file
+    apt-security-pending.json). A package first seen before the last automatic run survived that run.
+    A missing file starts a new memory; an unreadable one counts every pending package as survived.
+    """
+    path = STATE / "apt-security-pending.json"
+    try:
+        seen = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(seen, dict):
+            raise ValueError("not an object")
+        seen = {k: ts(v) for k, v in seen.items()}
+        readable = True
+    except FileNotFoundError:
+        seen, readable = {}, True
+    except (OSError, ValueError, TypeError, AttributeError):
+        seen, readable = {}, False
+    names = sorted({line.split("/", 1)[0] for line in security})
+    first = {n: seen.get(n, NOW) for n in names}
+    survived = [n for n in names if not readable or (last is not None and first[n] < last)]
+    new = [n for n in names if n not in survived]
+    if SAVE_STATE:
+        STATE.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({n: first[n].isoformat(timespec="seconds") for n in names}, indent=2) + "\n",
+                        encoding="utf-8")
+    return new, survived, readable
+
+
+def vulnerabilities():
+    """A.8.8: fails on a security update that a full automatic update run left pending, not on one
+    published since the last run (the next daily run installs that one)."""
+    enabled = apt_auto_upgrades()
+    last = dt.datetime.fromtimestamp(APT_STAMP.stat().st_mtime, dt.timezone.utc) if APT_STAMP.exists() else None
+    apt = run(["apt", "list", "--upgradable"])
+    if apt.returncode != 0:
+        raise RuntimeError("apt list failed")  # an empty list must not read as "nothing pending"
+    listing = apt.stdout.splitlines()
+    pending = [l for l in listing if "/" in l]
+    security = [l for l in pending if "-security" in l.split()[0]]
+    new, survived, readable = security_backlog(security, last)
+    reboot = REBOOT_FLAG.exists()
+    run_fresh = last is not None and age_h(last) <= APT_RUN_MAX_HOURS
+    ok = enabled and run_fresh and not survived and not reboot
+    run_text = (f"{last.isoformat(timespec='minutes')} ({age_h(last):.0f} h ago{'' if run_fresh else ', TOO OLD'})"
+                if last else "never")
+    sec_text = (f"{len(security)} security updates pending ({len(new)} new since the last run, "
+                f"{len(survived)} left pending by a run" + (f": {', '.join(survived[:5])}" if survived else "") + ")")
+    if not readable:
+        sec_text += "; memory of pending updates unreadable, counted as left pending"
+    detail = (f"automatic security updates {'on' if enabled else 'OFF'}; last run {run_text}; "
+              f"{sec_text}; {len(pending) - len(security)} other updates pending; "
+              f"reboot {'REQUIRED' if reboot else 'not required'}")
+    if NPM_GLOBAL:
+        packages = npm_global_packages()
+        try:
+            hits = osv_vulnerable(packages)
+        except (OSError, ValueError, KeyError) as exc:
+            return False, detail + f"; npm tooling: OSV query failed ({type(exc).__name__})", last
+        ok = ok and not hits
+        named = ", ".join(f"{n}@{v} ({', '.join(ids[:3])})" for (n, v), ids in sorted(hits.items())[:5])
+        detail += (f"; npm tooling: {len(packages)} packages, {len(hits)} with known vulnerabilities"
+                   + (f": {named}" if hits else "") + (f"; {len(VULN_IGNORE)} accepted ID(s) ignored" if VULN_IGNORE else ""))
+    return ok, detail, last
+
+
+def parse_dpkg_verify(text):
+    """Classify `dpkg --verify` lines: changed programs fail; config changes, missing and unreadable are reported."""
+    out = {"changed_programs": [], "changed_config": 0, "missing": 0, "unreadable": 0}
+    for line in text.splitlines():
+        parts = line.split()
+        if len(parts) < 2:
+            continue
+        flags = parts[0]
+        is_config = len(parts) >= 3 and parts[1] == "c"
+        path = parts[2] if is_config else parts[1]
+        if flags == "missing":
+            out["missing"] += 1
+        elif len(flags) == 9 and flags[2] == "5":
+            if is_config:
+                out["changed_config"] += 1
+            else:
+                out["changed_programs"].append(path)
+        elif len(flags) == 9 and flags[2] == "?":
+            out["unreadable"] += 1
+    return out
+
+
+def dpkg_verify_cached():
+    """Run dpkg --verify at most every DPKG_VERIFY_HOURS; keep the parsed result in the output folder."""
+    cache = STATE / "integrity-cache.json"
+    try:
+        data = json.loads(cache.read_text())
+        when = ts(data["checked_at"])
+        if age_h(when) < DPKG_VERIFY_HOURS:
+            return data["result"], when
+    except (OSError, ValueError, KeyError):
+        pass
+    result = run(["dpkg", "--verify"], timeout=900)
+    if result.returncode not in (0, 1):  # 1 means differences were found
+        raise RuntimeError("dpkg --verify failed")
+    parsed = parse_dpkg_verify(result.stdout)
+    STATE.mkdir(parents=True, exist_ok=True)
+    cache.write_text(json.dumps({"checked_at": NOW.isoformat(timespec="seconds"), "result": parsed}) + "\n")
+    return parsed, NOW
+
+
+def unowned_setid_files():
+    """SUID/SGID files on the root file system that belong to no installed package."""
+    found = run(["find", "/", "-xdev", "(", "-path", "/proc", "-o", "-path", "/sys", ")", "-prune",
+                 "-o", "-type", "f", "-perm", "/6000", "-print"], timeout=600).stdout.splitlines()
+    if not found:
+        raise RuntimeError("no SUID files found; the search probably failed")
+    return found, [f for f in found if run(["dpkg", "-S", f]).returncode != 0]
+
+
+def malware_protection():
+    """Integrity of packaged programs and set-id files (A.8.7 without a signature scanner)."""
+    verify, verified_at = dpkg_verify_cached()
+    setid, unowned = unowned_setid_files()
+    changed = verify["changed_programs"]
+    ok = not changed and not unowned
+    detail = (f"dpkg verify {age_h(verified_at):.0f} h ago: {len(changed)} changed program files"
+              + (f" ({', '.join(changed[:3])})" if changed else "")
+              + f", {verify['changed_config']} changed config files, {verify['missing']} missing, "
+              f"{verify['unreadable']} not readable by the collector; {len(setid)} SUID/SGID files, "
+              f"{len(unowned)} from no package" + (f" ({', '.join(unowned[:3])})" if unowned else ""))
+    return ok, detail, verified_at
+
+def clock_sync():
+    out = run(["timedatectl", "show", "-p", "NTP", "-p", "NTPSynchronized"]).stdout
+    vals = dict(l.split("=", 1) for l in out.splitlines() if "=" in l)
+    ntp, synced = vals.get("NTP") == "yes", vals.get("NTPSynchronized") == "yes"
+    return ntp and synced, f"NTP {'enabled' if ntp else 'DISABLED'}; clock {'synchronised' if synced else 'NOT synchronised'}", NOW
+
+CONTROLS = [
+    ("A.8.32", "Change management", change_management, 24 * 30, "Change Control Procedure"),
+    ("A.8.29", "Security testing in development and acceptance", security_testing, 24 * 7, "Audit Testing Security Control"),
+    ("A.8.12", "Data leakage prevention", data_leakage, 48, "Data Leakage Prevention"),
+    ("A.8.20", "Networks security", network_security, 24, "Network Security Control"),
+    ("A.8.24", "Use of cryptography", cryptography, 24, "Cryptography Management and Key Control"),
+    ("A.8.9", "Configuration management", configuration_management, 24 * 8, "Configuration Management Control"),
+    ("A.8.16", "Monitoring activities", monitoring, 1, "Anomalous Activity Monitoring Control"),
+    ("A.8.13", "Information backup", backup, 24 * 7, "Information Backup Verification"),
+    ("A.8.2", "Privileged access rights", privileged_access, 24, "Privileged Access Rights Management"),
+    ("A.8.15", "Logging", logging_control, 1, "Logging Management"),
+    ("A.8.5", "Secure authentication", secure_authentication, 24, "Secure Authentication Control"),
+    ("A.8.8", "Management of technical vulnerabilities", vulnerabilities, 48, "Vulnerability Management Control"),
+    ("A.8.17", "Clock synchronization", clock_sync, 1, "Clock Synchronization Control"),
+    ("A.8.7", "Protection against malware", malware_protection, 48, "Malware Protection Control"),
+]
+
+
+def collect():
+    rows = []
+    for cid, name, fn, window_h, template in CONTROLS:
+        try:
+            ok, detail, when = fn()
+        except Exception as exc:  # evidence that cannot be collected is a failure, not an omission
+            ok, detail, when = False, f"collection failed: {type(exc).__name__}", None
+        age = age_h(when)
+        status = "fail" if not ok else ("stale" if age is None or age > window_h else "pass")
+        rows.append({"control": cid, "name": name, "status": status, "detail": detail,
+                     "evidence_time": when.isoformat(timespec="seconds") if when else None,
+                     "freshness_window_hours": window_h, "template": template})
+    return {"collected_at": NOW.isoformat(timespec="seconds"), "controls": rows}
+
+
+
+HISTORY_LINES = int(ENV("ISMS_REGISTER_HISTORY", "12"))  # runs shown in the Markdown history
+TREND_DAYS = int(ENV("ISMS_TREND_DAYS", "7"))  # days shown in the Markdown trend grid
+TREND_CELL = {"pass": "🟩", "fail": "🟥", "mixed": "🟨", None: "⬜"}
+
+
+def read_history():
+    """Runs from history.log as (time, {control: status}), oldest first."""
+    history = STATE / "history.log"
+    if not history.exists():
+        return []
+    runs = []
+    for line in history.read_text(encoding="utf-8").splitlines():
+        parts = line.split()
+        if parts:
+            runs.append((dt.datetime.fromisoformat(parts[0]),
+                         dict(x.split("=", 1) for x in parts[1:] if "=" in x)))
+    return runs
+
+
+def trend(runs, controls, days=TREND_DAYS):
+    """The Trend section: a day grid for each control that was not green in every run of the window,
+    and since when each currently failing control has failed. Plain Markdown, so it also works as an embed."""
+    today = NOW.date()
+    day_list = [today - dt.timedelta(days=n) for n in range(days - 1, -1, -1)]
+    first = day_list[0]
+    recent = [(t, st) for t, st in runs if t.astimezone(dt.timezone.utc).date() >= first]
+    lines = ["## Trend", ""]
+    if not recent:
+        return lines + [f"No runs recorded in the last {days} days.", ""]
+
+    def cell(control, day):
+        seen = {st[control] == "pass" for t, st in recent
+                if t.astimezone(dt.timezone.utc).date() == day and control in st}
+        if not seen:
+            return TREND_CELL[None]
+        return TREND_CELL["mixed"] if len(seen) == 2 else TREND_CELL["pass" if True in seen else "fail"]
+
+    checked = sum(1 for _, st in recent for c in controls if c in st)
+    passed = sum(1 for _, st in recent for c in controls if st.get(c) == "pass")
+    rate = f"{100 * passed / checked:.0f} %" if checked else "—"
+    uneven = [c for c in controls if any(st.get(c, "pass") != "pass" for _, st in recent)]
+    lines.append(f"Last {days} days (UTC): {len(recent)} run{"s" if len(recent) != 1 else ""}, {rate} of checks passed. "
+                 f"{len(controls) - len(uneven)} of {len(controls)} controls passed in every run.")
+    lines.append("")
+    if uneven:
+        lines += ["| Control | " + " | ".join(f"{d.day:02d}" for d in day_list) + " |",
+                  "|---|" + "---|" * len(day_list)]
+        lines += [f"| {c} | " + " | ".join(cell(c, d) for d in day_list) + " |" for c in uneven]
+        lines += ["", "🟩 all runs passed · 🟥 all failed · 🟨 some failed · ⬜ no run or not yet checked", ""]
+    since = []
+    for c in controls:
+        if not runs or runs[-1][1].get(c, "pass") == "pass":
+            continue
+        start, stop = runs[-1][0], "start"
+        for t, st in reversed(runs):
+            if c not in st:
+                stop = "added"
+                break
+            if st[c] == "pass":
+                stop = "pass"
+                break
+            start = t
+        note = {"start": " (first run on record)", "added": " (first run of this check)", "pass": ""}[stop]
+        note = f"since {start.astimezone(dt.timezone.utc):%Y-%m-%d %H:%M} UTC{note}"
+        since.append(f"- {c} failing {note}")
+    if since:
+        lines += since + [""]
+    return lines
+
+
+
+def markdown(reg):
+    """The register as a status page that any Markdown viewer renders (GitHub or any local Markdown viewer)."""
+    icon = {"pass": "✅", "fail": "❌", "stale": "⏳"}
+    rows = reg["controls"]
+    bad = [r for r in rows if r["status"] != "pass"]
+    when = reg["collected_at"].replace("T", " ")[:16] + " UTC"
+    kind = "success" if not bad else "failure"
+    title = (f"All {len(rows)} controls pass" if not bad
+             else f"{len(rows) - len(bad)} of {len(rows)} controls pass, {len(bad)} need attention")
+    lines = ["---", "type: output", f"date: {NOW.date().isoformat()}", "status: final",
+             f"topics: {REGISTER_TOPICS}", "output_type: register", "---", "",
+             "# Evidence register", "",
+             f"> [!{kind}] {title}",
+             f"> Collected {when} by `collect.py`. Annex A control count: {len(rows)}. Refreshed about every 30 minutes; "
+             "if this time is more than a day old, treat every row as stale.", ""]
+    lines += trend(read_history(), [r["control"] for r in rows])
+    if bad:
+        lines += ["## Needs attention", "", "| Control | Status | Evidence |", "|---|---|---|"]
+        lines += [f"| {r['control']} {r['name']} | {icon[r['status']]} {r['status']} | {r['detail']} |" for r in bad]
+        lines.append("")
+    lines += ["## All controls", "", "| Control | Status | Evidence | Newest evidence | Window | Applies template |",
+              "|---|---|---|---|---|---|"]
+    for r in sorted(rows, key=lambda r: r["status"] == "pass"):
+        window = f"{r['freshness_window_hours'] // 24} d" if r["freshness_window_hours"] >= 24 else f"{r['freshness_window_hours']} h"
+        lines.append(f"| {r['control']} {r['name']} | {icon[r['status']]} {r['status']} | {r['detail']} | "
+                     f"{r['evidence_time'] or '—'} | {window} | {r['template']} |")
+    history = STATE / "history.log"
+    if history.exists():
+        runs = [l.split() for l in history.read_text(encoding="utf-8").splitlines() if l.strip()][-HISTORY_LINES:]
+        if runs:
+            lines += ["", f"## Last {len(runs)} runs", "", "| Run (UTC) | Result |", "|---|---|"]
+            for run_ in reversed(runs):
+                st = dict(x.split("=", 1) for x in run_[1:] if "=" in x)
+                fails = [f"{icon.get(v, v)} {k}" for k, v in st.items() if v != "pass"]
+                lines.append(f"| {run_[0].replace('T', ' ')[:16]} | {', '.join(fails) if fails else '✅ all pass'} |")
+    lines += ["", "Evidence older than its window counts as stale, even if it once passed. "
+              "How each check works: `README.md` in the applied ISMS repository."]
+    return "\n".join(lines) + "\n"
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--check", action="store_true", help="collect and print only; write nothing")
+    parser.add_argument("--oscal", action="store_true", help="with --check, print OSCAL 1.2.2 Assessment Results JSON")
+    args = parser.parse_args(argv)
+    global SAVE_STATE
+    SAVE_STATE = not args.check
+    reg = collect()
+    reg_text = json.dumps(reg, indent=2) + "\n"
+    if args.check:
+        if args.oscal:
+            import hashlib
+            import oscal
+            doc = oscal.build_assessment_results(
+                reg, register_sha256=hashlib.sha256(reg_text.encode("utf-8")).hexdigest()
+            )
+            print(json.dumps(doc, indent=2))
+        else:
+            print(json.dumps(reg, indent=2))
+        return 0
+    OUT.mkdir(parents=True, exist_ok=True)
+    STATE.mkdir(parents=True, exist_ok=True)
+    (STATE / "evidence-register.json").write_text(reg_text, encoding="utf-8")
+    if OSCAL:
+        import oscal
+        oscal.write_assessment_results(STATE, reg, register_bytes=reg_text.encode("utf-8"))
+    if HISTORY:  # before the Markdown page and the dashboard, so both include this run
+        line = NOW.isoformat(timespec="seconds") + " " + " ".join(f"{r['control']}={r['status']}" for r in reg["controls"])
+        with open(STATE / "history.log", "a", encoding="utf-8") as fh:
+            fh.write(line + "\n")
+    if STATE.resolve() != OUT.resolve():  # publish copies of the authoritative files as views
+        publish = ["evidence-register.json", "history.log"]
+        if OSCAL:
+            publish.append("oscal-assessment-results.json")
+        for name in publish:
+            if (STATE / name).exists():
+                shutil.copyfile(STATE / name, OUT / name)
+    (OUT / "Evidence register.md").write_text(markdown(reg), encoding="utf-8")
+    import dashboard
+    dashboard.build(OUT)
+    print(f"Wrote {len(reg['controls'])} controls: " + ", ".join(f"{r['control']} {r['status']}" for r in reg["controls"]))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

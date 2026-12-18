@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="Michael Huber's ISMS system portfolio: policies, controls, processes, evidence, assurance, and GRC Engineering patterns." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="ISMS Processes | Michael Huber" />
+  <meta property="og:description" content="Michael Huber's ISMS system portfolio: policies, controls, processes, evidence, assurance, and GRC Engineering patterns." />
+  <meta property="og:site_name" content="ISMS System Portfolio" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="ISMS Processes | Michael Huber" />
+  <meta name="twitter:description" content="Michael Huber's ISMS system portfolio: policies, controls, processes, evidence, assurance, and GRC Engineering patterns." />
+  <title>ISMS Processes | Michael Huber</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    if (location.pathname.endsWith("/template.html")) {
+      location.replace("index.html" + location.hash);
+    }
+    // Keep a stored legacy isms-theme value in force under the new theme key, then remove the legacy key.
+    try {
+      const legacyTheme = localStorage.getItem("isms-theme");
+      if (localStorage.getItem("theme") === null && (legacyTheme === "light" || legacyTheme === "dark")) {
+        localStorage.setItem("theme", legacyTheme);
+      }
+      localStorage.removeItem("isms-theme");
+    } catch (error) {}
+    // assets/design-system/js/theme-head.js, pasted unchanged. Empty storage means Auto.
+(()=>{let t;try{t=localStorage.getItem("theme")}catch{}document.documentElement.dataset.theme=["light","dark","auto"].includes(t)?t:"auto"})();
+  </script>
+  <link rel="preload" href="assets/design-system/fonts/geist.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/design-system/fonts/geist-mono.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="assets/design-system/tokens.css" />
+  <script src="assets/design-system/js/site.min.js" defer></script>
+  <link rel="stylesheet" href="assets/site.css?v=10a4bab3d2" />
+  <script defer blocking="render" src="assets/command-layer-graph.js"></script>
+  <script defer blocking="render" src="assets/site-data.js?v=d8cfc849f9"></script>
+  <script defer blocking="render" src="assets/site.js?v=755fcba42f"></script>
+  <script defer blocking="render" src="assets/site-processes.js?v=858dc3b9f2"></script>
+
+  <link rel="stylesheet" href="assets/pdca-loader.css" />
+  <script>document.documentElement.classList.add('is-loading')</script>
+
+  <link rel="alternate" type="text/plain" href="../llms.txt" title="llms.txt" />
+  <link rel="alternate" type="text/markdown" href="../portfolio/processes.md" title="Markdown version" />
+</head>
+<body data-page="processes">
+<div class="pdca-loader" aria-hidden="true"><div><svg viewBox="0 0 80 80" role="presentation">
+<defs><clipPath id="pdca-clip"><rect x="5" y="5" width="70" height="70" rx="15"/></clipPath></defs>
+<g clip-path="url(#pdca-clip)"><rect class="q p" x="5" y="5" width="35" height="35"/><rect class="q d" x="40" y="5" width="35" height="35"/><rect class="q c" x="40" y="40" width="35" height="35"/><rect class="q a" x="5" y="40" width="35" height="35"/></g>
+<rect class="frame" x="5" y="5" width="70" height="70" rx="15"/><path class="cross" d="M40 5V75M5 40H75"/>
+</svg><div class="caption">Loading</div></div></div>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></span>
+        <span class="brand-text">
+          <span class="brand-name"><span class="brand-name-full">ISMS System Portfolio</span><span class="brand-name-short">ISMS Portfolio</span></span>
+          <span class="brand-sub">GRC Engineering</span>
+        </span>
+        <span class="sr-only"> home</span>
+      </a>
+      <button class="topbar-search" type="button" aria-controls="app-nav" aria-label="Search"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></button>
+    </div>
+  </header>
+  <div class="app-nav" id="app-nav" popover>
+    <form class="app-search" role="search" action="workbench.html">
+      <input type="hidden" name="filter" value="all" />
+      <label class="app-search-field">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <span class="sr-only">Search artefacts</span>
+        <input id="app-search" type="search" name="q" placeholder="Search" autocomplete="off" enterkeyhint="search" />
+        <kbd class="app-search-key" aria-hidden="true">⌘K</kbd>
+      </label>
+    </form>
+    <nav class="nav" aria-label="Portfolio sections">
+      <a class="nav-btn in-tabbar" data-view="overview" href="index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span class="nav-label">Overview</span></a>
+      <a class="nav-btn in-tabbar" data-view="library" href="library.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg><span class="nav-label">Library</span><span class="nav-count">205</span></a>
+      <a class="nav-btn in-tabbar" data-view="pdca" href="pdca.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg><span class="nav-label">PDCA</span></a>
+      <a class="nav-btn" data-view="engineering" href="engineering.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></svg><span class="nav-label">Engineering</span></a>
+      <a class="nav-btn in-tabbar" data-view="workbench" href="workbench.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/><path d="M14 4h7"/><path d="M14 9h7"/><path d="M14 15h7"/><path d="M14 20h7"/></svg><span class="nav-label">Workbench</span></a>
+    </nav>
+    <nav class="saved-views" aria-labelledby="saved-views-title">
+      <p class="saved-views-title" id="saved-views-title">Saved views</p>
+      <a href="library.html#requirement=required"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/></svg><span class="nav-label">Required artefacts</span><span class="nav-count">22</span></a>
+      <a href="library.html#type=policy"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/></svg><span class="nav-label">Policies</span><span class="nav-count">22</span></a>
+      <a href="library.html#type=control"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/></svg><span class="nav-label">Controls</span><span class="nav-count">90</span></a>
+    </nav>
+    <div class="app-nav-foot">
+      <fieldset class="theme-control">
+        <legend class="sr-only">Theme</legend>
+        <label class="theme-option"><input type="radio" name="theme" value="light" />Light</label>
+        <label class="theme-option"><input type="radio" name="theme" value="dark" />Dark</label>
+        <label class="theme-option"><input type="radio" name="theme" value="auto" />Auto</label>
+      </fieldset>
+      <p class="app-owner"><span class="app-owner-mark" aria-hidden="true">MH</span>Michael Huber</p>
+    </div>
+  </div>
+
+  <main id="main-content">
+    <section class="view" id="overview-view" aria-labelledby="overview-title">
+      <div class="overview-main">
+        <div class="command-hero page-jump-target" id="overview-portfolio">
+          <div class="command-hero-inner">
+            <div class="hero-id" id="profile-line"></div>
+            <div class="hero">
+              <div class="hero-copy">
+                <h1 id="overview-title"></h1>
+                <p class="hero-lede" id="hero-description"></p>
+              </div>
+            </div>
+
+            <div class="metrics" id="metrics" aria-label="Portfolio metrics"></div>
+          </div>
+        </div>
+
+        <section class="section page-jump-target" id="overview-start" aria-labelledby="featured-title">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title" id="featured-title">Featured artefacts</h2>
+            </div>
+          </div>
+          <div class="featured-grid" id="featured-grid"></div>
+        </section>
+
+        <section class="section page-jump-target" id="overview-tools" aria-labelledby="tools-title">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title" id="tools-title">Engineering tools</h2>
+            </div>
+          </div>
+          <div class="capability-grid" id="capability-grid"></div>
+        </section>
+
+        <section class="section page-jump-target" id="overview-certifications" aria-labelledby="certifications-title" hidden>
+          <div class="section-head">
+            <div>
+              <h2 class="section-title" id="certifications-title">Certifications</h2>
+            </div>
+          </div>
+          <ol class="cert-list" id="cert-list"></ol>
+        </section>
+      </div>
+    </section>
+
+    <section class="view" id="library-view" aria-labelledby="library-title">
+      <header class="view-header">
+        <div class="view-header-grid">
+          <div>
+            <h1 id="library-title">Artefact library</h1>
+          </div>
+        </div>
+      </header>
+      <div class="view-surface">
+      <div class="context-link-row">
+        <a class="process-context-link" href="soa.html"><span>Clause 6.1.3 evidence</span><strong>Statement of Applicability — 93 Annex A decisions</strong><span aria-hidden="true">→</span></a>
+        <a class="process-context-link" href="processes.html"><span>Operational sequence</span><strong>Open the process flows</strong><span aria-hidden="true">→</span></a>
+      </div>
+      <div class="library-tools">
+        <div class="search-wrap">
+          <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="search" type="search" aria-label="Search artefact library" placeholder="Search artefacts and clauses" autocomplete="off" />
+          <span class="search-key">/ search</span>
+        </div>
+        <div class="library-filter-bar">
+          <button class="filter-toggle" id="filter-toggle" type="button" aria-expanded="false" aria-controls="filters">
+            Filters
+            <span class="filter-active-count" id="filter-active-count" hidden>0</span>
+          </button>
+          <p class="filter-summary" id="filter-summary">All categories · all frameworks</p>
+        </div>
+        <div class="filters is-collapsed" id="filters" hidden></div>
+      </div>
+      <div class="result-bar">
+        <span id="results-info" aria-live="polite"></span>
+        <button class="result-reset" id="reset-filters" type="button">Clear filters</button>
+      </div>
+      <div class="artifact-grid" id="artifact-grid"></div>
+      <div class="library-more" id="library-more"></div>
+      <div class="empty-state" id="empty-state"><strong>No matches</strong>Clear filters or try a shorter search term.</div>
+      </div>
+    </section>
+
+
+
+    <section class="view" id="engineering-view" aria-labelledby="engineering-title">
+      <nav class="space-nav" aria-label="Engineering sections">
+        <a href="engineering.html" aria-current="page">Overview</a>
+        <a href="assurance.html">Engineering Labs</a>
+        <a href="control-room.html">Policy Simulator</a>
+      </nav>
+      <header class="eng-intro">
+        <div><h1 id="engineering-title">GRC engineering</h1></div>
+      </header>
+      <section class="eng-feature page-jump-target" id="eng-lab" aria-labelledby="lab-flow-title">
+        <div class="eng-feature-head">
+          <div><p class="section-kicker">GRC Engineering Club</p><h2 id="lab-flow-title">Six-week compliance pipeline</h2></div>
+        </div>
+        <ol class="eng-chain eng-chain-lab" aria-label="GRC Engineering Club lab flow">
+          <li><span class="eng-step">01 / IMPLEMENT</span><h3>Write the control</h3><p>Five NIST 800-53 requirements become Terraform. The plan is the evidence.</p><span class="eng-code">Terraform · plan.json</span></li>
+          <li><span class="eng-step">02 / PROVE</span><h3>Test the rule</h3><p>Rego evaluates the plan. A denial path must fail closed.</p><span class="eng-code">OPA · Conftest</span></li>
+          <li><span class="eng-step">03 / ENFORCE</span><h3>Gate the change</h3><p>The same checks run in CI. A violating change cannot merge.</p><span class="eng-code">GitHub Actions</span></li>
+          <li><span class="eng-step">04 / SIGN</span><h3>Seal the evidence</h3><p>Cosign signs the retained bundle so tampering is detectable.</p><span class="eng-code">Sigstore · Cosign</span></li>
+          <li><span class="eng-step">05 / OBSERVE</span><h3>Monitor runtime drift</h3><p>CloudTrail and Security Hub capture runtime findings.</p><span class="eng-code">AWS · findings JSON</span></li>
+          <li><span class="eng-step">06 / TRANSLATE</span><h3>Export to OSCAL</h3><p>OSCAL maps the four demonstrated controls to the signed bundle.</p><span class="eng-code">OSCAL · Trestle</span></li>
+        </ol>
+      </section>
+      <section class="eng-feature" aria-labelledby="eng-chain-title">
+        <div class="eng-feature-head">
+          <div><h2 id="eng-chain-title">Terraform → OPA → CI/CD</h2></div>
+          <a class="eng-link" href="assurance.html#track-policy-as-code">View labs <span aria-hidden="true">↗</span></a>
+        </div>
+        <ol class="eng-chain" aria-label="From requirement to retained result">
+          <li><span class="eng-step">01 / REQUIREMENT</span><h3>Define the control</h3><p>Selected NIST SP 800-53 intent becomes explicit infrastructure configuration.</p><span class="eng-code">Terraform · main.tf</span></li>
+          <li><span class="eng-step">02 / INPUT</span><h3>Inspect the plan</h3><p>A synthetic Terraform plan exposes resource settings as structured policy input.</p><span class="eng-code">Plan JSON</span></li>
+          <li><span class="eng-step">03 / DECISION</span><h3>Test the policy</h3><p>Rego rules evaluate the input. Deliberate failures check the denial path.</p><span class="eng-code">OPA · Conftest</span></li>
+          <li><span class="eng-step">04 / RECORD</span><h3>Retain the result</h3><p>The authored CI workflow retains policy results, including failed checks.</p><span class="eng-code">GitHub Actions · JSON</span></li>
+        </ol>
+        <div class="eng-proof"><div><span class="eng-step">VERIFIED LOCALLY</span><p>Plan evaluation and policy tests. Agent-policy decisions match across CLI and browser runtimes.</p></div><div><span class="eng-step">NEXT VERIFICATION</span><p>Run the CI workflow in a hosted pull request. Deployment and operational effectiveness remain unproven.</p></div></div>
+      </section>
+      <div class="eng-destinations">
+        <a class="eng-destination" href="control-room.html"><h2>Policy Simulator <span aria-hidden="true">↗</span></h2><p>Evaluate four sample agent requests with OPA WebAssembly in this browser.</p></a>
+        <a class="eng-destination" href="assurance.html"><h2>Engineering Labs <span aria-hidden="true">↗</span></h2><p>Sample implementations for evidence checks, control testing, and policy as code.</p></a>
+      </div>
+      <p class="eng-footnote">Planning an ISMS implementation? <a href="workbench.html">Open Workbench</a> to organise artefacts, status, and local notes.</p>
+    </section>
+
+    <section class="view" id="dashboard-view" aria-labelledby="dashboard-title">
+      <nav class="space-nav wb-space-nav" aria-label="Workbench sections">
+        <a href="dashboard.html" data-wb-section-link="overview">Overview</a>
+        <a href="workbench.html" data-wb-section-link="artefacts">Artefacts</a>
+        <a href="workbench.html?section=coverage" data-wb-section-link="coverage">Coverage</a>
+      </nav>
+      <header class="view-header">
+        <div class="view-header-grid">
+          <div>
+            <h1 id="dashboard-title">Workbench</h1>
+          </div>
+        </div>
+      </header>
+      <div class="view-surface">
+
+      <div class="wb-banner" role="note">
+        <strong>Note.</strong>
+        Local status is not audit evidence.
+      </div>
+
+      <div class="dash-kpis" id="dash-kpis" aria-label="Catalogue metrics"></div>
+
+      <div class="dash-grid">
+        <section class="dash-panel" aria-labelledby="dash-wb-title">
+          <header class="dash-panel-head">
+            <h2 id="dash-wb-title">Workbench progress</h2>
+            <a class="dash-link" href="workbench.html">Open workbench →</a>
+          </header>
+          <div id="dash-wb-body"></div>
+        </section>
+
+        <section class="dash-panel" aria-labelledby="dash-attn-title">
+          <header class="dash-panel-head">
+            <h2 id="dash-attn-title">Needs attention</h2>
+            <span class="wb-meta" id="dash-attn-meta"></span>
+          </header>
+          <div id="dash-attn-body"></div>
+        </section>
+
+        <section class="dash-panel" aria-labelledby="dash-pdca-title">
+          <header class="dash-panel-head">
+            <h2 id="dash-pdca-title">PDCA distribution</h2>
+            <a class="dash-link" href="pdca.html">Lifecycle →</a>
+          </header>
+          <div id="dash-pdca-body"></div>
+        </section>
+
+        <section class="dash-panel" aria-labelledby="dash-cov-title">
+          <header class="dash-panel-head">
+            <h2 id="dash-cov-title">Coverage signals</h2>
+            <span class="wb-meta">ISO 27001 / 27002 · risks</span>
+          </header>
+          <div id="dash-cov-body"></div>
+        </section>
+
+        <section class="dash-panel dash-panel-wide" aria-labelledby="dash-next-title">
+          <header class="dash-panel-head">
+            <h2 id="dash-next-title">Next actions</h2>
+          </header>
+          <div id="dash-next-body" class="dash-actions"></div>
+        </section>
+
+        <section class="dash-panel dash-panel-wide" aria-labelledby="dash-types-title">
+          <header class="dash-panel-head">
+            <h2 id="dash-types-title">System mix</h2>
+            <a class="dash-link" href="library.html">Library →</a>
+          </header>
+          <div id="dash-types-body"></div>
+        </section>
+      </div>
+      </div>
+    </section>
+
+    <section class="view" id="workbench-view" aria-labelledby="workbench-title">
+      <nav class="space-nav wb-space-nav" aria-label="Workbench sections">
+        <a href="dashboard.html" data-wb-section-link="overview">Overview</a>
+        <a href="workbench.html" data-wb-section-link="artefacts">Artefacts</a>
+        <a href="workbench.html?section=coverage" data-wb-section-link="coverage">Coverage</a>
+      </nav>
+      <header class="view-header">
+        <div class="view-header-grid">
+          <div>
+            <h1 id="workbench-title">Workbench</h1>
+          </div>
+          <p id="wb-catalogue-summary">Artefacts across Plan, Do, Check and Act.</p>
+        </div>
+      </header>
+      <div class="view-surface">
+
+      <div class="wb-banner" role="note">
+        <strong>Local planning only.</strong>
+        Status and notes stay on this device unless you export them. They are not audit evidence.
+      </div>
+
+      <div class="wb-stats" id="wb-stats" aria-label="Workbench summary"></div>
+
+      <details class="wb-tools-disclosure" open><summary>Filters and local data</summary>
+      <div class="wb-toolbar">
+        <div class="wb-toolbar-left">
+          <label class="wb-field">
+            <span>Show</span>
+            <select id="wb-filter" aria-label="Filter workbench list">
+              <option value="pinned">Working set (pinned)</option>
+              <option value="required">Required artefacts</option>
+              <option value="controls">Controls only</option>
+              <option value="attention">Needs attention</option>
+              <option value="all" selected>All artefacts</option>
+            </select>
+          </label>
+          <label class="wb-field">
+            <span>Status</span>
+            <select id="wb-status-filter" aria-label="Filter by status">
+              <option value="all">Any status</option>
+              <option value="unset">Not set</option>
+              <option value="draft">Draft</option>
+              <option value="review">In progress</option>
+              <option value="ready">Ready</option>
+              <option value="na">N/A</option>
+            </select>
+          </label>
+          <label class="wb-field wb-search-field">
+            <span>Find</span>
+            <input id="wb-search" type="search" placeholder="Title or clause" autocomplete="off" />
+          </label>
+        </div>
+        <div class="wb-toolbar-actions">
+          <button type="button" class="wb-btn" id="wb-export">Export JSON</button>
+          <button type="button" class="wb-btn wb-btn-file" id="wb-import-open" aria-controls="wb-import">Import</button>
+          <input type="file" id="wb-import" accept="application/json,.json" hidden />
+          <button type="button" class="wb-btn wb-btn-quiet" id="wb-clear">Clear local data</button>
+        </div>
+      </div>
+
+      </details>
+      <div class="wb-layout">
+        <section class="wb-panel" aria-labelledby="wb-list-title">
+          <header class="wb-panel-head">
+            <h2 id="wb-list-title">Artefacts</h2>
+            <p id="wb-list-meta" class="wb-meta"></p>
+          </header>
+          <div class="wb-list" id="wb-list"></div>
+        </section>
+
+        <section class="wb-panel" aria-labelledby="wb-coverage-title">
+          <header class="wb-panel-head">
+            <h2 id="wb-coverage-title">Coverage</h2>
+            <p class="wb-meta">27002 controls carry their Annex A identifier (A.x.y).</p>
+          </header>
+          <div class="wb-coverage-tabs" role="tablist" aria-label="Coverage views">
+            <button type="button" class="wb-tab active" data-wb-tab="clauses" role="tab" aria-selected="true">Clauses</button>
+            <button type="button" class="wb-tab" data-wb-tab="risks" role="tab" aria-selected="false">Risk scenarios</button>
+            <button type="button" class="wb-tab" data-wb-tab="checklist" role="tab" aria-selected="false">Audit prep</button>
+          </div>
+          <div class="wb-coverage-body" id="wb-coverage-body"></div>
+        </section>
+      </div>
+      <p class="wb-meta wb-study-link"><a class="dash-link" href="engineering.html#eng-lab">Six-week lab on Engineering →</a></p>
+      </div>
+    </section>
+
+    <section class="view" id="processes-view" aria-labelledby="processes-title">
+      <header class="view-header">
+        <div class="view-header-grid">
+          <div>
+            <h1 id="processes-title">ISMS processes</h1>
+          </div>
+        </div>
+      </header>
+      <div class="view-surface">
+      <div class="section-index-layout">
+        <nav class="process-summary page-jumps section-index" id="process-summary" aria-label="On this page"></nav>
+        <div class="section-index-main">
+          <div class="process-grid" id="process-grid"></div>
+        </div>
+      </div>
+      </div>
+    </section>
+
+    <section class="view" id="soa-view" aria-labelledby="soa-title">
+      <header class="view-header">
+        <div class="view-header-grid">
+          <div>
+            <p class="eyebrow">ISO 27001:2022 Clause 6.1.3</p>
+            <h1 id="soa-title">Statement of Applicability</h1>
+          </div>
+        </div>
+      </header>
+      <div class="view-surface">
+
+      <details class="wb-banner soa-source-note">
+        <summary>Designed target, not live operation.</summary>
+        Implemented means the control operates as specified for its full scope. The Control Owner keeps evidence of that operation. The status values on this page are design examples. It is not a claim that the control is in live operation.
+      </details>
+
+      <div class="dash-kpis" id="soa-kpis" aria-label="SoA metrics"></div>
+      <div class="filter-row" id="soa-status-filter" role="group" aria-label="Filter by implementation status"></div>
+      <div class="section-index-layout">
+        <nav class="page-jumps section-index" id="soa-jumps" aria-label="On this page"></nav>
+        <div class="section-index-main">
+          <div id="soa-themes"></div>
+        </div>
+      </div>
+      <div class="context-link-row">
+        <a class="process-context-link" href="soc2.html"><span>SOC 2 crosswalk</span><strong>Trust Services Criteria mapped to these controls</strong><span aria-hidden="true">→</span></a>
+      </div>
+
+      </div>
+    </section>
+
+    <section class="view" id="soc2-view" aria-labelledby="soc2-title">
+      <header class="view-header">
+        <div class="view-header-grid">
+          <div>
+            <p class="eyebrow">AICPA Trust Services Criteria 2017 · ISO/IEC 27001:2022</p>
+            <h1 id="soc2-title">SOC 2 mapping</h1>
+          </div>
+          <p>Each Security, Availability and Confidentiality criterion, mapped to the ISMS clauses and Annex A controls, with each partial match marked. Control status comes from the SoA.</p>
+        </div>
+      </header>
+      <div class="view-surface">
+      <div class="wb-banner" role="note">
+        <strong>Author analysis, not an AICPA mapping.</strong>
+        The criterion summaries are paraphrases, and the SoA status values are design examples. Northstar Labs is a synthetic organisation. No service auditor examined this description.
+      </div>
+      <div class="dash-kpis" id="soc2-kpis" aria-label="SOC 2 mapping metrics"></div>
+      <div class="section-index-layout">
+        <nav class="page-jumps section-index" id="soc2-jumps" aria-label="On this page"></nav>
+        <div class="section-index-main" id="soc2-content"></div>
+      </div>
+      </div>
+    </section>
+
+    <section class="view" id="pdca-view" aria-labelledby="pdca-view-title">
+      <header class="view-header">        <div class="view-header-grid">
+          <div>
+            <p class="eyebrow">ISO 27001 clauses 4-10</p>
+            <h1 id="pdca-view-title">The PDCA lifecycle</h1>
+          </div>
+        </div>
+      </header>
+      <div class="view-surface">
+      <div class="section-index-layout">
+        <nav class="page-jumps section-index" id="pdca-jumps" aria-label="On this page"></nav>
+        <div class="section-index-main">
+          <div class="pdca-lifecycle" id="pdca-lifecycle"></div>
+        </div>
+      </div>
+      <div class="context-link-row">
+        <a class="process-context-link" href="soa.html"><span>Clause 6.1.3 evidence — decided in Plan</span><strong>Open the Statement of Applicability</strong><span aria-hidden="true">→</span></a>
+        <a class="process-context-link" href="processes.html"><span>Operational companion</span><strong>Open the process flows</strong><span aria-hidden="true">→</span></a>
+      </div>
+      </div>
+    </section>
+
+    <section class="view" id="assurance-view" aria-labelledby="assurance-title">
+      <nav class="space-nav" aria-label="Engineering sections">
+        <a href="engineering.html">Overview</a>
+        <a href="assurance.html" aria-current="page">Engineering Labs</a>
+        <a href="control-room.html">Policy Simulator</a>
+      </nav>
+      <header class="view-header">
+        <div class="view-header-grid">
+          <div>
+            <h1 id="assurance-title">Engineering Labs</h1>
+          </div>
+        </div>
+      </header>
+      <div class="view-surface">
+      <div class="learning-disclosure" id="learning-disclosure"></div>
+      <div class="section-index-layout">
+        <nav class="lab-index section-index" id="learning-metrics" aria-label="On this page"></nav>
+        <div class="section-index-main">
+          <div class="learning-tracks" id="learning-tracks"></div>
+        </div>
+      </div>
+      </div>
+    </section>
+
+    <section class="view" id="control-room-view" aria-labelledby="control-room-title">
+      <nav class="space-nav" aria-label="Engineering sections">
+        <a href="engineering.html">Overview</a>
+        <a href="assurance.html">Engineering Labs</a>
+        <a href="control-room.html" aria-current="page">Policy Simulator</a>
+      </nav>
+      <header class="view-header">
+        <div class="view-header-grid">
+          <div>
+            <h1 id="control-room-title">Policy Simulator</h1>
+          </div>
+        </div>
+      </header>
+      <div class="view-surface">
+      <div class="control-disclosure">
+        <strong>Simulation</strong>
+        <p id="control-room-disclosure">This is a local simulation. It does not start a real agent. It does not change AWS, approvals, or production systems. A decision is not an enforcement event. A download is not operational evidence.</p>
+      </div>
+      <div class="control-workspace">
+        <section class="scenario-rail" aria-labelledby="scenario-selector-title">
+          <header class="scenario-rail-head">
+            <h2 id="scenario-selector-title">Requests</h2>
+          </header>
+          <div class="scenario-selector" id="scenario-selector" aria-label="Northstar Labs scenarios"></div>
+          <div class="scenario-input" id="scenario-input" aria-live="polite"></div>
+        </section>
+        <section class="control-decision" aria-labelledby="decision-title">
+          <header class="decision-head">
+            <div>
+              <h2 id="decision-title">Decision path</h2>
+            </div>
+            <div class="decision-runtime" id="decision-runtime" aria-live="polite">Loading local OPA Wasm runtime…</div>
+          </header>
+          <div class="decision-path" id="decision-path" role="list" aria-label="Policy evaluation path"></div>
+          <div class="decision-summary" id="decision-summary" role="status" aria-live="polite" aria-atomic="true"></div>
+          <section class="decision-record" aria-labelledby="record-title">
+            <header class="record-head">
+              <div>
+                <h2 id="record-title">Decision record</h2>
+              </div>
+              <div class="record-actions">
+                <button class="record-button" id="download-decision" type="button" disabled>Download decision</button>
+              </div>
+            </header>
+            <details class="record-disclosure"><summary>Inspect the decision record</summary><pre class="record-code" id="decision-record" tabindex="0">Loading the local policy runtime. No decision has been made yet.</pre></details>
+          </section>
+        </section>
+      </div>
+      </div>
+    </section>
+  </main>
+  <nav class="tabbar glass" aria-label="Sections">
+    <a class="nav-btn tab" data-view="overview" href="index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Overview</span></a>
+    <a class="nav-btn tab" data-view="library" href="library.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg><span>Library</span></a>
+    <a class="nav-btn tab" data-view="pdca" href="pdca.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg><span>PDCA</span></a>
+    <a class="nav-btn tab" data-view="workbench" href="workbench.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/><path d="M14 4h7"/><path d="M14 9h7"/><path d="M14 15h7"/><path d="M14 20h7"/></svg><span>Workbench</span></a>
+    <button class="tab tab-more" type="button" popovertarget="app-nav"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg><span>More</span></button>
+  </nav>
+
+  <footer><strong>ISMS System Portfolio.</strong> Reusable templates and sample labs. The private vault is the source of truth.</footer>
+
+  <div class="detail-overlay" id="detail-overlay" aria-hidden="true">
+    <section class="detail-panel" id="detail-panel" role="dialog" aria-modal="true" aria-labelledby="detail-title" inert>
+      <header class="detail-header">
+        <div class="detail-header-main">
+          <div class="detail-overline" id="detail-overline"></div>
+          <h2 class="detail-title" id="detail-title"></h2>
+        </div>
+        <div class="detail-actions">
+          <button class="detail-focus" id="detail-focus" type="button" aria-pressed="false">Focus reading</button>
+          <button class="detail-edit" id="detail-edit" type="button" hidden>Edit locally</button>
+          <button class="detail-close" id="detail-close" type="button" aria-label="Close detail view">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+      </header>
+      <p class="sr-only" id="detail-status" role="status" aria-live="polite"></p>
+      <div class="detail-scroll" id="detail-scroll">
+        <div id="detail-content"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="edit-overlay" id="edit-overlay" aria-hidden="true">
+    <section class="edit-panel" id="edit-panel" role="dialog" aria-modal="true" aria-labelledby="edit-title" inert>
+      <header class="edit-header">
+        <div>
+          <div class="edit-overline">Local editor / document body only</div>
+          <h2 class="edit-title" id="edit-title">Edit artefact</h2>
+        </div>
+        <button class="edit-close" id="edit-close" type="button" aria-label="Close local editor">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </header>
+      <div class="edit-protection">
+        <strong>Protected metadata</strong>
+        <span>Frontmatter, document-control YAML, and filename cannot be changed here.</span>
+        <span class="edit-revision" id="edit-revision"></span>
+      </div>
+      <div class="edit-workspace">
+        <section class="edit-pane" aria-labelledby="edit-source-label">
+          <div class="edit-pane-head">
+            <span id="edit-source-label">Markdown source</span>
+            <span id="edit-character-count"></span>
+          </div>
+          <textarea class="edit-body" id="edit-body" aria-label="Editable artefact Markdown body" spellcheck="false"></textarea>
+        </section>
+        <section class="edit-pane" aria-labelledby="edit-diff-label">
+          <div class="edit-pane-head">
+            <span id="edit-diff-label">Unified diff</span>
+            <span>Review before save</span>
+          </div>
+          <pre class="edit-diff" id="edit-diff">Change the Markdown body, then preview the exact diff.</pre>
+        </section>
+      </div>
+      <footer class="edit-footer">
+        <div class="edit-status" id="edit-status" aria-live="polite">Local changes are not saved until validation succeeds.</div>
+        <div class="edit-buttons">
+          <button class="edit-button" id="edit-preview" type="button">Preview changes</button>
+          <button class="edit-button primary" id="edit-save" type="button" disabled>Save and rebuild</button>
+        </div>
+      </footer>
+    </section>
+  </div>
+
+<script src="assets/pdca-loader.js"></script>
+</body>
+</html>

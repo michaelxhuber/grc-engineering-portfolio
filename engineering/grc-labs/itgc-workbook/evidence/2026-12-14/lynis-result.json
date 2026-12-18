@@ -1,0 +1,17 @@
+{
+  "control_id": "ITGC-OPS-03",
+  "result": "FAIL",
+  "hardening_index": 71,
+  "threshold": 70,
+  "warning_count": 1,
+  "suggestion_count": 33,
+  "reasons": [
+    "1 warning(s): PKGS-7392"
+  ],
+  "warnings": [
+    {
+      "test_id": "PKGS-7392",
+      "message": "Found one or more vulnerable packages."
+    }
+  ]
+}

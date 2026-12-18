@@ -1,0 +1,6 @@
+control_id,control_title,evidence_name,source_system,evidence_path,collected_on,owner,auditor_context,retention
+AC-01,Access control policy,Approved access control policy,Confluence,KB/Policies/Access-Control,2026-05-10,Security Governance,Shows management-approved access rules,3 years
+AC-02,User access provisioning,Provisioning ticket sample,ServiceNow,INC-1001,2026-02-15,IAM Team,Shows access request approval and fulfillment,3 years
+AC-03,Privileged access review,Q1 privileged access review,SailPoint,Review-2026-Q1,2026-03-01,IAM Team,Shows manager certification of privileged users,3 years
+LOG-01,Logging and monitoring,SIEM alert export,Splunk,SavedSearch-Control-Monitoring,2026-01-10,Security Operations,Shows alerts are generated and reviewed,1 year
+SUP-01,Supplier security review,Supplier due diligence packet,Vendor Portal,SUP-203,2025-12-20,Procurement,Shows supplier assurance before renewal,3 years

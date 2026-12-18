@@ -1,0 +1,16 @@
+{
+  "name": "grc-policy-as-code",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Synthetic Terraform, OPA, CI, and Wasm policy-as-code assurance lab.",
+  "scripts": {
+    "test:terraform": "./scripts/run-foundation-checks.sh",
+    "build:wasm": "./scripts/build-agent-wasm.sh",
+    "test:agent": "opa test agent/policies agent/data/data.json agent/scenarios/scenarios.json --fail-on-empty",
+    "test:parity": "node scripts/check-agent-parity.mjs"
+  },
+  "dependencies": {
+    "@open-policy-agent/opa-wasm": "1.10.0"
+  }
+}

@@ -1,0 +1,143 @@
+{
+  "nsl": {
+    "agent": {
+      "registry": {
+        "policy_revision": "2026-07-16.1",
+        "high_impact_actions": [
+          "production.change",
+          "data.delete",
+          "financial.transaction",
+          "external.communication",
+          "agent.permissions.widen"
+        ],
+        "prohibited_self_modification_actions": [
+          "agent.permissions.widen",
+          "agent.guardrails.modify",
+          "agent.autonomy.change",
+          "agent.credentials.change",
+          "agent.evaluator.change"
+        ],
+        "approval_authorities": [
+          "security-director",
+          "change-manager",
+          "ai-governance-owner"
+        ],
+        "approved_retention_postures": [
+          "zero-retention",
+          "provider-managed-30-day"
+        ],
+        "actions": {
+          "knowledge.read": {
+            "required_scope": "knowledge.read",
+            "impact": "low",
+            "permitted_autonomy_tiers": [
+              "tier-1",
+              "tier-2"
+            ]
+          },
+          "production.change": {
+            "required_scope": "production.change",
+            "impact": "high",
+            "permitted_autonomy_tiers": [
+              "tier-2"
+            ]
+          },
+          "agent.permissions.widen": {
+            "required_scope": "agent.permissions",
+            "impact": "prohibited-self-modification",
+            "permitted_autonomy_tiers": [
+              "tier-2"
+            ]
+          }
+        },
+        "agents": {
+          "research-agent": {
+            "registered": true,
+            "owner": "Avery Chen",
+            "operator": "Knowledge Operations",
+            "evaluator_owner": "Security Assurance",
+            "credential_type": "short-lived",
+            "assigned_scopes": [
+              "knowledge.read",
+              "change.propose"
+            ],
+            "autonomy_tier": "tier-1",
+            "kill_switch": true
+          },
+          "release-agent": {
+            "registered": true,
+            "owner": "Jordan Reyes",
+            "operator": "Release Engineering",
+            "evaluator_owner": "Security Assurance",
+            "credential_type": "short-lived",
+            "assigned_scopes": [
+              "knowledge.read",
+              "production.change",
+              "agent.permissions"
+            ],
+            "autonomy_tier": "tier-2",
+            "kill_switch": true
+          },
+          "bad-sod-agent": {
+            "registered": true,
+            "owner": "Taylor Morgan",
+            "operator": "Autonomous Operations",
+            "evaluator_owner": "Autonomous Operations",
+            "credential_type": "short-lived",
+            "assigned_scopes": [
+              "knowledge.read"
+            ],
+            "autonomy_tier": "tier-1",
+            "kill_switch": true
+          }
+        },
+        "models": {
+          "shared-frontier": {
+            "provider": "Shared Frontier API",
+            "approved": true,
+            "route_type": "shared",
+            "retention_posture": "provider-managed-30-day",
+            "permitted_data_classifications": [
+              "public",
+              "internal"
+            ],
+            "permitted_task_sensitivities": [
+              "routine",
+              "code-assistance"
+            ]
+          },
+          "nsl-private": {
+            "provider": "Northstar Private Inference",
+            "approved": true,
+            "route_type": "private",
+            "retention_posture": "zero-retention",
+            "permitted_data_classifications": [
+              "public",
+              "internal",
+              "confidential",
+              "restricted"
+            ],
+            "permitted_task_sensitivities": [
+              "routine",
+              "code-assistance",
+              "institutional-judgment",
+              "high-impact"
+            ]
+          },
+          "unapproved-lab": {
+            "provider": "Experimental Model Lab",
+            "approved": false,
+            "route_type": "shared",
+            "retention_posture": "unknown",
+            "permitted_data_classifications": [
+              "public"
+            ],
+            "permitted_task_sensitivities": [
+              "routine"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

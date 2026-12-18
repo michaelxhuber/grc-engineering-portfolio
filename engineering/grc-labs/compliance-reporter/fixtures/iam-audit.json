@@ -1,0 +1,371 @@
+{
+  "account_id": "123456789012",
+  "source": "fixture",
+  "collected_at": "2026-08-18T00:00:00+00:00",
+  "caller_arn": "arn:aws:iam::123456789012:user/auditor",
+  "collector_errors": [],
+  "summary": {
+    "users": 4,
+    "roles": 2,
+    "groups": 2,
+    "customer_policies": 1,
+    "fail": 11,
+    "pass": 10,
+    "fail_high_or_worse": 8
+  },
+  "findings": [
+    {
+      "check_id": "IAM-004",
+      "title": "IAM user has AdministratorAccess",
+      "severity": "critical",
+      "status": "FAIL",
+      "resource": "arn:aws:iam::123456789012:user/alice",
+      "evidence": "attached AdministratorAccess; group admins",
+      "remediation": "Remove AdministratorAccess from the user. Use a role with a tight trust policy.",
+      "nist_800_53": [
+        "AC-6"
+      ],
+      "iso_27001": [
+        "A.5.15",
+        "A.8.2"
+      ],
+      "cis_aws": null
+    },
+    {
+      "check_id": "IAM-004",
+      "title": "IAM user has AdministratorAccess",
+      "severity": "critical",
+      "status": "PASS",
+      "resource": "arn:aws:iam::123456789012:user/bob",
+      "evidence": "No AdministratorAccess on the user or its groups.",
+      "remediation": "Remove AdministratorAccess from the user. Use a role with a tight trust policy.",
+      "nist_800_53": [
+        "AC-6"
+      ],
+      "iso_27001": [
+        "A.5.15",
+        "A.8.2"
+      ],
+      "cis_aws": null
+    },
+    {
+      "check_id": "IAM-004",
+      "title": "IAM user has AdministratorAccess",
+      "severity": "critical",
+      "status": "PASS",
+      "resource": "arn:aws:iam::123456789012:user/carol",
+      "evidence": "No AdministratorAccess on the user or its groups.",
+      "remediation": "Remove AdministratorAccess from the user. Use a role with a tight trust policy.",
+      "nist_800_53": [
+        "AC-6"
+      ],
+      "iso_27001": [
+        "A.5.15",
+        "A.8.2"
+      ],
+      "cis_aws": null
+    },
+    {
+      "check_id": "IAM-004",
+      "title": "IAM user has AdministratorAccess",
+      "severity": "critical",
+      "status": "PASS",
+      "resource": "arn:aws:iam::123456789012:user/svc-deploy",
+      "evidence": "No AdministratorAccess on the user or its groups.",
+      "remediation": "Remove AdministratorAccess from the user. Use a role with a tight trust policy.",
+      "nist_800_53": [
+        "AC-6"
+      ],
+      "iso_27001": [
+        "A.5.15",
+        "A.8.2"
+      ],
+      "cis_aws": null
+    },
+    {
+      "check_id": "IAM-005",
+      "title": "Identity allows Action=* on Resource=*",
+      "severity": "critical",
+      "status": "FAIL",
+      "resource": "arn:aws:iam::123456789012:user/svc-deploy/inline/deploy",
+      "evidence": "Inline policy deploy has Allow Action=* Resource=*.",
+      "remediation": "Replace the wildcard with the least set of actions and resources.",
+      "nist_800_53": [
+        "AC-6"
+      ],
+      "iso_27001": [
+        "A.8.2",
+        "A.8.3"
+      ],
+      "cis_aws": null
+    },
+    {
+      "check_id": "IAM-006",
+      "title": "Root access keys must not exist",
+      "severity": "critical",
+      "status": "FAIL",
+      "resource": "account/123456789012/root",
+      "evidence": "AccountAccessKeysPresent=1",
+      "remediation": "Delete every root access key. Use an IAM or Identity Center user for API work.",
+      "nist_800_53": [
+        "AC-6",
+        "IA-5"
+      ],
+      "iso_27001": [
+        "A.5.15",
+        "A.5.17"
+      ],
+      "cis_aws": "1.4"
+    },
+    {
+      "check_id": "IAM-007",
+      "title": "Root account MFA must be enabled",
+      "severity": "critical",
+      "status": "FAIL",
+      "resource": "account/123456789012/root",
+      "evidence": "AccountMFAEnabled=0",
+      "remediation": "Enable MFA on the root user. Prefer a hardware token.",
+      "nist_800_53": [
+        "IA-2"
+      ],
+      "iso_27001": [
+        "A.5.17"
+      ],
+      "cis_aws": "1.5"
+    },
+    {
+      "check_id": "IAM-009",
+      "title": "Role trust policy allows Principal=*",
+      "severity": "critical",
+      "status": "PASS",
+      "resource": "arn:aws:iam::123456789012:role/lambda-reader",
+      "evidence": "Trust policy does not allow Principal=*.",
+      "remediation": "Set the trust Principal to a named account, service, or role. Add an external ID or condition if cross-account.",
+      "nist_800_53": [
+        "AC-3",
+        "AC-6"
+      ],
+      "iso_27001": [
+        "A.5.15",
+        "A.8.3"
+      ],
+      "cis_aws": null
+    },
+    {
+      "check_id": "IAM-009",
+      "title": "Role trust policy allows Principal=*",
+      "severity": "critical",
+      "status": "FAIL",
+      "resource": "arn:aws:iam::123456789012:role/open-admin",
+      "evidence": "assume_role_policy Principal includes *.",
+      "remediation": "Set the trust Principal to a named account, service, or role. Add an external ID or condition if cross-account.",
+      "nist_800_53": [
+        "AC-3",
+        "AC-6"
+      ],
+      "iso_27001": [
+        "A.5.15",
+        "A.8.3"
+      ],
+      "cis_aws": null
+    },
+    {
+      "check_id": "IAM-001",
+      "title": "Console user has no MFA",
+      "severity": "high",
+      "status": "FAIL",
+      "resource": "arn:aws:iam::123456789012:user/alice",
+      "evidence": "password_enabled=true mfa_active=false",
+      "remediation": "Enable MFA on every IAM user that has a console password.",
+      "nist_800_53": [
+        "IA-2"
+      ],
+      "iso_27001": [
+        "A.5.17"
+      ],
+      "cis_aws": "1.10"
+    },
+    {
+      "check_id": "IAM-001",
+      "title": "Console user has no MFA",
+      "severity": "high",
+      "status": "PASS",
+      "resource": "arn:aws:iam::123456789012:user/carol",
+      "evidence": "password_enabled=true mfa_active=true",
+      "remediation": "Enable MFA on every IAM user that has a console password.",
+      "nist_800_53": [
+        "IA-2"
+      ],
+      "iso_27001": [
+        "A.5.17"
+      ],
+      "cis_aws": "1.10"
+    },
+    {
+      "check_id": "IAM-002",
+      "title": "Active access key is older than 90 days",
+      "severity": "high",
+      "status": "FAIL",
+      "resource": "arn:aws:iam::123456789012:user/alice/access-key/AKIAIOSFODNN7EXAMPLE",
+      "evidence": "create_date=2024-01-01 age_days=960",
+      "remediation": "Rotate the access key. Prefer an IAM role over long-lived keys.",
+      "nist_800_53": [
+        "IA-5"
+      ],
+      "iso_27001": [
+        "A.5.17"
+      ],
+      "cis_aws": "1.14"
+    },
+    {
+      "check_id": "IAM-002",
+      "title": "Active access key is older than 90 days",
+      "severity": "high",
+      "status": "PASS",
+      "resource": "arn:aws:iam::123456789012:user/svc-deploy/access-key/AKIAI44QH8DHBEXAMPLE",
+      "evidence": "create_date=2026-08-01 age_days=17",
+      "remediation": "Rotate the access key. Prefer an IAM role over long-lived keys.",
+      "nist_800_53": [
+        "IA-5"
+      ],
+      "iso_27001": [
+        "A.5.17"
+      ],
+      "cis_aws": "1.14"
+    },
+    {
+      "check_id": "IAM-008",
+      "title": "Account password policy is missing or too short",
+      "severity": "high",
+      "status": "FAIL",
+      "resource": "account/123456789012/password-policy",
+      "evidence": "MinimumPasswordLength=8 (< 14).",
+      "remediation": "Set MinimumPasswordLength >= 14. Leave expiry off. Change a password only after compromise (NIST SP 800-63B).",
+      "nist_800_53": [
+        "IA-5"
+      ],
+      "iso_27001": [
+        "A.5.17"
+      ],
+      "cis_aws": "1.8"
+    },
+    {
+      "check_id": "IAM-003",
+      "title": "Active access key is unused for 90 days",
+      "severity": "medium",
+      "status": "FAIL",
+      "resource": "arn:aws:iam::123456789012:user/alice/access-key/AKIAIOSFODNN7EXAMPLE",
+      "evidence": "last_used=2025-01-01 unused_days=594",
+      "remediation": "Disable and delete unused access keys.",
+      "nist_800_53": [
+        "AC-2"
+      ],
+      "iso_27001": [
+        "A.5.16",
+        "A.5.18"
+      ],
+      "cis_aws": "1.12"
+    },
+    {
+      "check_id": "IAM-003",
+      "title": "Active access key is unused for 90 days",
+      "severity": "medium",
+      "status": "PASS",
+      "resource": "arn:aws:iam::123456789012:user/svc-deploy/access-key/AKIAI44QH8DHBEXAMPLE",
+      "evidence": "last_used=2026-08-17 unused_days=1",
+      "remediation": "Disable and delete unused access keys.",
+      "nist_800_53": [
+        "AC-2"
+      ],
+      "iso_27001": [
+        "A.5.16",
+        "A.5.18"
+      ],
+      "cis_aws": "1.12"
+    },
+    {
+      "check_id": "IAM-010",
+      "title": "IAM user has no recorded use for 90 days",
+      "severity": "medium",
+      "status": "PASS",
+      "resource": "arn:aws:iam::123456789012:user/alice",
+      "evidence": "create_date=2024-01-01 unused_days=17 never_used=false",
+      "remediation": "Disable or delete unused IAM users after an owner review.",
+      "nist_800_53": [
+        "AC-2"
+      ],
+      "iso_27001": [
+        "A.5.16",
+        "A.5.18"
+      ],
+      "cis_aws": "1.12"
+    },
+    {
+      "check_id": "IAM-010",
+      "title": "IAM user has no recorded use for 90 days",
+      "severity": "medium",
+      "status": "FAIL",
+      "resource": "arn:aws:iam::123456789012:user/bob",
+      "evidence": "create_date=2023-01-01 unused_days=1325 never_used=true",
+      "remediation": "Disable or delete unused IAM users after an owner review.",
+      "nist_800_53": [
+        "AC-2"
+      ],
+      "iso_27001": [
+        "A.5.16",
+        "A.5.18"
+      ],
+      "cis_aws": "1.12"
+    },
+    {
+      "check_id": "IAM-010",
+      "title": "IAM user has no recorded use for 90 days",
+      "severity": "medium",
+      "status": "PASS",
+      "resource": "arn:aws:iam::123456789012:user/carol",
+      "evidence": "create_date=2026-07-01 unused_days=3 never_used=false",
+      "remediation": "Disable or delete unused IAM users after an owner review.",
+      "nist_800_53": [
+        "AC-2"
+      ],
+      "iso_27001": [
+        "A.5.16",
+        "A.5.18"
+      ],
+      "cis_aws": "1.12"
+    },
+    {
+      "check_id": "IAM-010",
+      "title": "IAM user has no recorded use for 90 days",
+      "severity": "medium",
+      "status": "PASS",
+      "resource": "arn:aws:iam::123456789012:user/svc-deploy",
+      "evidence": "create_date=2026-08-01 unused_days=1 never_used=false",
+      "remediation": "Disable or delete unused IAM users after an owner review.",
+      "nist_800_53": [
+        "AC-2"
+      ],
+      "iso_27001": [
+        "A.5.16",
+        "A.5.18"
+      ],
+      "cis_aws": "1.12"
+    },
+    {
+      "check_id": "IAM-012",
+      "title": "Customer policy allows a service-wide Action on Resource=*",
+      "severity": "medium",
+      "status": "FAIL",
+      "resource": "arn:aws:iam::123456789012:policy/WideS3",
+      "evidence": "Customer policy WideS3 allows a service:* action on Resource=*.",
+      "remediation": "Limit the action list and the resource ARNs.",
+      "nist_800_53": [
+        "AC-6"
+      ],
+      "iso_27001": [
+        "A.8.2"
+      ],
+      "cis_aws": null
+    }
+  ]
+}

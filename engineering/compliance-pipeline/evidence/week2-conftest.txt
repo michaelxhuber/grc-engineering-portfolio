@@ -1,0 +1,39 @@
+# Week 2 evidence — 2026-08-14
+
+## opa test policies/ -v
+policies/sc28_encryption_aws_test.rego:20:
+data.compliance.sc28_aws.test_compliant_bucket_passes: PASS (508.333µs)
+
+policies/ac3_no_public_aws_test.rego:39:
+data.compliance.ac3_aws.test_missing_pab_denied: PASS (993.584µs)
+
+policies/cm6_required_tags_aws_test.rego:28:
+data.compliance.cm6_aws.test_missing_tags_denied: PASS (1.058792ms)
+
+policies/sc28_encryption_aws_test.rego:24:
+data.compliance.sc28_aws.test_unencrypted_bucket_denied: PASS (1.154375ms)
+
+policies/cm6_required_tags_aws_test.rego:24:
+data.compliance.cm6_aws.test_all_tags_present_passes: PASS (1.430833ms)
+
+policies/ac3_no_public_aws_test.rego:35:
+data.compliance.ac3_aws.test_complete_pab_passes: PASS (2.132042ms)
+--------------------------------------------------------------------------------
+PASS: 6/6
+
+## conftest against committed plan.json (must pass)
+### SC-28
+
+[32m1 test, 1 passed, 0 warnings, 0 failures, 0 exceptions[0m
+### AC-3
+
+[32m2 tests, 2 passed, 0 warnings, 0 failures, 0 exceptions[0m
+### CM-6
+
+[32m1 test, 1 passed, 0 warnings, 0 failures, 0 exceptions[0m
+
+## conftest against plan with encryption resources removed (SC-28 must fail)
+[31mFAIL[0m - /tmp/plan-broken-sc28.json - compliance.sc28_aws - SC-28: aws_s3_bucket.log has no matching aws_s3_bucket_server_side_encryption_configuration. Add one that references this bucket.
+[31mFAIL[0m - /tmp/plan-broken-sc28.json - compliance.sc28_aws - SC-28: aws_s3_bucket.primary has no matching aws_s3_bucket_server_side_encryption_configuration. Add one that references this bucket.
+
+[31m2 tests, 0 passed, 0 warnings, 2 failures, 0 exceptions[0m

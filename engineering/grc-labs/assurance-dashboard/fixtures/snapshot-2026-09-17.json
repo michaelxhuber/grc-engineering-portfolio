@@ -1,0 +1,157 @@
+{
+  "meta": {
+    "generated_at": "2026-09-17T10:00:00+00:00",
+    "inputs": [
+      "--iam=iam-audit.json",
+      "--security-hub=securityhub-findings.json"
+    ],
+    "evidence_rows": 40,
+    "refreshed_at": "2026-09-17T12:00:00+00:00",
+    "sla_hours": 168.0
+  },
+  "summary": {
+    "controls": 8,
+    "fail": 4,
+    "warn": 0,
+    "pass": 4,
+    "stale": 3
+  },
+  "controls": [
+    {
+      "control_id": "IAM-006",
+      "status": "PASS",
+      "fail_count": 0,
+      "warn_count": 0,
+      "pass_count": 1,
+      "worst_severity": "critical",
+      "owner": "Identity",
+      "last_evidence_at": "2026-09-16T10:00:00+00:00",
+      "sources": "iam-audit",
+      "resources": "account/123456789012/root",
+      "title": "Root access keys must not exist",
+      "freshness": "fresh",
+      "age_hours": 26.0
+    },
+    {
+      "control_id": "IAM-007",
+      "status": "PASS",
+      "fail_count": 0,
+      "warn_count": 0,
+      "pass_count": 1,
+      "worst_severity": "critical",
+      "owner": "Identity",
+      "last_evidence_at": "2026-09-16T10:00:00+00:00",
+      "sources": "iam-audit",
+      "resources": "account/123456789012/root",
+      "title": "Root account MFA must be enabled",
+      "freshness": "fresh",
+      "age_hours": 26.0
+    },
+    {
+      "control_id": "IAM-008",
+      "status": "PASS",
+      "fail_count": 0,
+      "warn_count": 0,
+      "pass_count": 1,
+      "worst_severity": "high",
+      "owner": "Identity",
+      "last_evidence_at": "2026-09-16T10:00:00+00:00",
+      "sources": "iam-audit",
+      "resources": "account/123456789012/password-policy",
+      "title": "Account password policy is missing or too short",
+      "freshness": "fresh",
+      "age_hours": 26.0
+    },
+    {
+      "control_id": "AC-6",
+      "status": "FAIL",
+      "fail_count": 2,
+      "warn_count": 0,
+      "pass_count": 1,
+      "worst_severity": "critical",
+      "owner": "Identity",
+      "last_evidence_at": "2026-08-18T00:00:00+00:00",
+      "sources": "iam-audit",
+      "resources": "arn:aws:iam::123456789012:user/alice",
+      "title": "IAM user has AdministratorAccess",
+      "freshness": "stale",
+      "age_hours": 732.0
+    },
+    {
+      "control_id": "S3.8",
+      "status": "FAIL",
+      "fail_count": 1,
+      "warn_count": 0,
+      "pass_count": 0,
+      "worst_severity": "high",
+      "owner": "Storage",
+      "last_evidence_at": "2026-08-17T09:00:00+00:00",
+      "sources": "security-hub",
+      "resources": "arn:aws:s3:::demo-public",
+      "title": "S3 general purpose buckets should block public access",
+      "freshness": "stale",
+      "age_hours": 747.0
+    },
+    {
+      "control_id": "CloudTrail.1",
+      "status": "FAIL",
+      "fail_count": 1,
+      "warn_count": 0,
+      "pass_count": 0,
+      "worst_severity": "high",
+      "owner": "Logging",
+      "last_evidence_at": "2026-09-16T10:00:00+00:00",
+      "sources": "cloudtrail",
+      "resources": "demo-trail",
+      "title": "CloudTrail multi-Region trail is logging",
+      "freshness": "fresh",
+      "age_hours": 26.0
+    },
+    {
+      "control_id": "IAM-004",
+      "status": "FAIL",
+      "fail_count": 1,
+      "warn_count": 0,
+      "pass_count": 2,
+      "worst_severity": "critical",
+      "owner": "Identity",
+      "last_evidence_at": "2026-08-18T00:00:00+00:00",
+      "sources": "iam-audit",
+      "resources": "arn:aws:iam::123456789012:user/alice",
+      "title": "IAM user has AdministratorAccess",
+      "freshness": "stale",
+      "age_hours": 732.0
+    },
+    {
+      "control_id": "SC-28",
+      "status": "PASS",
+      "fail_count": 0,
+      "warn_count": 0,
+      "pass_count": 1,
+      "worst_severity": "low",
+      "owner": "Storage",
+      "last_evidence_at": "2026-09-16T10:00:00+00:00",
+      "sources": "security-hub",
+      "resources": "arn:aws:rds:us-east-1:123456789012:db:demo",
+      "title": "RDS encryption at rest",
+      "freshness": "fresh",
+      "age_hours": 26.0
+    }
+  ],
+  "freshness": {
+    "sla_hours": 168.0,
+    "as_of": "2026-09-17T12:00:00+00:00",
+    "stale_count": 3
+  },
+  "open_responses": [
+    {
+      "source_filename": "04-overdue-state.json",
+      "status": "acknowledged",
+      "breaches": [
+        "remediation_overdue"
+      ],
+      "n8n_version": "2.38.7",
+      "run_at": "2026-09-12T18:15:01+00:00"
+    }
+  ]
+}

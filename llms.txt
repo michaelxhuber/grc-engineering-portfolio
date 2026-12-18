@@ -1,0 +1,20 @@
+# ISMS System Portfolio
+
+> Michael Huber's portfolio: an ISO/IEC 27001:2022 information security management system presented as a working system. 205 templates, 18 processes, a Statement of Applicability and GRC engineering labs. Content is CC BY 4.0; code is MIT.
+
+The interactive site renders with JavaScript. The Markdown files below carry the same content as plain text.
+
+## Overview
+
+- [Portfolio overview](portfolio/index.md): who, what, certifications and key numbers
+- [Artefact library](portfolio/library.md): all 205 templates with links to each full template
+- [Statement of Applicability](portfolio/soa.md): 93 Annex A controls with decision, status and justification
+- [ISMS processes](portfolio/processes.md): owners, inputs, steps and outputs
+- [CIS benchmark crosswalk](portfolio/cis-crosswalk.md): 274 CIS Ubuntu 26.04 L1 recommendations mapped to ISO 27001 Annex A, NIST CSF 2.0, NIS2 Art. 21(2), PCI DSS v4.0.1, BSI IT-Grundschutz, and CIS Controls v8
+- [Engineering projects](engineering/README.md): AWS compliance-as-code pipeline, 7 GRC engineering labs (including ITGC testing workbook), and offline NIST SP 800-53 Rev 5 OSCAL/OLIR lookup CLI
+- [Evidence collector](evidence-collector/README.md): 14 Annex A checks + NIST OSCAL 1.2.2 Assessment Results generator
+
+## Optional
+
+- Interactive site: open `site/index.html` from a local copy of the repository
+- [Licence](LICENSE): CC BY 4.0 for content

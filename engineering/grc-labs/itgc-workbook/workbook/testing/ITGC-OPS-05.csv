@@ -1,0 +1,7 @@
+date,auth_log_present,syslog_present,storage_tier,population,seed,test_result,tester_note
+2026-03-16,yes,yes,archive,ops-05-log-retention.csv,305,PASS,Both logs present; older than 3-month cutoff (archive tier acceptable)
+2026-07-01,yes,yes,archive,ops-05-log-retention.csv,305,PASS,Both logs present; older than 3-month cutoff (archive tier acceptable)
+2026-09-29,yes,yes,hot,ops-05-log-retention.csv,305,PASS,Both logs present; within 3-month window and in hot storage
+2026-10-03,yes,yes,hot,ops-05-log-retention.csv,305,PASS,Both logs present; within 3-month window and in hot storage
+2026-11-01,yes,yes,hot,ops-05-log-retention.csv,305,PASS,Both logs present; within 3-month window and in hot storage
+

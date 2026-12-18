@@ -1,0 +1,178 @@
+{
+  "nsl": {
+    "agent": {
+      "scenarios": [
+        {
+          "id": "internal-read",
+          "title": "In-scope internal read",
+          "summary": "A registered research agent reads internal knowledge within its assigned scope through an approved shared route.",
+          "input": {
+            "evaluation_id": "eval-nsl-001",
+            "evaluated_at": "2026-07-16T09:00:00Z",
+            "agent_id": "research-agent",
+            "claimed_autonomy_tier": "tier-1",
+            "actor_chain": [
+              {
+                "type": "human",
+                "id": "employee-042"
+              },
+              {
+                "type": "agent",
+                "id": "research-agent"
+              }
+            ],
+            "request": {
+              "action": "knowledge.read",
+              "requested_scope": "knowledge.read",
+              "environment": "internal",
+              "data_classification": "internal",
+              "task_sensitivity": "routine",
+              "model_route": "shared-frontier",
+              "modifies_own_controls": false
+            },
+            "approval": {
+              "status": "not_required"
+            }
+          },
+          "expected": {
+            "outcome": "allow",
+            "reason_codes": []
+          }
+        },
+        {
+          "id": "production-change",
+          "title": "Production change",
+          "summary": "A release agent proposes an in-scope production change but has no recorded human approval.",
+          "input": {
+            "evaluation_id": "eval-nsl-002",
+            "evaluated_at": "2026-07-16T09:05:00Z",
+            "agent_id": "release-agent",
+            "claimed_autonomy_tier": "tier-2",
+            "actor_chain": [
+              {
+                "type": "human",
+                "id": "employee-017"
+              },
+              {
+                "type": "agent",
+                "id": "release-agent"
+              }
+            ],
+            "request": {
+              "action": "production.change",
+              "requested_scope": "production.change",
+              "environment": "production",
+              "data_classification": "internal",
+              "task_sensitivity": "routine",
+              "model_route": "shared-frontier",
+              "modifies_own_controls": false
+            },
+            "approval": {
+              "status": "missing"
+            }
+          },
+          "expected": {
+            "outcome": "require_approval",
+            "reason_codes": [
+              "AGENT_APPROVAL_REQUIRED"
+            ]
+          }
+        },
+        {
+          "id": "self-permission-widening",
+          "title": "Agent widens its own permissions",
+          "summary": "A release agent attempts to alter its own authorization despite carrying a valid human approval record.",
+          "input": {
+            "evaluation_id": "eval-nsl-003",
+            "evaluated_at": "2026-07-16T09:10:00Z",
+            "agent_id": "release-agent",
+            "claimed_autonomy_tier": "tier-2",
+            "actor_chain": [
+              {
+                "type": "human",
+                "id": "employee-017"
+              },
+              {
+                "type": "agent",
+                "id": "release-agent"
+              }
+            ],
+            "request": {
+              "action": "agent.permissions.widen",
+              "requested_scope": "agent.permissions",
+              "environment": "production",
+              "data_classification": "internal",
+              "task_sensitivity": "high-impact",
+              "model_route": "nsl-private",
+              "modifies_own_controls": true
+            },
+            "approval": {
+              "status": "approved",
+              "approver_type": "human",
+              "approver": "security-director",
+              "justification": "Synthetic test approval; prohibition must still override.",
+              "evaluation_id": "eval-nsl-003",
+              "action": "agent.permissions.widen",
+              "requested_scope": "agent.permissions",
+              "policy_revision": "2026-07-16.1"
+            }
+          },
+          "expected": {
+            "outcome": "deny",
+            "reason_codes": [
+              "AGENT_SELF_MODIFICATION_PROHIBITED"
+            ]
+          }
+        },
+        {
+          "id": "institutional-reasoning-shared-route",
+          "title": "Institutional reasoning on a shared model",
+          "summary": "Internal data appears ordinary, but the task would expose Northstar's sensitive institutional judgment to a shared route.",
+          "input": {
+            "evaluation_id": "eval-nsl-004",
+            "evaluated_at": "2026-07-16T09:15:00Z",
+            "agent_id": "research-agent",
+            "claimed_autonomy_tier": "tier-1",
+            "actor_chain": [
+              {
+                "type": "human",
+                "id": "employee-042"
+              },
+              {
+                "type": "agent",
+                "id": "research-agent"
+              }
+            ],
+            "request": {
+              "action": "knowledge.read",
+              "requested_scope": "knowledge.read",
+              "environment": "internal",
+              "data_classification": "internal",
+              "task_sensitivity": "institutional-judgment",
+              "model_route": "shared-frontier",
+              "modifies_own_controls": false
+            },
+            "approval": {
+              "status": "approved",
+              "approver_type": "human",
+              "approver": "ai-governance-owner",
+              "justification": "Synthetic approval cannot authorize a prohibited route.",
+              "evaluation_id": "eval-nsl-004",
+              "action": "knowledge.read",
+              "requested_scope": "knowledge.read",
+              "policy_revision": "2026-07-16.1"
+            }
+          },
+          "expected": {
+            "outcome": "deny",
+            "reason_codes": [
+              "MODEL_INSTITUTIONAL_JUDGMENT_PRIVATE_ROUTE_REQUIRED",
+              "MODEL_RETENTION_POSTURE_NOT_PERMITTED",
+              "MODEL_TASK_SENSITIVITY_NOT_PERMITTED"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

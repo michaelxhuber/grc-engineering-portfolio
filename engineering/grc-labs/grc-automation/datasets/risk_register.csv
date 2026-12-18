@@ -1,0 +1,6 @@
+risk_id,title,asset,likelihood,impact,control_strength,owner,treatment,status
+R-001,Excessive privileged access,Identity Platform,4,5,2,IAM Team,Reduce,Open
+R-002,Stale supplier assurance evidence,Critical Supplier,3,4,1,Procurement,Reduce,Open
+R-003,Unverified logging control operation,SIEM,3,5,2,Security Operations,Reduce,In Progress
+R-004,BC exercise not completed,Core Business Service,2,5,1,BCMS Owner,Reduce,Open
+R-005,Policy review delay,ISMS,2,3,2,Security Governance,Accept,Monitoring

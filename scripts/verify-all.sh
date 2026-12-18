@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# One-command local proof runner for grc-engineering-portfolio.
+# Runs repository/privacy checks, all Python unit-test suites, OPA/Rego & Conftest
+# compliance-as-code proofs (including fail-closed denial), and gitleaks if installed.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+PYTHON="${PYTHON:-python3}"
+export PYTHONDONTWRITEBYTECODE=1
+
+echo "==> 1/5 Repository, ISMS template/clause, privacy, and binary Wasm gates"
+"$PYTHON" -B tools/check-site.py
+"$PYTHON" -B tools/validate_templates.py
+
+echo "==> 2/5 Python stdlib unit tests (evidence collector, OSCAL lookup, GRC labs, ITGC)"
+"$PYTHON" -B -m unittest discover -s evidence-collector -p 'test_*.py'
+"$PYTHON" -B -m unittest discover -s engineering/oscal-control-lookup/tests -p 'test_*.py'
+"$PYTHON" -B -m unittest discover -s engineering/grc-labs/grc-automation/tests -p 'test_*.py'
+"$PYTHON" -B -m unittest discover -s engineering/grc-labs/iam-audit/tests -p 'test_*.py'
+"$PYTHON" -B -m unittest discover -s engineering/grc-labs/assurance-dashboard/tests -p 'test_*.py'
+"$PYTHON" -B -m unittest discover -s engineering/grc-labs/itgc-workbook/tests -p 'test_*.py'
+
+echo "==> 3/5 Compliance reporter & GitLab CI gate (optional pandas dependency)"
+if "$PYTHON" -c "import pandas" 2>/dev/null; then
+  "$PYTHON" -B -m unittest discover -s engineering/grc-labs/compliance-reporter/tests -p 'test_*.py'
+  (cd engineering/grc-labs && PYTHON="$PYTHON" gitlab-ci-gate/scripts/run-ci.sh)
+else
+  echo "SKIP: pandas not installed in $PYTHON (run in a venv with compliance-reporter/requirements.txt; enforced in CI)"
+fi
+
+echo "==> 4/5 OPA / Rego & Conftest policy-as-code proofs (positive + fail-closed negative)"
+if command -v opa >/dev/null 2>&1; then
+  opa test engineering/compliance-pipeline/policies/ -v
+  (cd engineering/grc-labs/grc-policy-as-code && opa test agent/policies agent/data/data.json agent/scenarios/scenarios.json --fail-on-empty)
+else
+  echo "SKIP: opa not installed locally (enforced in GitHub Actions)"
+fi
+
+if command -v conftest >/dev/null 2>&1; then
+  conftest test \
+    --policy engineering/compliance-pipeline/policies \
+    --namespace compliance.sc28_aws \
+    --namespace compliance.ac3_aws \
+    --namespace compliance.cm6_aws \
+    engineering/compliance-pipeline/plan.json
+  if conftest test \
+    --policy engineering/compliance-pipeline/policies \
+    --namespace compliance.sc28_aws \
+    --namespace compliance.ac3_aws \
+    --namespace compliance.cm6_aws \
+    engineering/compliance-pipeline/evidence/plan-broken-sc28.json >/dev/null 2>&1; then
+    echo "FAIL: broken SC-28 plan unexpectedly passed Conftest!" >&2
+    exit 1
+  else
+    echo "PASS: deliberate SC-28 violation failed closed as expected."
+  fi
+else
+  echo "SKIP: conftest not installed locally (enforced in GitHub Actions)"
+fi
+
+echo "==> 5/5 Gitleaks working-tree secret & privacy scan"
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks dir . --config .gitleaks.toml --ignore-gitleaks-allow --gitleaks-ignore-path /dev/null --no-banner --redact=100
+else
+  echo "SKIP: gitleaks not installed locally (enforced in GitHub Actions)"
+fi
+
+echo "verify-all: OK"

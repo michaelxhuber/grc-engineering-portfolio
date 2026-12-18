@@ -1,0 +1,98 @@
+{
+  "controls": {
+    "ITGC-ACC-04": "EXCEPTION",
+    "ITGC-OPS-04": "EXCEPTION"
+  },
+  "checks": [
+    {
+      "check_id": "SSH-01",
+      "control_id": "ITGC-ACC-04",
+      "cis_ref": "5.1.22",
+      "description": "Direct root login over SSH is disabled",
+      "expected": "no",
+      "actual": "prohibit-password",
+      "result": "EXCEPTION",
+      "exception_id": "EXC-01"
+    },
+    {
+      "check_id": "SSH-02",
+      "control_id": "ITGC-ACC-04",
+      "cis_ref": "local",
+      "description": "SSH uses keys, not passwords",
+      "expected": "no",
+      "actual": "no",
+      "result": "PASS",
+      "exception_id": ""
+    },
+    {
+      "check_id": "SSH-03",
+      "control_id": "ITGC-ACC-04",
+      "cis_ref": "5.1.21",
+      "description": "Empty passwords are refused",
+      "expected": "no",
+      "actual": "no",
+      "result": "PASS",
+      "exception_id": ""
+    },
+    {
+      "check_id": "SSH-04",
+      "control_id": "ITGC-ACC-04",
+      "cis_ref": "5.1.18",
+      "description": "Login attempts per connection are limited to 4 or fewer",
+      "expected": "1 or 2 or 3 or 4",
+      "actual": "3",
+      "result": "PASS",
+      "exception_id": ""
+    },
+    {
+      "check_id": "SSH-05",
+      "control_id": "ITGC-ACC-04",
+      "cis_ref": "5.1.9",
+      "description": "SSH forwarding (X11, agent, TCP) is off",
+      "expected": "yes",
+      "actual": "yes",
+      "result": "PASS",
+      "exception_id": ""
+    },
+    {
+      "check_id": "NET-01",
+      "control_id": "ITGC-OPS-04",
+      "cis_ref": "3.3.1.1",
+      "description": "The host does not route IPv4 packets",
+      "expected": "0",
+      "actual": "1",
+      "result": "EXCEPTION",
+      "exception_id": "EXC-02"
+    },
+    {
+      "check_id": "NET-02",
+      "control_id": "ITGC-OPS-04",
+      "cis_ref": "3.3.1.8",
+      "description": "ICMP redirects are ignored",
+      "expected": "0",
+      "actual": "0",
+      "result": "PASS",
+      "exception_id": ""
+    },
+    {
+      "check_id": "NET-03",
+      "control_id": "ITGC-OPS-04",
+      "cis_ref": "3.3.1.18",
+      "description": "TCP SYN cookies are on",
+      "expected": "1",
+      "actual": "1",
+      "result": "PASS",
+      "exception_id": ""
+    },
+    {
+      "check_id": "KRN-01",
+      "control_id": "ITGC-OPS-04",
+      "cis_ref": "1.5.9",
+      "description": "Full address space layout randomisation is on",
+      "expected": "2",
+      "actual": "2",
+      "result": "PASS",
+      "exception_id": ""
+    }
+  ]
+}

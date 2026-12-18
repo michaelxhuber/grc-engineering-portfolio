@@ -1,0 +1,2 @@
+user_id,display_name,department,manager,account_status,last_login,privileged,review_decision,reviewer,reviewed_on,role
+u005,Emery Garcia,IT,Alex Kim,Enabled,2025-12-01,true,Review,Alex Kim,,Domain Admin

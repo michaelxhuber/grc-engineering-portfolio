@@ -1,0 +1,2 @@
+user_id,display_name,department,manager,account_status,last_login,privileged,review_decision,reviewer,reviewed_on,role
+u002,Blake Chen,Finance,Morgan Patel,Enabled,2026-01-15,true,Approve,Morgan Patel,2026-06-01,Finance Admin

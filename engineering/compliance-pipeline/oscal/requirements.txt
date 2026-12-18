@@ -1,0 +1,3 @@
+# Pin Trestle. Install with Python 3.13:
+#   python3.13 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
+compliance-trestle==5.0.0

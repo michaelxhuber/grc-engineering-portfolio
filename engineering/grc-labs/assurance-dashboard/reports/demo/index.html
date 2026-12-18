@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Assurance dashboard</title>
+  <style>
+    :root {
+      --bg: #0E0F12;
+      --panel: #16181B;
+      --ink: #EDEFF2;
+      --muted: #999EA5;
+      --fail: #E76F69;
+      --pass: #42AA60;
+      --warn: #CE9B2B;
+      --line: #282A2E;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font: 15px/1.45 ui-sans-serif, system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+    }
+    main { max-width: 1100px; margin: 0 auto; padding: 28px 20px 48px; }
+    h1 { font-size: 1.4rem; font-weight: 600; margin: 0 0 6px; }
+    p.lead { color: var(--muted); margin: 0 0 24px; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 24px; }
+    .kpi { background: var(--panel); border: 1px solid var(--line); padding: 14px 16px; }
+    .kpi strong { display: block; font-size: 1.6rem; }
+    .kpi span { color: var(--muted); font-size: 0.85rem; }
+    h2 { font-size: 1rem; margin: 28px 0 10px; font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; background: var(--panel); }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); font-size: 0.92rem; }
+    th { color: var(--muted); font-weight: 500; }
+    .pill { display: inline-block; padding: 1px 8px; font-size: 0.75rem; letter-spacing: 0.04em; }
+    .pill--fail { background: #451E1C; color: var(--fail); }
+    .pill--pass { background: #16321F; color: var(--pass); }
+    .pill--warn { background: #3B2B0D; color: var(--warn); }
+    .pill--stale { background: #3B2B0D; color: var(--warn); }
+    .pill--fresh { background: #16321F; color: var(--pass); }
+    #trend { width: 100%; height: 120px; }
+    footer { margin-top: 32px; color: var(--muted); font-size: 0.8rem; }
+    #refresh-form { margin: 0 0 24px; }
+    #refresh-form button {
+      background: var(--panel);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      padding: 8px 12px;
+      font: inherit;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Assurance dashboard</h1>
+    <p class="lead">Local fixture snapshots. Not published to the ISMS site. Latest: 2026-09-17. Response overlay is the n8n run record. It is not recomputed from the control table.</p>
+    <form id="refresh-form" method="post" action="/refresh">
+      <button type="submit">Refresh snapshots</button>
+    </form>
+    <section class="kpis" aria-label="Latest snapshot">
+      <div class="kpi"><span>FAIL</span><strong id="kpi-fail">4</strong></div>
+      <div class="kpi"><span>PASS</span><strong id="kpi-pass">4</strong></div>
+      <div class="kpi"><span>Controls</span><strong id="kpi-controls">8</strong></div>
+      <div class="kpi"><span>FAIL delta</span><strong id="kpi-delta">+0</strong></div>
+      <div class="kpi"><span>STALE</span><strong id="kpi-stale">3</strong></div>
+      <div class="kpi"><span>Open responses</span><strong id="kpi-responses">1</strong></div>
+    </section>
+    <h2>FAIL count over snapshots</h2>
+    <svg id="trend" viewBox="0 0 400 120" role="img" aria-label="FAIL count trend"></svg>
+    <h2>Status changes since previous snapshot</h2>
+    <table>
+      <thead><tr><th>Control</th><th>From</th><th>To</th></tr></thead>
+      <tbody>
+        <tr><td colspan="3">No status changes between the last two snapshots.</td></tr>
+      </tbody>
+    </table>
+    <h2>Stale evidence</h2>
+    <table>
+      <thead><tr><th>Control</th><th>Last evidence</th><th>Age (hours)</th><th>Sources</th></tr></thead>
+      <tbody>
+        <tr><td>AC-6</td><td>2026-08-18T00:00:00+00:00</td><td>732.0</td><td>iam-audit</td></tr><tr><td>S3.8</td><td>2026-08-17T09:00:00+00:00</td><td>747.0</td><td>security-hub</td></tr><tr><td>IAM-004</td><td>2026-08-18T00:00:00+00:00</td><td>732.0</td><td>iam-audit</td></tr>
+      </tbody>
+    </table>
+    <h2>Open response cases</h2>
+    <table>
+      <thead><tr><th>Source</th><th>Status</th><th>Breaches</th><th>Run at</th></tr></thead>
+      <tbody>
+        <tr><td>04-overdue-state.json</td><td>acknowledged</td><td>remediation_overdue</td><td>2026-09-12T18:15:01+00:00</td></tr>
+      </tbody>
+    </table>
+    <h2>Latest control status</h2>
+    <table>
+      <thead><tr><th>Control</th><th>Status</th><th>Freshness</th><th>Severity</th><th>Owner</th><th>Last evidence</th><th>Sources</th></tr></thead>
+      <tbody>
+        <tr><td>IAM-006</td><td><span class="pill pill--pass">PASS</span></td><td><span class="pill pill--fresh">fresh</span></td><td>critical</td><td>Identity</td><td>2026-09-16T10:00:00+00:00</td><td>iam-audit</td></tr><tr><td>IAM-007</td><td><span class="pill pill--pass">PASS</span></td><td><span class="pill pill--fresh">fresh</span></td><td>critical</td><td>Identity</td><td>2026-09-16T10:00:00+00:00</td><td>iam-audit</td></tr><tr><td>IAM-008</td><td><span class="pill pill--pass">PASS</span></td><td><span class="pill pill--fresh">fresh</span></td><td>high</td><td>Identity</td><td>2026-09-16T10:00:00+00:00</td><td>iam-audit</td></tr><tr><td>AC-6</td><td><span class="pill pill--fail">FAIL</span></td><td><span class="pill pill--stale">stale</span></td><td>critical</td><td>Identity</td><td>2026-08-18T00:00:00+00:00</td><td>iam-audit</td></tr><tr><td>S3.8</td><td><span class="pill pill--fail">FAIL</span></td><td><span class="pill pill--stale">stale</span></td><td>high</td><td>Storage</td><td>2026-08-17T09:00:00+00:00</td><td>security-hub</td></tr><tr><td>CloudTrail.1</td><td><span class="pill pill--fail">FAIL</span></td><td><span class="pill pill--fresh">fresh</span></td><td>high</td><td>Logging</td><td>2026-09-16T10:00:00+00:00</td><td>cloudtrail</td></tr><tr><td>IAM-004</td><td><span class="pill pill--fail">FAIL</span></td><td><span class="pill pill--stale">stale</span></td><td>critical</td><td>Identity</td><td>2026-08-18T00:00:00+00:00</td><td>iam-audit</td></tr><tr><td>SC-28</td><td><span class="pill pill--pass">PASS</span></td><td><span class="pill pill--fresh">fresh</span></td><td>low</td><td>Storage</td><td>2026-09-16T10:00:00+00:00</td><td>security-hub</td></tr>
+      </tbody>
+    </table>
+    <footer>Generated from snapshot JSON. Do not commit live AWS account data. Do not copy this page into 04_outputs/site/.</footer>
+  </main>
+  <script>
+    const points = [{"date": "2026-08-11", "fail": 7, "pass": 1}, {"date": "2026-08-18", "fail": 4, "pass": 4}, {"date": "2026-09-17", "fail": 4, "pass": 4}];
+    const svg = document.getElementById("trend");
+    if (points.length && svg) {
+      const max = Math.max(...points.map(p => p.fail), 1);
+      const w = 400;
+      const h = 120;
+      const pad = 16;
+      const step = points.length === 1 ? 0 : (w - pad * 2) / (points.length - 1);
+      const coords = points.map((p, i) => {
+        const x = pad + i * step;
+        const y = h - pad - (p.fail / max) * (h - pad * 2);
+        return { x, y, label: p.date, fail: p.fail };
+      });
+      const d = coords.map((c, i) => (i === 0 ? "M" : "L") + c.x + " " + c.y).join(" ");
+      svg.innerHTML = '<polyline fill="none" stroke="#E76F69" stroke-width="2" points="' +
+        coords.map(c => c.x + "," + c.y).join(" ") + '"></polyline>' +
+        coords.map(c => '<circle cx="' + c.x + '" cy="' + c.y + '" r="3.5" fill="#E76F69"></circle>' +
+          '<text x="' + c.x + '" y="' + (h - 2) + '" fill="#999EA5" font-size="12" text-anchor="middle">' + c.label + '</text>').join("");
+      void d;
+    }
+  </script>
+</body>
+</html>

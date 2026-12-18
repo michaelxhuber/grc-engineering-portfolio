@@ -1,0 +1,83 @@
+package compliance.cm6_aws
+
+import rego.v1
+
+bucket := {"address": "aws_s3_bucket.primary", "mode": "managed", "type": "aws_s3_bucket", "name": "primary"}
+versioning := {
+	"address": "aws_s3_bucket_versioning.primary",
+	"mode": "managed",
+	"type": "aws_s3_bucket_versioning",
+	"name": "primary",
+	"expressions": {"bucket": {"references": ["aws_s3_bucket.primary.id"]}},
+}
+
+tags := {
+	"Project": "northstar-grc",
+	"Environment": "dev",
+	"ManagedBy": "terraform",
+	"ComplianceScope": "grc-policy-as-code",
+}
+
+planned_bucket := object.union(bucket, {"values": {"tags_all": tags}})
+planned_versioning := object.union(versioning, {"values": {"versioning_configuration": [{"status": "Enabled"}]}})
+
+compliant_input := {
+	"configuration": {"root_module": {"resources": [bucket, versioning]}},
+	"planned_values": {"root_module": {"resources": [planned_bucket, planned_versioning]}},
+}
+
+test_compliant_configuration_passes if {
+	count(deny) == 0 with input as compliant_input
+}
+
+test_missing_tags_denied if {
+	missing := object.union(object.remove(planned_bucket, {"values"}), {"values": {"tags_all": {"Project": "northstar-grc"}}})
+	broken := object.union(compliant_input, {"planned_values": {"root_module": {"resources": [missing, planned_versioning]}}})
+	some violation in deny with input as broken
+	violation.code == "CM6_REQUIRED_TAGS_MISSING"
+	contains(violation.message, "ComplianceScope")
+	violation.remediation != ""
+}
+
+test_blank_tag_value_denied if {
+	blank := object.union(planned_bucket, {"values": {"tags_all": object.union(tags, {"ComplianceScope": "  "})}})
+	broken := object.union(compliant_input, {"planned_values": {"root_module": {"resources": [blank, planned_versioning]}}})
+	some violation in deny with input as broken
+	violation.code == "CM6_REQUIRED_TAGS_MISSING"
+}
+
+test_disabled_versioning_denied if {
+	disabled := object.union(planned_versioning, {"values": {"versioning_configuration": [{"status": "Suspended"}]}})
+	broken := object.union(compliant_input, {"planned_values": {"root_module": {"resources": [planned_bucket, disabled]}}})
+	some violation in deny with input as broken
+	violation.code == "CM6_VERSIONING_REQUIRED"
+}
+
+test_child_module_bucket_is_evaluated if {
+	child := {
+		"configuration": {"root_module": {"resources": [], "module_calls": {"storage": {"module": {"resources": [bucket]}}}}},
+		"planned_values": {"root_module": {"resources": [], "child_modules": [{"address": "module.storage", "resources": [planned_bucket]}]}},
+	}
+	codes := {violation.code | some violation in deny with input as child}
+	"CM6_VERSIONING_REQUIRED" in codes
+}
+
+test_data_source_is_not_evaluated if {
+	data_bucket := object.union(bucket, {"mode": "data"})
+	data_planned := object.union(planned_bucket, {"mode": "data"})
+	data_input := {
+		"configuration": {"root_module": {"resources": [data_bucket]}},
+		"planned_values": {"root_module": {"resources": [data_planned]}},
+	}
+	count(deny) == 0 with input as data_input
+}
+
+test_missing_input_denied if {
+	some violation in deny with input as {}
+	violation.code == "PLAN_INPUT_MALFORMED"
+}
+
+test_malformed_resources_denied if {
+	some violation in deny with input as {"configuration": {"root_module": {"resources": {}}}, "planned_values": {"root_module": {"resources": []}}}
+	violation.code == "PLAN_INPUT_MALFORMED"
+}

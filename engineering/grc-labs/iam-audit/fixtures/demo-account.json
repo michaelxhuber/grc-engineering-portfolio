@@ -1,0 +1,158 @@
+{
+  "account_id": "123456789012",
+  "collected_at": "2026-08-18T00:00:00+00:00",
+  "source": "fixture",
+  "caller_arn": "arn:aws:iam::123456789012:user/auditor",
+  "collector_errors": [],
+  "account_summary": {
+    "AccountMFAEnabled": 0,
+    "AccountAccessKeysPresent": 1
+  },
+  "password_policy": {
+    "MinimumPasswordLength": 8,
+    "RequireSymbols": false,
+    "RequireNumbers": true,
+    "RequireUppercaseCharacters": true,
+    "RequireLowercaseCharacters": true,
+    "ExpirePasswords": false,
+    "MaxPasswordAge": null,
+    "PasswordReusePrevention": null
+  },
+  "users": [
+    {
+      "user_name": "alice",
+      "arn": "arn:aws:iam::123456789012:user/alice",
+      "create_date": "2024-01-01T00:00:00+00:00",
+      "password_enabled": true,
+      "password_last_used": "2026-08-01T00:00:00+00:00",
+      "mfa_active": false,
+      "access_keys": [
+        {
+          "access_key_id": "AKIAIOSFODNN7EXAMPLE",
+          "status": "Active",
+          "create_date": "2024-01-01T00:00:00+00:00",
+          "last_used": "2025-01-01T00:00:00+00:00"
+        }
+      ],
+      "attached_policies": ["arn:aws:iam::aws:policy/AdministratorAccess"],
+      "inline_policies": {},
+      "groups": ["admins"]
+    },
+    {
+      "user_name": "bob",
+      "arn": "arn:aws:iam::123456789012:user/bob",
+      "create_date": "2023-01-01T00:00:00+00:00",
+      "password_enabled": false,
+      "password_last_used": null,
+      "mfa_active": false,
+      "access_keys": [],
+      "attached_policies": ["arn:aws:iam::aws:policy/ReadOnlyAccess"],
+      "inline_policies": {},
+      "groups": []
+    },
+    {
+      "user_name": "svc-deploy",
+      "arn": "arn:aws:iam::123456789012:user/svc-deploy",
+      "create_date": "2026-08-01T00:00:00+00:00",
+      "password_enabled": false,
+      "password_last_used": null,
+      "mfa_active": false,
+      "access_keys": [
+        {
+          "access_key_id": "AKIAI44QH8DHBEXAMPLE",
+          "status": "Active",
+          "create_date": "2026-08-01T00:00:00+00:00",
+          "last_used": "2026-08-17T00:00:00+00:00"
+        }
+      ],
+      "attached_policies": [],
+      "inline_policies": {
+        "deploy": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Action": "*",
+              "Resource": "*"
+            }
+          ]
+        }
+      },
+      "groups": []
+    },
+    {
+      "user_name": "carol",
+      "arn": "arn:aws:iam::123456789012:user/carol",
+      "create_date": "2026-07-01T00:00:00+00:00",
+      "password_enabled": true,
+      "password_last_used": "2026-08-15T00:00:00+00:00",
+      "mfa_active": true,
+      "access_keys": [],
+      "attached_policies": ["arn:aws:iam::aws:policy/IAMUserChangePassword"],
+      "inline_policies": {},
+      "groups": ["readers"]
+    }
+  ],
+  "roles": [
+    {
+      "role_name": "open-admin",
+      "arn": "arn:aws:iam::123456789012:role/open-admin",
+      "assume_role_policy": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Principal": { "AWS": "*" },
+            "Action": "sts:AssumeRole"
+          }
+        ]
+      },
+      "attached_policies": ["arn:aws:iam::aws:policy/AdministratorAccess"],
+      "inline_policies": {}
+    },
+    {
+      "role_name": "lambda-reader",
+      "arn": "arn:aws:iam::123456789012:role/lambda-reader",
+      "assume_role_policy": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Principal": { "Service": "lambda.amazonaws.com" },
+            "Action": "sts:AssumeRole"
+          }
+        ]
+      },
+      "attached_policies": ["arn:aws:iam::aws:policy/AWSLambdaBasicExecutionRole"],
+      "inline_policies": {}
+    }
+  ],
+  "groups": [
+    {
+      "group_name": "admins",
+      "attached_policies": ["arn:aws:iam::aws:policy/AdministratorAccess"],
+      "inline_policies": {}
+    },
+    {
+      "group_name": "readers",
+      "attached_policies": ["arn:aws:iam::aws:policy/ReadOnlyAccess"],
+      "inline_policies": {}
+    }
+  ],
+  "customer_policies": [
+    {
+      "policy_name": "WideS3",
+      "arn": "arn:aws:iam::123456789012:policy/WideS3",
+      "document": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Action": "s3:*",
+            "Resource": "*"
+          }
+        ]
+      }
+    }
+  ]
+}

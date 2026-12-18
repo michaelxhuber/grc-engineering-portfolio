@@ -1,0 +1,7 @@
+account_id,system,granted_on,ticket,approved_by,approved_on,requested_by,population,seed,test_result,tester_note
+U0007,Finance,2026-08-03,REQ-1007,owner-finance,2026-08-03,mgr-finance,acc-01-new-accounts.csv,101,PASS,Approved on grant date; approver differs from requester
+U0018,Finance,2026-08-31,REQ-1018,owner-finance,2026-09-03,mgr-finance,acc-01-new-accounts.csv,101,FAIL,Retroactive approval 3 days after grant date (2026-09-03 vs 2026-08-31); approver differs from requester
+U0019,Finance,2026-11-11,REQ-1019,owner-finance,2026-11-10,mgr-finance,acc-01-new-accounts.csv,101,PASS,Approved 1 day before grant date; approver differs from requester
+U0028,Finance,2026-10-05,REQ-1028,owner-finance,2026-10-05,mgr-finance,acc-01-new-accounts.csv,101,PASS,Approved on grant date; approver differs from requester
+U0030,ERP,2026-08-15,REQ-1030,owner-erp,2026-08-15,mgr-erp,acc-01-new-accounts.csv,101,PASS,Approved on grant date; approver differs from requester
+

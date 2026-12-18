@@ -1,0 +1,108 @@
+"""Unit tests and mutation proofs for lookup_control.py."""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+
+MODULE_DIR = Path(__file__).resolve().parent.parent
+SCRIPT_PATH = MODULE_DIR / "lookup_control.py"
+DATA_DIR = MODULE_DIR / "data"
+
+spec = importlib.util.spec_from_file_location("lookup_control", SCRIPT_PATH)
+assert spec and spec.loader
+lookup_control = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(lookup_control)
+
+
+class TestLookupControlUnit(unittest.TestCase):
+    def test_normalize_control_id_variants(self) -> None:
+        self.assertEqual(lookup_control.normalize_control_id("AC-2"), ("ac-2", "AC-2"))
+        self.assertEqual(lookup_control.normalize_control_id("ac-02"), ("ac-2", "AC-2"))
+        self.assertEqual(lookup_control.normalize_control_id("AC-2(1)"), ("ac-2.1", "AC-2(1)"))
+        self.assertEqual(lookup_control.normalize_control_id("ac-2.01"), ("ac-2.1", "AC-2(1)"))
+        self.assertEqual(lookup_control.normalize_control_id("ac-2-1"), ("ac-2.1", "AC-2(1)"))
+
+    def test_normalize_rejects_malformed_ids(self) -> None:
+        for bad in ("", "   ", "AC", "123-4", "AC-2(a)", "AC-2; rm -rf /", "ISO-27001"):
+            with self.assertRaises(ValueError, msg=f"Should reject {bad!r}"):
+                lookup_control.normalize_control_id(bad)
+
+    def test_live_ac2_lookup_and_crosswalk(self) -> None:
+        t0 = time.perf_counter()
+        proc = subprocess.run(
+            [sys.executable, str(SCRIPT_PATH), "AC-2", "--crosswalk", "--json"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        elapsed_ms = (time.perf_counter() - t0) * 1000
+        self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+        data = json.loads(proc.stdout)
+        self.assertEqual(data["id"], "AC-2")
+        self.assertEqual(data["title"], "Account Management")
+        self.assertTrue(data["statement"], "Statement must not be empty")
+        # Parameter placeholders must be resolved, not left raw.
+        joined = "\n".join(data["statement"])
+        self.assertNotIn("{{ insert: param", joined)
+        # Direct CSF 2.0 mapping and bridged ISO/PCI/CIS mappings must exist.
+        self.assertIn("nist-csf-v2", data["crosswalks"]["direct"])
+        self.assertTrue(data["crosswalks"]["direct"]["nist-csf-v2"])
+        self.assertIn("iso-27001-2022", data["crosswalks"]["via_nist_csf_v2"])
+        self.assertLess(elapsed_ms, 1500, f"CLI took too long: {elapsed_ms:.1f} ms")
+
+    def test_live_enhancement_lookup(self) -> None:
+        proc = subprocess.run(
+            [sys.executable, str(SCRIPT_PATH), "AC-2(1)", "--json"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+        data = json.loads(proc.stdout)
+        self.assertEqual(data["id"], "AC-2(1)")
+        self.assertEqual(data["parent_id"], "AC-2")
+        self.assertIn("Automated", data["title"])
+
+    def test_mutation_unknown_control_fails_nonzero(self) -> None:
+        proc = subprocess.run(
+            [sys.executable, str(SCRIPT_PATH), "ZZ-999"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("not found", proc.stderr.lower())
+
+    def test_mutation_malformed_id_fails_nonzero(self) -> None:
+        proc = subprocess.run(
+            [sys.executable, str(SCRIPT_PATH), "NOT_A_CONTROL"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("malformed", proc.stderr.lower())
+
+    def test_mutation_corrupt_catalog_fails_nonzero(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bad_cat = Path(tmp) / "broken.json"
+            bad_cat.write_text("{not valid json", encoding="utf-8")
+            proc = subprocess.run(
+                [sys.executable, str(SCRIPT_PATH), "AC-2", "--catalog", str(bad_cat)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertIn("invalid oscal json", proc.stderr.lower())
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,255 @@
+"""Unit and schema-conformance tests for evidence/oscal.py (NIST OSCAL 1.2.2 AR)."""
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import collect
+import oscal
+
+
+def _sample_register(collected_at="2026-12-04T09:30:00+00:00"):
+    """Build a realistic 14-control register matching collect.CONTROLS with pass, fail, and stale rows."""
+    controls = []
+    for idx, (cid, name, _fn, window_h, template) in enumerate(collect.CONTROLS):
+        if idx == 0:
+            status = "fail"
+            ev_time = None
+            detail = "1 direct push found without pull request review"
+        elif idx == 1:
+            status = "stale"
+            ev_time = "2026-11-20T08:00:00+00:00"
+            detail = "last CI run was 14 days ago"
+        else:
+            status = "pass"
+            ev_time = "2026-12-04T09:00:00+00:00"
+            detail = f"{cid} verified clean"
+        controls.append(
+            {
+                "control": cid,
+                "name": name,
+                "status": status,
+                "detail": detail,
+                "evidence_time": ev_time,
+                "freshness_window_hours": window_h,
+                "template": template,
+            }
+        )
+    return {"collected_at": collected_at, "controls": controls}
+
+
+class OscalAssessmentResultsTests(unittest.TestCase):
+    def test_all_14_collector_controls_have_explicit_method_mappings(self):
+        control_ids = {cid for cid, *_ in collect.CONTROLS}
+        self.assertEqual(control_ids, set(oscal.CONTROL_METHODS.keys()))
+        for cid, methods in oscal.CONTROL_METHODS.items():
+            self.assertTrue(methods, f"{cid} has no OSCAL methods")
+            self.assertTrue(set(methods).issubset(oscal.VALID_OSCAL_METHODS))
+
+    def test_builds_valid_oscal_122_document_with_referential_integrity(self):
+        reg = _sample_register()
+        raw_bytes = (json.dumps(reg, indent=2) + "\n").encode("utf-8")
+        expected_sha = hashlib.sha256(raw_bytes).hexdigest()
+
+        doc = oscal.build_assessment_results(reg, register_sha256=expected_sha)
+        self.assertEqual([], oscal.validate_document(doc))
+
+        ar = doc["assessment-results"]
+        self.assertEqual(ar["metadata"]["oscal-version"], "1.2.2")
+        self.assertEqual(ar["metadata"]["published"], "2026-12-04T09:30:00Z")
+        self.assertEqual(ar["import-ap"]["href"], f"#{oscal.AP_RESOURCE_UUID}")
+
+        res = ar["results"][0]
+        props = {p["name"]: p["value"] for p in res["props"]}
+        self.assertEqual(props["framework"], "ISO/IEC 27001:2022")
+        self.assertEqual(props["controls-total"], str(len(collect.CONTROLS)))
+        self.assertEqual(props["controls-fail"], "1")
+        self.assertEqual(props["controls-stale"], "1")
+        self.assertEqual(props["controls-pass"], str(len(collect.CONTROLS) - 2))
+
+        selected = [c["control-id"] for c in res["reviewed-controls"]["control-selections"][0]["include-controls"]]
+        self.assertEqual(selected, [c["control"] for c in reg["controls"]])
+        self.assertEqual(len(res["observations"]), len(collect.CONTROLS))
+        self.assertEqual(len(res["findings"]), len(collect.CONTROLS))
+
+        # Back-matter binds the exact SHA-256 of evidence-register.json.
+        reg_res = [r for r in ar["back-matter"]["resources"] if r["uuid"] == oscal.REGISTER_RESOURCE_UUID][0]
+        self.assertEqual(
+            reg_res["rlinks"][0]["hashes"],
+            [{"algorithm": "SHA-256", "value": expected_sha}],
+        )
+
+    def test_fail_closed_status_and_freshness_expiry_mapping(self):
+        reg = _sample_register()
+        doc = oscal.build_assessment_results(reg)
+        res = doc["assessment-results"]["results"][0]
+
+        findings_by_cid = {
+            next(p["value"] for p in f["props"] if p["name"] == "control-id"): f
+            for f in res["findings"]
+        }
+        obs_by_cid = {
+            next(p["value"] for p in o["props"] if p["name"] == "control-id"): o
+            for o in res["observations"]
+        }
+
+        # Fail row (evidence_time=None) -> not-satisfied / fail, falls back to collected_at, no expires
+        f_fail = findings_by_cid["A.8.32"]
+        self.assertEqual(f_fail["target"]["status"]["state"], "not-satisfied")
+        self.assertEqual(f_fail["target"]["status"]["reason"], "fail")
+        o_fail = obs_by_cid["A.8.32"]
+        self.assertEqual(o_fail["collected"], "2026-12-04T09:30:00Z")
+        self.assertNotIn("expires", o_fail)
+
+        # Stale row -> fail-closed not-satisfied / other + explicit remarks + expires timestamp
+        f_stale = findings_by_cid["A.8.29"]
+        self.assertEqual(f_stale["target"]["status"]["state"], "not-satisfied")
+        self.assertEqual(f_stale["target"]["status"]["reason"], "other")
+        self.assertIn("freshness window", f_stale["target"]["status"]["remarks"])
+        o_stale = obs_by_cid["A.8.29"]
+        self.assertEqual(o_stale["collected"], "2026-11-20T08:00:00Z")
+        self.assertEqual(o_stale["expires"], "2026-11-27T08:00:00Z")
+
+        # Pass row -> satisfied / pass + exact expires = evidence_time + window_hours
+        f_pass = findings_by_cid["A.8.13"]
+        self.assertEqual(f_pass["target"]["status"]["state"], "satisfied")
+        self.assertEqual(f_pass["target"]["status"]["reason"], "pass")
+        o_pass = obs_by_cid["A.8.13"]
+        self.assertEqual(o_pass["collected"], "2026-12-04T09:00:00Z")
+        self.assertEqual(o_pass["expires"], "2026-12-11T09:00:00Z")
+
+    def test_document_uuid_rotates_on_change_and_is_deterministic_for_identical_input(self):
+        reg1 = _sample_register("2026-12-04T09:30:00+00:00")
+        reg2 = _sample_register("2026-12-04T10:00:00+00:00")
+        doc1a = oscal.build_assessment_results(reg1)
+        doc1b = oscal.build_assessment_results(reg1)
+        doc2 = oscal.build_assessment_results(reg2)
+        self.assertEqual(doc1a["assessment-results"]["uuid"], doc1b["assessment-results"]["uuid"])
+        self.assertNotEqual(doc1a["assessment-results"]["uuid"], doc2["assessment-results"]["uuid"])
+
+    def test_rejects_invalid_register_inputs_fail_closed(self):
+        for bad in (
+            {},
+            {"collected_at": "2026-12-04T09:00:00Z", "controls": []},
+            {"collected_at": "2026-12-04T09:00:00Z", "controls": [{"control": "A.8.13", "name": "Backup", "status": "skipped", "freshness_window_hours": 24}]},
+            {"collected_at": "2026-12-04T09:00:00Z", "controls": [{"control": "123-bad", "name": "Backup", "status": "pass", "freshness_window_hours": 24}]},
+            {"collected_at": "2026-12-04T09:00:00Z", "controls": [{"control": "A.8.13", "name": "Backup", "status": "pass", "freshness_window_hours": 0}]},
+        ):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                oscal.build_assessment_results(bad)
+
+    def test_validator_catches_dangling_references_and_bad_state(self):
+        doc = oscal.build_assessment_results(_sample_register())
+        doc["assessment-results"]["import-ap"]["href"] = "#00000000-0000-4000-8000-000000000000"
+        doc["assessment-results"]["results"][0]["findings"][0]["target"]["status"]["state"] = "unknown"
+        errs = oscal.validate_document(doc)
+        self.assertTrue(any("Dangling import-ap" in e for e in errs), errs)
+        self.assertTrue(any("invalid target.status.state" in e for e in errs), errs)
+
+    def test_cli_generates_and_validates_roundtrip(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            reg_file = root / "evidence-register.json"
+            out_file = root / "oscal-assessment-results.json"
+            reg_file.write_text(json.dumps(_sample_register(), indent=2) + "\n", encoding="utf-8")
+            self.assertEqual(0, oscal.main([str(reg_file), "-o", str(out_file)]))
+            self.assertTrue(out_file.is_file())
+            self.assertEqual(0, oscal.main(["--validate", str(out_file)]))
+
+    def test_collect_main_publishes_oscal_to_state_and_out_and_respects_flags(self):
+        reg = _sample_register()
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            state_dir = root / "state"
+            out_dir = root / "out"
+            with patch.object(collect, "collect", return_value=reg), \
+                 patch.object(collect, "STATE", state_dir), \
+                 patch.object(collect, "OUT", out_dir), \
+                 patch.object(collect, "HISTORY", True), \
+                 patch.object(collect, "OSCAL", True):
+                # --check --oscal writes nothing and emits valid OSCAL JSON to stdout
+                buf = io.StringIO()
+                with patch("sys.stdout", buf):
+                    rc = collect.main(["--check", "--oscal"])
+                self.assertEqual(0, rc)
+                self.assertFalse(state_dir.exists())
+                self.assertFalse(out_dir.exists())
+                checked_doc = json.loads(buf.getvalue())
+                self.assertEqual([], oscal.validate_document(checked_doc))
+
+                # Real run writes oscal-assessment-results.json to STATE and publishes copy to OUT
+                with patch("sys.stdout", io.StringIO()):
+                    rc = collect.main([])
+                self.assertEqual(0, rc)
+                state_oscal = state_dir / oscal.OUTPUT_NAME
+                out_oscal = out_dir / oscal.OUTPUT_NAME
+                self.assertTrue(state_oscal.is_file())
+                self.assertTrue(out_oscal.is_file())
+                self.assertEqual(state_oscal.read_text(encoding="utf-8"), out_oscal.read_text(encoding="utf-8"))
+                self.assertEqual([], oscal.validate_document(json.loads(out_oscal.read_text(encoding="utf-8"))))
+
+                # Verify SHA-256 in back-matter matches the written evidence-register.json byte-for-byte
+                reg_sha = hashlib.sha256((state_dir / "evidence-register.json").read_bytes()).hexdigest()
+                parsed = json.loads(out_oscal.read_text(encoding="utf-8"))
+                reg_res = [
+                    r for r in parsed["assessment-results"]["back-matter"]["resources"]
+                    if r["uuid"] == oscal.REGISTER_RESOURCE_UUID
+                ][0]
+                self.assertEqual(reg_res["rlinks"][0]["hashes"][0]["value"], reg_sha)
+
+    def test_collect_main_skips_oscal_when_disabled(self):
+        reg = _sample_register()
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            with patch.object(collect, "collect", return_value=reg), \
+                 patch.object(collect, "STATE", root), \
+                 patch.object(collect, "OUT", root), \
+                 patch.object(collect, "HISTORY", False), \
+                 patch.object(collect, "OSCAL", False), \
+                 patch("sys.stdout", io.StringIO()):
+                self.assertEqual(0, collect.main([]))
+                self.assertTrue((root / "evidence-register.json").is_file())
+                self.assertFalse((root / oscal.OUTPUT_NAME).exists())
+
+    def test_official_nist_v122_json_schema_conformance(self):
+        schema_path = os.environ.get("OSCAL_SCHEMA_PATH", "")
+        if not schema_path:
+            self.skipTest("OSCAL_SCHEMA_PATH not set (validated in CI against NIST v1.2.2 schema)")
+        import jsonschema  # type: ignore[import-untyped]
+        import regex as re_unicode  # type: ignore[import-untyped]
+
+        def _unicode_pattern(validator, patrn, instance, schema):
+            if validator.is_type(instance, "string") and not re_unicode.search(patrn, instance):
+                yield jsonschema.ValidationError(f"{instance!r} does not match {patrn!r}")
+
+        schema = json.loads(Path(schema_path).read_text(encoding="utf-8"))
+        validator_cls = jsonschema.validators.extend(
+            jsonschema.Draft7Validator, validators={"pattern": _unicode_pattern}
+        )
+        validator = validator_cls(schema)
+        reg = _sample_register()
+        reg_bytes = (json.dumps(reg, indent=2) + "\n").encode("utf-8")
+        synthetic_doc = oscal.build_assessment_results(
+            reg, register_sha256=hashlib.sha256(reg_bytes).hexdigest()
+        )
+        published_path = (
+            Path(__file__).resolve().parent.parent
+            / "site" / "assets" / "learning-artifacts" / "applied-oscal" / "assessment-results-sample.json"
+        )
+        published_doc = json.loads(published_path.read_text(encoding="utf-8"))
+        for label, doc in (("synthetic", synthetic_doc), ("published-sample", published_doc)):
+            with self.subTest(doc=label):
+                errors = sorted(validator.iter_errors(doc), key=lambda e: list(e.path))
+                self.assertEqual(
+                    [],
+                    [f"{'/'.join(map(str, e.path))}: {e.message}" for e in errors],
+                    f"{label} OSCAL 1.2.2 Assessment Results failed NIST JSON Schema validation",
+                )
+
+
+if __name__ == "__main__":
+    unittest.main()

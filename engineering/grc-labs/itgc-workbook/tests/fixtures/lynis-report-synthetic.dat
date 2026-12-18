@@ -1,0 +1,18 @@
+# Synthetic lynis-report.dat for tests. Not from a real host.
+report_version_major=1
+report_version_minor=0
+report_datetime_start=2026-12-13 10:00:00
+auditor=[Not Specified]
+lynis_version=3.1.6
+os=Linux
+os_name=Ubuntu
+hostname=demo-host-01
+hostid=0123456789abcdef0123456789abcdef01234567
+network_ipv4_address[]=203.0.113.10
+network_mac_address[]=02:00:00:aa:bb:cc
+home_directory[]=/home/demo-user
+tests_executed=AUTH-9204|AUTH-9208|SSH-7408|KRNL-6000|PKGS-7392|
+warning[]=PKGS-7392|Found one or more vulnerable packages.|-|-|
+suggestion[]=SSH-7408|Consider hardening SSH configuration|MaxSessions (10 --> 2)|-|
+suggestion[]=KRNL-6000|One or more sysctl values differ from the scan profile|-|-|
+hardening_index=74

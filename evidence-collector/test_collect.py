@@ -1,0 +1,808 @@
+"""Tests for the evidence collector: A.8.9 unit coverage (ISMS 63) and A.8.8 security updates (ISMS 64).
+
+Run: python3 -m unittest discover -s evidence -p 'test_*.py'
+No host, network or repository access: commands are stubbed and units live in a temporary folder.
+"""
+import os
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import collect
+
+CI_OK = [{"status": "completed", "conclusion": "success", "createdAt": "2026-11-25T03:00:00Z", "name": "Config CI"}]
+
+
+def done(code=0, out=""):
+    return subprocess.CompletedProcess([], code, out, "")
+
+
+class UnitCoverageTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        self.packaged = set()
+        self.tree = {"tree": [{"path": "systemd/backup.service"}, {"path": "systemd/backup.timer"},
+                              {"path": "opt-app/app.service.example"}, {"path": "README.md"}]}
+        self.kb_files = ".kb/host-scripts/systemd/check.service\nREADME.md\n"
+        self.patches = [patch.object(collect, "UNIT_DIR", self.dir),
+                        patch.object(collect, "GIT_DIR", "/tmp/fake-git"),
+                        patch.object(collect, "run", self.fake_run),
+                        patch.object(collect, "gh_json", self.fake_gh),
+                        patch.object(collect, "kb_git", lambda *a: done(0, self.kb_files))]
+        for p in self.patches:
+            p.start()
+
+    def tearDown(self):
+        for p in self.patches:
+            p.stop()
+        self.tmp.cleanup()
+
+    def fake_run(self, cmd, **kw):
+        if cmd[:2] == ["dpkg", "-S"]:
+            return done(0) if Path(cmd[2]).name in self.packaged else done(1)
+        raise AssertionError(f"unexpected command {cmd}")
+
+    def fake_gh(self, args):
+        if args[0] == "run":
+            return CI_OK
+        if args[0] == "api":
+            if isinstance(self.tree, Exception):
+                raise self.tree
+            return self.tree
+        raise AssertionError(f"unexpected gh call {args}")
+
+    def unit(self, name):
+        (self.dir / name).write_text("[Unit]\n")
+
+    def test_all_units_tracked_pass(self):
+        for name in ("backup.service", "backup.timer", "check.service"):
+            self.unit(name)
+        ok, detail, _ = collect.configuration_management()
+        self.assertTrue(ok, detail)
+        self.assertIn("3 locally added units, 0 in no reviewed repository", detail)
+
+    def test_untracked_unit_fails_and_is_named(self):
+        self.unit("backup.service")
+        self.unit("rogue.service")
+        ok, detail, _ = collect.configuration_management()
+        self.assertFalse(ok)
+        self.assertIn("rogue.service", detail)
+
+    def test_redacted_example_template_counts(self):
+        self.unit("app.service")
+        ok, detail, _ = collect.configuration_management()
+        self.assertTrue(ok, detail)
+
+    def test_package_units_and_symlinks_are_ignored(self):
+        self.unit("ssh.service")
+        self.packaged.add("ssh.service")
+        (self.dir / "linked.service").symlink_to(self.dir / "ssh.service")
+        ok, detail, _ = collect.configuration_management()
+        self.assertTrue(ok, detail)
+        self.assertIn("0 locally added units", detail)
+
+    def test_unreadable_repository_tree_fails(self):
+        self.unit("backup.service")
+        self.tree = RuntimeError("gh failed")
+        with self.assertRaises(RuntimeError):
+            collect.configuration_management()
+
+    def test_unreadable_unit_folder_fails(self):
+        with patch.object(collect, "UNIT_DIR", self.dir / "missing"):
+            with self.assertRaises(RuntimeError):
+                collect.configuration_management()
+
+    def test_unreadable_package_database_fails(self):
+        self.unit("backup.service")
+        with patch.object(collect, "run", lambda cmd, **kw: done(2)):
+            with self.assertRaises(RuntimeError):
+                collect.configuration_management()
+
+    def test_failed_ci_still_fails(self):
+        self.unit("backup.service")
+        with patch.object(collect, "gh_json",
+                          lambda a: [dict(CI_OK[0], conclusion="failure")] if a[0] == "run" else self.tree):
+            ok, _, _ = collect.configuration_management()
+        self.assertFalse(ok)
+
+    def test_no_git_dir_skips_kb_git_and_uses_config_repo(self):
+        self.unit("backup.service")
+        def fail_kb_git(*a):
+            raise AssertionError("kb_git should not be called when GIT_DIR is empty")
+        with patch.object(collect, "GIT_DIR", ""), patch.object(collect, "kb_git", fail_kb_git):
+            ok, detail, _ = collect.configuration_management()
+            self.assertTrue(ok, detail)
+            self.unit("rogue.service")
+            ok2, detail2, _ = collect.configuration_management()
+            self.assertFalse(ok2)
+            self.assertIn("rogue.service", detail2)
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+SEC = "libfoo1/noble-security 1.2-1ubuntu0.1 amd64 [upgradable from: 1.2-1]"
+OTHER = "bar/noble-updates 2.0-2 amd64 [upgradable from: 2.0-1]"
+
+
+class SecurityUpdateTests(unittest.TestCase):
+    """A.8.8 (ISMS 64): only a security update that survived a full update run fails."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        self.now = collect.dt.datetime(2026, 11, 26, 12, 0, tzinfo=collect.dt.timezone.utc)
+        self.stamp = self.dir / "stamp"
+        self.listing = ""
+        self.patches = [patch.object(collect, "STATE", self.dir / "state"),
+                        patch.object(collect, "APT_STAMP", self.stamp),
+                        patch.object(collect, "REBOOT_FLAG", self.dir / "reboot-required"),
+                        patch.object(collect, "NPM_GLOBAL", False),
+                        patch.object(collect, "SAVE_STATE", True),
+                        patch.object(collect, "NOW", self.now),
+                        patch.object(collect, "apt_auto_upgrades", lambda: True),
+                        patch.object(collect, "run", self.fake_run)]
+        for p in self.patches:
+            p.start()
+        self.last_run(hours_ago=6)
+
+    def tearDown(self):
+        for p in self.patches:
+            p.stop()
+        self.tmp.cleanup()
+
+    def fake_run(self, cmd, **kw):
+        if cmd == ["apt", "list", "--upgradable"]:
+            return done(0, "Listing...\n" + self.listing)
+        raise AssertionError(f"unexpected command {cmd}")
+
+    def last_run(self, hours_ago):
+        self.stamp.write_text("")
+        t = (self.now - collect.dt.timedelta(hours=hours_ago)).timestamp()
+        os.utime(self.stamp, (t, t))
+
+    def remember(self, **first_seen_hours_ago):
+        state = self.dir / "state"
+        state.mkdir(exist_ok=True)
+        data = {k: (self.now - collect.dt.timedelta(hours=h)).isoformat() for k, h in first_seen_hours_ago.items()}
+        (state / "apt-security-pending.json").write_text(collect.json.dumps(data))
+
+    def test_nothing_pending_passes(self):
+        ok, detail, _ = collect.vulnerabilities()
+        self.assertTrue(ok, detail)
+
+    def test_update_published_after_last_run_passes(self):
+        self.listing = SEC + "\n" + OTHER + "\n"
+        ok, detail, _ = collect.vulnerabilities()
+        self.assertTrue(ok, detail)
+        self.assertIn("1 new since the last run", detail)
+        self.assertIn("1 other updates pending", detail)
+
+    def test_update_seen_before_last_run_and_still_pending_fails(self):
+        self.listing = SEC + "\n"
+        self.remember(libfoo1=10)  # first seen 10 h ago, the run was 6 h ago
+        ok, detail, _ = collect.vulnerabilities()
+        self.assertFalse(ok)
+        self.assertIn("left pending by a run: libfoo1", detail)
+
+    def test_first_seen_time_is_kept_across_collector_runs(self):
+        self.listing = SEC + "\n"
+        self.remember(libfoo1=3)  # seen after the run 6 h ago
+        self.assertTrue(collect.vulnerabilities()[0])
+        self.last_run(hours_ago=1)  # the next daily run did not install it
+        ok, detail, _ = collect.vulnerabilities()
+        self.assertFalse(ok, detail)
+
+    def test_installed_update_leaves_the_memory(self):
+        self.remember(libfoo1=10)
+        self.listing = OTHER + "\n"
+        self.assertTrue(collect.vulnerabilities()[0])
+        saved = collect.json.loads((self.dir / "state" / "apt-security-pending.json").read_text())
+        self.assertEqual(saved, {})
+
+    def test_stale_update_run_fails(self):
+        self.last_run(hours_ago=30)
+        ok, detail, _ = collect.vulnerabilities()
+        self.assertFalse(ok)
+        self.assertIn("TOO OLD", detail)
+
+    def test_no_recorded_run_fails(self):
+        self.stamp.unlink()
+        self.listing = SEC + "\n"
+        ok, detail, _ = collect.vulnerabilities()
+        self.assertFalse(ok)
+        self.assertIn("last run never", detail)
+
+    def test_reboot_required_fails(self):
+        (self.dir / "reboot-required").write_text("")
+        self.assertFalse(collect.vulnerabilities()[0])
+
+    def test_unreadable_memory_fails_closed(self):
+        state = self.dir / "state"
+        state.mkdir()
+        (state / "apt-security-pending.json").write_text("{not json")
+        self.listing = SEC + "\n"
+        ok, detail, _ = collect.vulnerabilities()
+        self.assertFalse(ok)
+        self.assertIn("unreadable", detail)
+
+    def test_check_mode_writes_no_state(self):
+        self.listing = SEC + "\n"
+        with patch.object(collect, "SAVE_STATE", False):
+            self.assertTrue(collect.vulnerabilities()[0])
+        self.assertFalse((self.dir / "state" / "apt-security-pending.json").exists())
+
+    def test_apt_failure_raises(self):
+        with patch.object(collect, "run", lambda cmd, **kw: done(100, "")):
+            with self.assertRaises(RuntimeError):
+                collect.vulnerabilities()
+
+
+class SyncMonitoringAndLoggingTests(unittest.TestCase):
+    """A.8.16 and A.8.15 in Sync-only mode (Prometheus textfile + systemd unit checks)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        self.now = collect.dt.datetime(2026, 12, 1, 22, 0, tzinfo=collect.dt.timezone.utc)
+        self.prom = self.dir / "sync-client.prom"
+        self.unit_states = {
+            "sync-client.service": "active",
+            "systemd-journald.service": "active",
+        }
+        self.write_metrics(up=1, restarts=0, synced_min_ago=2, run_min_ago=1)
+        self.patches = [
+            patch.object(collect, "NOW", self.now),
+            patch.object(collect, "SYNC_METRICS", str(self.prom)),
+            patch.object(collect, "SYNC_UNIT", "sync-client.service"),
+            patch.object(collect, "JOURNAL_UNIT", "systemd-journald.service"),
+            patch.object(collect, "SYNC_METRICS_MAX_MINUTES", 10.0),
+            patch.object(collect, "SYNC_MAX_STALE_MINUTES", 15.0),
+            patch.object(collect, "run", self.fake_run),
+        ]
+        for p in self.patches:
+            p.start()
+
+    def tearDown(self):
+        for p in self.patches:
+            p.stop()
+        self.tmp.cleanup()
+
+    def fake_run(self, cmd, **kw):
+        if cmd[:2] == ["systemctl", "show"]:
+            unit = cmd[2]
+            return done(0, f"ActiveState={self.unit_states.get(unit, 'inactive')}\n")
+        raise AssertionError(f"unexpected command {cmd}")
+
+    def write_metrics(self, up=1, restarts=0, synced_min_ago=2, run_min_ago=1):
+        synced_ts = 0 if synced_min_ago is None else int((self.now - collect.dt.timedelta(minutes=synced_min_ago)).timestamp())
+        run_ts = 0 if run_min_ago is None else int((self.now - collect.dt.timedelta(minutes=run_min_ago)).timestamp())
+        self.prom.write_text(
+            "# HELP sync_client_up 1 when active\n"
+            "# TYPE sync_client_up gauge\n"
+            f"sync_client_up {up}\n"
+            f"sync_client_restarts {restarts}\n"
+            f"sync_client_last_synced_timestamp_seconds {synced_ts}\n"
+            f"sync_client_metrics_last_run_timestamp_seconds {run_ts}\n",
+            encoding="utf-8",
+        )
+
+    def test_monitoring_passes_when_client_up_and_fresh(self):
+        ok, detail, when = collect.monitoring()
+        self.assertTrue(ok, detail)
+        self.assertIn("sync client up (unit active)", detail)
+        self.assertEqual(when, self.now - collect.dt.timedelta(minutes=2))
+
+    def test_monitoring_fails_when_client_down(self):
+        self.write_metrics(up=0)
+        ok, detail, _ = collect.monitoring()
+        self.assertFalse(ok)
+        self.assertIn("CLIENT DOWN", detail)
+
+    def test_monitoring_fails_when_unit_inactive(self):
+        self.unit_states["sync-client.service"] = "failed"
+        ok, detail, _ = collect.monitoring()
+        self.assertFalse(ok)
+        self.assertIn("CLIENT DOWN", detail)
+
+    def test_monitoring_fails_when_sync_stale(self):
+        self.write_metrics(synced_min_ago=20, run_min_ago=1)
+        ok, detail, _ = collect.monitoring()
+        self.assertFalse(ok)
+        self.assertIn("SYNC STALE", detail)
+
+    def test_monitoring_fails_when_heartbeat_zero(self):
+        self.write_metrics(synced_min_ago=None, run_min_ago=1)
+        ok, detail, _ = collect.monitoring()
+        self.assertFalse(ok)
+        self.assertIn("SYNC STALE", detail)
+
+    def test_monitoring_fails_when_metrics_writer_stale(self):
+        self.write_metrics(synced_min_ago=2, run_min_ago=14)
+        ok, detail, _ = collect.monitoring()
+        self.assertFalse(ok)
+        self.assertIn("METRICS STALE", detail)
+
+    def test_monitoring_fails_closed_when_missing_or_incomplete(self):
+        self.prom.unlink()
+        ok, detail, when = collect.monitoring()
+        self.assertFalse(ok)
+        self.assertIsNone(when)
+        self.assertIn("not found", detail)
+        self.prom.write_text("sync_client_up 1\n", encoding="utf-8")
+        ok2, detail2, _ = collect.monitoring()
+        self.assertFalse(ok2)
+        self.assertIn("incomplete", detail2)
+
+    def test_logging_passes_when_journald_active_and_heartbeat_fresh(self):
+        ok, detail, when = collect.logging_control()
+        self.assertTrue(ok, detail)
+        self.assertIn("systemd-journald active", detail)
+        self.assertEqual(when, self.now - collect.dt.timedelta(minutes=2))
+
+    def test_logging_fails_when_journald_inactive(self):
+        self.unit_states["systemd-journald.service"] = "inactive"
+        ok, detail, _ = collect.logging_control()
+        self.assertFalse(ok)
+        self.assertIn("systemd-journald inactive", detail)
+
+    def test_logging_fails_when_heartbeat_missing_or_metrics_stale(self):
+        self.write_metrics(synced_min_ago=None, run_min_ago=1)
+        self.assertFalse(collect.logging_control()[0])
+        self.write_metrics(synced_min_ago=2, run_min_ago=15)
+        self.assertFalse(collect.logging_control()[0])
+
+
+class EncryptedBackupTests(unittest.TestCase):
+    """A.8.13 in Sync-only mode: encrypted backup archives and optional backup unit result."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        self.now = collect.dt.datetime(2026, 12, 1, 22, 0, tzinfo=collect.dt.timezone.utc)
+        self.unit_result = "success"
+        self.patches = [
+            patch.object(collect, "NOW", self.now),
+            patch.object(collect, "BACKUP_DIR", str(self.dir)),
+            patch.object(collect, "BACKUP_GLOB", "vault-*.tar.zst.age"),
+            patch.object(collect, "BACKUP_MAX_HOURS", 36.0),
+            patch.object(collect, "BACKUP_MIN_BYTES", 1024),
+            patch.object(collect, "BACKUP_UNIT", "vault-backup.service"),
+            patch.object(collect, "run", self.fake_run),
+        ]
+        for p in self.patches:
+            p.start()
+
+    def tearDown(self):
+        for p in self.patches:
+            p.stop()
+        self.tmp.cleanup()
+
+    def fake_run(self, cmd, **kw):
+        if cmd[:2] == ["systemctl", "show"]:
+            return done(0, f"Result={self.unit_result}\n")
+        raise AssertionError(f"unexpected command {cmd}")
+
+    def make_archive(self, name, hours_ago, size=2048):
+        p = self.dir / name
+        p.write_bytes(b"x" * size)
+        t = (self.now - collect.dt.timedelta(hours=hours_ago)).timestamp()
+        os.utime(p, (t, t))
+        return p
+
+    def test_fresh_archive_passes_and_ignores_temp_files(self):
+        self.make_archive("vault-2026-11-30.tar.zst.age", hours_ago=28)
+        self.make_archive("vault-2026-12-01.tar.zst.age", hours_ago=4)
+        (self.dir / ".vault-2026-12-01.tar.zst.age.tmp.1").write_bytes(b"z")
+        (self.dir / ".lock").write_text("")
+        ok, detail, when = collect.backup()
+        self.assertTrue(ok, detail)
+        self.assertIn("2 archive(s)", detail)
+        self.assertIn("unit result: success", detail)
+        self.assertEqual(when, self.now - collect.dt.timedelta(hours=4))
+
+    def test_stale_archive_fails(self):
+        self.make_archive("vault-2026-11-29.tar.zst.age", hours_ago=40)
+        ok, detail, _ = collect.backup()
+        self.assertFalse(ok)
+        self.assertIn("TOO OLD", detail)
+
+    def test_too_small_archive_fails(self):
+        self.make_archive("vault-2026-12-01.tar.zst.age", hours_ago=2, size=100)
+        ok, detail, _ = collect.backup()
+        self.assertFalse(ok)
+        self.assertIn("TOO SMALL", detail)
+
+    def test_failed_unit_fails_even_with_fresh_archive(self):
+        self.make_archive("vault-2026-12-01.tar.zst.age", hours_ago=2)
+        self.unit_result = "exit-code"
+        ok, detail, _ = collect.backup()
+        self.assertFalse(ok)
+        self.assertIn("unit result: exit-code", detail)
+
+    def test_missing_or_empty_dir_and_symlink_only_fail_closed(self):
+        ok, detail, when = collect.backup()
+        self.assertFalse(ok)
+        self.assertIsNone(when)
+        self.assertIn("no encrypted vault backup archives", detail)
+        real = self.dir / "outside.bin"
+        real.write_bytes(b"x" * 2048)
+        (self.dir / "vault-2026-12-01.tar.zst.age").symlink_to(real)
+        self.assertFalse(collect.backup()[0])
+        with patch.object(collect, "BACKUP_DIR", str(self.dir / "missing")):
+            self.assertFalse(collect.backup()[0])
+
+
+class OffsiteBackupTests(unittest.TestCase):
+    """A.8.13 in off-site restic mode: status stamp and systemd service/timer verification."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        self.now = collect.dt.datetime(2026, 12, 4, 8, 0, tzinfo=collect.dt.timezone.utc)
+        self.stamp = self.dir / "status.json"
+        self.props = {
+            ("offsite-backup.service", "Result"): "success",
+            ("offsite-backup.service", "ExecMainStatus"): "0",
+            ("offsite-backup.service", "ExecMainExitTimestamp"): "Fri 2026-12-04 03:15:12 UTC",
+            ("offsite-backup.timer", "ActiveState"): "active",
+        }
+        self.patches = [
+            patch.object(collect, "NOW", self.now),
+            patch.object(collect, "BACKUP_DIR", ""),
+            patch.object(collect, "BACKUP_UNIT", "offsite-backup.service"),
+            patch.object(collect, "BACKUP_TIMER", "offsite-backup.timer"),
+            patch.object(collect, "BACKUP_STAMP", str(self.stamp)),
+            patch.object(collect, "BACKUP_MAX_HOURS", 36.0),
+            patch.object(collect, "run", self.fake_run),
+        ]
+        for p in self.patches:
+            p.start()
+
+    def tearDown(self):
+        for p in self.patches:
+            p.stop()
+        self.tmp.cleanup()
+
+    def fake_run(self, cmd, **kw):
+        if cmd[:2] == ["systemctl", "show"]:
+            unit = cmd[2]
+            prop = cmd[cmd.index("-p") + 1]
+            return done(0, f"{prop}={self.props.get((unit, prop), '')}\n")
+        raise AssertionError(f"unexpected command {cmd}")
+
+    def write_stamp(self, hours_ago=4.75, ok=True, backend="restic"):
+        import json
+        completed = (self.now - collect.dt.timedelta(hours=hours_ago)).isoformat().replace("+00:00", "Z")
+        self.stamp.write_text(json.dumps({"completed_at": completed, "ok": ok, "backend": backend}), encoding="utf-8")
+
+    def test_stamp_and_unit_pass_and_survive_reboot_idle_unit(self):
+        self.write_stamp(hours_ago=5.0)
+        ok, detail, when = collect.backup()
+        self.assertTrue(ok, detail)
+        self.assertIn("off-site encrypted backup (restic)", detail)
+        self.assertIn("timer: active", detail)
+        self.assertIsNotNone(when)
+        # After reboot, systemd unit has empty Result/ExecMainStatus until next timer run.
+        self.props[("offsite-backup.service", "Result")] = ""
+        self.props[("offsite-backup.service", "ExecMainStatus")] = ""
+        self.props[("offsite-backup.service", "ExecMainExitTimestamp")] = ""
+        ok2, detail2, when2 = collect.backup()
+        self.assertTrue(ok2, detail2)
+        self.assertIn("unit result: idle", detail2)
+        self.assertEqual(when2, self.now - collect.dt.timedelta(hours=5.0))
+
+    def test_live_unit_failure_fails_even_with_fresh_stamp(self):
+        self.write_stamp(hours_ago=5.0)
+        self.props[("offsite-backup.service", "Result")] = "exit-code"
+        self.props[("offsite-backup.service", "ExecMainStatus")] = "1"
+        ok, detail, _ = collect.backup()
+        self.assertFalse(ok)
+        self.assertIn("unit result: exit-code", detail)
+
+    def test_inactive_timer_and_stale_or_bad_stamp_fail_closed(self):
+        self.write_stamp(hours_ago=4.0)
+        self.props[("offsite-backup.timer", "ActiveState")] = "inactive"
+        self.assertFalse(collect.backup()[0])
+
+        self.props[("offsite-backup.timer", "ActiveState")] = "active"
+        self.write_stamp(hours_ago=40.0)
+        self.props[("offsite-backup.service", "ExecMainExitTimestamp")] = ""
+        ok_stale, detail_stale, _ = collect.backup()
+        self.assertFalse(ok_stale)
+        self.assertIn("TOO OLD", detail_stale)
+
+        self.write_stamp(hours_ago=2.0, ok=False)
+        self.assertFalse(collect.backup()[0])
+
+        self.stamp.write_text("{not-json", encoding="utf-8")
+        self.assertFalse(collect.backup()[0])
+
+        real = self.dir / "real.json"
+        real.write_text('{"completed_at":"2026-12-04T06:00:00Z","ok":true}', encoding="utf-8")
+        self.stamp.unlink()
+        self.stamp.symlink_to(real)
+        self.assertFalse(collect.backup()[0])
+
+    def test_unit_only_mode_without_stamp_verifies_result_exit_and_timestamp(self):
+        with patch.object(collect, "BACKUP_STAMP", ""):
+            ok, detail, when = collect.backup()
+            self.assertTrue(ok, detail)
+            self.assertEqual(when, collect.dt.datetime(2026, 12, 4, 3, 15, 12, tzinfo=collect.dt.timezone.utc))
+
+            self.props[("offsite-backup.service", "ExecMainExitTimestamp")] = "Tue 2026-12-01 03:15:12 UTC"
+            ok_old, detail_old, _ = collect.backup()
+            self.assertFalse(ok_old)
+            self.assertIn("TOO OLD", detail_old)
+
+            self.props[("offsite-backup.service", "ExecMainExitTimestamp")] = ""
+            ok_missing, _, when_missing = collect.backup()
+            self.assertFalse(ok_missing)
+            self.assertIsNone(when_missing)
+
+
+class CiDataLeakageTests(unittest.TestCase):
+    """A.8.12 in Sync-only mode: CI secret scans across configured repositories."""
+
+    def setUp(self):
+        self.now = collect.dt.datetime(2026, 12, 1, 22, 0, tzinfo=collect.dt.timezone.utc)
+        self.runs_by_repo = {}
+        self.jobs_by_id = {}
+        self.patches = [
+            patch.object(collect, "NOW", self.now),
+            patch.object(collect, "DLP_REPOS", "example-org/config-repo:ci.yml,example-org/isms-repo:secret-scan.yml"),
+            patch.object(collect, "DLP_MAX_HOURS", 36.0),
+            patch.object(collect, "gh_json", self.fake_gh),
+        ]
+        for p in self.patches:
+            p.start()
+
+    def tearDown(self):
+        for p in self.patches:
+            p.stop()
+
+    def fake_gh(self, args):
+        if args[:2] == ["run", "list"]:
+            repo = args[args.index("-R") + 1]
+            return self.runs_by_repo.get(repo, [])
+        if args[:2] == ["run", "view"]:
+            return {"jobs": self.jobs_by_id.get(int(args[2]), [])}
+        raise AssertionError(f"unexpected gh args {args}")
+
+    def mk_run(self, rid, hours_ago, conclusion="success", status="completed"):
+        when = (self.now - collect.dt.timedelta(hours=hours_ago)).isoformat().replace("+00:00", "Z")
+        return {"databaseId": rid, "status": status, "conclusion": conclusion, "createdAt": when, "displayTitle": "run"}
+
+    def test_all_repos_passing_and_fresh_pass(self):
+        self.runs_by_repo["example-org/config-repo"] = [
+            self.mk_run(1, hours_ago=1, conclusion="cancelled"),
+            self.mk_run(2, hours_ago=5, conclusion="success"),
+        ]
+        self.runs_by_repo["example-org/isms-repo"] = [self.mk_run(3, hours_ago=3, conclusion="success")]
+        ok, detail, when = collect.data_leakage()
+        self.assertTrue(ok, detail)
+        self.assertIn("2 of 2 repos passed", detail)
+        self.assertEqual(when, self.now - collect.dt.timedelta(hours=5))
+
+    def test_failed_scan_fails_check(self):
+        self.runs_by_repo["example-org/config-repo"] = [self.mk_run(1, hours_ago=2, conclusion="failure")]
+        self.runs_by_repo["example-org/isms-repo"] = [self.mk_run(2, hours_ago=2, conclusion="success")]
+        ok, detail, _ = collect.data_leakage()
+        self.assertFalse(ok)
+        self.assertIn("config-repo: fail", detail)
+
+    def test_stale_scan_fails_check(self):
+        self.runs_by_repo["example-org/config-repo"] = [self.mk_run(1, hours_ago=40, conclusion="success")]
+        self.runs_by_repo["example-org/isms-repo"] = [self.mk_run(2, hours_ago=2, conclusion="success")]
+        ok, detail, _ = collect.data_leakage()
+        self.assertFalse(ok)
+        self.assertIn("config-repo: stale", detail)
+
+    def test_missing_runs_fails_closed(self):
+        self.runs_by_repo["example-org/config-repo"] = []
+        self.runs_by_repo["example-org/isms-repo"] = [self.mk_run(2, hours_ago=2, conclusion="success")]
+        ok, detail, when = collect.data_leakage()
+        self.assertFalse(ok)
+        self.assertIsNone(when)
+        self.assertIn("no completed run", detail)
+
+    def test_named_job_judges_specific_job_result(self):
+        self.runs_by_repo["example-org/config-repo"] = [self.mk_run(10, hours_ago=2, conclusion="failure")]
+        self.jobs_by_id[10] = [{"name": "Gitleaks", "conclusion": "success"}, {"name": "Other", "conclusion": "failure"}]
+        with patch.object(collect, "DLP_REPOS", "example-org/config-repo:ci.yml:Gitleaks"):
+            ok, detail, _ = collect.data_leakage()
+            self.assertTrue(ok, detail)
+            self.jobs_by_id[10] = [{"name": "Gitleaks", "conclusion": "failure"}]
+            self.assertFalse(collect.data_leakage()[0])
+
+    def test_invalid_spec_raises(self):
+        with patch.object(collect, "DLP_REPOS", "bad-entry-without-workflow"):
+            with self.assertRaises(ValueError):
+                collect.data_leakage()
+
+
+class SyncEraChangeAndTestingTests(unittest.TestCase):
+    """A.8.32 via GitHub API (no local GIT_DIR) and A.8.29 with ISMS_TEST_REPO."""
+
+    def setUp(self):
+        self.now = collect.dt.datetime(2026, 12, 1, 22, 0, tzinfo=collect.dt.timezone.utc)
+        self.commits = []
+        self.runs = []
+        self.patches = [
+            patch.object(collect, "NOW", self.now),
+            patch.object(collect, "GIT_DIR", ""),
+            patch.object(collect, "KB_REPO", "example-org/config-repo"),
+            patch.object(collect, "MERGE_AUDIT_JOB", ""),
+            patch.object(collect, "TEST_REPO", "example-org/config-repo"),
+            patch.object(collect, "TEST_WORKFLOW", "config-ci.yml"),
+            patch.object(collect, "TEST_JOB", ""),
+            patch.object(collect, "gh_json", self.fake_gh),
+        ]
+        for p in self.patches:
+            p.start()
+
+    def tearDown(self):
+        for p in self.patches:
+            p.stop()
+
+    def fake_gh(self, args):
+        if args[0] == "api" and "/commits?" in args[1]:
+            return self.commits
+        if args[:2] == ["run", "list"]:
+            return self.runs
+        raise AssertionError(f"unexpected gh args {args}")
+
+    def mk_commit(self, sha, parents, hours_ago, subject):
+        when = (self.now - collect.dt.timedelta(hours=hours_ago)).isoformat().replace("+00:00", "Z")
+        return {
+            "sha": sha,
+            "parents": [{"sha": p} for p in parents],
+            "commit": {"committer": {"date": when}, "author": {"name": "Owner"}, "message": subject},
+        }
+
+    def test_first_parent_merges_pass_ignoring_branch_commits(self):
+        self.commits = [
+            self.mk_commit("m2", ["m1", "b2"], hours_ago=2, subject="Merge pull request #102 from org/feat"),
+            self.mk_commit("b2", ["m1"], hours_ago=3, subject="Feature commit on branch"),
+            self.mk_commit("m1", ["base", "b1"], hours_ago=10, subject="Merge pull request #101 from org/fix"),
+        ]
+        ok, detail, when = collect.change_management()
+        self.assertTrue(ok, detail)
+        self.assertIn("2 changes to main in 30 days (config-repo): 2 via merged pull request, 0 direct pushes", detail)
+        self.assertEqual(when, self.now - collect.dt.timedelta(hours=2))
+
+    def test_direct_push_on_first_parent_fails_even_with_merge_subject(self):
+        self.commits = [
+            self.mk_commit("d1", ["m1"], hours_ago=1, subject="Merge pull request #999 spoofed"),
+            self.mk_commit("m1", ["base", "b1"], hours_ago=5, subject="Merge pull request #101 from org/fix"),
+        ]
+        ok, detail, _ = collect.change_management()
+        self.assertFalse(ok)
+        self.assertIn("1 direct pushes", detail)
+
+    def test_empty_commit_history_fails(self):
+        self.commits = []
+        ok, _, when = collect.change_management()
+        self.assertFalse(ok)
+        self.assertIsNone(when)
+
+    def test_security_testing_uses_test_repo_and_judges_runs(self):
+        t1 = (self.now - collect.dt.timedelta(hours=4)).isoformat().replace("+00:00", "Z")
+        t2 = (self.now - collect.dt.timedelta(hours=1)).isoformat().replace("+00:00", "Z")
+        self.runs = [
+            {"databaseId": 1, "status": "completed", "conclusion": "success", "createdAt": t1, "displayTitle": "ok"},
+            {"databaseId": 2, "status": "completed", "conclusion": "cancelled", "createdAt": t2, "displayTitle": "sup"},
+        ]
+        ok, detail, when = collect.security_testing()
+        self.assertTrue(ok, detail)
+        self.assertIn("CI test job on main (config-repo)", detail)
+        self.assertEqual(when, self.now - collect.dt.timedelta(hours=4))
+        self.runs.append({"databaseId": 3, "status": "completed", "conclusion": "failure", "createdAt": t2, "displayTitle": "bad"})
+        self.assertFalse(collect.security_testing()[0])
+
+
+class SshdStampTests(unittest.TestCase):
+    """A.8.5 from the root-written `sshd -T` stamp (CIS 5.1.1 makes the sshd files root-only)."""
+
+    def setUp(self):
+        import json
+        self.json = json
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        self.now = collect.dt.datetime(2026, 12, 6, 12, 0, tzinfo=collect.dt.timezone.utc)
+        self.stamp = self.dir / "status.json"
+        self.patches = [
+            patch.object(collect, "NOW", self.now),
+            patch.object(collect, "SSHD_STAMP", str(self.stamp)),
+            patch.object(collect, "SSHD_STAMP_MAX_HOURS", 2.0),
+            # A root-only file the collector cannot read: the stamp must make it irrelevant.
+            patch.object(collect, "SSHD_CONFIG", self.dir / "no-such-sshd_config"),
+        ]
+        for p in self.patches:
+            p.start()
+
+    def tearDown(self):
+        for p in self.patches:
+            p.stop()
+        self.tmp.cleanup()
+
+    def write(self, minutes_ago=7, **over):
+        data = {
+            "schema": 1, "ok": True, "source": "sshd -T",
+            "generated_at": (self.now - collect.dt.timedelta(minutes=minutes_ago)).isoformat(),
+            "settings": {"passwordauthentication": "no", "kbdinteractiveauthentication": "no",
+                         "pubkeyauthentication": "yes", "permitrootlogin": "prohibit-password"},
+            "match_overrides": [], "config_files": 5,
+        }
+        data.update(over)
+        self.stamp.write_text(self.json.dumps(data), encoding="utf-8")
+
+    def test_fresh_key_only_stamp_passes_without_reading_the_files(self):
+        self.write()
+        ok, detail, when = collect.secure_authentication()
+        self.assertTrue(ok, detail)
+        self.assertIn("password no, keyboard-interactive no, public key yes", detail)
+        self.assertIn("root login prohibit-password", detail)
+        self.assertIn("source: sshd -T stamp 7 min old", detail)
+        self.assertEqual(when, self.now - collect.dt.timedelta(minutes=7))
+
+    def test_password_login_on_fails(self):
+        self.write(settings={"passwordauthentication": "yes", "kbdinteractiveauthentication": "no",
+                             "pubkeyauthentication": "yes", "permitrootlogin": "no"})
+        ok, detail, _ = collect.secure_authentication()
+        self.assertFalse(ok)
+        self.assertIn("password yes", detail)
+
+    def test_match_exception_that_reenables_a_login_method_fails(self):
+        self.write(match_overrides=["passwordauthentication yes", "pubkeyauthentication yes"])
+        ok, detail, _ = collect.secure_authentication()
+        self.assertFalse(ok)
+        self.assertIn("Match exception re-enables: password", detail)
+        self.assertNotIn("public key", detail.split("re-enables:")[1])
+
+    def test_stale_stamp_fails(self):
+        self.write(minutes_ago=180)
+        ok, detail, _ = collect.secure_authentication()
+        self.assertFalse(ok)
+        self.assertIn("TOO OLD", detail)
+
+    def test_failed_sshd_run_fails_with_its_reason(self):
+        self.write(ok=False, error="sshd -T exit 255: line 9: Bad option")
+        ok, detail, when = collect.secure_authentication()
+        self.assertFalse(ok)
+        self.assertIn("Bad option", detail)
+        self.assertIsNotNone(when)
+
+    def test_missing_malformed_unknown_and_incomplete_stamps_fail_closed(self):
+        ok, detail, _ = collect.secure_authentication()
+        self.assertFalse(ok)
+        self.assertIn("missing", detail)
+        self.stamp.write_text("{not json", encoding="utf-8")
+        self.assertFalse(collect.secure_authentication()[0])
+        self.write(schema=2)
+        self.assertIn("unknown format", collect.secure_authentication()[1])
+        self.write(settings={"passwordauthentication": "no"})
+        self.assertIn("lacks a login setting", collect.secure_authentication()[1])
+        self.write(generated_at="yesterday")
+        self.assertIn("generated_at", collect.secure_authentication()[1])
+
+    def test_symlinked_stamp_is_refused(self):
+        real = self.dir / "real.json"
+        self.write()
+        self.stamp.rename(real)
+        self.stamp.symlink_to(real)
+        ok, detail, _ = collect.secure_authentication()
+        self.assertFalse(ok)
+        self.assertIn("not a regular file", detail)
+
+    def test_without_the_variable_the_file_reader_still_decides(self):
+        cfg = self.dir / "sshd_config"
+        cfg.write_text("PasswordAuthentication no\nKbdInteractiveAuthentication no\n", encoding="utf-8")
+        with patch.object(collect, "SSHD_STAMP", ""), patch.object(collect, "SSHD_CONFIG", cfg):
+            ok, detail, _ = collect.secure_authentication()
+        self.assertTrue(ok, detail)
+        self.assertIn("0 unreadable config file(s)", detail)

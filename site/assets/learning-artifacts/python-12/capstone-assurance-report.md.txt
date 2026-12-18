@@ -1,0 +1,27 @@
+---
+type: output
+date:
+status: final
+topics: []
+output_type: course-notes
+---
+
+# Capstone GRC Assurance Report
+
+## Executive Summary
+
+- Evidence check found 4 stale or missing evidence records.
+- Access review found 4 access exceptions.
+- Risk scoring found 3 high or critical residual risks.
+- Control testing found 6 failed checks.
+
+## Report Outputs
+
+- Evidence report: `grc-automation/reports/capstone-evidence-check.md`
+- Access review report: `grc-automation/reports/capstone-access-review.md`
+- Risk score report: `grc-automation/reports/capstone-risk-score.md`
+- Control test report: `grc-automation/reports/capstone-control-test.md`
+
+## Use
+
+Use this report as a local assurance snapshot. It is not a system of record; it is a repeatable analysis layer over exported GRC data.

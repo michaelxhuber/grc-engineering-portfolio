@@ -1,0 +1,112 @@
+# GRC gate — prove controls (Week 3) and sign the evidence (Week 4).
+name: grc-gate
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  grc-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Conftest v0.69.0
+        env:
+          CONFTEST_VERSION: "0.69.0"
+        run: |
+          set -euo pipefail
+          curl -fsSL -o conftest.tgz \
+            "https://github.com/open-policy-agent/conftest/releases/download/v${CONFTEST_VERSION}/conftest_${CONFTEST_VERSION}_Linux_x86_64.tar.gz"
+          tar -xzf conftest.tgz conftest
+          sudo install -m 0755 conftest /usr/local/bin/conftest
+          conftest --version
+
+      - name: Run policies against plan.json
+        id: policy
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          conftest test \
+            --policy policies \
+            --namespace compliance.sc28_aws \
+            --namespace compliance.ac3_aws \
+            --namespace compliance.cm6_aws \
+            --output json \
+            plan.json | tee evidence/conftest-results.json
+
+      - name: Record run outcome
+        if: always()
+        env:
+          POLICY_OUTCOME: ${{ steps.policy.outcome }}
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          {
+            echo "{"
+            echo "  \"control_test\": \"${POLICY_OUTCOME}\","
+            echo "  \"repository\": \"${GITHUB_REPOSITORY}\","
+            echo "  \"workflow\": \"${GITHUB_WORKFLOW}\","
+            echo "  \"ref\": \"${GITHUB_REF}\","
+            echo "  \"sha\": \"${GITHUB_SHA}\","
+            echo "  \"run_id\": \"${GITHUB_RUN_ID}\","
+            echo "  \"compliant_label\": $([ "${POLICY_OUTCOME}" = "success" ] && echo true || echo false)"
+            echo "}"
+          } > evidence/run-metadata.json
+
+      - name: Upload control-test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: grc-evidence
+          path: evidence/
+          if-no-files-found: warn
+
+      - name: Install Cosign
+        if: success() && steps.policy.outcome == 'success'
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6
+        with:
+          cosign-release: v2.5.3
+
+      - name: Bundle and sign evidence
+        if: success() && steps.policy.outcome == 'success'
+        env:
+          SIGNING_IDENTITY: https://github.com/${{ github.repository }}/.github/workflows/grc-gate.yml@${{ github.ref }}
+        run: |
+          set -euo pipefail
+          tar -czf evidence.tar.gz evidence/
+          sha256sum evidence.tar.gz > evidence.tar.gz.sha256
+          sha256sum -c evidence.tar.gz.sha256
+          printf '%s\n' "${SIGNING_IDENTITY}" > evidence.identity.txt
+          cosign sign-blob evidence.tar.gz \
+            --bundle evidence.sigstore.json \
+            --yes
+
+      - name: Upload signed bundle
+        if: success() && steps.policy.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: grc-evidence-signed
+          path: |
+            evidence.tar.gz
+            evidence.tar.gz.sha256
+            evidence.sigstore.json
+            evidence.identity.txt
+
+      - name: Fail closed if controls failed
+        if: always()
+        run: |
+          set -euo pipefail
+          if [ "${{ steps.policy.outcome }}" != "success" ]; then
+            echo "Control test failed. Evidence was kept. Bundle was not labeled compliant."
+            exit 1
+          fi

@@ -1,0 +1,27 @@
+/* PDCA loading symbol, aligned with design-system rule 11: the phase glyph is a
+   quartered square, filled clockwise Plan (top left), Do, Check, Act. It is a
+   phase mark, never a status. Shown only while a page loads, after 250 ms. */
+.pdca-loader { display: none; }
+html.is-loading .pdca-loader {
+  position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center;
+  background: var(--bg); opacity: 0;
+  animation: pdca-in .2s ease-out .25s forwards, pdca-out .3s ease-in 8s forwards;
+}
+.pdca-loader svg { width: 72px; height: 72px; color: var(--accent); }
+.pdca-loader .frame, .pdca-loader .cross { fill: none; stroke: currentColor; stroke-width: 5; }
+.pdca-loader .q { fill: currentColor; opacity: 0; animation: pdca-q 2s step-end infinite; }
+.pdca-loader .q.d { animation-delay: .5s; }
+.pdca-loader .q.c { animation-delay: 1s; }
+.pdca-loader .q.a { animation-delay: 1.5s; }
+.pdca-loader .caption { margin-top: 16px; font: var(--text-caption); font-family: var(--font-mono);
+  color: var(--ink-2); letter-spacing: .12em; text-transform: uppercase; text-align: center; }
+@keyframes pdca-q { 0% { opacity: 1; } 25% { opacity: 0; } }
+@keyframes pdca-in { to { opacity: 1; } }
+@keyframes pdca-out { to { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) {
+  .pdca-loader .q { animation: none; }
+  .pdca-loader .q.p { opacity: 1; }
+}
+@media (forced-colors: active) {
+  .pdca-loader svg { color: CanvasText; }
+}

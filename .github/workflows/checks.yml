@@ -1,0 +1,203 @@
+name: Repository checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  OPA_VERSION: "1.18.2"
+  CONFTEST_VERSION: "0.69.0"
+  GITLEAKS_VERSION: "8.30.1"
+  OSCAL_SCHEMA_SHA256: "d4e1e7e17c6662814882810ad64075266964ee1a575759ce3955302fd74edcd9"
+
+jobs:
+  site-and-python:
+    name: Site, Python tests, and OSCAL 1.2.2 schema
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run site, ISMS template/clause, privacy, and Wasm binary checks
+        run: |
+          python3 -B tools/check-site.py
+          python3 -B tools/validate_templates.py
+
+      - name: Run Python stdlib test suites
+        run: |
+          python3 -B -m unittest discover -s evidence-collector -p 'test_*.py' -v
+          python3 -B -m unittest discover -s engineering/oscal-control-lookup/tests -p 'test_*.py' -v
+          python3 -B -m unittest discover -s engineering/grc-labs/grc-automation/tests -p 'test_*.py' -v
+          python3 -B -m unittest discover -s engineering/grc-labs/iam-audit/tests -p 'test_*.py' -v
+          python3 -B -m unittest discover -s engineering/grc-labs/assurance-dashboard/tests -p 'test_*.py' -v
+          python3 -B -m unittest discover -s engineering/grc-labs/itgc-workbook/tests -p 'test_*.py' -v
+
+      - name: Run compliance-reporter tests and GitLab CI fixture gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/labs-venv"
+          "$RUNNER_TEMP/labs-venv/bin/pip" install --quiet -r engineering/grc-labs/compliance-reporter/requirements.txt
+          "$RUNNER_TEMP/labs-venv/bin/python" -B -m unittest discover -s engineering/grc-labs/compliance-reporter/tests -p 'test_*.py' -v
+          (cd engineering/grc-labs && PYTHON="$RUNNER_TEMP/labs-venv/bin/python" gitlab-ci-gate/scripts/run-ci.sh)
+
+      - name: Validate generated OSCAL 1.2.2 Assessment Results against NIST JSON Schema
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/oscal-schema-venv"
+          "$RUNNER_TEMP/oscal-schema-venv/bin/pip" install --quiet jsonschema regex
+          schema="$RUNNER_TEMP/oscal_assessment-results_schema.json"
+          curl --fail --silent --show-error --location \
+            "https://github.com/usnistgov/OSCAL/releases/download/v1.2.2/oscal_assessment-results_schema.json" \
+            --output "$schema"
+          printf '%s  %s\n' "$OSCAL_SCHEMA_SHA256" "$schema" | sha256sum --check --strict
+          OSCAL_SCHEMA_PATH="$schema" "$RUNNER_TEMP/oscal-schema-venv/bin/python" -B \
+            -m unittest discover -s evidence-collector -p 'test_oscal.py' -v
+
+  policy-as-code:
+    name: OPA / Rego and Conftest fail-closed checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pinned OPA and Conftest (checksum-verified)
+        shell: bash
+        run: |
+          set -euo pipefail
+          dl=$(mktemp -d "$RUNNER_TEMP/opa.XXXXXX")
+          trap 'rm -rf "$dl"' EXIT
+          cd "$dl"
+
+          curl -L --fail --silent --show-error \
+            "https://github.com/open-policy-agent/opa/releases/download/v${OPA_VERSION}/opa_linux_amd64_static" -o opa
+          curl -L --fail --silent --show-error \
+            "https://github.com/open-policy-agent/opa/releases/download/v${OPA_VERSION}/opa_linux_amd64_static.sha256" -o opa.sha256
+          sed -i 's/opa_linux_amd64_static/opa/' opa.sha256
+          sha256sum --check opa.sha256
+          chmod +x opa
+          sudo mv opa /usr/local/bin/opa
+
+          asset="conftest_${CONFTEST_VERSION}_Linux_x86_64.tar.gz"
+          curl -L --fail --silent --show-error \
+            "https://github.com/open-policy-agent/conftest/releases/download/v${CONFTEST_VERSION}/${asset}" -o "$asset"
+          curl -L --fail --silent --show-error \
+            "https://github.com/open-policy-agent/conftest/releases/download/v${CONFTEST_VERSION}/checksums.txt" -o checksums.txt
+          grep " ${asset}\$" checksums.txt | sha256sum --check -
+          tar -xzf "$asset" conftest
+          sudo mv conftest /usr/local/bin/conftest
+
+          opa version
+          conftest --version
+
+      - name: Run AWS compliance-pipeline OPA tests and Conftest positive + fail-closed checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          opa test engineering/compliance-pipeline/policies/ -v
+          conftest test \
+            --policy engineering/compliance-pipeline/policies \
+            --namespace compliance.sc28_aws \
+            --namespace compliance.ac3_aws \
+            --namespace compliance.cm6_aws \
+            engineering/compliance-pipeline/plan.json
+          if conftest test \
+            --policy engineering/compliance-pipeline/policies \
+            --namespace compliance.sc28_aws \
+            --namespace compliance.ac3_aws \
+            --namespace compliance.cm6_aws \
+            engineering/compliance-pipeline/evidence/plan-broken-sc28.json >/dev/null 2>&1; then
+            echo "FAIL: deliberate SC-28 violation unexpectedly passed Conftest" >&2
+            exit 1
+          fi
+          echo "PASS: deliberate SC-28 violation failed closed."
+
+      - name: Run AI-agent OPA policy test suite
+        working-directory: engineering/grc-labs/grc-policy-as-code
+        run: opa test agent/policies agent/data/data.json agent/scenarios/scenarios.json --fail-on-empty -v
+
+  secret-and-privacy-scan:
+    name: Gitleaks 8.30.1 and byte-level privacy scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install pinned gitleaks (checksum-verified)
+        shell: bash
+        run: |
+          set -euo pipefail
+          dl=$(mktemp -d "$RUNNER_TEMP/gitleaks.XXXXXX")
+          trap 'rm -rf "$dl"' EXIT
+          cd "$dl"
+          asset="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -L --fail --silent --show-error \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${asset}" -o "$asset"
+          curl -L --fail --silent --show-error \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_checksums.txt" -o checksums.txt
+          grep " ${asset}\$" checksums.txt | sha256sum --check -
+          tar -xzf "$asset" gitleaks
+          sudo mv gitleaks /usr/local/bin/gitleaks
+          gitleaks version
+
+      - name: Scan full Git history for secrets, tailnet hosts, and private emails
+        run: >-
+          gitleaks git . --config .gitleaks.toml --log-opts='--all --full-history -m'
+          --ignore-gitleaks-allow --gitleaks-ignore-path /dev/null --no-banner --redact=100
+
+      - name: Scan working tree for secrets, tailnet hosts, and private emails
+        run: >-
+          gitleaks dir . --config .gitleaks.toml --ignore-gitleaks-allow
+          --gitleaks-ignore-path /dev/null --no-banner --redact=100
+
+      - name: Byte-level scan for machine-local paths and tailnet hosts
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, subprocess, sys
+          pat = re.compile(
+              rb"(?:/" + b"Users" + rb"|/" + b"home" + rb")/[A-Za-z0-9._-]+/"
+              rb"|\." + b"ts" + rb"\." + b"net\b"
+          )
+          allow = {
+              ".gitleaks.toml",
+              ".github/workflows/checks.yml",
+              "tools/check-site.py",
+              "tools/sync-portfolio.py",
+              "engineering/grc-labs/itgc-workbook/itgc/redact.py",
+              "engineering/grc-labs/itgc-workbook/tests/fixtures/lynis-report-synthetic.dat",
+          }
+          files = subprocess.check_output(["git", "ls-files"], text=True).splitlines()
+          hits = []
+          for rel in files:
+              if rel in allow:
+                  continue
+              p = pathlib.Path(rel)
+              if not p.is_file() or p.stat().st_size > 10_000_000:
+                  continue
+              if pat.search(p.read_bytes()):
+                  hits.append(rel)
+          if hits:
+              print("Machine-local path or tailnet host found in tracked files:", ", ".join(hits), file=sys.stderr)
+              sys.exit(1)
+          print(f"Verified {len(files)} tracked files free of machine-local paths and tailnet hosts.")
+          PY

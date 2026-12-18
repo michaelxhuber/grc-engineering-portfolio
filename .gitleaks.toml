@@ -1,0 +1,15 @@
+title = "Gitleaks config"
+
+# Keep all default detectors. Add a scoped exception only after verification.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "tailnet-hostnames"
+description = "Tailscale MagicDNS names under ts.net and tailnet IPs in the CGNAT range 100.64/10 must not be committed"
+regex = '''(?i)\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.ts\.net\b|\b100\.(?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.\d{1,3}\.\d{1,3}\b'''
+
+[[rules]]
+id = "private-mailbox-addresses"
+description = "Addresses at private mailbox or relay domains must not be committed"
+regex = '''(?i)\b[A-Z0-9._%+-]+@(?:gmail\.com|icloud\.com|me\.com|simplelogin\.com|privaterelay\.appleid\.com)\b'''

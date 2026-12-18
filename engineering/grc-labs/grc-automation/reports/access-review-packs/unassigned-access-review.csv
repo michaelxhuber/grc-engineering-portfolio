@@ -1,0 +1,2 @@
+user_id,display_name,department,manager,account_status,last_login,privileged,review_decision,reviewer,reviewed_on,role
+u003,Casey Brown,Sales,,Enabled,2026-05-12,false,Approve,,2026-06-01,CRM User
