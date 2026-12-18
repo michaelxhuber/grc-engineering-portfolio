@@ -1,0 +1,12 @@
+# Changelog
+
+All notable changes to this portfolio are listed here. Versions follow [Semantic Versioning](https://semver.org/).
+
+## [1.0.1] - unreleased
+
+### Fixed
+- Evidence collector: A.8.13 (Information backup) now fails closed when no backup evidence is configured. Before, an unconfigured run could pass by inspecting whatever git repository it ran from ([#2](https://github.com/michaelxhuber/grc-engineering-portfolio/issues/2)).
+
+## [1.0.0] - 2026-12-18
+
+First public release.

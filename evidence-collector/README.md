@@ -2,7 +2,7 @@
 
 A standard-library Python collector that checks 14 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
 
-This folder holds the neutralized code and its 79-test suite. Live operational evidence, risk registers, and recovery plans for the author's infrastructure stay private.
+This folder holds the neutralized code and its 81-test suite. Live operational evidence, risk registers, and recovery plans for the author's infrastructure stay private.
 
 ## How it works
 
