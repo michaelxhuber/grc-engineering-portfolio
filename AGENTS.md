@@ -17,7 +17,7 @@ Most of it is **generated**. `tools/sync-portfolio.py` exports these folders fro
 - the `engineering/` subfolders
 - `llms.txt`, `LICENSE` and `LICENSE-CODE`
 
-An edit to those paths in this repository is overwritten by the next sync, so a change there must also land in the source. Say so in the pull request. Root files such as `README.md`, `CHANGELOG.md` and this file, plus `.github/`, `.agents/` and `scripts/`, are kept between syncs.
+An edit to those paths in this repository is overwritten by the next sync, so a change there must also land in the source. Say so in the pull request. Root files such as `README.md`, `CHANGELOG.md` and this file, plus `.github/`, `.agents/`, `.claude/`, `tools/` and `scripts/`, are kept between syncs.
 
 ## Checks
 
@@ -39,7 +39,7 @@ CI (`.github/workflows/checks.yml`) runs the same checks, plus NIST OSCAL JSON S
 ## Rules
 
 - **Stay fail-closed.** In `evidence-collector/` and the policy code, a missing configuration, file or permission must produce `fail` or `error`, never `pass`. Add a test for every new check, covering both the passing and the failing case.
-- **Standard library only** for the Python in `evidence-collector/`, `engineering/oscal-control-lookup/` and `tools/`. Don't add dependencies without asking.
+- **Standard library only** for the Python in `evidence-collector/`, `engineering/oscal-control-lookup/`, `tools/` and `.agents/skills/`. Don't add dependencies without asking.
 - **No private data.** Don't commit:
   - real hostnames or tailnet names;
   - email addresses or AWS account IDs;

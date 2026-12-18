@@ -37,17 +37,16 @@ For a very small team, propose an external auditor or a peer review instead.
 
 ## 3. Adapt each template
 
-Write the adapted files to a new folder that the user chooses, for example `adapted/<org-slug>/`. **Don't edit `isms-templates/`.** It is the reference copy, and `tools/sync-portfolio.py` overwrites it.
+Write the adapted files to a new folder that the user chooses, for example `adapted/<org-slug>/` (`adapted/` is gitignored). **Don't edit `isms-templates/`.** It is the reference copy, and `tools/sync-portfolio.py` overwrites it.
 
 For each template:
 
 1. **Keep the structure.** Keep the title, the metadata list, the Framework mapping and the section headings. Keep the Artefact ID, so the user can trace the document back to this source, unless the user has their own numbering.
 2. **Roles.** Replace every canonical role with the user's title from the role map. Rewrite the Roles & Responsibilities table to match.
 3. **Governance and law.** Replace the German specifics with the user's equivalents, or remove them when they have none:
-   - GmbH, Geschäftsführung, Gesellschafterversammlung and Aufsichtsrat;
-   - HinSchG and the interne Meldestelle;
-   - BSI IT-Grundschutz;
-   - German retention periods.
+   - GmbH, Geschäftsführung, Gesellschafterversammlung, Aufsichtsrat and Beirat;
+   - HinSchG, interne Meldestelle and Vertrauensanwalt;
+   - German statutory retention and cookie references (such as § 257 HGB, § 147 AO and § 25 TDDDG).
 
    Never invent a law or a clause. Where you aren't sure of the local equivalent, put `{Confirm: ...}` in the text and list it as an open question.
 4. **Requirements.** Keep every "shall". If a requirement doesn't fit the organization:
@@ -62,7 +61,7 @@ For each template:
    - point it at the user's existing document;
    - list it as a document they still need.
 7. **Framework mapping.** Keep only the frameworks in scope. Use clause IDs only, in the formats that `tools/validate_templates.py` accepts. Never copy normative text from ISO, CIS, PCI DSS or other standards.
-8. **Placeholders.** Fill `{Name}`, `{Date}`, `{Email}` and the other `{…}` fields when the user gave the value. Otherwise leave them in place for the user to fill.
+8. **Placeholders and example markers.** Fill `{Name}`, `{Date}`, `{Email}`, `[contact removed]` and the other `{…}` fields when the user gave the value, and replace or remove `[EXAMPLE]` rows. Otherwise leave `{…}` placeholders in place for the user to fill.
 9. **Licence.** The templates are CC BY 4.0. Keep the footer line, or replace it with an attribution such as "Adapted from Michael Huber's ISMS templates (CC BY 4.0)". The licence requires credit.
 
 ## 4. Check the result
@@ -73,10 +72,10 @@ Run the checker on the output folder:
 python3 .agents/skills/adapt-isms-template/scripts/check_adapted.py adapted/<org-slug> --roles role-map.json
 ```
 
-`role-map.json` maps each canonical role to the user's title, or to `null` when the role isn't used. The checker reports:
-- `{…}` placeholders that are still open;
+`role-map.json` maps each canonical role to the user's title, or to `null` when the role isn't used. If you put a change log or notes file inside the same folder, pass `--exclude change-log.md` (repeatable) or save it outside the checked folder so the checker doesn't flag the documented old roles and German terms. The checker reports:
+- `{…}` placeholders, `[contact removed]` and `[EXAMPLE]` markers that are still open;
 - links to templates that aren't in the folder;
-- canonical role titles or German governance terms that are still there;
+- canonical role titles (singular or plural) or German governance and statutory terms that are still there;
 - framework IDs that `tools/validate_templates.py` would reject;
 - a missing licence attribution.
 

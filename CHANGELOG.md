@@ -2,6 +2,12 @@
 
 All notable changes to this portfolio are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-18
+
+### Added
+- `AGENTS.md` contributor and AI coding agent guide covering sync boundaries, verification commands, repository rules, and pull request conventions.
+- `adapt-isms-template` agent skill (`.agents/skills/adapt-isms-template/`, symlinked from `.claude/skills/adapt-isms-template`) with the stdlib-only `check_adapted.py` verification script and unit tests.
+
 ## [1.0.1] - 2026-12-18
 
 ### Fixed

@@ -24,7 +24,7 @@ import sys
 import urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-IGNORED_DIRS = {".git", ".venv", "node_modules", "__pycache__"}
+IGNORED_DIRS = {".git", ".venv", "node_modules", "__pycache__", "adapted"}
 
 # Synthetic fixture paths intentionally kept to test ITGC redaction logic.
 ALLOWED_SYNTHETIC_HOME = {
