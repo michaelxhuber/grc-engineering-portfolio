@@ -628,6 +628,12 @@ def backup():
                   + (f"; timer: {timer_state or 'unknown'}" if BACKUP_TIMER else ""))
         return ok, detail, exit_dt
 
+    # Git-mirror fallback: only when the mirrored repository is configured explicitly.
+    # Without ISMS_GIT_DIR / ISMS_WORK_TREE, git would inspect whatever repository the
+    # collector happens to run from, so an unconfigured run must fail closed.
+    if not (GIT_DIR or WORK_TREE):
+        return False, ("backup evidence not configured (set ISMS_BACKUP_DIR, ISMS_BACKUP_STAMP, "
+                       "ISMS_BACKUP_UNIT, or ISMS_GIT_DIR for the mirrored repository)"), None
     kb_git("fetch", "-q")
     local = kb_git("rev-parse", "HEAD").stdout.strip()
     remote = kb_git("rev-parse", "origin/main").stdout.strip()

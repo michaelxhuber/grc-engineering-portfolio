@@ -437,6 +437,50 @@ class EncryptedBackupTests(unittest.TestCase):
             self.assertFalse(collect.backup()[0])
 
 
+class GitMirrorBackupTests(unittest.TestCase):
+    """A.8.13 git-mirror fallback: fails closed unless the mirrored repository is configured."""
+
+    def setUp(self):
+        self.calls = []
+        self.patches = [
+            patch.object(collect, "BACKUP_DIR", ""),
+            patch.object(collect, "BACKUP_UNIT", ""),
+            patch.object(collect, "BACKUP_STAMP", ""),
+            patch.object(collect, "run", self.fake_run),
+        ]
+        for p in self.patches:
+            p.start()
+
+    def tearDown(self):
+        for p in self.patches:
+            p.stop()
+
+    def fake_run(self, cmd, **kw):
+        self.calls.append(cmd)
+        if "rev-parse" in cmd:
+            return done(0, "abc123\n")
+        if "log" in cmd:
+            return done(0, "2026-12-01T20:00:00+00:00\n")
+        if "rev-list" in cmd:
+            return done(0, "0\n")
+        return done(0, "")
+
+    def test_unconfigured_fails_closed_without_running_git(self):
+        with patch.object(collect, "GIT_DIR", ""), patch.object(collect, "WORK_TREE", ""):
+            ok, detail, when = collect.backup()
+        self.assertFalse(ok)
+        self.assertIsNone(when)
+        self.assertIn("not configured", detail)
+        self.assertEqual(self.calls, [])
+
+    def test_configured_git_dir_uses_mirror(self):
+        with patch.object(collect, "GIT_DIR", "/srv/vault.git"), patch.object(collect, "WORK_TREE", ""):
+            ok, detail, when = collect.backup()
+        self.assertTrue(ok)
+        self.assertIn("mirrored off-host", detail)
+        self.assertTrue(any("--git-dir=/srv/vault.git" in c for cmd in self.calls for c in cmd))
+
+
 class OffsiteBackupTests(unittest.TestCase):
     """A.8.13 in off-site restic mode: status stamp and systemd service/timer verification."""
 
