@@ -6,6 +6,12 @@ An ISO/IEC 27001:2022 management system paired with runnable GRC engineering cod
 
 By Michael Huber, ISMS / BCMS and GRC practitioner · CGRC · SSCP · Security+
 
+## Watch: is your log bucket actually encrypted? (80 seconds)
+
+https://github.com/user-attachments/assets/7517d5e8-0e68-4b43-87bf-a128e5ff7925
+
+One ISO 27001 control (A.8.24) followed from the Statement of Applicability, through a Rego policy that catches two unencrypted S3 buckets, to the evidence an auditor would see.
+
 ## Engineering projects
 
 | Component | What it does | Entry point |
