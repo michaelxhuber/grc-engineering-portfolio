@@ -17,7 +17,7 @@ Most of it is **generated**. `tools/sync-portfolio.py` exports these folders fro
 - the `engineering/` subfolders
 - `llms.txt`, `LICENSE` and `LICENSE-CODE`
 
-An edit to those paths in this repository is overwritten by the next sync, so a change there must also land in the source. Say so in the pull request. Root files such as `README.md`, `CHANGELOG.md` and this file, plus `.github/`, `.agents/`, `.claude/`, `tools/` and `scripts/`, are kept between syncs.
+An edit to those paths in this repository is overwritten the next time the maintainer syncs from the private source repos. External contributors can still open PRs against these paths normally—just note in the PR which generated files changed so the maintainer can mirror accepted changes upstream. Root files such as `README.md`, `CHANGELOG.md` and this file, plus `.github/`, `.agents/`, `.claude/`, `tools/` and `scripts/`, are kept between syncs.
 
 ## Checks
 
@@ -48,6 +48,7 @@ CI (`.github/workflows/checks.yml`) runs the same checks, plus NIST OSCAL JSON S
 
   The privacy gate and gitleaks block these.
 - **Framework references by ID only.** Cite ISO, CIS, PCI DSS and other standards by clause or control ID and short title. Never copy normative text. `tools/validate_templates.py` holds the allowed ID formats for all 11 frameworks.
+- **Write for public readers.** User-facing docs (`README.md`, `CHANGELOG.md`, `portfolio/`, `.agents/skills/`) are read by people who don't have the maintainer's private repos or sync scripts. Keep internal sync/export details out of user-facing docs and scoped to `AGENTS.md` and `tools/sync-portfolio.py`.
 - **Keep the counts true.** If you add tests, templates or controls, update the numbers in `README.md`. Counts in synced files (`evidence-collector/README.md`, `llms.txt`) must change in the source too.
 - **Changelog.** Add a line under a new version in `CHANGELOG.md` for every user-visible change. Versions follow Semantic Versioning.
 

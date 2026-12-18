@@ -37,7 +37,7 @@ For a very small team, propose an external auditor or a peer review instead.
 
 ## 3. Adapt each template
 
-Write the adapted files to a new folder that the user chooses, for example `adapted/<org-slug>/` (`adapted/` is gitignored). **Don't edit `isms-templates/`.** It is the reference copy, and `tools/sync-portfolio.py` overwrites it.
+Write the adapted files to a new folder that the user chooses, for example `adapted/<org-slug>/` (`adapted/` is gitignored). **Don't edit `isms-templates/`.** Keep it untouched as the upstream reference copy so you can pull updates and compare your adapted files against the original.
 
 For each template:
 
