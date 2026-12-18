@@ -21,6 +21,7 @@ echo "==> 2/5 Python stdlib unit tests (evidence collector, OSCAL lookup, GRC la
 "$PYTHON" -B -m unittest discover -s engineering/grc-labs/iam-audit/tests -p 'test_*.py'
 "$PYTHON" -B -m unittest discover -s engineering/grc-labs/assurance-dashboard/tests -p 'test_*.py'
 "$PYTHON" -B -m unittest discover -s engineering/grc-labs/itgc-workbook/tests -p 'test_*.py'
+"$PYTHON" -B -m unittest discover -s .agents/skills/adapt-isms-template/scripts -p 'test_*.py'
 
 echo "==> 3/5 Compliance reporter & GitLab CI gate (optional pandas dependency)"
 if "$PYTHON" -c "import pandas" 2>/dev/null; then
