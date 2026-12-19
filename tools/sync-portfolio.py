@@ -448,49 +448,8 @@ def sync_grc_labs(labs_repo: Path, out: Path) -> None:
         if saved_readme is not None:
             (dst / "README.md").write_text(saved_readme, encoding="utf-8")
 
-    # Rebuild site/assets/control-room/agent-policy.wasm from relative paths (zero embedded host paths).
-    pac_dir = dst / "grc-policy-as-code"
-    wasm_target = out / "site" / "assets" / "control-room" / "agent-policy.wasm"
-    opa_bin = shutil.which("opa")
-    if opa_bin and (pac_dir / "agent" / "policies").is_dir() and wasm_target.parent.is_dir():
-        with tempfile.TemporaryDirectory(prefix="opa-wasm-") as tmp:
-            bundle = Path(tmp) / "bundle.tar.gz"
-            subprocess.run(
-                [opa_bin, "test", "agent/policies", "agent/data/data.json", "agent/scenarios/scenarios.json", "--fail-on-empty"],
-                cwd=pac_dir,
-                check=True,
-                capture_output=True,
-            )
-            subprocess.run(
-                [
-                    opa_bin,
-                    "build",
-                    "--target",
-                    "wasm",
-                    "--entrypoint",
-                    "nsl/agent/decision/result",
-                    "--output",
-                    str(bundle),
-                    "agent/policies",
-                    "agent/data/data.json",
-                ],
-                cwd=pac_dir,
-                check=True,
-                capture_output=True,
-            )
-            with tarfile.open(bundle, "r:gz") as tf:
-                member = next((m for m in tf.getmembers() if m.name.endswith("policy.wasm")), None)
-                if member is None:
-                    raise RuntimeError("policy.wasm not found in OPA bundle")
-                extracted = tf.extractfile(member)
-                assert extracted is not None
-                wasm_bytes = extracted.read()
-                if re.search(rb"/(Users|home)/[A-Za-z]", wasm_bytes):
-                    raise RuntimeError("Machine path detected in rebuilt agent-policy.wasm!")
-                wasm_target.write_bytes(wasm_bytes)
-        print("[ok] GRC labs (7 projects incl. itgc-workbook) synced + agent-policy.wasm tested & rebuilt cleanly.")
-    else:
-        print("[ok] GRC labs (7 projects incl. itgc-workbook) synced (opa not on PATH; existing wasm kept).")
+    # site/ and isms-templates/ are frozen at v1.1.0 (e72855e); do not rebuild site/assets/control-room/agent-policy.wasm.
+    print("[ok] GRC labs synced (site/ and agent-policy.wasm are frozen at v1.1.0).")
 
 
 def sync_oscal_lookup(lookup_script: Path, lookup_test: Path, standards_dir: Path, out: Path) -> None:
@@ -572,7 +531,7 @@ def main(argv: list[str] | None = None) -> int:
 
     out = args.out.resolve()
     if str(args.vault_site) and str(args.isms_repo):
-        sync_isms_site(args.vault_site.resolve(), args.isms_repo.resolve(), out)
+        print("[skip] site/ and isms-templates/ export disabled (frozen at v1.1.0 / e72855e).")
         sync_cis_crosswalk(args.isms_repo.resolve(), out)
         sync_evidence_collector(args.isms_repo.resolve(), out)
     if str(args.challenge_repo):

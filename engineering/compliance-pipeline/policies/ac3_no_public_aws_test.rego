@@ -39,3 +39,7 @@ test_complete_pab_passes if {
 test_missing_pab_denied if {
 	count(deny) == 1 with input as broken_input
 }
+
+test_empty_plan_fails_closed if {
+	count(deny) == 1 with input as {}
+}

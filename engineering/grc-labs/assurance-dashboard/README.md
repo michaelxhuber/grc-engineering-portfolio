@@ -14,12 +14,12 @@ python3 generate.py
 open reports/demo/index.html
 ```
 
-Week 12 refresh from reporter JSON and an optional n8n run record:
+Week 12 refresh from reporter JSON and an optional response-gate fixture record:
 
 ```bash
 python3 refresh.py \
   --report fixtures/reporter-2026-09-17.json \
-  --n8n fixtures/n8n-overdue.json \
+  --responses fixtures/response-overdue.json \
   --as-of 2026-09-17T12:00:00+00:00 \
   --sla-hours 168
 ```
@@ -39,7 +39,7 @@ python3 -m unittest discover -s tests -v
 
 Add a snapshot as `fixtures/snapshot-YYYY-MM-DD.json` in the same shape as `compliance-reporter` output, or let `refresh.py` write that file.
 
-The n8n overlay lists runs whose `status` is `open` or `acknowledged`. A `closed` run writes no response row.
+The response overlay lists runs whose `status` is `open` or `acknowledged`. A `closed` run writes no response row.
 
 ## Folder
 
@@ -50,7 +50,7 @@ assurance-dashboard/
   serve.py
   fixtures/snapshot-*.json
   fixtures/reporter-*.json
-  fixtures/n8n-*.json
+  fixtures/response-*.json
   reports/demo/index.html
   tests/
 ```

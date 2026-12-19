@@ -24,3 +24,7 @@ test_compliant_bucket_passes if {
 test_unencrypted_bucket_denied if {
 	count(deny) == 1 with input as broken_input
 }
+
+test_empty_plan_fails_closed if {
+	count(deny) == 1 with input as {}
+}

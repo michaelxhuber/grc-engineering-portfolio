@@ -10,12 +10,15 @@ cd "$ROOT"
 PYTHON="${PYTHON:-python3}"
 export PYTHONDONTWRITEBYTECODE=1
 
-echo "==> 1/5 Repository, ISMS template/clause, privacy, and binary Wasm gates"
+echo "==> 1/5 Repository, ISMS template/clause/traceability, freeze, privacy, and binary Wasm gates"
 "$PYTHON" -B tools/check-site.py
 "$PYTHON" -B tools/validate_templates.py
+git diff --exit-code e72855e HEAD -- site/ isms-templates/
 
-echo "==> 2/5 Python stdlib unit tests (evidence collector, OSCAL lookup, GRC labs, ITGC)"
+echo "==> 2/5 Python stdlib unit tests (tools, evidence collector, compliance-pipeline, OSCAL lookup, GRC labs, ITGC)"
+"$PYTHON" -B -m unittest discover -s tools -p 'test_*.py'
 "$PYTHON" -B -m unittest discover -s evidence-collector -p 'test_*.py'
+"$PYTHON" -B -m unittest discover -s engineering/compliance-pipeline/tests -p 'test_*.py'
 "$PYTHON" -B -m unittest discover -s engineering/oscal-control-lookup/tests -p 'test_*.py'
 "$PYTHON" -B -m unittest discover -s engineering/grc-labs/grc-automation/tests -p 'test_*.py'
 "$PYTHON" -B -m unittest discover -s engineering/grc-labs/iam-audit/tests -p 'test_*.py'
@@ -57,6 +60,16 @@ if command -v conftest >/dev/null 2>&1; then
   else
     echo "PASS: deliberate SC-28 violation failed closed as expected."
   fi
+  empty_plan=$(mktemp "/tmp/empty-plan.XXXXXX.json")
+  trap 'rm -f "$empty_plan"' EXIT
+  printf '{}\n' > "$empty_plan"
+  for ns in compliance.sc28_aws compliance.ac3_aws compliance.cm6_aws; do
+    if conftest test --policy engineering/compliance-pipeline/policies --namespace "$ns" "$empty_plan" >/dev/null 2>&1; then
+      echo "FAIL: empty plan {} unexpectedly passed Conftest namespace $ns!" >&2
+      exit 1
+    fi
+  done
+  echo "PASS: empty plan {} failed closed across sc28_aws, ac3_aws, and cm6_aws."
 else
   echo "SKIP: conftest not installed locally (enforced in GitHub Actions)"
 fi

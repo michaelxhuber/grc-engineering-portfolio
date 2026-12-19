@@ -215,6 +215,53 @@ class OscalAssessmentResultsTests(unittest.TestCase):
                 self.assertTrue((root / "evidence-register.json").is_file())
                 self.assertFalse((root / oscal.OUTPUT_NAME).exists())
 
+    def test_collect_controls_template_and_oscal_identifiers(self):
+        """Every collect.CONTROLS row maps to a real ISMS template with matching ISO 27002 clause and OSCAL target-id."""
+        import re
+        tpl_dir = Path(__file__).resolve().parent.parent / "isms-templates"
+        by_title = {}
+        for p in tpl_dir.glob("*.md"):
+            txt = p.read_text(encoding="utf-8")
+            title = txt.splitlines()[0].lstrip("# ").strip()
+            m_iso2 = re.search(r"^- ISO 27002: (.+)$", txt, re.M)
+            clauses = {c.strip() for c in m_iso2.group(1).split(",")} if m_iso2 else set()
+            by_title[title] = clauses
+
+        controls_by_id = {cid: tpl for cid, _, _, _, tpl in collect.CONTROLS}
+        self.assertEqual(controls_by_id["A.8.29"], "Secure Development and Testing Control")
+
+        reg_rows = []
+        for cid, name, _, window_h, template in collect.CONTROLS:
+            self.assertIn(template, by_title, f"{cid} references missing template {template!r}")
+            iso2_id = cid.removeprefix("A.")
+            self.assertIn(
+                iso2_id,
+                by_title[template],
+                f"{cid} template {template!r} does not map ISO 27002 clause {iso2_id}",
+            )
+            reg_rows.append(
+                {
+                    "control": cid,
+                    "name": name,
+                    "status": "pass",
+                    "detail": "synthetic check",
+                    "evidence_time": "2026-12-19T00:00:00+00:00",
+                    "freshness_window_hours": window_h,
+                    "template": template,
+                }
+            )
+        doc = oscal.build_assessment_results(
+            {"collected_at": "2026-12-19T00:05:00+00:00", "controls": reg_rows}
+        )
+        findings = doc["assessment-results"]["results"][0]["findings"]
+        emitted_targets = {f["target"]["target-id"] for f in findings}
+        for cid, _, _, _, template in collect.CONTROLS:
+            self.assertIn(f"{cid}_obj", emitted_targets)
+            match = [f for f in findings if f["target"]["target-id"] == f"{cid}_obj"][0]
+            props = {p["name"]: p["value"] for p in match["props"]}
+            self.assertEqual(props["control-id"], cid)
+            self.assertEqual(props["applies-template"], template)
+
     def test_official_nist_v122_json_schema_conformance(self):
         schema_path = os.environ.get("OSCAL_SCHEMA_PATH", "")
         if not schema_path:

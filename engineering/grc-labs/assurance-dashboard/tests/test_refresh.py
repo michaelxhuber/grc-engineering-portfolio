@@ -32,9 +32,9 @@ class RefreshTests(unittest.TestCase):
         self.assertEqual(snapshot["freshness"]["stale_count"], 3)
         self.assertEqual(snapshot["summary"]["stale"], 3)
 
-    def test_open_n8n_case_listed_closed_is_silent(self) -> None:
-        overdue = load_open_responses(ROOT / "fixtures" / "n8n-overdue.json")
-        closed = load_open_responses(ROOT / "fixtures" / "n8n-closed.json")
+    def test_open_response_case_listed_closed_is_silent(self) -> None:
+        overdue = load_open_responses(ROOT / "fixtures" / "response-overdue.json")
+        closed = load_open_responses(ROOT / "fixtures" / "response-closed.json")
         self.assertEqual(len(overdue), 1)
         self.assertEqual(overdue[0]["status"], "acknowledged")
         self.assertEqual(closed, [])
@@ -54,8 +54,8 @@ class RefreshTests(unittest.TestCase):
                 [
                     "--report",
                     str(ROOT / "fixtures" / "reporter-2026-09-17.json"),
-                    "--n8n",
-                    str(ROOT / "fixtures" / "n8n-overdue.json"),
+                    "--responses",
+                    str(ROOT / "fixtures" / "response-overdue.json"),
                     "--as-of",
                     AS_OF,
                     "--sla-hours",
@@ -83,7 +83,7 @@ class RefreshTests(unittest.TestCase):
                 html.replace("Do not copy this page into 04_outputs/site/", ""),
             )
 
-    def test_closed_n8n_writes_zero_open_responses(self) -> None:
+    def test_closed_response_writes_zero_open_responses(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             out = Path(directory)
             snapshots = out / "snapshots"
@@ -93,8 +93,8 @@ class RefreshTests(unittest.TestCase):
                 [
                     "--report",
                     str(ROOT / "fixtures" / "reporter-2026-09-17.json"),
-                    "--n8n",
-                    str(ROOT / "fixtures" / "n8n-closed.json"),
+                    "--responses",
+                    str(ROOT / "fixtures" / "response-closed.json"),
                     "--as-of",
                     AS_OF,
                     "--sla-hours",

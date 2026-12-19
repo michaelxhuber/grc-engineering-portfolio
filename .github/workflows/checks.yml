@@ -37,7 +37,9 @@ jobs:
 
       - name: Run Python stdlib test suites
         run: |
+          python3 -B -m unittest discover -s tools -p 'test_*.py' -v
           python3 -B -m unittest discover -s evidence-collector -p 'test_*.py' -v
+          python3 -B -m unittest discover -s engineering/compliance-pipeline/tests -p 'test_*.py' -v
           python3 -B -m unittest discover -s engineering/oscal-control-lookup/tests -p 'test_*.py' -v
           python3 -B -m unittest discover -s engineering/grc-labs/grc-automation/tests -p 'test_*.py' -v
           python3 -B -m unittest discover -s engineering/grc-labs/iam-audit/tests -p 'test_*.py' -v
@@ -128,6 +130,15 @@ jobs:
             exit 1
           fi
           echo "PASS: deliberate SC-28 violation failed closed."
+          empty_plan=$(mktemp "$RUNNER_TEMP/empty-plan.XXXXXX.json")
+          printf '{}\n' > "$empty_plan"
+          for ns in compliance.sc28_aws compliance.ac3_aws compliance.cm6_aws; do
+            if conftest test --policy engineering/compliance-pipeline/policies --namespace "$ns" "$empty_plan" >/dev/null 2>&1; then
+              echo "FAIL: empty plan {} unexpectedly passed Conftest namespace $ns" >&2
+              exit 1
+            fi
+          done
+          echo "PASS: empty plan {} failed closed across sc28_aws, ac3_aws, and cm6_aws."
 
       - name: Run AI-agent OPA policy test suite
         working-directory: engineering/grc-labs/grc-policy-as-code
@@ -143,6 +154,11 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+
+      - name: Enforce site/ and isms-templates/ freeze at v1.1.0 (e72855e)
+        run: |
+          git diff --exit-code e72855e HEAD -- site/ isms-templates/
+          echo "PASS: frozen site/ and isms-templates/ trees are byte-identical to e72855e."
 
       - name: Install pinned gitleaks (checksum-verified)
         shell: bash

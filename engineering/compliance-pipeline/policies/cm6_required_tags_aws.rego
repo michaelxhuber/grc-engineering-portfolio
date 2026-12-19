@@ -19,6 +19,15 @@ planned_resources := object.get(object.get(input, "planned_values", {}), "root_m
 
 effective_tags(res) := object.keys(object.get(res.values, "tags_all", object.get(res.values, "tags", {})))
 
+has_plan_structure if {
+	is_array(object.get(object.get(object.get(input, "planned_values", {}), "root_module", {}), "resources", null))
+}
+
+deny contains msg if {
+	not has_plan_structure
+	msg := "CM-6: Terraform plan JSON is missing planned_values.root_module.resources (fail closed)."
+}
+
 deny contains msg if {
 	some res in planned_resources
 	taggable_types[res.type]

@@ -1,0 +1,169 @@
+{
+  "schema_version": 1,
+  "frozen_baseline_commit": "e72855e",
+  "note": "Mechanical ISMS-to-code-to-evidence traceability. Enforced in CI by tools/validate_templates.py. Reference-only crosswalks (portfolio/cis-crosswalk.json, engineering/oscal-control-lookup/) are explicitly excluded from enforcement claims.",
+  "mappings": [
+    {
+      "artefact_id": "ART-AEDD4A08",
+      "control_id": "A.8.32",
+      "operation": "Change management PR-merge verification on tracked configuration repository",
+      "implementation": "evidence-collector/collect.py:change_management",
+      "test": "evidence-collector/test_collect.py:test_first_parent_merges_pass_ignoring_branch_commits",
+      "evidence_id": "A.8.32_obj",
+      "coverage": "automated"
+    },
+    {
+      "artefact_id": "ART-EBAAF566",
+      "control_id": "A.8.29",
+      "operation": "Security testing CI workflow verification on tracked repository",
+      "implementation": "evidence-collector/collect.py:security_testing",
+      "test": "evidence-collector/test_collect.py:test_security_testing_uses_test_repo_and_judges_runs",
+      "evidence_id": "A.8.29_obj",
+      "coverage": "automated"
+    },
+    {
+      "artefact_id": "ART-46A0D9FF",
+      "control_id": "A.8.12",
+      "operation": "Secret-scan CI workflow verification across tracked repositories",
+      "implementation": "evidence-collector/collect.py:data_leakage",
+      "test": "evidence-collector/test_collect.py:test_all_repos_passing_and_fresh_pass",
+      "evidence_id": "A.8.12_obj",
+      "coverage": "automated"
+    },
+    {
+      "artefact_id": "ART-736F5EFF",
+      "control_id": "A.8.20",
+      "operation": "Host firewall and listening-socket boundary check",
+      "implementation": "evidence-collector/collect.py:network_security",
+      "test": "evidence-collector/test_oscal.py:test_collect_controls_template_and_oscal_identifiers",
+      "evidence_id": "A.8.20_obj",
+      "coverage": "partial"
+    },
+    {
+      "artefact_id": "ART-63572055",
+      "control_id": "A.8.24",
+      "operation": "Host TLS certificate expiry and cryptographic posture check",
+      "implementation": "evidence-collector/collect.py:cryptography",
+      "test": "evidence-collector/test_oscal.py:test_collect_controls_template_and_oscal_identifiers",
+      "evidence_id": "A.8.24_obj",
+      "coverage": "partial"
+    },
+    {
+      "artefact_id": "ART-387A6D6B",
+      "control_id": "A.8.9",
+      "operation": "Tracked systemd unit configuration drift check against vps-config",
+      "implementation": "evidence-collector/collect.py:configuration_management",
+      "test": "evidence-collector/test_collect.py:test_all_units_tracked_pass",
+      "evidence_id": "A.8.9_obj",
+      "coverage": "automated"
+    },
+    {
+      "artefact_id": "ART-2163ADB2",
+      "control_id": "A.8.16",
+      "operation": "Sync client liveness and heartbeat monitoring check",
+      "implementation": "evidence-collector/collect.py:monitoring",
+      "test": "evidence-collector/test_collect.py:test_monitoring_passes_when_client_up_and_fresh",
+      "evidence_id": "A.8.16_obj",
+      "coverage": "automated"
+    },
+    {
+      "artefact_id": "ART-3AD06D7B",
+      "control_id": "A.8.13",
+      "operation": "Off-site encrypted restic backup freshness and size-guard verification",
+      "implementation": "evidence-collector/collect.py:backup",
+      "test": "evidence-collector/test_collect.py:test_stamp_and_unit_pass_and_survive_reboot_idle_unit",
+      "evidence_id": "A.8.13_obj",
+      "coverage": "automated"
+    },
+    {
+      "artefact_id": "ART-2AEF3F48",
+      "control_id": "A.8.2",
+      "operation": "Host privileged user and sudoers boundary inspection",
+      "implementation": "evidence-collector/collect.py:privileged_access",
+      "test": "evidence-collector/test_oscal.py:test_collect_controls_template_and_oscal_identifiers",
+      "evidence_id": "A.8.2_obj",
+      "coverage": "partial"
+    },
+    {
+      "artefact_id": "ART-E38B68AB",
+      "control_id": "A.8.15",
+      "operation": "Systemd journald liveness and metric writer heartbeat check",
+      "implementation": "evidence-collector/collect.py:logging_control",
+      "test": "evidence-collector/test_collect.py:test_logging_passes_when_journald_active_and_heartbeat_fresh",
+      "evidence_id": "A.8.15_obj",
+      "coverage": "automated"
+    },
+    {
+      "artefact_id": "ART-F0C3ABEF",
+      "control_id": "A.8.5",
+      "operation": "Effective sshd key-only authentication verification via root stamp",
+      "implementation": "evidence-collector/collect.py:secure_authentication",
+      "test": "evidence-collector/test_collect.py:test_fresh_key_only_stamp_passes_without_reading_the_files",
+      "evidence_id": "A.8.5_obj",
+      "coverage": "automated"
+    },
+    {
+      "artefact_id": "ART-37DF5690",
+      "control_id": "A.8.8",
+      "operation": "Pending security package update SLA and reboot-required check",
+      "implementation": "evidence-collector/collect.py:vulnerabilities",
+      "test": "evidence-collector/test_collect.py:test_nothing_pending_passes",
+      "evidence_id": "A.8.8_obj",
+      "coverage": "automated"
+    },
+    {
+      "artefact_id": "ART-E328C310",
+      "control_id": "A.8.17",
+      "operation": "Host NTP clock synchronization check",
+      "implementation": "evidence-collector/collect.py:clock_sync",
+      "test": "evidence-collector/test_oscal.py:test_collect_controls_template_and_oscal_identifiers",
+      "evidence_id": "A.8.17_obj",
+      "coverage": "partial"
+    },
+    {
+      "artefact_id": "ART-89094017",
+      "control_id": "A.8.7",
+      "operation": "Host malware/integrity protection status check",
+      "implementation": "evidence-collector/collect.py:malware_protection",
+      "test": "evidence-collector/test_oscal.py:test_collect_controls_template_and_oscal_identifiers",
+      "evidence_id": "A.8.7_obj",
+      "coverage": "partial"
+    },
+    {
+      "artefact_id": "ART-63572055",
+      "control_id": "A.8.24",
+      "operation": "Historical AWS S3 encryption-at-rest Terraform plan gate (NIST SC-28)",
+      "implementation": "engineering/compliance-pipeline/policies/sc28_encryption_aws.rego:deny",
+      "test": "engineering/compliance-pipeline/policies/sc28_encryption_aws_test.rego:test_empty_plan_fails_closed",
+      "evidence_id": "compliance.sc28_aws",
+      "coverage": "historical-demo"
+    },
+    {
+      "artefact_id": "ART-9EC7C160",
+      "control_id": "A.5.23",
+      "operation": "Historical AWS S3 public-access-block Terraform plan gate (NIST AC-3)",
+      "implementation": "engineering/compliance-pipeline/policies/ac3_no_public_aws.rego:deny",
+      "test": "engineering/compliance-pipeline/policies/ac3_no_public_aws_test.rego:test_empty_plan_fails_closed",
+      "evidence_id": "compliance.ac3_aws",
+      "coverage": "historical-demo"
+    },
+    {
+      "artefact_id": "ART-387A6D6B",
+      "control_id": "A.8.9",
+      "operation": "Historical AWS required compliance tags Terraform plan gate (NIST CM-6)",
+      "implementation": "engineering/compliance-pipeline/policies/cm6_required_tags_aws.rego:deny",
+      "test": "engineering/compliance-pipeline/policies/cm6_required_tags_aws_test.rego:test_empty_plan_fails_closed",
+      "evidence_id": "compliance.cm6_aws",
+      "coverage": "historical-demo"
+    },
+    {
+      "artefact_id": "ART-AF60662E",
+      "control_id": "A.8.2",
+      "operation": "Static OPA AI-agent authorization and verdict contract (Ops 1-5; runtime MCP proxy planned next)",
+      "implementation": "engineering/grc-labs/grc-policy-as-code/agent/policies/decision.rego:outcome",
+      "test": "engineering/grc-labs/grc-policy-as-code/agent/policies/decision_test.rego:test_denial_overrides_valid_approval",
+      "evidence_id": "nsl.agent.decision",
+      "coverage": "policy-only"
+    }
+  ]
+}

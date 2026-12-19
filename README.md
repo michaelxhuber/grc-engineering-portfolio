@@ -2,7 +2,7 @@
 
 [![Repository checks](https://github.com/michaelxhuber/grc-engineering-portfolio/actions/workflows/checks.yml/badge.svg)](https://github.com/michaelxhuber/grc-engineering-portfolio/actions/workflows/checks.yml)
 
-An ISO/IEC 27001:2022 management system paired with runnable GRC engineering code: 205 structured ISMS/BCMS templates mapped across 11 frameworks (including post-quantum cryptography / CBOM and BSI C5:2026 updates), a 6-framework CIS Ubuntu 26.04 L1 crosswalk, a NIST OSCAL 1.2.2 Annex A evidence collector, an AWS compliance-as-code pipeline (Terraform, Rego, fail-closed CI, keyless Cosign, OSCAL), 7 runnable GRC engineering labs, and an offline NIST SP 800-53 Rev 5 OSCAL/OLIR lookup CLI.
+An ISO/IEC 27001:2022 ISMS specification paired with runnable GRC engineering code — mechanically linked back to frozen ISMS Artefact IDs (`ART-*`) via [`traceability.json`](traceability.json) and enforced in CI.
 
 By Michael Huber, ISMS / BCMS and GRC practitioner · CGRC · SSCP · Security+
 
@@ -10,33 +10,47 @@ By Michael Huber, ISMS / BCMS and GRC practitioner · CGRC · SSCP · Security+
 
 https://github.com/user-attachments/assets/7517d5e8-0e68-4b43-87bf-a128e5ff7925
 
-One ISO 27001 control (A.8.24) followed from the Statement of Applicability, through a Rego policy that catches two unencrypted S3 buckets, to the evidence an auditor would see.
+One ISO 27001 control (A.8.24) followed from the Statement of Applicability, through a Rego policy that catches unencrypted S3 buckets, to the evidence an auditor would inspect.
 
-## Engineering projects
+## ISMS-anchored engineering pillars
 
-| Component | What it does | Entry point |
+Each engineering surface maps mechanically to its governing documents in [`isms-templates/`](isms-templates) via [`traceability.json`](traceability.json) (validated by [`tools/validate_templates.py`](tools/validate_templates.py)). The Linux evidence collector and the historical AWS compliance-as-code pipeline test **independent domains** (host vs. Terraform plan) rather than verifying one another.
+
+| Pillar | What it does (and exact boundary) | Entry point |
 |---|---|---|
-| Evidence collector + OSCAL 1.2.2 | Python checks for 14 Annex A controls with freshness windows, fail-closed errors, least-privilege execution, offline dashboard and 7-day trend, NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI, and 81 unit tests | [`evidence-collector/README.md`](evidence-collector/README.md) |
-| AWS compliance-as-code pipeline | Terraform implements NIST SP 800-53 controls (`SC-28`, `AC-3`, `CM-6`, `AU-3`), Rego/OPA and Conftest enforce them in a fail-closed PR gate, keyless Cosign signs tamper-evident bundles, CloudTrail and Security Hub capture drift, and OSCAL models the controls | [`engineering/compliance-pipeline/CASE-STUDY.md`](engineering/compliance-pipeline/CASE-STUDY.md) |
-| GRC engineering labs | Seven runnable projects: ITGC testing workbook (CIS and Lynis parsers, BSI C5:2026/DSGVO/ISO mappings, optional KaitoSec REST API push), 12-week Python GRC automation toolkit, 12-check IAM audit, compliance reporter, GitLab CI gate, assurance dashboard, and OPA AI-agent policy (CLI and browser Wasm) | [`engineering/grc-labs/README.md`](engineering/grc-labs/README.md) |
-| NIST 800-53 OSCAL/OLIR lookup CLI | Zero-dependency offline Python CLI querying the official NIST SP 800-53 Rev 5.2.0 OSCAL catalog (`.json.gz`) and NIST OLIR crosswalks across 11 frameworks in under 100 ms, with mutation-proof tests | [`engineering/oscal-control-lookup/README.md`](engineering/oscal-control-lookup/README.md) |
-| Quality and privacy gates | CI runs template and framework-clause validation (`tools/validate_templates.py`), link/wikilink/Wasm/privacy checks (`tools/check-site.py`), 186+ Python unit tests, NIST OSCAL 1.2.2 JSON Schema validation, OPA/Conftest positive and deliberate-failure proofs, and pinned `gitleaks 8.30.1` | [`.github/workflows/checks.yml`](.github/workflows/checks.yml) |
+| Live host evidence collector + OSCAL 1.2.2 | Python checks for 14 Annex A controls on a real Linux host (freshness windows, fail-closed errors, least-privilege execution, NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI, 82 unit tests) | [`evidence-collector/README.md`](evidence-collector/README.md) |
+| Historical AWS compliance-as-code pipeline | Historical six-week AWS demonstration (same-day teardown; signed bundle stored as external CI artifact): Terraform implements NIST SP 800-53 controls (`SC-28`, `AC-3`, `CM-6`, `AU-3`), fail-closed Rego/Conftest policies reject unencrypted/public/untagged/empty plans, keyless Cosign verifies signed bundles, and OSCAL models the four controls | [`engineering/compliance-pipeline/CASE-STUDY.md`](engineering/compliance-pipeline/CASE-STUDY.md) |
+| AI agent authorization policy (runtime proxy next) | Static OPA/Rego policy (`agent_authorization.rego` + `decision.rego`) implementing `allow` / `require_approval` / `deny` anchored to `ART-AF60662E` ([`ai-agent-governance-control.md`](isms-templates/ai-agent-governance-control.md)); fail-closed runtime MCP enforcement proxy is the next build | [`engineering/grc-labs/grc-policy-as-code/README.md`](engineering/grc-labs/grc-policy-as-code/README.md) |
+| Mechanical traceability & quality gates | CI enforces [`traceability.json`](traceability.json) against `isms-templates/` `ART-*` IDs and clauses (`tools/validate_templates.py`), freezes `site/` and `isms-templates/` at `v1.1.0` (`e72855e`), runs unit tests, NIST OSCAL 1.2.2 schema validation, fail-closed OPA/Conftest checks (including empty `{}` plans), and pinned `gitleaks 8.30.1` | [`.github/workflows/checks.yml`](.github/workflows/checks.yml) |
 
-## ISMS templates and crosswalks
+## Reference lookups (reference-only, not enforcement)
+
+| Reference | Contents & boundary | Entry point |
+|---|---|---|
+| NIST 800-53 OSCAL/OLIR lookup CLI | Offline stdlib Python CLI querying NIST SP 800-53 Rev 5.2.0 (1,196 catalog IDs in `.json.gz`) and NIST OLIR ID-to-ID crosswalks reaching **6 target frameworks** (direct: `nist-csf-v2`, `fedramp-20x-ksi`, `kubernetes-stig-v2r4`; via CSF 2.0: `iso-27001-2022`, `pci-dss-v4`, `cis-controls-v8`), tested under `<1500 ms` with fail-closed mutation proofs | [`engineering/oscal-control-lookup/README.md`](engineering/oscal-control-lookup/README.md) |
+| CIS Ubuntu 26.04 L1 crosswalk | 274 CIS Level 1 Server recommendation IDs linked to related ISO 27001, NIST CSF 2.0, NIS2, PCI DSS v4.0.1, BSI IT-Grundschutz, and CIS Controls v8 IDs (**relatedness links only — does not claim satisfaction**) | [`portfolio/cis-crosswalk.md`](portfolio/cis-crosswalk.md) ([JSON](portfolio/cis-crosswalk.json)) |
+
+## Frozen ISMS templates & static site (`v1.1.0`, `e72855e`)
+
+`isms-templates/` (205 templates) and `site/` (11 static HTML pages) are frozen at `v1.1.0` (`e72855e`) and protected by a CI diff gate.
 
 | Start here | Contents |
 |---|---|
 | [Portfolio overview](portfolio/index.md) | Scope, key counts, and verified credentials |
-| [Template library](portfolio/library.md) | All 205 templates by type, each linked to its full Markdown text in [`isms-templates/`](isms-templates) |
+| [Template library](portfolio/library.md) | All 205 templates by type, each linked to [`isms-templates/`](isms-templates) |
 | [Statement of Applicability](portfolio/soa.md) | 93 Annex A controls with applicability decision, target status, and justification |
 | [ISMS processes](portfolio/processes.md) | Owners, inputs, steps, and outputs of 18 ISMS processes |
-| [CIS Ubuntu 26.04 L1 crosswalk](portfolio/cis-crosswalk.md) | 274 CIS Level 1 Server recommendations (IDs only) mapped to ISO 27001 Annex A, NIST CSF 2.0, NIS2 Art. 21(2), PCI DSS v4.0.1, BSI IT-Grundschutz 2023/++, and CIS Controls v8 ([JSON](portfolio/cis-crosswalk.json)) |
 
-Each template states its purpose, the frameworks and clauses it covers (ISO 27001/27002, ISO 22301, ISO 42001, NIS2, NIST CSF, NIST RMF, SOC 2, PCI DSS, CIS Controls v8, GDPR), and its PDCA phase. Copy, adapt, and replace `{Company}` placeholders.
+<details>
+<summary>Foundational learning labs (demoted — kept intact for frozen site links and CI)</summary>
+
+Earlier learning exercises live in [`engineering/grc-labs/`](engineering/grc-labs/README.md): `itgc-workbook/`, `grc-policy-as-code/`, `iam-audit/`, `grc-automation/`, `compliance-reporter/`, `gitlab-ci-gate/`, and `assurance-dashboard/`. All run on synthetic fixtures with no live credentials or external orchestrators.
+
+</details>
 
 ## Verify locally
 
-Run the repository, template/clause, unit test, OPA/Conftest, and secret-scan checks with one command:
+Run repository, template/clause/traceability, freeze, unit-test, OPA/Conftest (including empty-plan fail-closed checks), and secret-scan checks with one command:
 
 ```bash
 git clone https://github.com/michaelxhuber/grc-engineering-portfolio.git
@@ -44,9 +58,7 @@ cd grc-engineering-portfolio
 ./scripts/verify-all.sh
 ```
 
-## Interactive local site
-
-Search, multi-framework filters, the PDCA view, an interactive NIST OSCAL 1.2.2 Assessment Results viewer, a browser-native OPA Wasm Policy Simulator, and a browser-only Workbench:
+## Interactive local site (frozen at `v1.1.0`)
 
 ```bash
 cd site
@@ -58,16 +70,15 @@ Open <http://localhost:8000>. No accounts, cookies, external CDN requests, or tr
 ## How it is built
 
 ```text
-private knowledge base ──tools/sync-portfolio.py──▶ isms-templates/, portfolio/, site/
+isms-templates/ (frozen at e72855e) ──traceability.json──▶ tools/validate_templates.py (CI)
         │
-        ├─ applied to a real Linux server ────────▶ evidence-collector/ (neutralized sample)
-        │                                           + portfolio/cis-crosswalk.{md,json}
-        ├─ AWS compliance-as-code pipeline ───────▶ engineering/compliance-pipeline/
-        ├─ 7 runnable GRC engineering labs ───────▶ engineering/grc-labs/
-        └─ NIST 800-53 Rev 5 OSCAL/OLIR CLI ──────▶ engineering/oscal-control-lookup/
+        ├─ live host checks (Ubuntu) ────────────▶ evidence-collector/ (OSCAL 1.2.2)
+        ├─ historical AWS IaC demo ──────────────▶ engineering/compliance-pipeline/
+        ├─ static agent policy (proxy next) ─────▶ engineering/grc-labs/grc-policy-as-code/agent/
+        └─ reference lookups (non-enforcing) ────▶ engineering/oscal-control-lookup/ + portfolio/cis-crosswalk.*
 ```
 
-The public export is assembled by [`tools/sync-portfolio.py`](tools/sync-portfolio.py) and gated by [`tools/check-site.py`](tools/check-site.py), [`tools/validate_templates.py`](tools/validate_templates.py), and [`.github/workflows/checks.yml`](.github/workflows/checks.yml) to block secrets, private emails, real AWS account IDs, tailnet hostnames, machine paths (including inside `.wasm` binaries), invalid framework clauses, and broken references. Much of the tooling and scaffolding was written with AI coding agents under reviewed pull requests, automated tests, NIST schema validation, and fail-closed secret scanning. Operational records from the author's own infrastructure stay private. For AI agents, [`llms.txt`](llms.txt) indexes the plain-text Markdown files.
+[`tools/check-site.py`](tools/check-site.py), [`tools/validate_templates.py`](tools/validate_templates.py), and [`.github/workflows/checks.yml`](.github/workflows/checks.yml) block secrets, private emails, real AWS account IDs, tailnet hostnames, machine paths, invalid framework clauses, broken traceability rows, and edits to frozen `site/` or `isms-templates/`. For AI agents, [`llms.txt`](llms.txt) indexes the plain-text Markdown files.
 
 ## Terms of use and credits
 

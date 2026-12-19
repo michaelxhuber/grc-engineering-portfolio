@@ -38,8 +38,8 @@ class ServeTests(unittest.TestCase):
             refresh_argv = [
                 "--report",
                 str(ROOT / "fixtures" / "reporter-2026-09-17.json"),
-                "--n8n",
-                str(ROOT / "fixtures" / "n8n-overdue.json"),
+                "--responses",
+                str(ROOT / "fixtures" / "response-overdue.json"),
                 "--as-of",
                 "2026-09-17T12:00:00+00:00",
                 "--sla-hours",
