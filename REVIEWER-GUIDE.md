@@ -1,4 +1,4 @@
-# Five-minute reviewer guide
+# Five-minute reviewer guide · A.8.24, Use of cryptography
 
 Start with these two lines in the [S3 logging configuration](engineering/compliance-pipeline/terraform/main.tf#L101-L107).
 
@@ -7,7 +7,7 @@ bucket        = aws_s3_bucket.primary.id
 target_bucket = aws_s3_bucket.log.id
 ```
 
-S3 records requests to `primary` and writes the access logs to `log`. That's the bucket I'd inspect to find out how the files were encrypted.
+S3 records requests to `primary` and writes the access logs to `log`. That's the bucket I'd inspect to find out how the files were encrypted. This [seven-stage review](README.md#how-i-review-a-control) starts with the proposed settings and works out what evidence I'd still need from AWS.
 
 You can follow the links on GitHub or [clone the repository](README.md#verify-the-repository) and run the commands from its root. You'll need Conftest and Python 3 for the walkthrough. Both read saved files, so you can work offline.
 
@@ -63,7 +63,7 @@ Search [traceability.json](traceability.json) for `ART-63572055` to see how both
 
 I took the [AWS environment](engineering/compliance-pipeline/CASE-STUDY.md) down after the exercise, so I can't go back and verify the stored logs. In a live review, I'd check the deployed settings on `log`, select files from the review period and inspect their encryption metadata. I'd record the bucket, object keys and collection time so another reviewer could repeat the check.
 
-## Two other checks you can run locally
+## Further examples
 
 The [collector case study](evidence-collector/CASE-STUDY.md#reproduce-the-boundary-offline) tests a trusted certificate with exactly 14 days left, then one with a second less. Only the first meets the renewal threshold.
 

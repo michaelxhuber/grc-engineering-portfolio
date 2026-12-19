@@ -2,57 +2,60 @@
 
 [![Repository checks](https://github.com/michaelxhuber/grc-engineering-portfolio/actions/workflows/checks.yml/badge.svg)](https://github.com/michaelxhuber/grc-engineering-portfolio/actions/workflows/checks.yml)
 
-When I check whether S3 access logs are encrypted, I start by looking at [where the logs go](engineering/compliance-pipeline/terraform/main.tf#L101-L107). In this Terraform project, `primary` sends its logs to a second bucket, `log`. If I stop at `primary`, I miss the files I came to check.
+I work in information security governance and business continuity. One question I keep coming back to is how we know whether the controls we document actually work.
 
-I wrote a [Rego rule](engineering/compliance-pipeline/policies/sc28_encryption_aws.rego) that checks both buckets in the Terraform plan. The [five-minute reviewer guide](REVIEWER-GUIDE.md) shows how I test that rule and what I still need to see before I can sign off on encryption at rest.
+In this portfolio I test proposed changes to cloud infrastructure, collect evidence from running systems and check what an AI agent can do on someone's behalf. For each review, I want someone else to be able to repeat the test and see how I reached my decision.
 
-**Michael Huber** · ISMS and business continuity practitioner · [CGRC, SSCP and Security+](portfolio/index.md#certifications)
+**Michael Huber** · [CGRC, SSCP and Security+](portfolio/index.md#certifications)
 
-[Engineering projects](engineering/README.md) · [Governance documents](portfolio/index.md) · [Verify the repository](#verify-the-repository)
+[Governance documents](portfolio/index.md) · [Engineering projects](engineering/README.md) · [Five-minute reviewer guide](REVIEWER-GUIDE.md) · [Verify the repository](#verify-the-repository)
 
-## S3 encryption and [A.8.24, Use of cryptography](isms-templates/cryptography-management-and-key-control.md)
+## How I review a control
 
-| Stage | What I check |
-|---|---|
-| **Risk** | Access logs can contain sensitive details. The bucket that receives them needs its own review. |
-| **Requirement** | For this project, I require an explicit encryption configuration for each S3 bucket in the Terraform root module. |
-| **Implementation** | In [Terraform](engineering/compliance-pipeline/terraform/main.tf#L32-L58), one encryption configuration points to `primary` and the other to `log`. The rule checks those references. |
-| **Test** | I run Conftest on the [saved plan](engineering/compliance-pipeline/plan.json) and on a [copy with both encryption configurations removed](engineering/compliance-pipeline/evidence/plan-broken-sc28.json). |
-| **Evidence** | Both buckets pass in the original plan. On the copy, Conftest flags both `aws_s3_bucket.log` and `aws_s3_bucket.primary`. |
-| **Assessment** | I'd send the second plan back and ask for an encryption configuration for each bucket. |
-| **Limitation** | To verify encryption at rest, I'd check the deployed bucket settings and the encryption metadata on the stored log files. |
+**Risk → Requirement → Implementation → Test → Evidence → Assessment → Limitation**
 
-The [December assessment](site/assets/learning-artifacts/applied-oscal/assessment-results-sample.json#L980-L1021) records a pass under A.8.24 for a different system. It tells me the first HTTPS certificate due to expire had 64 days left. I'd use that to plan a renewal. It doesn't tell me how S3 stored the logs.
+I start with what could go wrong and write down what the control needs to do. Once I've built the check, I give it a case I know it should reject. If it passes, I need to understand what the test missed.
+
+I keep the evidence with the decision and spell out what I couldn't verify. For example, I can automate the check that someone other than the author approved the final revision of a pull request. Judging whether the review addressed the risk still takes a person.
+
+You can [compare the three projects at each stage](engineering/README.md#how-the-three-reviews-work). The [reviewer guide](REVIEWER-GUIDE.md) works through one example, A.8.24, using saved Terraform plans and a separate certificate report.
 
 ## Three case studies
 
-### 1. S3 encryption before deployment · A.8.24
+### [Cloud infrastructure](engineering/compliance-pipeline/CASE-STUDY.md) · A.8.24
 
-I took the [AWS environment](engineering/compliance-pipeline/CASE-STUDY.md) down the day I built it. You can still [run both plan checks](REVIEWER-GUIDE.md#4-test) locally with Conftest, without an AWS account.
+An S3 bucket sends its access logs to a second bucket that's easy to overlook. To test my [Rego rule](engineering/compliance-pipeline/policies/sc28_encryption_aws.rego), I removed the encryption settings for both buckets from a copy of the Terraform plan. Conftest flagged each by name, which gives me a reason to reject the plan. Verifying how AWS stored the files would require a separate check.
 
-The original 80-second walkthrough below shows an earlier version of the repository.
+[Run the plan checks](REVIEWER-GUIDE.md#4-test) locally with Conftest. I took the original AWS environment down after the exercise.
+
+### [Evidence collection](evidence-collector/CASE-STUDY.md) · A.8.24 and A.8.32
+
+I set a renewal threshold of 14 days for HTTPS certificates. In the [offline test](evidence-collector/test_collect.py#L713-L727), a trusted certificate with exactly 14 days left passes. Move its expiry one second earlier and it fails. Even during the report's 24-hour evidence window, a certificate can cross that threshold.
+
+The [collector](evidence-collector/README.md) checks 14 Annex A controls using Linux and GitHub data, including approval of merged changes. It writes NIST OSCAL 1.2.2 Assessment Results. All 90 collector tests run offline. [Run the certificate and approval tests](evidence-collector/CASE-STUDY.md#reproduce-the-boundary-offline) with Python 3.
+
+### [AI agent authorization](engineering/mcp-policy-gate/CASE-STUDY.md) · A.8.2
+
+An analyst asks a release agent to deploy a change. The agent has deployment rights and the request has a signed approval, but the analyst lacks permission. My Model Context Protocol (MCP) proxy blocks the request. I check the mock server's own log to verify what reached it. It records the analyst's ticket read and the release engineer's approved deployment.
+
+[Run the simulation](engineering/mcp-policy-gate/README.md#run-the-demo) locally with Python 3, Make and Open Policy Agent (OPA) 1.x. The result covers the simulated session.
+
+## How the governance documents connect to the tests
+
+The [Statement of Applicability](portfolio/soa.md) records design decisions for all 93 Annex A controls in ISO/IEC 27001:2022. The [ISMS library](portfolio/library.md) contains 205 templates, and [18 processes](portfolio/processes.md) describe who performs the work.
+
+The [traceability records](traceability.json) show which parts I've tested. Each entry links a requirement to its implementation, test, evidence ID and coverage. For example, A.8.2 has separate entries for the agent's policy and the runtime test that checks whether the tool received a call. [CI checks these links](tools/validate_templates.py).
+
+The [seven engineering labs](engineering/grc-labs/README.md) include IAM auditing and an IT general controls workbook. I use the [offline NIST lookup](engineering/oscal-control-lookup/README.md) and [CIS Ubuntu crosswalk](portfolio/cis-crosswalk.md) to find related requirements.
+
+<details>
+<summary>Earlier video walkthrough of the AWS project (80 seconds)</summary>
+
+This recording shows an earlier version of the repository.
 
 https://github.com/user-attachments/assets/7517d5e8-0e68-4b43-87bf-a128e5ff7925
 
-### 2. Certificate expiry and change approval · A.8.24 and A.8.32
-
-In the [collector case study](evidence-collector/CASE-STUDY.md), I shorten a certificate's lifetime by one second to test the 14-day renewal threshold. For change approval, I check whether someone other than the author approved the final revision of a pull request before it merged.
-
-The [collector](evidence-collector/README.md) uses Linux and GitHub data to check 14 Annex A controls and writes NIST OSCAL 1.2.2 Assessment Results. The 90 collector tests run offline with sample data.
-
-### 3. Deployment rights for AI agents · A.8.2
-
-In the [Model Context Protocol (MCP) demo](engineering/mcp-policy-gate/CASE-STUDY.md), an analyst asks an agent to deploy a release. The proxy blocks the request because the analyst lacks deployment rights. To verify that, I check the mock server's log. It shows only the analyst's ticket read and the release engineer's approved deployment.
-
-[Run the local simulation](engineering/mcp-policy-gate/README.md#run-the-demo) with Python 3, Make and Open Policy Agent (OPA) 1.x.
-
-## Where the requirements come from
-
-The [Statement of Applicability](portfolio/soa.md) records the intended design for all 93 Annex A controls in ISO/IEC 27001:2022. The [ISMS library](portfolio/library.md) contains 205 templates, and [18 processes](portfolio/processes.md) describe who performs the work.
-
-[Traceability records](traceability.json) connect each mapped requirement to an implementation, test, evidence identifier and coverage limit. Search for `ART-63572055` to see the two independent A.8.24 checks. [CI validates the mappings](tools/validate_templates.py).
-
-The [offline NIST lookup](engineering/oscal-control-lookup/README.md) and [CIS Ubuntu crosswalk](portfolio/cis-crosswalk.md) identify related requirements. The [seven engineering labs](engineering/grc-labs/README.md) include an IAM audit and an IT general controls workbook.
+</details>
 
 ## Verify the repository
 

@@ -1,6 +1,6 @@
 # Governance behind the engineering projects
 
-**What does a passing cryptography check actually cover?** Start with A.8.24 in the [Statement of Applicability](soa.md#a8-technological-controls-34-of-34-applicable). The entry records the intended design. To assess it, I need a specific claim I can test.
+I use the [Statement of Applicability](soa.md) to record which controls apply and why. The [processes](processes.md) identify who does the work. When I review a control, I use those documents to decide what to test and whose evidence to ask for.
 
 **Michael Huber** · ISMS, business continuity and GRC practitioner
 
@@ -10,7 +10,7 @@
 
 **Risk → Requirement → Implementation → Test → Evidence → Assessment → Limitation**
 
-For example, sensitive details can end up in access logs. The [cryptography template](../isms-templates/cryptography-management-and-key-control.md) applies to both storage and transport. I use separate tests for those two claims.
+The [engineering projects](../engineering/README.md#how-the-three-reviews-work) apply these stages to cloud infrastructure, evidence collection and AI agent authorization. The [cryptography template](../isms-templates/cryptography-management-and-key-control.md) illustrates why a single control can lead to different tests. It covers both storage and transport.
 
 | Decision | Evidence a reviewer can inspect | What remains open |
 |---|---|---|

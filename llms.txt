@@ -1,21 +1,21 @@
 # GRC Engineering Portfolio
 
-> Michael Huber traces governance requirements to tested controls and reviewable evidence. Start with A.8.24. A rejected S3 plan and a passing TLS observation answer different questions about cryptography.
+> Michael Huber reviews how controls work in practice across cloud infrastructure, evidence collection and AI agent authorization. The portfolio links governance documents to implementations, repeatable tests, evidence and the limits of each assessment.
 
 ## Review method
 
 Risk → Requirement → Implementation → Test → Evidence → Assessment → Limitation
 
-- [Portfolio overview](README.md) — Would you sign off on encryption for the log bucket?
-- [Five-minute reviewer guide](REVIEWER-GUIDE.md) — Run the SC-28 rule against two plans, follow the OSCAL finding to its TLS observation and decide what further evidence is needed.
+- [Portfolio overview](README.md) — How Michael reviews a control and decides what the evidence supports.
+- [Five-minute reviewer guide](REVIEWER-GUIDE.md) — Work through A.8.24 using two Terraform plans and an independent TLS observation in an OSCAL report.
 - [Engineering projects](engineering/README.md) — Compare the seven stages across three independent systems.
-- [Control mappings](traceability.json) — Look up ART-63572055 for the historical S3 check and the partial TLS assessment.
+- [Control mappings](traceability.json) — Look up each implementation, test, evidence ID and coverage limit by control ID.
 
 ## Case studies
 
-- [Cloud policy enforcement](engineering/compliance-pipeline/CASE-STUDY.md) — Compare passing and deliberately broken Terraform fixtures. The historical AWS environment was torn down.
-- [Operational assurance](evidence-collector/CASE-STUDY.md) — Inspect certificate validity, observation freshness and independent PR approval evidence using offline tests.
-- [Agent authorization](engineering/mcp-policy-gate/CASE-STUDY.md) — Compare eight decisions with two authorized mock tool calls. The simulation covers part of ART-AF60662E.
+- [Cloud infrastructure](engineering/compliance-pipeline/CASE-STUDY.md) — Compare passing and deliberately broken Terraform fixtures. The historical AWS environment was torn down.
+- [Evidence collection](evidence-collector/CASE-STUDY.md) — Inspect certificate validity, observation freshness and independent PR approval evidence using offline tests.
+- [AI agent authorization](engineering/mcp-policy-gate/CASE-STUDY.md) — Compare eight decisions with two authorized mock tool calls. The simulation covers part of ART-AF60662E.
 
 ## Reproduction
 
