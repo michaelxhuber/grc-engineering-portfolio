@@ -2,14 +2,14 @@
 
 All notable changes to this portfolio are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
-## [1.3.0] - Unreleased
+## [1.3.0] - 2026-12-19
 
 ### Added
-- A [five-minute reviewer guide](REVIEWER-GUIDE.md) follows an agent request from permissions to dispatch evidence, then checks a rejected cloud plan and a TLS expiry boundary.
-- The [collector case study](evidence-collector/CASE-STUDY.md) shows how certificate validity, evidence freshness and independent change approval affect assessment results.
+- A [five-minute reviewer guide](REVIEWER-GUIDE.md) follows an agent request from permissions to dispatch evidence, then checks a rejected cloud plan and a TLS expiry boundary ([#10](https://github.com/michaelxhuber/grc-engineering-portfolio/pull/10)).
+- The [collector case study](evidence-collector/CASE-STUDY.md) shows how certificate validity, evidence freshness and independent change approval affect assessment results ([#10](https://github.com/michaelxhuber/grc-engineering-portfolio/pull/10)).
 
 ### Changed
-- The [portfolio overview](README.md), [engineering index](engineering/README.md), [governance overview](portfolio/index.md) and [plain-text index](llms.txt) lead with the MCP simulation and connect all three examples to their governing documents, tests and coverage limits.
+- The [portfolio overview](README.md), [engineering index](engineering/README.md), [governance overview](portfolio/index.md) and [plain-text index](llms.txt) lead with the MCP simulation and connect all three examples to their governing documents, tests and coverage limits ([#10](https://github.com/michaelxhuber/grc-engineering-portfolio/pull/10)).
 
 ## [1.2.1] - 2026-12-19
 
