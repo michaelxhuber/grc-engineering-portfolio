@@ -46,8 +46,10 @@ if command -v opa >/dev/null 2>&1; then
     engineering/mcp-policy-gate/policy/mcp_gate_test.rego \
     engineering/mcp-policy-gate/policy/data/tool_catalog.json \
     --fail-on-empty
+  echo "==> MCP stdio authorization and upstream dispatch counts"
+  "$PYTHON" -B -m unittest discover -s engineering/mcp-policy-gate/tests -p 'test_*.py'
 else
-  echo "SKIP: opa not installed locally (enforced in GitHub Actions)"
+  echo "SKIP: OPA and MCP runtime tests require opa (enforced in GitHub Actions)"
 fi
 
 if command -v conftest >/dev/null 2>&1; then
