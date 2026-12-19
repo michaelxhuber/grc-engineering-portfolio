@@ -5,11 +5,11 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 ## [1.3.0] - 2026-12-19
 
 ### Added
-- A [five-minute reviewer guide](REVIEWER-GUIDE.md) follows an agent request from permissions to dispatch evidence, then checks a rejected cloud plan and a TLS expiry boundary ([#10](https://github.com/michaelxhuber/grc-engineering-portfolio/pull/10)).
-- The [collector case study](evidence-collector/CASE-STUDY.md) shows how certificate validity, evidence freshness and independent change approval affect assessment results ([#10](https://github.com/michaelxhuber/grc-engineering-portfolio/pull/10)).
+- A [five-minute reviewer guide](REVIEWER-GUIDE.md) follows A.8.24 from the risk of overlooking a log bucket through a Terraform plan test, a separate TLS observation and the limits of each result ([#10](https://github.com/michaelxhuber/grc-engineering-portfolio/pull/10)).
+- The [collector case study](evidence-collector/CASE-STUDY.md) distinguishes certificate validity from evidence freshness and shows how to verify approval of a merged revision ([#10](https://github.com/michaelxhuber/grc-engineering-portfolio/pull/10)).
 
 ### Changed
-- The [portfolio overview](README.md), [engineering index](engineering/README.md), [governance overview](portfolio/index.md) and [plain-text index](llms.txt) lead with the MCP simulation and connect all three examples to their governing documents, tests and coverage limits ([#10](https://github.com/michaelxhuber/grc-engineering-portfolio/pull/10)).
+- The [portfolio overview](README.md), [engineering index](engineering/README.md), [governance overview](portfolio/index.md) and [plain-text index](llms.txt) use one seven-stage review method across cloud policy, operational assurance and MCP agent authorization ([#10](https://github.com/michaelxhuber/grc-engineering-portfolio/pull/10)).
 
 ## [1.2.1] - 2026-12-19
 

@@ -1,21 +1,27 @@
 # GRC Engineering Portfolio
 
-> Michael Huber turns ISO/IEC 27001:2022 governance requirements into executable checks, tests failure cases and records evidence for independent review. The MCP simulation, historical AWS project and operational evidence collector assess separate systems.
+> Michael Huber traces governance requirements to tested controls and reviewable evidence. Start with A.8.24. A rejected S3 plan and a passing TLS observation answer different questions about cryptography.
 
-## Start here
+## Review method
 
-- [Portfolio overview](README.md) — Start with the question of whether an analyst can deploy through a more powerful agent.
-- [Five-minute reviewer guide](REVIEWER-GUIDE.md) — Reproduce the MCP decisions, reject a broken Terraform plan and test the TLS expiry threshold.
-- [Engineering projects](engineering/README.md) — Find each implementation, test and coverage limit.
-- [Control mappings](traceability.json) — Look up the template ID, operation, implementation, test, evidence ID and coverage for a check.
+Risk → Requirement → Implementation → Test → Evidence → Assessment → Limitation
+
+- [Portfolio overview](README.md) — Would you sign off on encryption for the log bucket?
+- [Five-minute reviewer guide](REVIEWER-GUIDE.md) — Run the SC-28 rule against two plans, follow the OSCAL finding to its TLS observation and decide what further evidence is needed.
+- [Engineering projects](engineering/README.md) — Compare the seven stages across three independent systems.
+- [Control mappings](traceability.json) — Look up ART-63572055 for the historical S3 check and the partial TLS assessment.
 
 ## Case studies
 
-- [Runtime AI governance](engineering/mcp-policy-gate/CASE-STUDY.md) — Partial coverage of ART-AF60662E. The local MCP proxy restricts tool calls and verifies single-use approvals.
-- [Run the MCP simulation](engineering/mcp-policy-gate/README.md) — Run `make -C engineering/mcp-policy-gate demo` from the repository root. Expect eight decisions, two authorized mock tool calls and OSCAL 1.2.2 Assessment Results.
-- [Cloud policy enforcement](engineering/compliance-pipeline/CASE-STUDY.md) — Historical AWS demonstration. CI evaluates committed plans with three Conftest gates. The original signed bundle was an external artifact.
+- [Cloud policy enforcement](engineering/compliance-pipeline/CASE-STUDY.md) — Compare passing and deliberately broken Terraform fixtures. The historical AWS environment was torn down.
 - [Operational assurance](evidence-collector/CASE-STUDY.md) — Inspect certificate validity, observation freshness and independent PR approval evidence using offline tests.
-- [Evidence collector](evidence-collector/README.md) — Review 14 Annex A checks using Linux and GitHub evidence and the OSCAL 1.2.2 output.
+- [Agent authorization](engineering/mcp-policy-gate/CASE-STUDY.md) — Compare eight decisions with two authorized mock tool calls. The simulation covers part of ART-AF60662E.
+
+## Reproduction
+
+- [Plan checks](engineering/compliance-pipeline/README.md#run-the-checks) — Run Conftest against committed configuration.
+- [Evidence collector](evidence-collector/README.md) — Review 14 Annex A checks and the NIST OSCAL 1.2.2 output.
+- [MCP simulation](engineering/mcp-policy-gate/README.md#run-the-demo) — Run `make -C engineering/mcp-policy-gate demo` from the repository root.
 
 ## Governance
 

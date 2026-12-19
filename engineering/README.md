@@ -2,39 +2,33 @@
 
 [Five-minute reviewer guide](../REVIEWER-GUIDE.md) · [Governance documents](../portfolio/index.md) · [Repository overview](../README.md)
 
-Each project tests a decision. Start with the requested action, find the rule that governs it, then check whether the evidence supports the outcome. The examples share [ISMS templates](../portfolio/library.md) and [traceability records](../traceability.json). They run independently.
+A.8.24 appears twice in [traceability.json](../traceability.json). One policy checks encryption settings in a proposed S3 configuration. A separate collector checks TLS certificates. Comparing them shows why the system, the test and the time of collection matter.
 
-## 1. Can an agent act beyond its user's authority?
+## One review method, three case studies
 
-[AI Agent Governance](../isms-templates/ai-agent-governance-control.md) · A.8.2 · **Local simulation**
+| Stage | [Cloud policy](compliance-pipeline/CASE-STUDY.md) · A.8.24 | [Operational assurance](../evidence-collector/CASE-STUDY.md) · A.8.24 | [Agent authorization](mcp-policy-gate/CASE-STUDY.md) · A.8.2 |
+|---|---|---|---|
+| **Risk** | Reviewers overlook the log bucket. | A certificate approaches expiry unnoticed. | An analyst borrows an agent's deployment rights. |
+| **Requirement** | Configure encryption for both buckets. | Verify trust and require 14 full days of validity. | Limit the agent to the human's authority and require independent release approval. |
+| **Implementation** | [Terraform](compliance-pipeline/terraform/main.tf) and [Rego](compliance-pipeline/policies/sc28_encryption_aws.rego) | [Python TLS probe](../evidence-collector/collect.py) | [MCP proxy](mcp-policy-gate/proxy/server.py) and [agent policy](grc-labs/grc-policy-as-code/agent/policies/agent_authorization.rego) |
+| **Test** | [Omit both encryption resources](compliance-pipeline/evidence/plan-broken-sc28.json). | [Shorten validity by one second](../evidence-collector/test_collect.py). | [Try an out-of-scope release, change the target and replay an approval](mcp-policy-gate/demo/run.py). |
+| **Evidence** | Conftest names both buckets. | The register records the shortest remaining lifetime. | The proxy records eight decisions. The mock records two tool calls. |
+| **Assessment** | Reject the broken plan. | Fail the probe below 14 days. | Only the ticket read and the authorized release reached the tool. |
+| **Limitation** | These fixtures show proposed settings. | A certificate result expires and covers only the observed endpoints. | The simulation trusts launcher identities and uses a mock server. |
 
-The [MCP proxy](mcp-policy-gate/proxy/server.py) checks the permissions of both the human and the agent. Its [Rego policy](mcp-policy-gate/policy/mcp_gate.rego) reuses the [agent authorization rules](grc-labs/grc-policy-as-code/agent/policies/agent_authorization.rego). A signed approval applies only to the specified tool, arguments and session.
+## Inspect the three implementations
 
-```bash
-make -C engineering/mcp-policy-gate demo
-```
+### Cloud policy enforcement
 
-Run from the repository root with Python 3, Make and OPA 1.x. Compare eight decisions with the two calls logged by the mock server. The [runtime tests](mcp-policy-gate/tests/test_demo.py) verify that a changed audit verdict or duplicate dispatch invalidates the OSCAL finding.
+The [historical AWS project](compliance-pipeline/README.md#run-the-checks) implemented four controls in Terraform. CI runs nine OPA tests and three Conftest gates covering encryption, public access blocking and required tags. Access logging has no separate gate. The original signed evidence bundle was an external artifact. The resources were torn down the same day.
 
-[Case study](mcp-policy-gate/CASE-STUDY.md) · [Setup and design](mcp-policy-gate/README.md)
+### Operational assurance
 
-## 2. Would the proposed cloud configuration pass review?
+The [collector](../evidence-collector/README.md) checks Linux and GitHub evidence. Its [OSCAL generator](../evidence-collector/oscal.py) records both failed and stale evidence as `not-satisfied`. The [offline tests](../evidence-collector/CASE-STUDY.md#reproduce-the-boundary-offline) also check whether independent approval covered the final revision of a merged change (A.8.32).
 
-[Cryptography Management and Key Control](../isms-templates/cryptography-management-and-key-control.md) · A.8.24 · **Historical AWS demonstration**
+### Agent authorization
 
-Compare the [passing Terraform plan](compliance-pipeline/plan.json) with the [broken encryption fixture](compliance-pipeline/evidence/plan-broken-sc28.json). The [SC-28 rule](compliance-pipeline/policies/sc28_encryption_aws.rego) reports both buckets missing their encryption configuration.
-
-Terraform implemented four controls. CI runs nine OPA tests and three Conftest gates covering encryption, public access blocking and required tags. Access logging has no separate gate. The original signed bundle was an external artifact, and the cloud resources were torn down the same day.
-
-[Case study](compliance-pipeline/CASE-STUDY.md) · [Run the plan checks](compliance-pipeline/README.md#run-the-checks)
-
-## 3. Is the operating evidence still valid?
-
-[Cryptography Management and Key Control](../isms-templates/cryptography-management-and-key-control.md) · A.8.24 · **Linux and GitHub observations**
-
-The [collector](../evidence-collector/collect.py) applies A.8.24 to TLS trust and expiry. It also checks [change management](../isms-templates/change-control-procedure.md) under A.8.32, distinguishing a merged PR from a verified independent approval. The [OSCAL generator](../evidence-collector/oscal.py) records failed and stale evidence as `not-satisfied`. The public tests use fixtures.
-
-[Case study and offline tests](../evidence-collector/CASE-STUDY.md) · [Collector configuration](../evidence-collector/README.md)
+The [Model Context Protocol simulation](mcp-policy-gate/README.md#run-the-demo) binds a signed approval to one tool, set of arguments and session. The [runtime tests](mcp-policy-gate/tests/test_demo.py) verify that a changed audit verdict or duplicate dispatch invalidates the finding. Coverage of [AI Agent Governance](../isms-templates/ai-agent-governance-control.md) is partial.
 
 ## Supporting projects
 

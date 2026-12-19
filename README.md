@@ -2,59 +2,57 @@
 
 [![Repository checks](https://github.com/michaelxhuber/grc-engineering-portfolio/actions/workflows/checks.yml/badge.svg)](https://github.com/michaelxhuber/grc-engineering-portfolio/actions/workflows/checks.yml)
 
-I turn governance requirements into executable controls, test how they fail, and produce evidence a reviewer can check independently.
+**Would you sign off on encryption for the log bucket?** A.8.24 is marked `satisfied` in the sample assessment. The same control leads to two failures in a Terraform plan. Both results are correct.
+
+I turn governance requirements into tests and use the evidence to decide which claims I can defend.
 
 **Michael Huber** · ISMS and business continuity practitioner · [CGRC, SSCP and Security+](portfolio/index.md#certifications)
 
 [Five-minute reviewer guide](REVIEWER-GUIDE.md) · [Engineering projects](engineering/README.md) · [Governance documents](portfolio/index.md)
 
-## 1. Can an analyst deploy through a more powerful agent?
+## From risk to evidence
 
-A release agent can deploy software. The analyst directing it can only read tickets and propose changes. Under [AI Agent Governance](isms-templates/ai-agent-governance-control.md), even a manager's approval cannot extend the analyst's authority.
+**Risk → Requirement → Implementation → Test → Evidence → Assessment → Limitation**
 
-The [Model Context Protocol (MCP) proxy](engineering/mcp-policy-gate/proxy/server.py) checks both identities and requires a single-use approval for a release. [Clone the repository](#verify-the-repository), then run the simulation from its root with Python 3, Make and Open Policy Agent (OPA) 1.x. It takes under a minute and needs no accounts or API keys.
+| Stage | A.8.24 · Use of cryptography |
+|---|---|
+| **Risk** | Sensitive details may appear in access logs. A review of the primary bucket alone would miss the bucket that receives those logs. |
+| **Requirement** | The [cryptography control](isms-templates/cryptography-management-and-key-control.md) covers data at rest and in transit. For this project I require an explicit encryption configuration for each S3 bucket. |
+| **Implementation** | [Terraform](engineering/compliance-pipeline/terraform/main.tf) configures both buckets. A [Rego rule](engineering/compliance-pipeline/policies/sc28_encryption_aws.rego) checks that each bucket has a matching encryption resource in the plan. |
+| **Test** | Run the rule against the [passing plan](engineering/compliance-pipeline/plan.json) and a [deliberately broken copy](engineering/compliance-pipeline/evidence/plan-broken-sc28.json). |
+| **Evidence** | The broken plan fails for both `log` and `primary`. The [passing A.8.24 finding](site/assets/learning-artifacts/applied-oscal/assessment-results-sample.json#L980-L1024) describes TLS certificates on a separate system. |
+| **Assessment** | Reject the broken plan. Accept the certificate result only for the endpoints and observation time it describes. |
+| **Limitation** | To sign off on stored logs, I would still need evidence from the deployed bucket and the objects in scope. |
 
-```bash
-make -C engineering/mcp-policy-gate demo
-```
+[Run the plan checks and inspect the historical TLS finding](REVIEWER-GUIDE.md) with Conftest and Python 3. No cloud account is required.
 
-**Eight decisions. Two authorized mock tool calls. Zero unauthorized dispatches.** The mock records the analyst's ticket read and the release engineer's approved deployment to staging. Changing the target or replaying the approval produces no additional call.
+## Three case studies
 
-The [runtime test](engineering/mcp-policy-gate/tests/test_demo.py) compares the proxy's audit log with the mock's independent record. The NIST OSCAL 1.2.2 finding covers this simulation only.
+### 1. Cloud policy enforcement · A.8.24
 
-[Read the MCP case study](engineering/mcp-policy-gate/CASE-STUDY.md) · [Run the demo](engineering/mcp-policy-gate/README.md)
+The [AWS case study](engineering/compliance-pipeline/CASE-STUDY.md) shows how the rule catches missing configuration before deployment. The original environment was torn down the same day. The committed plans remain available for local testing.
 
-## 2. Does the proposed cloud configuration encrypt both buckets?
-
-The [cryptography control](isms-templates/cryptography-management-and-key-control.md) (A.8.24) applies to data at rest. In this 80-second walkthrough, a Rego policy catches an S3 bucket that lacks a matching encryption configuration.
+**Watch the original 80-second walkthrough.** It shows an earlier version of the repository. The [current guide](REVIEWER-GUIDE.md) includes the commands and expected results.
 
 https://github.com/user-attachments/assets/7517d5e8-0e68-4b43-87bf-a128e5ff7925
 
-The AWS resources were torn down the same day. You can compare the committed plans locally. Signature verification requires the original external evidence bundle.
+### 2. Operational assurance · A.8.24 and A.8.32
 
-[Read the AWS case study](engineering/compliance-pipeline/CASE-STUDY.md) · [Run the plan checks](engineering/compliance-pipeline/README.md#run-the-checks)
+A certificate can pass today and cross the renewal threshold tomorrow. A change can reach `main` without evidence of independent approval. The [collector case study](evidence-collector/CASE-STUDY.md) shows how those decisions appear in NIST OSCAL 1.2.2 Assessment Results. The [collector](evidence-collector/README.md) checks 14 Annex A controls using Linux and GitHub evidence. The 90 collector tests use fixtures.
 
-## 3. Is the operating evidence still valid?
+### 3. AI agent authorization · A.8.2
 
-A.8.24 also applies to data in transit. Does each served TLS certificate verify and have at least 14 days left? The [evidence collector](evidence-collector/README.md) checks 14 Annex A controls using Linux and GitHub evidence. The 90 collector tests include missing evidence, expired observations and changes merged without verified approval.
+Can an analyst borrow a release agent's deployment rights? The [Model Context Protocol (MCP) case study](engineering/mcp-policy-gate/CASE-STUDY.md) compares authorization decisions with the calls a mock server actually received. Eight decisions produce one ticket read and one approved simulated release. The analyst's deployment request never reaches the tool.
 
-[Read the collector case study](evidence-collector/CASE-STUDY.md) · [Inspect the OSCAL tests](evidence-collector/test_oscal.py)
+[Run the local simulation](engineering/mcp-policy-gate/README.md#run-the-demo) with Python 3, Make and Open Policy Agent (OPA) 1.x.
 
-## How the controls fit together
+## Where the requirements come from
 
-The three examples assess separate systems. Each starts with a requirement in the information security management system (ISMS). [Traceability records](traceability.json) connect each mapped check to its template, test, evidence identifier and coverage limit. [CI validates the mappings](tools/validate_templates.py).
+The [Statement of Applicability](portfolio/soa.md) records the intended design for all 93 Annex A controls in ISO/IEC 27001:2022. The [ISMS library](portfolio/library.md) contains 205 templates, and [18 processes](portfolio/processes.md) describe who performs the work.
 
-```text
-ISO/IEC 27001:2022 control objectives
-└── ISMS templates and traceability.json
-    ├── Agent authority    → MCP proxy        → audit and dispatch logs
-    ├── Cloud encryption   → Terraform plan   → policy decisions
-    └── Operating controls → Linux and GitHub → evidence register
-```
+[Traceability records](traceability.json) connect each mapped requirement to an implementation, test, evidence identifier and coverage limit. Search for `ART-63572055` to see the two independent A.8.24 checks. [CI validates the mappings](tools/validate_templates.py).
 
-- The [library](portfolio/library.md) contains 205 templates. The [Statement of Applicability](portfolio/soa.md) covers 93 Annex A controls, and [18 processes](portfolio/processes.md) describe who performs the work.
-- The [offline NIST lookup](engineering/oscal-control-lookup/README.md) reaches six target frameworks. The [CIS Ubuntu crosswalk](portfolio/cis-crosswalk.md) relates 274 recommendation IDs to other frameworks. A mapping alone cannot establish that a requirement is satisfied.
-- The [seven engineering labs](engineering/grc-labs/README.md) cover supporting techniques, including the agent authorization policy reused by the proxy.
+The [offline NIST lookup](engineering/oscal-control-lookup/README.md) and [CIS Ubuntu crosswalk](portfolio/cis-crosswalk.md) identify related requirements. The [seven engineering labs](engineering/grc-labs/README.md) cover supporting techniques.
 
 ## Verify the repository
 

@@ -1,21 +1,29 @@
 # Governance behind the engineering projects
 
-I design information security management systems around decisions people need to make. Who can authorize a change? Which configuration should a reviewer reject? When should an operator collect fresh evidence?
+**What does a passing cryptography check actually cover?** Start with A.8.24 in the [Statement of Applicability](soa.md#a8-technological-controls-34-of-34-applicable). The entry records the intended design. To assess it, I need a specific claim I can test.
 
 **Michael Huber** · ISMS, business continuity and GRC practitioner
 
 [Five-minute reviewer guide](../REVIEWER-GUIDE.md) · [Engineering projects](../engineering/README.md) · [Repository overview](../README.md)
 
-## Follow a requirement into a test
+## From a control to a decision
 
-| Governance document | Decision to check | Evidence a reviewer can inspect |
+**Risk → Requirement → Implementation → Test → Evidence → Assessment → Limitation**
+
+For example, sensitive details can end up in access logs. The [cryptography template](../isms-templates/cryptography-management-and-key-control.md) applies to both storage and transport. I use separate tests for those two claims.
+
+| Decision | Evidence a reviewer can inspect | What remains open |
 |---|---|---|
-| [AI Agent Governance](../isms-templates/ai-agent-governance-control.md) · A.8.2 | Can an analyst use a release agent's broader permissions? | [MCP case study](../engineering/mcp-policy-gate/CASE-STUDY.md) · Compare the proxy audit with the calls received by the mock. |
-| [Cryptography Management and Key Control](../isms-templates/cryptography-management-and-key-control.md) · A.8.24 | Does the proposed S3 configuration cover both buckets? | [Historical AWS case study](../engineering/compliance-pipeline/CASE-STUDY.md) · Compare accepted and rejected Terraform plans. |
-| [Cryptography Management and Key Control](../isms-templates/cryptography-management-and-key-control.md) · A.8.24 | Can every listed TLS endpoint present a trusted certificate with 14 days left? | [Collector case study](../evidence-collector/CASE-STUDY.md) · Inspect the expiry threshold and observation age. |
-| [Change Control Procedure](../isms-templates/change-control-procedure.md) · A.8.32 | Did an independent reviewer approve the revision that was merged? | [Approval checks](../evidence-collector/README.md#what-counts-as-evidence) · Distinguish missing approval evidence from an unmatched commit. |
+| Does the plan configure encryption for the primary and log buckets? | [AWS case study](../engineering/compliance-pipeline/CASE-STUDY.md) · Compare the passing plan with two SC-28 failures. | The encryption state of deployed resources and stored objects. |
+| Did the listed TLS endpoints present trusted certificates with at least 14 days left? | [Collector case study](../evidence-collector/CASE-STUDY.md) · Compare the certificate lifetime with the observation's expiry. | The condition of those endpoints after collection. |
 
-Each template has an artefact ID. Search [traceability.json](../traceability.json) for `ART-AF60662E` to see how the agent governance document maps to policy tests and the local runtime simulation. The coverage field describes the scope of each check.
+Search [traceability.json](../traceability.json) for `ART-63572055`. The evidence IDs are `compliance.sc28_aws` for the historical plan check and `A.8.24_obj` for the collector's partial assessment. A reviewer can follow each record to its implementation and test.
+
+## Applying the same method to authority
+
+The [Change Control Procedure](../isms-templates/change-control-procedure.md) raises a question about human approval (A.8.32). The [GitHub check](../evidence-collector/README.md#what-counts-as-evidence) can verify an approval on the final revision. Review quality still calls for judgment.
+
+[AI Agent Governance](../isms-templates/ai-agent-governance-control.md) raises a related question about delegated authority (A.8.2). The [MCP case study](../engineering/mcp-policy-gate/CASE-STUDY.md) compares a denied request with the calls a mock tool received. That result applies to the simulated session.
 
 ## Read the ISMS
 
