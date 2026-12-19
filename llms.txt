@@ -1,23 +1,39 @@
-# ISMS System Portfolio
+# GRC Engineering Portfolio
 
-> Michael Huber's portfolio: an ISO/IEC 27001:2022 information security management system presented as a working system. 205 templates, 18 processes, a Statement of Applicability and GRC engineering labs. Content is CC BY 4.0; code is MIT.
+> Michael Huber turns ISO/IEC 27001:2022 governance requirements into executable checks, tests failure cases and records evidence for independent review. The MCP simulation, historical AWS project and operational evidence collector assess separate systems.
 
-The [repository overview](README.md) tracks current projects. The interactive site and templates are frozen at v1.1.0.
+## Start here
 
-## Overview
+- [Portfolio overview](README.md) — Start with the question of whether an analyst can deploy through a more powerful agent.
+- [Five-minute reviewer guide](REVIEWER-GUIDE.md) — Reproduce the MCP decisions, reject a broken Terraform plan and test the TLS expiry threshold.
+- [Engineering projects](engineering/README.md) — Find each implementation, test and coverage limit.
+- [Control mappings](traceability.json) — Look up the template ID, operation, implementation, test, evidence ID and coverage for a check.
 
-- [Portfolio overview](portfolio/index.md): who, what, certifications and key numbers
-- [Artefact library](portfolio/library.md): all 205 templates with links to each full template
-- [Statement of Applicability](portfolio/soa.md): 93 Annex A controls with decision, status and justification
-- [ISMS processes](portfolio/processes.md): owners, inputs, steps and outputs
-- [CIS benchmark crosswalk](portfolio/cis-crosswalk.md): 274 CIS Ubuntu 26.04 L1 recommendations mapped to ISO 27001 Annex A, NIST CSF 2.0, NIS2 Art. 21(2), PCI DSS v4.0.1, BSI IT-Grundschutz, and CIS Controls v8
-- [Engineering projects](engineering/README.md) including seven GRC labs
-- [MCP policy gate](engineering/mcp-policy-gate/README.md) — run `make -C engineering/mcp-policy-gate demo` to compare decisions with mock dispatches and generate OSCAL 1.2.2 Assessment Results for ART-AF60662E (partial coverage)
-- [Historical AWS demonstration](engineering/compliance-pipeline/README.md) — four Terraform controls, three Conftest gates and nine OPA tests against committed plan fixtures
-- [Offline NIST SP 800-53 OSCAL/OLIR lookup](engineering/oscal-control-lookup/README.md) — six reference-only crosswalk targets and a `<1500 ms` test threshold for the AC-2 crosswalk query
-- [Evidence collector](evidence-collector/README.md): 14 Annex A checks + NIST OSCAL 1.2.2 Assessment Results generator
+## Case studies
+
+- [Runtime AI governance](engineering/mcp-policy-gate/CASE-STUDY.md) — Partial coverage of ART-AF60662E. The local MCP proxy restricts tool calls and verifies single-use approvals.
+- [Run the MCP simulation](engineering/mcp-policy-gate/README.md) — Run `make -C engineering/mcp-policy-gate demo` from the repository root. Expect eight decisions, two authorized mock tool calls and OSCAL 1.2.2 Assessment Results.
+- [Cloud policy enforcement](engineering/compliance-pipeline/CASE-STUDY.md) — Historical AWS demonstration. CI evaluates committed plans with three Conftest gates. The original signed bundle was an external artifact.
+- [Operational assurance](evidence-collector/CASE-STUDY.md) — Inspect certificate validity, observation freshness and independent PR approval evidence using offline tests.
+- [Evidence collector](evidence-collector/README.md) — Review 14 Annex A checks using Linux and GitHub evidence and the OSCAL 1.2.2 output.
+
+## Governance
+
+- [Governance overview](portfolio/index.md) — Follow a written requirement into a test.
+- [Artefact library](portfolio/library.md) — 205 ISMS templates including 90 control templates.
+- [Statement of Applicability](portfolio/soa.md) — Target design for 93 Annex A controls.
+- [ISMS processes](portfolio/processes.md) — Owners, inputs, steps and outputs for 18 processes.
+
+## Reference material
+
+- [CIS Ubuntu crosswalk](portfolio/cis-crosswalk.md) — Related control IDs for 274 Level 1 recommendations.
+- [Offline NIST SP 800-53 lookup](engineering/oscal-control-lookup/README.md) — Reference mappings to six target frameworks.
+- [Engineering labs](engineering/grc-labs/README.md) — Seven projects including the agent policy reused by the proxy.
 
 ## Optional
 
-- Interactive site: open `site/index.html` from a local copy of the repository
-- [Licence](LICENSE): CC BY 4.0 for content
+- [Repository checks](.github/workflows/checks.yml) — Test suites, OSCAL schema validation, policy and privacy checks.
+- [Changelog](CHANGELOG.md) — Version history.
+- [Offline site](site/index.html) — The site and ISMS templates are frozen at v1.1.0.
+- [Content licence](LICENSE) — CC BY 4.0.
+- [Code licence](LICENSE-CODE) — MIT.

@@ -1,12 +1,43 @@
-# GRC Engineering Projects
+# GRC engineering projects
 
-Runnable codebases that accompany the [ISMS template library](../portfolio/library.md), the [CIS crosswalk](../portfolio/cis-crosswalk.md), and the [evidence collector](../evidence-collector/README.md).
+[Five-minute reviewer guide](../REVIEWER-GUIDE.md) · [Governance documents](../portfolio/index.md) · [Repository overview](../README.md)
 
-| Folder | What it covers | Entry point |
-|---|---|---|
-| [`mcp-policy-gate/`](mcp-policy-gate/README.md) | A local stdio proxy filters tools and checks signed approvals. Run `make -C engineering/mcp-policy-gate demo` from the repository root to compare eight decisions with two mock calls and generate OSCAL 1.2.2 Assessment Results. | [Case study](mcp-policy-gate/CASE-STUDY.md) |
-| [`compliance-pipeline/`](compliance-pipeline/README.md) | Historical AWS demonstration with same-day teardown. Terraform implements four NIST SP 800-53 controls. CI runs nine OPA tests and three Conftest gates against committed plans. The signed bundle was an external artifact. | [Case study](compliance-pipeline/CASE-STUDY.md) |
-| [`grc-labs/`](grc-labs/README.md) | Seven runnable projects: ITGC testing workbook (CIS and Lynis parsers, BSI C5:2026/DSGVO/ISO mappings, optional KaitoSec REST API push), 12-week Python GRC automation toolkit, 12-check IAM audit, compliance reporter, GitLab CI gate, assurance dashboard, and OPA AI-agent policy | [Labs overview](grc-labs/README.md) |
-| [`oscal-control-lookup/`](oscal-control-lookup/README.md) | Offline NIST SP 800-53 Rev 5.2.0 lookup with reference-only OLIR mappings to six target frameworks. The `AC-2 --crosswalk --json` test requires a runtime of `<1500 ms`. | [Lookup CLI docs](oscal-control-lookup/README.md) |
+Each project tests a decision. Start with the requested action, find the rule that governs it, then check whether the evidence supports the outcome. The examples share [ISMS templates](../portfolio/library.md) and [traceability records](../traceability.json). They run independently.
 
-AWS fixtures use example account IDs. Run `./scripts/verify-all.sh` from the repository root to check the projects locally.
+## 1. Can an agent act beyond its user's authority?
+
+[AI Agent Governance](../isms-templates/ai-agent-governance-control.md) · A.8.2 · **Local simulation**
+
+The [MCP proxy](mcp-policy-gate/proxy/server.py) checks the permissions of both the human and the agent. Its [Rego policy](mcp-policy-gate/policy/mcp_gate.rego) reuses the [agent authorization rules](grc-labs/grc-policy-as-code/agent/policies/agent_authorization.rego). A signed approval applies only to the specified tool, arguments and session.
+
+```bash
+make -C engineering/mcp-policy-gate demo
+```
+
+Run from the repository root with Python 3, Make and OPA 1.x. Compare eight decisions with the two calls logged by the mock server. The [runtime tests](mcp-policy-gate/tests/test_demo.py) verify that a changed audit verdict or duplicate dispatch invalidates the OSCAL finding.
+
+[Case study](mcp-policy-gate/CASE-STUDY.md) · [Setup and design](mcp-policy-gate/README.md)
+
+## 2. Would the proposed cloud configuration pass review?
+
+[Cryptography Management and Key Control](../isms-templates/cryptography-management-and-key-control.md) · A.8.24 · **Historical AWS demonstration**
+
+Compare the [passing Terraform plan](compliance-pipeline/plan.json) with the [broken encryption fixture](compliance-pipeline/evidence/plan-broken-sc28.json). The [SC-28 rule](compliance-pipeline/policies/sc28_encryption_aws.rego) reports both buckets missing their encryption configuration.
+
+Terraform implemented four controls. CI runs nine OPA tests and three Conftest gates covering encryption, public access blocking and required tags. Access logging has no separate gate. The original signed bundle was an external artifact, and the cloud resources were torn down the same day.
+
+[Case study](compliance-pipeline/CASE-STUDY.md) · [Run the plan checks](compliance-pipeline/README.md#run-the-checks)
+
+## 3. Is the operating evidence still valid?
+
+[Cryptography Management and Key Control](../isms-templates/cryptography-management-and-key-control.md) · A.8.24 · **Linux and GitHub observations**
+
+The [collector](../evidence-collector/collect.py) applies A.8.24 to TLS trust and expiry. It also checks [change management](../isms-templates/change-control-procedure.md) under A.8.32, distinguishing a merged PR from a verified independent approval. The [OSCAL generator](../evidence-collector/oscal.py) records failed and stale evidence as `not-satisfied`. The public tests use fixtures.
+
+[Case study and offline tests](../evidence-collector/CASE-STUDY.md) · [Collector configuration](../evidence-collector/README.md)
+
+## Supporting projects
+
+- The [seven engineering labs](grc-labs/README.md) include IAM auditing, compliance reporting, an ITGC workbook and the policy used by the MCP proxy.
+- The [offline NIST SP 800-53 lookup](oscal-control-lookup/README.md) reaches six target frameworks. The [CIS crosswalk](../portfolio/cis-crosswalk.md) helps locate related controls. Both are reference tools.
+- Run [`./scripts/verify-all.sh`](../scripts/verify-all.sh) from the repository root for the full check suite. The summary identifies any optional groups that were skipped.
