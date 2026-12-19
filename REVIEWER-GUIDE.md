@@ -1,31 +1,38 @@
 # Five-minute reviewer guide
 
-**Would you approve a change to the S3 log bucket because A.8.24 is marked `satisfied`?** Follow the two records behind that question and make your own decision.
+Start with these two lines in the [S3 logging configuration](engineering/compliance-pipeline/terraform/main.tf#L101-L107).
 
-Read along on GitHub or [clone the repository](README.md#verify-the-repository) and run the commands from its root. The main walkthrough uses Conftest and Python 3. It reads committed fixtures and makes no AWS requests.
+```hcl
+bucket        = aws_s3_bucket.primary.id
+target_bucket = aws_s3_bucket.log.id
+```
+
+S3 records requests to `primary` and writes the access logs to `log`. That's the bucket I'd inspect to find out how the files were encrypted.
+
+You can follow the links on GitHub or [clone the repository](README.md#verify-the-repository) and run the commands from its root. You'll need Conftest and Python 3 for the walkthrough. Both read saved files, so you can work offline.
 
 ## 1. Risk
 
-A service writes access logs to a second bucket. Someone reviewing only the primary bucket could miss sensitive information in the logs. Start with the [logging destination](engineering/compliance-pipeline/terraform/main.tf) and identify both resources, `primary` and `log`.
+Access logs can contain sensitive request details. A reviewer who checks only `primary` could overlook the bucket that holds them.
 
 ## 2. Requirement
 
-Find A.8.24 in the [Statement of Applicability](portfolio/soa.md#a8-technological-controls-34-of-34-applicable). The [cryptography template](isms-templates/cryptography-management-and-key-control.md) covers several uses of encryption. For this demonstration, the acceptance criterion is specific. **Every planned S3 bucket must have an explicit encryption configuration that references it.**
+The [Statement of Applicability](portfolio/soa.md#a8-technological-controls-34-of-34-applicable) lists A.8.24, Use of cryptography. The [cryptography template](isms-templates/cryptography-management-and-key-control.md) covers both storage and transport. For this Terraform project, I require an explicit encryption configuration for each S3 bucket in the root module.
 
 ## 3. Implementation
 
-Open [Terraform](engineering/compliance-pipeline/terraform/main.tf) and find the two `aws_s3_bucket_server_side_encryption_configuration` resources. Follow their `bucket` references. Then read [the SC-28 policy](engineering/compliance-pipeline/policies/sc28_encryption_aws.rego). It looks for a matching reference for each bucket. The rule checks the reference, so a pass alone says nothing about the selected algorithm.
+In [the two encryption resources](engineering/compliance-pipeline/terraform/main.tf#L40-L58), follow each `bucket` reference back to `primary` or `log`. The [SC-28 rule](engineering/compliance-pipeline/policies/sc28_encryption_aws.rego#L13-L44) looks for those references in the plan. You can also see `AES256` in Terraform, but the rule doesn't check the algorithm.
 
 ## 4. Test
 
-First run the [passing plan](engineering/compliance-pipeline/plan.json). Expect two passing checks.
+Run Conftest on the [saved plan](engineering/compliance-pipeline/plan.json). Both buckets should pass.
 
 ```bash
 pipeline=engineering/compliance-pipeline
 conftest test --policy "$pipeline/policies" --namespace compliance.sc28_aws "$pipeline/plan.json"
 ```
 
-In the same shell, run the [broken plan](engineering/compliance-pipeline/evidence/plan-broken-sc28.json). Both encryption resources are absent. **Expect exit code 1 and two SC-28 failures** naming `aws_s3_bucket.log` and `aws_s3_bucket.primary`. A missing executable or unreadable file would be a different failure.
+In the same shell, run it again on a [copy with both encryption resources removed](engineering/compliance-pipeline/evidence/plan-broken-sc28.json). This time Conftest should exit with code 1. Look for two SC-28 failures naming `aws_s3_bucket.log` and `aws_s3_bucket.primary`. An exit code alone could also mean Conftest couldn't read the plan.
 
 ```bash
 conftest test --policy "$pipeline/policies" --namespace compliance.sc28_aws "$pipeline/evidence/plan-broken-sc28.json"
@@ -33,35 +40,34 @@ conftest test --policy "$pipeline/policies" --namespace compliance.sc28_aws "$pi
 
 ## 5. Evidence
 
-Now open the collector's [OSCAL finding](site/assets/learning-artifacts/applied-oscal/assessment-results-sample.json#L980-L1024) for `A.8.24_obj`. Follow its `related-observations` UUID to the [observation](site/assets/learning-artifacts/applied-oscal/assessment-results-sample.json#L332-L378). The description identifies the thing that passed.
+The [December OSCAL report](site/assets/learning-artifacts/applied-oscal/assessment-results-sample.json#L980-L1021) also has an entry for A.8.24. It records `satisfied` for `A.8.24_obj`. To see what passed, match the finding's `observation-uuid` to the [observation's `uuid`](site/assets/learning-artifacts/applied-oscal/assessment-results-sample.json#L332-L378).
 
 ```bash
 sample=site/assets/learning-artifacts/applied-oscal/assessment-results-sample.json
-grep -A 5 '"target-id": "A.8.24_obj"' "$sample"
-grep -A 1 '"title": "A.8.24 Use of cryptography automated check"' "$sample"
+grep -A 9 '"target-id": "A.8.24_obj"' "$sample"
+grep -B 1 -A 1 '"title": "A.8.24 Use of cryptography automated check"' "$sample"
 python3 -B evidence-collector/oscal.py --validate "$sample"
 ```
 
-The observation reports trusted HTTPS certificates with at least **64 days** remaining. It was collected on 4 December 2026 at 10:50 UTC and expired 24 hours later. The local validator checks document structure and references. [CI](.github/workflows/checks.yml) also validates the pinned NIST schema.
+On 4 December 2026 at 10:50 UTC, the collector verified the HTTPS certificates on a separate system. The first certificate due to expire had **64 days left**. The observation itself expired 24 hours after collection.
+
+The Python command checks the saved report's structure and references. [CI](.github/workflows/checks.yml) also validates it against the pinned NIST schema. Neither step contacts the endpoints.
 
 ## 6. Assessment
 
-| Record | Decision | Basis |
-|---|---|---|
-| Passing Terraform plan | Accept for this plan check | Each bucket has a matching encryption resource. |
-| Broken Terraform plan | Reject | Both references are missing. |
-| Historical TLS observation | Accept for its recorded time and scope | The endpoints passed certificate verification. The evidence window has since closed. |
+The original plan meets my requirement for both buckets. I'd send the second one back and ask for the two missing encryption configurations. The certificate result has no bearing on that decision.
 
-The plan test and the certificate observation share `ART-63572055` in [traceability.json](traceability.json). They have different evidence IDs and cover different systems. The collector did not assess the Terraform plan.
+Search [traceability.json](traceability.json) for `ART-63572055` to see how both checks map to the same requirement. The plan check uses `compliance.sc28_aws` and the certificate check uses `A.8.24_obj`.
 
 ## 7. Limitation
 
-**Withhold sign-off on the live bucket.** The [AWS environment](engineering/compliance-pipeline/CASE-STUDY.md) was torn down. For a live review, request the deployed bucket configuration and encryption evidence for the stored objects in scope. Record the resource identifiers and collection time so someone else can check the same claim.
+I took the [AWS environment](engineering/compliance-pipeline/CASE-STUDY.md) down after the exercise, so I can't go back and verify the stored logs. In a live review, I'd check the deployed settings on `log`, select files from the review period and inspect their encryption metadata. I'd record the bucket, object keys and collection time so another reviewer could repeat the check.
 
-## Try the method on another decision
+## Two other checks you can run locally
 
-- **[Operational assurance](evidence-collector/CASE-STUDY.md).** What happens one second below the TLS renewal threshold? Compare certificate lifetime with the freshness of the evidence.
-- **[Agent authorization](engineering/mcp-policy-gate/CASE-STUDY.md).** Can an analyst deploy through a more powerful agent? With Make, Python 3 and OPA 1.x, compare the proxy's decisions with the mock server's independent log.
+The [collector case study](evidence-collector/CASE-STUDY.md#reproduce-the-boundary-offline) tests a trusted certificate with exactly 14 days left, then one with a second less. Only the first meets the renewal threshold.
+
+In the [agent authorization demo](engineering/mcp-policy-gate/CASE-STUDY.md), an analyst tries to deploy through an agent with broader permissions. With Make, Python 3 and OPA 1.x installed, compare the proxy's decisions with the mock server's log.
 
 ```bash
 review_dir=$(mktemp -d)
@@ -72,6 +78,6 @@ cat "$review_dir/run/dispatch.jsonl"
 python3 -B evidence-collector/oscal.py --validate "$review_dir/run/oscal-assessment-results.json"
 ```
 
-Expect eight decisions and two mock calls, one ticket read and one approved release to staging. The analyst's denied request adds no call. The [runtime test](engineering/mcp-policy-gate/tests/test_demo.py) also checks that a duplicate dispatch or altered verdict invalidates the simulated finding.
+You'll see eight decisions in `audit.jsonl`. Find the analyst's denial, then check `dispatch.jsonl`. The mock server received the ticket read and the engineer's approved release to staging. The [runtime test](engineering/mcp-policy-gate/tests/test_demo.py) also catches duplicate calls and altered decisions.
 
 [Portfolio overview](README.md) · [Engineering projects](engineering/README.md) · [Governance documents](portfolio/index.md)

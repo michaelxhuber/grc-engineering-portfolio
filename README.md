@@ -2,47 +2,47 @@
 
 [![Repository checks](https://github.com/michaelxhuber/grc-engineering-portfolio/actions/workflows/checks.yml/badge.svg)](https://github.com/michaelxhuber/grc-engineering-portfolio/actions/workflows/checks.yml)
 
-**Would you sign off on encryption for the log bucket?** A.8.24 is marked `satisfied` in the sample assessment. The same control leads to two failures in a Terraform plan. Both results are correct.
+When I check whether S3 access logs are encrypted, I start by looking at [where the logs go](engineering/compliance-pipeline/terraform/main.tf#L101-L107). In this Terraform project, `primary` sends its logs to a second bucket, `log`. If I stop at `primary`, I miss the files I came to check.
 
-I turn governance requirements into tests and use the evidence to decide which claims I can defend.
+I wrote a [Rego rule](engineering/compliance-pipeline/policies/sc28_encryption_aws.rego) that checks both buckets in the Terraform plan. The [five-minute reviewer guide](REVIEWER-GUIDE.md) shows how I test that rule and what I still need to see before I can sign off on encryption at rest.
 
 **Michael Huber** · ISMS and business continuity practitioner · [CGRC, SSCP and Security+](portfolio/index.md#certifications)
 
-[Five-minute reviewer guide](REVIEWER-GUIDE.md) · [Engineering projects](engineering/README.md) · [Governance documents](portfolio/index.md)
+[Engineering projects](engineering/README.md) · [Governance documents](portfolio/index.md) · [Verify the repository](#verify-the-repository)
 
-## From risk to evidence
+## S3 encryption and [A.8.24, Use of cryptography](isms-templates/cryptography-management-and-key-control.md)
 
-**Risk → Requirement → Implementation → Test → Evidence → Assessment → Limitation**
-
-| Stage | A.8.24 · Use of cryptography |
+| Stage | What I check |
 |---|---|
-| **Risk** | Sensitive details may appear in access logs. A review of the primary bucket alone would miss the bucket that receives those logs. |
-| **Requirement** | The [cryptography control](isms-templates/cryptography-management-and-key-control.md) covers data at rest and in transit. For this project I require an explicit encryption configuration for each S3 bucket. |
-| **Implementation** | [Terraform](engineering/compliance-pipeline/terraform/main.tf) configures both buckets. A [Rego rule](engineering/compliance-pipeline/policies/sc28_encryption_aws.rego) checks that each bucket has a matching encryption resource in the plan. |
-| **Test** | Run the rule against the [passing plan](engineering/compliance-pipeline/plan.json) and a [deliberately broken copy](engineering/compliance-pipeline/evidence/plan-broken-sc28.json). |
-| **Evidence** | The broken plan fails for both `log` and `primary`. The [passing A.8.24 finding](site/assets/learning-artifacts/applied-oscal/assessment-results-sample.json#L980-L1024) describes TLS certificates on a separate system. |
-| **Assessment** | Reject the broken plan. Accept the certificate result only for the endpoints and observation time it describes. |
-| **Limitation** | To sign off on stored logs, I would still need evidence from the deployed bucket and the objects in scope. |
+| **Risk** | Access logs can contain sensitive details. The bucket that receives them needs its own review. |
+| **Requirement** | For this project, I require an explicit encryption configuration for each S3 bucket in the Terraform root module. |
+| **Implementation** | In [Terraform](engineering/compliance-pipeline/terraform/main.tf#L32-L58), one encryption configuration points to `primary` and the other to `log`. The rule checks those references. |
+| **Test** | I run Conftest on the [saved plan](engineering/compliance-pipeline/plan.json) and on a [copy with both encryption configurations removed](engineering/compliance-pipeline/evidence/plan-broken-sc28.json). |
+| **Evidence** | Both buckets pass in the original plan. On the copy, Conftest flags both `aws_s3_bucket.log` and `aws_s3_bucket.primary`. |
+| **Assessment** | I'd send the second plan back and ask for an encryption configuration for each bucket. |
+| **Limitation** | To verify encryption at rest, I'd check the deployed bucket settings and the encryption metadata on the stored log files. |
 
-[Run the plan checks and inspect the historical TLS finding](REVIEWER-GUIDE.md) with Conftest and Python 3. No cloud account is required.
+The [December assessment](site/assets/learning-artifacts/applied-oscal/assessment-results-sample.json#L980-L1021) records a pass under A.8.24 for a different system. It tells me the first HTTPS certificate due to expire had 64 days left. I'd use that to plan a renewal. It doesn't tell me how S3 stored the logs.
 
 ## Three case studies
 
-### 1. Cloud policy enforcement · A.8.24
+### 1. S3 encryption before deployment · A.8.24
 
-The [AWS case study](engineering/compliance-pipeline/CASE-STUDY.md) shows how the rule catches missing configuration before deployment. The original environment was torn down the same day. The committed plans remain available for local testing.
+I took the [AWS environment](engineering/compliance-pipeline/CASE-STUDY.md) down the day I built it. You can still [run both plan checks](REVIEWER-GUIDE.md#4-test) locally with Conftest, without an AWS account.
 
-**Watch the original 80-second walkthrough.** It shows an earlier version of the repository. The [current guide](REVIEWER-GUIDE.md) includes the commands and expected results.
+The original 80-second walkthrough below shows an earlier version of the repository.
 
 https://github.com/user-attachments/assets/7517d5e8-0e68-4b43-87bf-a128e5ff7925
 
-### 2. Operational assurance · A.8.24 and A.8.32
+### 2. Certificate expiry and change approval · A.8.24 and A.8.32
 
-A certificate can pass today and cross the renewal threshold tomorrow. A change can reach `main` without evidence of independent approval. The [collector case study](evidence-collector/CASE-STUDY.md) shows how those decisions appear in NIST OSCAL 1.2.2 Assessment Results. The [collector](evidence-collector/README.md) checks 14 Annex A controls using Linux and GitHub evidence. The 90 collector tests use fixtures.
+In the [collector case study](evidence-collector/CASE-STUDY.md), I shorten a certificate's lifetime by one second to test the 14-day renewal threshold. For change approval, I check whether someone other than the author approved the final revision of a pull request before it merged.
 
-### 3. AI agent authorization · A.8.2
+The [collector](evidence-collector/README.md) uses Linux and GitHub data to check 14 Annex A controls and writes NIST OSCAL 1.2.2 Assessment Results. The 90 collector tests run offline with sample data.
 
-Can an analyst borrow a release agent's deployment rights? The [Model Context Protocol (MCP) case study](engineering/mcp-policy-gate/CASE-STUDY.md) compares authorization decisions with the calls a mock server actually received. Eight decisions produce one ticket read and one approved simulated release. The analyst's deployment request never reaches the tool.
+### 3. Deployment rights for AI agents · A.8.2
+
+In the [Model Context Protocol (MCP) demo](engineering/mcp-policy-gate/CASE-STUDY.md), an analyst asks an agent to deploy a release. The proxy blocks the request because the analyst lacks deployment rights. To verify that, I check the mock server's log. It shows only the analyst's ticket read and the release engineer's approved deployment.
 
 [Run the local simulation](engineering/mcp-policy-gate/README.md#run-the-demo) with Python 3, Make and Open Policy Agent (OPA) 1.x.
 
@@ -52,7 +52,7 @@ The [Statement of Applicability](portfolio/soa.md) records the intended design f
 
 [Traceability records](traceability.json) connect each mapped requirement to an implementation, test, evidence identifier and coverage limit. Search for `ART-63572055` to see the two independent A.8.24 checks. [CI validates the mappings](tools/validate_templates.py).
 
-The [offline NIST lookup](engineering/oscal-control-lookup/README.md) and [CIS Ubuntu crosswalk](portfolio/cis-crosswalk.md) identify related requirements. The [seven engineering labs](engineering/grc-labs/README.md) cover supporting techniques.
+The [offline NIST lookup](engineering/oscal-control-lookup/README.md) and [CIS Ubuntu crosswalk](portfolio/cis-crosswalk.md) identify related requirements. The [seven engineering labs](engineering/grc-labs/README.md) include an IAM audit and an IT general controls workbook.
 
 ## Verify the repository
 
