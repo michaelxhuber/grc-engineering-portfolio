@@ -1,0 +1,78 @@
+"""Unit tests and mutation proofs for tools/validate_templates.py traceability checks."""
+from __future__ import annotations
+
+import copy
+import json
+import pathlib
+import shutil
+import tempfile
+import unittest
+
+from tools import validate_templates as vt
+
+REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
+
+
+class TraceabilityValidationTests(unittest.TestCase):
+    def test_live_repository_passes_templates_and_traceability(self) -> None:
+        self.assertEqual([], vt.validate_templates(REPO_ROOT))
+
+    def _stage_minimal_root(self, td: str) -> tuple[pathlib.Path, dict[str, dict[str, object]], dict]:
+        root = pathlib.Path(td)
+        shutil.copytree(REPO_ROOT / "evidence-collector", root / "evidence-collector")
+        shutil.copytree(REPO_ROOT / "engineering" / "compliance-pipeline" / "policies",
+                        root / "engineering" / "compliance-pipeline" / "policies")
+        shutil.copytree(REPO_ROOT / "engineering" / "grc-labs" / "grc-policy-as-code" / "agent" / "policies",
+                        root / "engineering" / "grc-labs" / "grc-policy-as-code" / "agent" / "policies")
+        trace = json.loads((REPO_ROOT / "traceability.json").read_text(encoding="utf-8"))
+        (root / "traceability.json").write_text(json.dumps(trace), encoding="utf-8")
+
+        # Parse live artefacts directly from repo isms-templates/
+        artefacts: dict[str, dict[str, object]] = {}
+        for p in sorted((REPO_ROOT / "isms-templates").glob("*.md")):
+            txt = p.read_text(encoding="utf-8")
+            lines = txt.splitlines()
+            title = lines[0][2:].strip()
+            art_id = next(l.split(": ", 1)[1].strip() for l in lines[1:12] if l.startswith("- Artefact ID: "))
+            iso1 = set()
+            iso2 = set()
+            for l in lines:
+                if l.startswith("- ISO 27001: "):
+                    iso1 = {c.strip() for c in l.split(": ", 1)[1].split(",") if c.strip()}
+                elif l.startswith("- ISO 27002: "):
+                    iso2 = {c.strip() for c in l.split(": ", 1)[1].split(",") if c.strip()}
+            artefacts[art_id] = {
+                "rel": p.relative_to(REPO_ROOT).as_posix(),
+                "title": title,
+                "iso27001": iso1,
+                "iso27002": iso2,
+            }
+        return root, artefacts, trace
+
+    def test_mutation_mismatched_clause_like_a829_to_a834_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root, artefacts, trace = self._stage_minimal_root(td)
+            # Find the Audit Testing Security Control ART ID (maps 8.34, not 8.29)
+            audit_art = next(k for k, v in artefacts.items() if v["title"] == "Audit Testing Security Control")
+            mutated = copy.deepcopy(trace)
+            for row in mutated["mappings"]:
+                if row["control_id"] == "A.8.29":
+                    row["artefact_id"] = audit_art
+            (root / "traceability.json").write_text(json.dumps(mutated), encoding="utf-8")
+            problems = vt.validate_traceability(root, artefacts)
+            self.assertTrue(any("A.8.29" in p and "not mapped" in p for p in problems), problems)
+
+    def test_mutation_missing_symbol_and_unmapped_control_fail(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root, artefacts, trace = self._stage_minimal_root(td)
+            mutated = copy.deepcopy(trace)
+            mutated["mappings"][0]["test"] = "evidence-collector/test_collect.py:test_does_not_exist"
+            mutated["mappings"] = [r for r in mutated["mappings"] if r["control_id"] != "A.8.15"]
+            (root / "traceability.json").write_text(json.dumps(mutated), encoding="utf-8")
+            problems = vt.validate_traceability(root, artefacts)
+            self.assertTrue(any("test_does_not_exist" in p for p in problems), problems)
+            self.assertTrue(any("unmapped evidence-collector check A.8.15" in p for p in problems), problems)
+
+
+if __name__ == "__main__":
+    unittest.main()

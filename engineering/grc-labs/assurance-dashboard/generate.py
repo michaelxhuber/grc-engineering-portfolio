@@ -119,7 +119,7 @@ def render_html(snapshots: list[dict[str, Any]]) -> str:
         )
     if not response_rows:
         response_rows.append(
-            "<tr><td colspan=\"4\">No open n8n response cases. Closed runs stay silent.</td></tr>"
+            "<tr><td colspan=\"4\">No open response cases. Closed runs stay silent.</td></tr>"
         )
 
     trend_json = json.dumps(trend_points)
@@ -180,7 +180,7 @@ def render_html(snapshots: list[dict[str, Any]]) -> str:
 <body>
   <main>
     <h1>Assurance dashboard</h1>
-    <p class="lead">Local fixture snapshots. Not published to the ISMS site. Latest: {_esc(latest.get('_date'))}. Response overlay is the n8n run record. It is not recomputed from the control table.</p>
+    <p class="lead">Local fixture snapshots. Not published to the ISMS site. Latest: {_esc(latest.get('_date'))}. Response overlay is the response-gate fixture record. It is not recomputed from the control table.</p>
     <form id="refresh-form" method="post" action="/refresh">
       <button type="submit">Refresh snapshots</button>
     </form>

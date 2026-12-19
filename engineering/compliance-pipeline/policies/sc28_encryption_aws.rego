@@ -27,6 +27,15 @@ encrypted(name) if encryption_refs[bucket_addr(name)]
 
 encrypted(name) if encryption_refs[sprintf("%s.id", [bucket_addr(name)])]
 
+has_plan_structure if {
+	is_array(object.get(object.get(object.get(input, "configuration", {}), "root_module", {}), "resources", null))
+}
+
+deny contains msg if {
+	not has_plan_structure
+	msg := "SC-28: Terraform plan JSON is missing configuration.root_module.resources (fail closed)."
+}
+
 deny contains msg if {
 	some b in s3_buckets
 	not encrypted(b.name)

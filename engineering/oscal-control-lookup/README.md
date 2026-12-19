@@ -1,15 +1,17 @@
 # NIST SP 800-53 Rev 5 OSCAL and OLIR Control Lookup CLI
 
-An offline, standard-library Python CLI for sub-100 ms lookup of NIST SP 800-53 Rev 5.2.0 controls, control enhancements, parameter substitutions, supplemental guidance, and multi-framework NIST OLIR crosswalks across 11 standards.
+An offline, standard-library Python CLI for looking up NIST SP 800-53 Rev 5.2.0 controls (1,196 catalog IDs), control enhancements, parameter substitutions, supplemental guidance, and reference-only NIST OLIR ID-to-ID crosswalks across **6 reachable target frameworks** (unit-tested under `<1500 ms` per CLI invocation).
 
 ## Purpose
 
 Reading or cross-mapping controls from raw PDFs or 4 MB text dumps slows down engineering reviews and policy-as-code authoring. This tool reads NIST's official public-domain OSCAL JSON catalog (stored deterministically as a 586 KB `.json.gz` file) and NIST OLIR ID-to-ID crosswalk pairs offline, with no API keys, network calls, or proprietary control text.
 
-## Crosswalk frameworks included (ID-to-ID only)
+## Crosswalk frameworks reachable from NIST SP 800-53 Rev 5 (ID-to-ID reference only)
 
-- Direct from NIST SP 800-53 Rev 5: `nist-csf-v2`, `fedramp-20x-ksi`, `kubernetes-stig-v2r4`, `nist-800-171-r2`
-- Bridged via NIST CSF 2.0: `iso-27001-2022`, `pci-dss-v4`, `cis-controls-v8`, `nist-ai-rmf`, `eu-ai-act`, `cmmc-v2`
+- Direct from NIST SP 800-53 Rev 5 (`3`): `nist-csf-v2`, `fedramp-20x-ksi`, `kubernetes-stig-v2r4`
+- Bridged via NIST CSF 2.0 (`3`): `iso-27001-2022`, `pci-dss-v4`, `cis-controls-v8`
+
+*(The bundled `nist-olir-crosswalks.json` pair index also stores additional frameworks such as `nist-800-171-r2`, `nist-ai-rmf`, `eu-ai-act`, and `cmmc-v2`, but `lookup_control.py` currently traverses direct 800-53 pairs and CSF 2.0 bridges only, reaching the 6 target frameworks listed above.)*
 
 ## Usage
 

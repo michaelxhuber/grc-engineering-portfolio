@@ -973,7 +973,7 @@ def clock_sync():
 
 CONTROLS = [
     ("A.8.32", "Change management", change_management, 24 * 30, "Change Control Procedure"),
-    ("A.8.29", "Security testing in development and acceptance", security_testing, 24 * 7, "Audit Testing Security Control"),
+    ("A.8.29", "Security testing in development and acceptance", security_testing, 24 * 7, "Secure Development and Testing Control"),
     ("A.8.12", "Data leakage prevention", data_leakage, 48, "Data Leakage Prevention"),
     ("A.8.20", "Networks security", network_security, 24, "Network Security Control"),
     ("A.8.24", "Use of cryptography", cryptography, 24, "Cryptography Management and Key Control"),

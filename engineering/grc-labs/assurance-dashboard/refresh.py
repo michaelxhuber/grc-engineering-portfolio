@@ -100,7 +100,7 @@ def main(argv: list[str] | None = None) -> int:
         description="Refresh the local assurance dashboard from reporter JSON."
     )
     parser.add_argument("--report", type=Path, required=True)
-    parser.add_argument("--n8n", type=Path, default=None)
+    parser.add_argument("--responses", type=Path, default=None)
     parser.add_argument("--as-of", default=None, help="ISO-8601 time. Default: now UTC.")
     parser.add_argument("--sla-hours", type=float, default=DEFAULT_SLA_HOURS)
     parser.add_argument("--snapshots", type=Path, default=DEFAULT_SNAPSHOTS)
@@ -114,7 +114,7 @@ def main(argv: list[str] | None = None) -> int:
 
     report = load_json(args.report)
     snapshot = annotate_report(report, as_of, args.sla_hours)
-    snapshot["open_responses"] = load_open_responses(args.n8n)
+    snapshot["open_responses"] = load_open_responses(args.responses)
     path = write_snapshot(snapshot, snapshot_path(args.snapshots, as_of))
     snapshots = load_snapshots(args.snapshots)
     html = write_dashboard(snapshots, args.out)

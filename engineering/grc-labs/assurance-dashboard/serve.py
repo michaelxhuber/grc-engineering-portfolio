@@ -16,7 +16,7 @@ DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
 LOOPBACK_HOSTS = {"127.0.0.1", "::1", "localhost"}
 DEFAULT_REPORT = ROOT / "fixtures" / "reporter-2026-09-17.json"
-DEFAULT_N8N = ROOT / "fixtures" / "n8n-overdue.json"
+DEFAULT_RESPONSES = ROOT / "fixtures" / "response-overdue.json"
 
 
 def assert_loopback(host: str) -> None:
@@ -106,15 +106,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     parser.add_argument("--snapshots", type=Path, default=DEFAULT_SNAPSHOTS)
     parser.add_argument("--report", type=Path, default=DEFAULT_REPORT)
-    parser.add_argument("--n8n", type=Path, default=DEFAULT_N8N)
+    parser.add_argument("--responses", type=Path, default=DEFAULT_RESPONSES)
     parser.add_argument("--sla-hours", type=float, default=DEFAULT_SLA_HOURS)
     args = parser.parse_args(argv)
     assert_loopback(args.host)
     refresh_argv = [
         "--report",
         str(args.report),
-        "--n8n",
-        str(args.n8n),
+        "--responses",
+        str(args.responses),
         "--sla-hours",
         str(args.sla_hours),
         "--snapshots",

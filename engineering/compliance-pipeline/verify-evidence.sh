@@ -11,8 +11,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SIDECAR="${VERIFY_SIDECAR:-${ROOT}/evidence.tar.gz.sha256}"
 SIGBUNDLE="${VERIFY_BUNDLE:-${ROOT}/evidence.sigstore.json}"
 ISSUER="${COSIGN_CERTIFICATE_OIDC_ISSUER:-https://token.actions.githubusercontent.com}"
-IDENTITY_DEFAULT="`engineering/compliance-pipeline/`/.github/workflows/grc-gate.yml@refs/heads/main"
-IDENTITY_PREFIX="`engineering/compliance-pipeline/`/.github/workflows/grc-gate.yml@"
+IDENTITY_DEFAULT="https://github.com/michaelxhuber/grc-eng-club-challenge/.github/workflows/grc-gate.yml@refs/heads/main"
+IDENTITY_PREFIX="https://github.com/michaelxhuber/grc-eng-club-challenge/.github/workflows/grc-gate.yml@"
 IDENTITY="${COSIGN_CERTIFICATE_IDENTITY:-}"
 
 if [[ -z "${IDENTITY}" && -f "${ROOT}/evidence.identity.txt" ]]; then
