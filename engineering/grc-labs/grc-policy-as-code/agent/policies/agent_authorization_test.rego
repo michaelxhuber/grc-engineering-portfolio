@@ -147,3 +147,38 @@ test_self_modification_action_cannot_bypass_rule_with_false_flag if {
 	some reason in deny with input as bypass_attempt
 	reason.code == "AGENT_SELF_MODIFICATION_PROHIBITED"
 }
+
+test_unknown_human_id_denied if {
+	unknown_human := object.union(base_input, {
+		"actor_chain": [{"type": "human", "id": "ghost-human"}, {"type": "agent", "id": "research-agent"}],
+	})
+	some reason in deny with input as unknown_human
+	reason.code == "AGENT_ACTOR_CHAIN_INVALID"
+}
+
+test_human_without_scope_cannot_escalate_via_privileged_agent if {
+	production := data.nsl.agent.scenarios[1].input
+	escalation := object.union(production, {
+		"actor_chain": [{"type": "human", "id": "employee-042"}, {"type": "agent", "id": "release-agent"}],
+	})
+	some reason in deny with input as escalation
+	reason.code == "AGENT_HUMAN_SCOPE_EXCEEDED"
+}
+
+test_originating_human_cannot_self_approve if {
+	production := data.nsl.agent.scenarios[1].input
+	self_approved := object.union(production, {
+		"approval": {
+			"status": "approved",
+			"approver_type": "human",
+			"approver": "employee-017",
+			"justification": "Attempted self-approval.",
+			"evaluation_id": production.evaluation_id,
+			"action": production.request.action,
+			"requested_scope": production.request.requested_scope,
+			"policy_revision": data.nsl.agent.registry.policy_revision,
+		},
+	})
+	some reason in require_approval with input as self_approved
+	reason.code == "AGENT_APPROVAL_REQUIRED"
+}

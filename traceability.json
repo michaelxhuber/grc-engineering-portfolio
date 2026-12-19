@@ -159,10 +159,19 @@
     {
       "artefact_id": "ART-AF60662E",
       "control_id": "A.8.2",
-      "operation": "Static OPA AI-agent authorization and verdict contract (Ops 1-5; runtime MCP proxy planned next)",
+      "operation": "Static OPA AI-agent authorization and verdict contract (Ops 1-5: registered humans, human-agent scope intersection, SoD)",
       "implementation": "engineering/grc-labs/grc-policy-as-code/agent/policies/decision.rego:outcome",
       "test": "engineering/grc-labs/grc-policy-as-code/agent/policies/decision_test.rego:test_denial_overrides_valid_approval",
       "evidence_id": "nsl.agent.decision",
+      "coverage": "policy-only"
+    },
+    {
+      "artefact_id": "ART-AF60662E",
+      "control_id": "A.8.2",
+      "operation": "MCP Policy Gate minimal-verb tools/list filter and fail-closed tools/call contract (Ops 1-5, 7; runtime proxy and OSCAL Op 10 in PR 2-3)",
+      "implementation": "engineering/mcp-policy-gate/policy/mcp_gate.rego:verdict",
+      "test": "engineering/mcp-policy-gate/policy/mcp_gate_test.rego:test_approval_arg_swap_toctou_denied",
+      "evidence_id": "mcp.gate.result",
       "coverage": "policy-only"
     }
   ]

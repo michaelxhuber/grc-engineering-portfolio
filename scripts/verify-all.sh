@@ -38,6 +38,14 @@ echo "==> 4/5 OPA / Rego & Conftest policy-as-code proofs (positive + fail-close
 if command -v opa >/dev/null 2>&1; then
   opa test engineering/compliance-pipeline/policies/ -v
   (cd engineering/grc-labs/grc-policy-as-code && opa test agent/policies agent/data/data.json agent/scenarios/scenarios.json --fail-on-empty)
+  opa test \
+    engineering/grc-labs/grc-policy-as-code/agent/policies \
+    engineering/grc-labs/grc-policy-as-code/agent/data/data.json \
+    engineering/grc-labs/grc-policy-as-code/agent/scenarios/scenarios.json \
+    engineering/mcp-policy-gate/policy/mcp_gate.rego \
+    engineering/mcp-policy-gate/policy/mcp_gate_test.rego \
+    engineering/mcp-policy-gate/policy/data/tool_catalog.json \
+    --fail-on-empty
 else
   echo "SKIP: opa not installed locally (enforced in GitHub Actions)"
 fi
