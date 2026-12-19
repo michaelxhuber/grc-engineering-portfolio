@@ -140,9 +140,17 @@ jobs:
           done
           echo "PASS: empty plan {} failed closed across sc28_aws, ac3_aws, and cm6_aws."
 
-      - name: Run AI-agent OPA policy test suite
-        working-directory: engineering/grc-labs/grc-policy-as-code
-        run: opa test agent/policies agent/data/data.json agent/scenarios/scenarios.json --fail-on-empty -v
+      - name: Run AI-agent and MCP policy gate OPA test suites
+        run: |
+          (cd engineering/grc-labs/grc-policy-as-code && opa test agent/policies agent/data/data.json agent/scenarios/scenarios.json --fail-on-empty -v)
+          opa test \
+            engineering/grc-labs/grc-policy-as-code/agent/policies \
+            engineering/grc-labs/grc-policy-as-code/agent/data/data.json \
+            engineering/grc-labs/grc-policy-as-code/agent/scenarios/scenarios.json \
+            engineering/mcp-policy-gate/policy/mcp_gate.rego \
+            engineering/mcp-policy-gate/policy/mcp_gate_test.rego \
+            engineering/mcp-policy-gate/policy/data/tool_catalog.json \
+            --fail-on-empty -v
 
   secret-and-privacy-scan:
     name: Gitleaks 8.30.1 and byte-level privacy scan

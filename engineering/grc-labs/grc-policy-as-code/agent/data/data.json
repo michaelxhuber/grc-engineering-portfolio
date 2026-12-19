@@ -22,6 +22,24 @@
           "change-manager",
           "ai-governance-owner"
         ],
+        "humans": {
+          "employee-042": {
+            "registered": true,
+            "role": "Security Analyst",
+            "assigned_scopes": [
+              "knowledge.read",
+              "change.propose"
+            ]
+          },
+          "employee-017": {
+            "registered": true,
+            "role": "Release Engineer",
+            "assigned_scopes": [
+              "knowledge.read",
+              "production.change"
+            ]
+          }
+        },
         "approved_retention_postures": [
           "zero-retention",
           "provider-managed-30-day"

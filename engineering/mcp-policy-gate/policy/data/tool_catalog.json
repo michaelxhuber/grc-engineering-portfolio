@@ -1,0 +1,18 @@
+{
+  "mcp": {
+    "tool_catalog": {
+      "read_ticket": {
+        "action": "knowledge.read",
+        "required_scope": "knowledge.read",
+        "impact": "low",
+        "description": "Read a synthetic support ticket."
+      },
+      "deploy_release": {
+        "action": "production.change",
+        "required_scope": "production.change",
+        "impact": "high",
+        "description": "Single high-impact mock action gated on independent signed human approval."
+      }
+    }
+  }
+}

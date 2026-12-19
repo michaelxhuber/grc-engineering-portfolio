@@ -41,6 +41,8 @@ actor_attributable(actor) if {
 	actor.type == "human"
 	is_string(actor.id)
 	actor.id != ""
+	human := object.get(object.get(registry, "humans", {}), actor.id, null)
+	human.registered == true
 }
 
 actor_attributable(actor) if {
@@ -62,6 +64,15 @@ actor_chain_valid if {
 	first.type == "human"
 	last.type == "agent"
 	last.id == input.agent_id
+}
+
+originating_human := registry.humans[input.actor_chain[0].id] if {
+	actor_chain_valid
+}
+
+human_scope_assigned if {
+	some scope in originating_human.assigned_scopes
+	scope == input.request.requested_scope
 }
 
 scope_assigned if {
@@ -128,6 +139,7 @@ valid_approval if {
 	approval.approver != input.agent_id
 	approval.approver != agent.owner
 	approval.approver != agent.operator
+	approval.approver != input.actor_chain[0].id
 }
 
 deny contains {
@@ -207,6 +219,22 @@ deny contains {
 	registered_agent
 	action_registered
 	not scope_assigned
+}
+
+deny contains {
+	"code": "AGENT_HUMAN_SCOPE_EXCEEDED",
+	"category": "authorization",
+	"stage": "scope",
+	"message": sprintf("Originating human '%s' does not hold scope '%s'; effective authorization is the intersection of human and agent scopes.", [input.actor_chain[0].id, input.request.requested_scope]),
+	"controls": ["AAG-02"],
+	"risks": ["R-AGENT-PRIVILEGE"],
+	"remediation": "Restrict the request to scopes assigned to both the originating human and the agent.",
+} if {
+	registered_agent
+	actor_chain_valid
+	action_registered
+	not self_modification_attempt
+	not human_scope_assigned
 }
 
 deny contains {
