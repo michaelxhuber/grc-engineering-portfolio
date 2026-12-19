@@ -152,6 +152,9 @@ jobs:
             engineering/mcp-policy-gate/policy/data/tool_catalog.json \
             --fail-on-empty -v
 
+      - name: Verify MCP stdio authorization and upstream dispatch counts
+        run: python3 -B -m unittest discover -s engineering/mcp-policy-gate/tests -p 'test_*.py' -v
+
   secret-and-privacy-scan:
     name: Gitleaks 8.30.1 and byte-level privacy scan
     runs-on: ubuntu-24.04

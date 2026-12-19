@@ -1,26 +1,32 @@
 # MCP Policy Gate
 
-Fail-closed policy contract (PR 1 of 3) enforcing [`isms-templates/ai-agent-governance-control.md`](../../isms-templates/ai-agent-governance-control.md) (`ART-AF60662E`, Operations 1–5 and 7) at the Model Context Protocol (MCP) tool-call boundary.
+A local Model Context Protocol (MCP) stdio proxy enforces parts of [AI Agent Governance](../../isms-templates/ai-agent-governance-control.md) (`ART-AF60662E`, Operations 1–5 and 7). The mock server can read a synthetic ticket or simulate a release.
 
 ## Design
 
 - **Single source of truth (no duplicated verdict logic):** `policy/mcp_gate.rego` imports `data.nsl.agent.decision` and `data.nsl.agent.agent_authorization` from [`engineering/grc-labs/grc-policy-as-code/agent/policies/`](../grc-labs/grc-policy-as-code/agent/policies/).
 - **Closed human-attribution & scope-intersection boundary (`Op 1–2`):** `agent_authorization.rego` requires every originating human in `actor_chain` to exist in `registry.humans` with `registered == true`, and enforces `effective_scope = human.assigned_scopes ∩ agent.assigned_scopes`. An analyst without `production.change` cannot escalate via `release-agent`.
 - **Minimal verb surface (`Op 7`):** `mcp.gate.exposed_tools` filters `tools/list` so unlisted or unauthorized verbs are never exposed to the agent.
-- **TOCTOU digest binding (`Op 3`):** High-impact tool calls (`deploy_release`) require an independent human approval bound to the request's canonical 64-hex `args_sha256`. Any mismatch resolves to `deny` (`MCP_APPROVAL_ARGS_MISMATCH`).
+- **Argument binding (Op 3)** ties an approval to the canonical `args_sha256`. The proxy rejects a changed argument before evaluation (`INVALID_APPROVAL`). Rego independently checks the digest (`MCP_APPROVAL_ARGS_MISMATCH`).
 - **Fail-closed default:** `default verdict := "deny"`.
 
-## Honest scope & coverage (`partial`)
+## Runtime contract
 
-- **Implemented in PR 1 (`policy-only`):** OPA/Rego policy contract, minimal-verb `tool_catalog.json`, and 16 adversarial `opa test` cases.
-- **Planned in PR 2–3:** Fail-closed Python stdio MCP proxy (`zero dispatch` on deny/timeout/audit failure), signed short-lived approval tokens, and NIST OSCAL 1.2.2 Assessment Results (`Op 10`).
-- **Explicitly out of scope for a local stdio proxy:** Non-bypassable network egress proxy (`Op 8`) and microVM code-execution isolation (`Op 11`).
+From this directory a trusted launcher runs `python3 -m proxy.server HUMAN AGENT AUDIT_FILE UPSTREAM [ARGS...]`. For example, the tests use `employee-017`, `release-agent`, and `python3 demo/mock_corp_mcp.py DISPATCH_FILE`. The launcher authenticates the actors, selects the upstream and supplies a random 32-byte key as hex in `MCP_APPROVAL_KEY`. The proxy removes that variable before starting child processes. Protect the launcher, policy files, audit directory and signer from the agent.
 
-## Run policy tests
+1. Use the [MCP 2025-11-25 handshake](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle) over newline-delimited JSON-RPC. Each process serves one session. Read `result._meta.session_id` from `initialize`, then send `notifications/initialized`.
+2. The proxy filters the upstream `tools/list` through Rego. For `tools/call`, it takes the tool name and argument object from the client and derives the action and scope from the catalog.
+3. For `deploy_release`, an independent signer calls `proxy.approvals.issue(key, session_id, tool, arguments, approver_id, justification)`. Put the returned object in `params._meta.approval`. The HMAC-SHA256 covers the session, tool, argument digest, decision ID, revision, approver, justification and lifetime (at most 300 seconds). Each session consumes a signed decision ID once. A restart generates a new session. Arguments hash as compact UTF-8 JSON with sorted keys and no non-finite numbers.
+4. Only an explicit OPA `allow` can dispatch a call. The proxy appends and syncs a JSONL decision before forwarding. OPA errors, a 150 ms timeout, a missing verdict or an audit failure block dispatch. A decision records authorization. The separate mock log proves which calls actually arrived.
 
-From the repository root:
+This example supports serial requests and a single page of tools. It assumes trusted actor identities and an independent issuer. OSCAL Assessment Results (Op 10) are pending. A non-bypassable egress proxy (Op 8) and microVM isolation (Op 11) are outside its scope.
+
+## Run the tests
+
+Run from the repository root with Python 3 and OPA 1.x. The [runtime suite](tests/test_proxy.py) starts both processes, creates a temporary signing key and checks the complete dispatch log after shutdown.
 
 ```bash
+python3 -B -m unittest discover -s engineering/mcp-policy-gate/tests -v
 opa test \
   engineering/grc-labs/grc-policy-as-code/agent/policies \
   engineering/grc-labs/grc-policy-as-code/agent/data/data.json \
