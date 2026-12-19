@@ -288,8 +288,13 @@ class OscalAssessmentResultsTests(unittest.TestCase):
             / "site" / "assets" / "learning-artifacts" / "applied-oscal" / "assessment-results-sample.json"
         )
         published_doc = json.loads(published_path.read_text(encoding="utf-8"))
-        for label, doc in (("synthetic", synthetic_doc), ("published-sample", published_doc)):
+        documents = [("synthetic", synthetic_doc), ("published-sample", published_doc)]
+        if "MCP_OSCAL_PATH" in os.environ:
+            path = Path(os.environ["MCP_OSCAL_PATH"])
+            documents.append(("mcp-policy-gate", json.loads(path.read_bytes())))
+        for label, doc in documents:
             with self.subTest(doc=label):
+                self.assertEqual([], oscal.validate_document(doc))
                 errors = sorted(validator.iter_errors(doc), key=lambda e: list(e.path))
                 self.assertEqual(
                     [],
