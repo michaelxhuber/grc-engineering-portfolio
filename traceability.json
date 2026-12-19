@@ -159,7 +159,7 @@
     {
       "artefact_id": "ART-AF60662E",
       "control_id": "A.8.2",
-      "operation": "Static OPA AI-agent authorization and verdict contract (Ops 1-5; runtime proxy queued in Career 22)",
+      "operation": "Static OPA AI-agent authorization and verdict contract (Ops 1-5; runtime MCP proxy planned next)",
       "implementation": "engineering/grc-labs/grc-policy-as-code/agent/policies/decision.rego:outcome",
       "test": "engineering/grc-labs/grc-policy-as-code/agent/policies/decision_test.rego:test_denial_overrides_valid_approval",
       "evidence_id": "nsl.agent.decision",
