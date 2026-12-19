@@ -9,11 +9,14 @@ cd "$ROOT"
 
 PYTHON="${PYTHON:-python3}"
 export PYTHONDONTWRITEBYTECODE=1
+passed=()
+skipped=()
 
 echo "==> 1/5 Repository, ISMS template/clause/traceability, freeze, privacy, and binary Wasm gates"
 "$PYTHON" -B tools/check-site.py
 "$PYTHON" -B tools/validate_templates.py
 git diff --exit-code e72855e HEAD -- site/ isms-templates/
+passed+=("Repository, ISMS, freeze and privacy checks")
 
 echo "==> 2/5 Python stdlib unit tests (tools, evidence collector, compliance-pipeline, OSCAL lookup, GRC labs, ITGC)"
 "$PYTHON" -B -m unittest discover -s tools -p 'test_*.py'
@@ -25,13 +28,25 @@ echo "==> 2/5 Python stdlib unit tests (tools, evidence collector, compliance-pi
 "$PYTHON" -B -m unittest discover -s engineering/grc-labs/assurance-dashboard/tests -p 'test_*.py'
 "$PYTHON" -B -m unittest discover -s engineering/grc-labs/itgc-workbook/tests -p 'test_*.py'
 "$PYTHON" -B -m unittest discover -s .agents/skills/adapt-isms-template/scripts -p 'test_*.py'
+passed+=("Python stdlib suites")
+if [[ -n "${OSCAL_SCHEMA_PATH:-}" ]]; then
+  passed+=("OSCAL schema validation (collector and published sample)")
+  if [[ -n "${MCP_OSCAL_PATH:-}" ]]; then
+    passed+=("MCP OSCAL schema validation")
+  else
+    skipped+=("MCP OSCAL schema validation (MCP_OSCAL_PATH unset)")
+  fi
+else
+  skipped+=("OSCAL schema validation for collector, sample and MCP (OSCAL_SCHEMA_PATH unset)")
+fi
 
 echo "==> 3/5 Compliance reporter & GitLab CI gate (optional pandas dependency)"
 if "$PYTHON" -c "import pandas" 2>/dev/null; then
   "$PYTHON" -B -m unittest discover -s engineering/grc-labs/compliance-reporter/tests -p 'test_*.py'
   (cd engineering/grc-labs && PYTHON="$PYTHON" gitlab-ci-gate/scripts/run-ci.sh)
+  passed+=("Compliance reporter and GitLab CI gate")
 else
-  echo "SKIP: pandas not installed in $PYTHON (run in a venv with compliance-reporter/requirements.txt; enforced in CI)"
+  skipped+=("Compliance reporter and GitLab CI gate (pandas unavailable in $PYTHON)")
 fi
 
 echo "==> 4/5 OPA / Rego & Conftest policy-as-code proofs (positive + fail-closed negative)"
@@ -48,8 +63,9 @@ if command -v opa >/dev/null 2>&1; then
     --fail-on-empty
   echo "==> MCP stdio authorization and upstream dispatch counts"
   "$PYTHON" -B -m unittest discover -s engineering/mcp-policy-gate/tests -p 'test_*.py'
+  passed+=("OPA policy and MCP runtime tests")
 else
-  echo "SKIP: OPA and MCP runtime tests require opa (enforced in GitHub Actions)"
+  skipped+=("OPA policy and MCP runtime tests (opa unavailable)")
 fi
 
 if command -v conftest >/dev/null 2>&1; then
@@ -80,15 +96,24 @@ if command -v conftest >/dev/null 2>&1; then
     fi
   done
   echo "PASS: empty plan {} failed closed across sc28_aws, ac3_aws, and cm6_aws."
+  passed+=("Conftest positive and negative checks")
 else
-  echo "SKIP: conftest not installed locally (enforced in GitHub Actions)"
+  skipped+=("Conftest checks (conftest unavailable)")
 fi
 
 echo "==> 5/5 Gitleaks working-tree secret & privacy scan"
 if command -v gitleaks >/dev/null 2>&1; then
   gitleaks dir . --config .gitleaks.toml --ignore-gitleaks-allow --gitleaks-ignore-path /dev/null --no-banner --redact=100
+  passed+=("Gitleaks working-tree scan")
 else
-  echo "SKIP: gitleaks not installed locally (enforced in GitHub Actions)"
+  skipped+=("Gitleaks working-tree scan (gitleaks unavailable)")
 fi
 
-echo "verify-all: OK"
+echo "Local verification summary"
+printf 'PASS: %s\n' "${passed[@]}"
+if (( ${#skipped[@]} )); then
+  printf 'SKIP: %s\n' "${skipped[@]}"
+  echo "verify-all: PARTIAL (${#passed[@]} groups passed, ${#skipped[@]} skipped)"
+else
+  echo "verify-all: OK (all ${#passed[@]} local groups passed)"
+fi

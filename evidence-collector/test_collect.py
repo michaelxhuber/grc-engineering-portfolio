@@ -1,6 +1,6 @@
-"""Tests for the evidence collector: A.8.9 unit coverage (ISMS 63) and A.8.8 security updates (ISMS 64).
+"""Behavioral tests for the Annex A evidence collector.
 
-Run: python3 -m unittest discover -s evidence -p 'test_*.py'
+Run: python3 -m unittest discover -s evidence-collector -p 'test_*.py'
 No host, network or repository access: commands are stubbed and units live in a temporary folder.
 """
 import os
@@ -669,12 +669,138 @@ class CiDataLeakageTests(unittest.TestCase):
                 collect.data_leakage()
 
 
+class HostControlTests(unittest.TestCase):
+    """Run each real control through the register, including collection errors."""
+
+    def check(self, cid, expected, detail):
+        control, = [c for c in collect.CONTROLS if c[0] == cid]
+        with patch.object(collect, "CONTROLS", [control]):
+            row, = collect.collect()["controls"]
+        self.assertEqual(row["status"], expected, row["detail"])
+        self.assertIn(detail, row["detail"])
+        if expected == "pass":
+            self.assertIsNotNone(row["evidence_time"])
+        elif row["detail"].startswith("collection failed"):
+            self.assertIsNone(row["evidence_time"])
+
+    def test_network_security_firewall_and_listeners(self):
+        served = done(out='{"Web":{"demo:443":{}}}')
+        allowed = done(out="LISTEN 0 128 *:22 *:*\n")
+        with tempfile.TemporaryDirectory() as tmp, patch.object(collect, "run") as run:
+            config, policy = Path(tmp) / "ufw.conf", Path(tmp) / "defaults"
+            config.write_text("ENABLED=yes\n")
+            policy.write_text('DEFAULT_INPUT_POLICY="DROP"\n')
+            with patch.multiple(collect, UFW_CONF=config, UFW_DEFAULT=policy, PUBLIC_PORTS={"22"}):
+                run.side_effect = [served, allowed]
+                self.check("A.8.20", "pass", "default inbound DROP")
+                run.side_effect = [served, done(out="LISTEN 0 128 *:8080 *:*\n")]
+                self.check("A.8.20", "fail", "NOT ALLOWED: 8080")
+                for label, results in (
+                    ("ss failure", [served, done(1)]),
+                    ("malformed listener", [served, done(out=allowed.stdout + "truncated\n")]),
+                    ("invalid port", [served, done(out="LISTEN 0 128 *:65536 *:*\n")]),
+                    ("partial service list", [done(1, served.stdout), allowed]),
+                ):
+                    with self.subTest(case=label):
+                        run.side_effect = results
+                        self.check("A.8.20", "fail", "collection failed: RuntimeError")
+                policy.write_text('DEFAULT_INPUT_POLICY="ACCEPT"\n')
+                run.side_effect = [served, allowed]
+                self.check("A.8.20", "fail", "default inbound ACCEPT")
+                run.side_effect = [done(out='{"Web":{"missing-port":{}}}')]
+                self.check("A.8.20", "fail", "collection failed: ValueError")
+
+    def test_cryptography_tls_trust_and_expiry(self):
+        now = collect.dt.datetime(2026, 1, 1, tzinfo=collect.dt.timezone.utc)
+        served = done(out='{"Web":{"demo:443":{}}}')
+        with patch.object(collect, "NOW", now), \
+             patch.object(collect, "run", return_value=served) as run, \
+             patch.object(collect.socket, "create_connection"), \
+             patch.object(collect.ssl, "create_default_context") as context:
+            tls = context.return_value.wrap_socket.return_value.__enter__.return_value
+            tls.getpeercert.return_value = {"notAfter": "Jan 15 00:00:00 2026 GMT"}
+            self.check("A.8.24", "pass", "days to expiry: 14")
+            run.return_value = done(1, served.stdout)
+            self.check("A.8.24", "fail", "collection failed: RuntimeError")
+            run.return_value = served
+            tls.getpeercert.return_value = {"notAfter": "Jan 14 23:59:59 2026 GMT"}
+            self.check("A.8.24", "fail", "days to expiry: 13")
+            context.return_value.wrap_socket.side_effect = collect.ssl.SSLCertVerificationError()
+            self.check("A.8.24", "fail", "days to expiry: -1")
+            run.return_value = done(out="{}")
+            self.check("A.8.24", "fail", "0 TLS endpoints")
+            run.return_value = done(out='{"Web":["demo:443"]}')
+            self.check("A.8.24", "fail", "collection failed: ValueError")
+
+    def test_privileged_access_session_and_sudo(self):
+        with patch.object(Path, "read_text", return_value="NoNewPrivs:\t1\n") as status, \
+             patch.object(collect.shutil, "which", return_value="sudo") as which, \
+             patch.object(collect, "run", return_value=done(code=1)) as run:
+            self.check("A.8.2", "pass", "no-new-privileges set")
+            run.return_value = done()
+            self.check("A.8.2", "fail", "sudo -n true exited 0")
+            run.return_value = done(code=2)
+            self.check("A.8.2", "fail", "collection failed: RuntimeError")
+            run.return_value = done(code=1)
+            which.return_value = None
+            self.check("A.8.2", "fail", "collection failed: RuntimeError")
+            which.return_value = "sudo"
+            for value in ("0", "10"):
+                status.return_value = f"NoNewPrivs:\t{value}\n"
+                self.check("A.8.2", "fail", "no-new-privileges NOT set")
+            status.side_effect = PermissionError()
+            self.check("A.8.2", "fail", "collection failed")
+
+    def test_clock_sync_requires_enabled_and_synchronised(self):
+        with patch.object(collect, "run") as run:
+            run.return_value = done(out="NTP=yes\nNTPSynchronized=yes\n")
+            self.check("A.8.17", "pass", "clock synchronised")
+            run.return_value = done(1, run.return_value.stdout)
+            self.check("A.8.17", "fail", "clock status unavailable")
+            run.return_value = done(out="NTP=yes\nNTPSynchronized=no\n")
+            self.check("A.8.17", "fail", "NOT synchronised")
+            run.return_value = done(out="NTP=no\nNTPSynchronized=yes\n")
+            self.check("A.8.17", "fail", "DISABLED")
+            run.return_value = done(out="NTP=yes\n")
+            self.check("A.8.17", "fail", "clock status incomplete")
+            run.return_value = done(out="NTP=no\nNTP=yes\nNTPSynchronized=yes\n")
+            self.check("A.8.17", "fail", "clock status incomplete")
+
+    def test_malware_protection_integrity_and_ownership(self):
+        found = done(out="/usr/bin/demo\n")
+        changed = done(1, "??5?????? /usr/bin/demo\n")
+        for label, results, expected, detail in (
+            ("clean", [done(), found, done()], "pass", "0 changed program files"),
+            ("changed", [changed, found, done()], "fail", "1 changed program files"),
+            ("missing", [done(out="missing /usr/bin/demo"), found, done()], "fail", "1 missing"),
+            ("unreadable", [done(out="????????? /usr/bin/demo"), found, done()], "fail", "1 not readable"),
+            ("invalid flags", [done(out="invalid output")], "fail", "collection failed: ValueError"),
+            ("unowned", [done(), found, done(1)], "fail", "1 from no package"),
+            ("no files", [done(), done()], "fail", "collection failed"),
+            ("verify failed", [done(2)], "fail", "collection failed"),
+            ("verify incomplete", [done(1), found, done()], "fail", "collection failed: RuntimeError"),
+            ("partial search", [done(), done(1, found.stdout), done()], "fail", "collection failed: RuntimeError"),
+        ):
+            with self.subTest(case=label), tempfile.TemporaryDirectory() as tmp, \
+                 patch.object(collect, "STATE", Path(tmp)), patch.object(collect, "run", side_effect=results):
+                self.check("A.8.7", expected, detail)
+        with tempfile.TemporaryDirectory() as tmp, patch.object(collect, "STATE", Path(tmp)), \
+             patch.object(collect, "run", side_effect=[done(), found, done(), changed, found, done()]):
+            with patch.object(collect, "NOW", collect.NOW + collect.dt.timedelta(hours=1)):
+                self.check("A.8.7", "pass", "0 changed program files")
+            # A future-dated clean cache must not mask a newly changed program.
+            self.check("A.8.7", "fail", "1 changed program files")
+
+
 class SyncEraChangeAndTestingTests(unittest.TestCase):
-    """A.8.32 via GitHub API (no local GIT_DIR) and A.8.29 with ISMS_TEST_REPO."""
+    """A.8.32 PR and approval evidence and A.8.29 with ISMS_TEST_REPO."""
 
     def setUp(self):
         self.now = collect.dt.datetime(2026, 12, 1, 22, 0, tzinfo=collect.dt.timezone.utc)
         self.commits = []
+        self.base = self.mk_commit("base", [], 31 * 24, "Earlier change")
+        self.pulls = {}
+        self.reviews = {}
         self.runs = []
         self.patches = [
             patch.object(collect, "NOW", self.now),
@@ -694,8 +820,22 @@ class SyncEraChangeAndTestingTests(unittest.TestCase):
             p.stop()
 
     def fake_gh(self, args):
-        if args[0] == "api" and "/commits?" in args[1]:
-            return self.commits
+        if args == ["api", "repos/example-org/config-repo/commits/base"]:
+            return self.base
+        if args[0] == "api":
+            self.assertEqual(args[2:], ["--paginate", "--slurp"])
+            self.assertTrue(args[1].startswith("repos/example-org/config-repo/"))
+            resource = args[1].split("?")[0].split("/")[3:]
+            if resource == ["commits"]:
+                self.assertIn("sha=main&since=", args[1])
+                rows = self.commits
+            elif resource[-1] == "pulls":
+                rows = self.pulls.get(resource[1], [])
+            elif resource[-1] == "reviews":
+                rows = self.reviews[int(resource[1])]
+            else:
+                raise AssertionError(args)
+            return [[row] for row in rows] or [[]]  # one result per page
         if args[:2] == ["run", "list"]:
             return self.runs
         raise AssertionError(f"unexpected gh args {args}")
@@ -708,25 +848,90 @@ class SyncEraChangeAndTestingTests(unittest.TestCase):
             "commit": {"committer": {"date": when}, "author": {"name": "Owner"}, "message": subject},
         }
 
+    def merged_pr(self, sha, number):
+        pr = {"number": number, "merged_at": self.now.isoformat(), "merge_commit_sha": sha,
+              "base": {"ref": "main", "repo": {"full_name": collect.KB_REPO}},
+              "head": {"sha": "head-" + sha}, "user": {"id": 1}}
+        self.pulls[sha] = [pr]
+        self.reviews[number] = [{"state": "APPROVED", "commit_id": pr["head"]["sha"],
+                                 "submitted_at": (self.now - collect.dt.timedelta(hours=12)).isoformat(),
+                                 "user": {"type": "User", "id": 2}}]
+        return pr
+
+    def test_squash_merge_requires_independent_approval(self):
+        self.commits = [self.mk_commit("s1", ["base"], 1, "Fix test (#101)")]
+        self.merged_pr("s1", 101)
+        approval = self.reviews[101][0]
+        self.assertTrue(collect.change_management()[0])
+        for label, reviews in (
+            ("missing", []),
+            ("author", [dict(approval, user={"id": 1, "type": "User"})]),
+            ("invalid ID", [dict(approval, user={"id": "1", "type": "User"})]),
+            ("bot", [dict(approval, user={"id": 3, "type": "Bot"})]),
+            ("wrong commit", [dict(approval, commit_id="old")]),
+            ("post-merge", [dict(approval, submitted_at=(self.now + collect.dt.timedelta(hours=1)).isoformat())]),
+            ("dismissed", [dict(approval, state="DISMISSED")]),
+            ("later change request", [approval, dict(approval, state="CHANGES_REQUESTED")]),
+        ):
+            with self.subTest(case=label):
+                self.reviews[101] = reviews
+                ok, detail, _ = collect.change_management()
+                self.assertFalse(ok)
+                self.assertIn("1 via merged PR, 0 without verified PR, PRs without verified approval: 1 (#101)", detail)
+
     def test_first_parent_merges_pass_ignoring_branch_commits(self):
         self.commits = [
             self.mk_commit("m2", ["m1", "b2"], hours_ago=2, subject="Merge pull request #102 from org/feat"),
             self.mk_commit("b2", ["m1"], hours_ago=3, subject="Feature commit on branch"),
             self.mk_commit("m1", ["base", "b1"], hours_ago=10, subject="Merge pull request #101 from org/fix"),
         ]
+        self.merged_pr("m2", 102)
+        self.merged_pr("m1", 101)
         ok, detail, when = collect.change_management()
         self.assertTrue(ok, detail)
-        self.assertIn("2 changes to main in 30 days (config-repo): 2 via merged pull request, 0 direct pushes", detail)
+        self.assertIn("2 via merged PR, 0 without verified PR", detail)
         self.assertEqual(when, self.now - collect.dt.timedelta(hours=2))
+        self.base = self.mk_commit("base", [], 12, "Unaccounted change inside the window")
+        with self.assertRaisesRegex(ValueError, "incomplete first-parent history"):
+            collect.change_management()
 
     def test_direct_push_on_first_parent_fails_even_with_merge_subject(self):
         self.commits = [
             self.mk_commit("d1", ["m1"], hours_ago=1, subject="Merge pull request #999 spoofed"),
             self.mk_commit("m1", ["base", "b1"], hours_ago=5, subject="Merge pull request #101 from org/fix"),
         ]
-        ok, detail, _ = collect.change_management()
-        self.assertFalse(ok)
-        self.assertIn("1 direct pushes", detail)
+        self.merged_pr("m1", 101)
+        pr = self.merged_pr("d1", 999)
+        for candidates in ([], [dict(pr, merged_at=None)], [dict(pr, merge_commit_sha="other")],
+                           [dict(pr, base={"ref": "dev"})], [pr, pr],
+                           [dict(pr, base={"ref": "main", "repo": {"full_name": "example-org/other"}})]):
+            with self.subTest(candidates=candidates):
+                self.pulls["d1"] = candidates
+                ok, detail, _ = collect.change_management()
+                self.assertFalse(ok)
+                self.assertIn("1 without verified PR", detail)
+
+    def test_missing_or_unavailable_review_evidence_fails_closed(self):
+        with patch.multiple(collect, GIT_DIR="checkout", KB_REPO=""):
+            self.assertFalse(collect.change_management()[0])
+        self.commits = [self.mk_commit("s1", [], 1, "Fix test (#101)")]
+        self.merged_pr("s1", 101)
+        control = next(c for c in collect.CONTROLS if c[0] == "A.8.32")
+        for failure in (RuntimeError("API unavailable"), [{}], None):
+            with self.subTest(failure=failure), patch.object(collect, "CONTROLS", [control]), \
+                 patch.object(collect, "gh_json", side_effect=[[self.commits], [self.pulls["s1"]], failure]):
+                row = collect.collect()["controls"][0]
+                self.assertEqual(row["status"], "fail")
+                self.assertIsNone(row["evidence_time"])
+
+    def test_merge_audit_failure_vetoes_approved_pr(self):
+        self.commits = [self.mk_commit("s1", ["base"], 1, "Fix test (#101)")]
+        self.merged_pr("s1", 101)
+        self.runs = [{"status": "completed", "conclusion": "failure", "databaseId": 10,
+                      "createdAt": self.now.isoformat()}]
+        with patch.object(collect, "MERGE_AUDIT_JOB", "audit"), \
+             patch.object(collect, "failed_jobs", return_value={"audit": "failure"}):
+            self.assertFalse(collect.change_management()[0])
 
     def test_empty_commit_history_fails(self):
         self.commits = []

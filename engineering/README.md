@@ -4,8 +4,9 @@ Runnable codebases that accompany the [ISMS template library](../portfolio/libra
 
 | Folder | What it covers | Entry point |
 |---|---|---|
-| [`compliance-pipeline/`](compliance-pipeline/README.md) | Six-week AWS compliance-as-code pipeline (from the GRC Engineering Club challenge): Terraform implements NIST 800-53 controls (`SC-28`, `AC-3`, `CM-6`, `AU-3`), Rego/OPA and Conftest enforce them in a fail-closed CI gate (`ci/grc-gate.yml`), keyless Cosign signs evidence bundles, CloudTrail/Security Hub capture findings, and OSCAL models the controls | [Case study](compliance-pipeline/CASE-STUDY.md) |
+| [`mcp-policy-gate/`](mcp-policy-gate/README.md) | A local stdio proxy filters tools and checks signed approvals. Run `make -C engineering/mcp-policy-gate demo` from the repository root to compare eight decisions with two mock calls and generate OSCAL 1.2.2 Assessment Results. | [Case study](mcp-policy-gate/CASE-STUDY.md) |
+| [`compliance-pipeline/`](compliance-pipeline/README.md) | Historical AWS demonstration with same-day teardown. Terraform implements four NIST SP 800-53 controls. CI runs nine OPA tests and three Conftest gates against committed plans. The signed bundle was an external artifact. | [Case study](compliance-pipeline/CASE-STUDY.md) |
 | [`grc-labs/`](grc-labs/README.md) | Seven runnable projects: ITGC testing workbook (CIS and Lynis parsers, BSI C5:2026/DSGVO/ISO mappings, optional KaitoSec REST API push), 12-week Python GRC automation toolkit, 12-check IAM audit, compliance reporter, GitLab CI gate, assurance dashboard, and OPA AI-agent policy | [Labs overview](grc-labs/README.md) |
-| [`oscal-control-lookup/`](oscal-control-lookup/README.md) | Offline Python CLI querying the official NIST SP 800-53 Rev 5.2.0 OSCAL catalog (586 KB `.json.gz`) and NIST OLIR crosswalks across 11 frameworks in under 100 ms, with mutation-proof tests | [Lookup CLI docs](oscal-control-lookup/README.md) |
+| [`oscal-control-lookup/`](oscal-control-lookup/README.md) | Offline NIST SP 800-53 Rev 5.2.0 lookup with reference-only OLIR mappings to six target frameworks. The `AC-2 --crosswalk --json` test requires a runtime of `<1500 ms`. | [Lookup CLI docs](oscal-control-lookup/README.md) |
 
-All AWS account IDs in fixtures use AWS documentation examples (`111122223333`, `123456789012`, or `444455556666`). No credentials, Terraform state, private emails, tailnet hostnames, or machine-local paths are committed.
+AWS fixtures use example account IDs. Run `./scripts/verify-all.sh` from the repository root to check the projects locally.

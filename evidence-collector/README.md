@@ -2,7 +2,7 @@
 
 A standard-library Python collector that checks 14 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
 
-This folder holds the neutralized code and its 81-test suite. Live operational evidence, risk registers, and recovery plans for the author's infrastructure stay private.
+The 90 collector tests use fixtures. Running them requires no access to the systems being assessed.
 
 ## How it works
 
@@ -15,24 +15,34 @@ This folder holds the neutralized code and its 81-test suite. Live operational e
 
 | Control | Question checked |
 |---|---|
-| `A.8.32` Change management | Did every change on `main` go through a reviewed pull request? |
+| `A.8.32` Change management | Does each first-parent commit on `main` match a merged PR with an independent approval of its final head? |
 | `A.8.29` Security testing | Do CI tests pass on `main`? |
 | `A.8.12` Data leakage prevention | Are tracked files and CI secret-scan runs free of secrets, hostnames, IPs, paths, or private emails? |
-| `A.8.20` Networks security | Is the host firewall active with a deny-by-default inbound policy, and what listens on public interfaces? |
+| `A.8.20` Networks security | Does the UFW configuration enable a deny-by-default inbound policy, with only allowed public TCP listeners and no public Funnel entries? |
 | `A.8.24` Use of cryptography | Do served TLS certificates verify and remain valid for at least 14 days? |
 | `A.8.9` Configuration management | Does the configuration repo's CI pass, and is every locally added systemd unit under change control? |
 | `A.8.16` Monitoring activities | Is the sync service running, logging, and succeeding within its freshness window? |
 | `A.8.13` Information backup | Are encrypted backups fresh, non-empty, and verified off-host? |
-| `A.8.2` Privileged access rights | Is the unprivileged automation user prevented from escalating privileges? |
+| `A.8.2` Privileged access rights | Is `NoNewPrivs` set in this session and does `sudo -n true` exit with status 1? |
 | `A.8.15` Logging | Are operational logs and journald heartbeats actively written? |
 | `A.8.5` Secure authentication | Does effective `sshd` configuration prohibit password login? |
 | `A.8.8` Technical vulnerabilities | Are unattended security updates current, and are global tooling packages checked against OSV? |
 | `A.8.17` Clock synchronisation | Is NTP enabled and synchronized? |
-| `A.8.7` Protection against malware | Have packaged binaries been altered (`dpkg --verify`) or unexpected set-uid binaries added? |
+| `A.8.7` Protection against malware | Does `dpkg --verify` report changed programs, missing or unreadable files, or does the root filesystem contain unowned set-ID files? |
+
+## What counts as evidence
+
+**Change management (A.8.32).** Set `ISMS_CHANGE_REPO=owner/repository` and authenticate the GitHub CLI (`gh`) with read access to commits, pull requests and reviews. The collector walks the last 30 days of first-parent history on `main`. Each commit must match exactly one merged PR by repository, base branch and merge SHA. This includes squash merges. A commit title or local checkout alone cannot verify a PR. Commits without a unique match fail, including intermediate commits from a multi-commit rebase that GitHub cannot match by merge SHA.
+
+For each matched PR, a GitHub user other than the PR author must have approved the final head SHA by merge time. A dismissed approval or a later request for changes from that reviewer invalidates their approval. The result distinguishes unmatched commits from PRs lacking approval evidence. This verifies a recorded decision, without assessing review quality. Empty history and unavailable API data fail closed.
+
+The optional merge audit checks for failures of `ISMS_MERGE_AUDIT_JOB` (default `merge-audit`) in the latest 100 runs of `ISMS_CI_WORKFLOW` (default `ci.yml`) on `main` within the same window. It requires Actions read access. Set `ISMS_MERGE_AUDIT_JOB` to an empty string to disable this additional check. Approval evidence remains required.
+
+**Host checks.** A.8.20 reads UFW configuration files and inspects listening sockets. Live firewall rules remain outside this check. A.8.2 observes one process and command, so it cannot establish every sudoers permission. A.8.7 requires a complete root-filesystem search and fails if permissions prevent it. Changes to package configuration files are reported separately.
 
 ## Design choices
 
-- **Fail closed.** Exceptions, missing files, and stale timestamps count as fail, never green.
+- **Fail closed.** Collection errors and missing evidence return `fail`. A successful check with expired evidence returns `stale`.
 - **Freshness over presence.** A pass expires automatically when its evidence ages past its freshness window.
 - **Least privilege.** Runs as an unprivileged user reading explicit stamps and metrics, noting visibility limits in the detail line.
 - **Configuration by environment.** Every path, repository, unit, and threshold uses an `ISMS_*` environment variable with generic defaults.
@@ -47,4 +57,4 @@ python3 collect.py --check --oscal
 python3 oscal.py --validate ../site/assets/learning-artifacts/applied-oscal/assessment-results-sample.json
 ```
 
-In GitHub Actions ([`.github/workflows/checks.yml`](../.github/workflows/checks.yml)), `test_oscal.py` also downloads NIST's official `oscal_assessment-results_schema.json` (v1.2.2, SHA-256 verified) and validates both generated output and the published site sample against the full NIST JSON Schema.
+[GitHub Actions](../.github/workflows/checks.yml) downloads the NIST OSCAL 1.2.2 Assessment Results JSON Schema and checks its SHA-256 digest. `test_oscal.py` validates the synthetic collector results, the published sample and the [MCP demo output](../engineering/mcp-policy-gate/README.md). Local schema validation requires `jsonschema`, `regex` and `OSCAL_SCHEMA_PATH`. Set `MCP_OSCAL_PATH` to include the demo output.

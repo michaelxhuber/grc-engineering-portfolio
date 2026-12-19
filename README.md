@@ -18,8 +18,8 @@ Each engineering surface maps mechanically to its governing documents in [`isms-
 
 | Pillar | What it does (and exact boundary) | Entry point |
 |---|---|---|
-| Live host evidence collector + OSCAL 1.2.2 | Python checks for 14 Annex A controls on a real Linux host (freshness windows, fail-closed errors, least-privilege execution, NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI, 82 unit tests) | [`evidence-collector/README.md`](evidence-collector/README.md) |
-| Historical AWS compliance-as-code pipeline | Historical six-week AWS demonstration (same-day teardown; signed bundle stored as external CI artifact): Terraform implements NIST SP 800-53 controls (`SC-28`, `AC-3`, `CM-6`, `AU-3`), fail-closed Rego/Conftest policies reject unencrypted/public/untagged/empty plans, keyless Cosign verifies signed bundles, and OSCAL models the four controls | [`engineering/compliance-pipeline/CASE-STUDY.md`](engineering/compliance-pipeline/CASE-STUDY.md) |
+| Linux evidence collector + OSCAL 1.2.2 | Python checks 14 Annex A controls using host and GitHub evidence. Missing evidence fails closed and passing evidence expires. CI runs 90 collector tests and validates Assessment Results against the NIST schema. | [Collector and evidence limits](evidence-collector/README.md) |
+| Historical AWS compliance-as-code pipeline | Terraform implemented four controls on two S3 buckets. The resources were torn down the same day. Nine OPA tests and three Conftest gates check committed plans. The original signed bundle was an external CI artifact. | [Case study](engineering/compliance-pipeline/CASE-STUDY.md) · [Run the checks](engineering/compliance-pipeline/README.md) |
 | MCP policy gate | A local stdio proxy filters tools and checks signed approvals. Twelve tests cover enforcement and evidence. Run `make -C engineering/mcp-policy-gate demo` to compare decisions with mock dispatches and generate OSCAL 1.2.2 Assessment Results for [ART-AF60662E](isms-templates/ai-agent-governance-control.md) (partial coverage). | [Case study](engineering/mcp-policy-gate/CASE-STUDY.md) · [Run the demo](engineering/mcp-policy-gate/README.md) |
 | Mechanical traceability & quality gates | CI enforces [`traceability.json`](traceability.json) against `isms-templates/` `ART-*` IDs and clauses (`tools/validate_templates.py`), freezes `site/` and `isms-templates/` at `v1.1.0` (`e72855e`), runs unit tests, NIST OSCAL 1.2.2 schema validation, fail-closed OPA/Conftest checks (including empty `{}` plans), and pinned `gitleaks 8.30.1` | [`.github/workflows/checks.yml`](.github/workflows/checks.yml) |
 
@@ -27,7 +27,7 @@ Each engineering surface maps mechanically to its governing documents in [`isms-
 
 | Reference | Contents & boundary | Entry point |
 |---|---|---|
-| NIST 800-53 OSCAL/OLIR lookup CLI | Offline stdlib Python CLI querying NIST SP 800-53 Rev 5.2.0 (1,196 catalog IDs in `.json.gz`) and NIST OLIR ID-to-ID crosswalks reaching **6 target frameworks** (direct: `nist-csf-v2`, `fedramp-20x-ksi`, `kubernetes-stig-v2r4`; via CSF 2.0: `iso-27001-2022`, `pci-dss-v4`, `cis-controls-v8`), tested under `<1500 ms` with fail-closed mutation proofs | [`engineering/oscal-control-lookup/README.md`](engineering/oscal-control-lookup/README.md) |
+| NIST 800-53 OSCAL/OLIR lookup CLI | Offline stdlib Python CLI querying NIST SP 800-53 Rev 5.2.0 (1,196 catalog IDs in `.json.gz`) and NIST OLIR ID-to-ID crosswalks reaching **6 target frameworks** (direct: `nist-csf-v2`, `fedramp-20x-ksi`, `kubernetes-stig-v2r4`; via CSF 2.0: `iso-27001-2022`, `pci-dss-v4`, `cis-controls-v8`), with a `<1500 ms` test threshold for `AC-2 --crosswalk --json` and fail-closed mutation proofs | [`engineering/oscal-control-lookup/README.md`](engineering/oscal-control-lookup/README.md) |
 | CIS Ubuntu 26.04 L1 crosswalk | 274 CIS Level 1 Server recommendation IDs linked to related ISO 27001, NIST CSF 2.0, NIS2, PCI DSS v4.0.1, BSI IT-Grundschutz, and CIS Controls v8 IDs (**relatedness links only — does not claim satisfaction**) | [`portfolio/cis-crosswalk.md`](portfolio/cis-crosswalk.md) ([JSON](portfolio/cis-crosswalk.json)) |
 
 ## Frozen ISMS templates & static site (`v1.1.0`, `e72855e`)
@@ -57,6 +57,8 @@ git clone https://github.com/michaelxhuber/grc-engineering-portfolio.git
 cd grc-engineering-portfolio
 ./scripts/verify-all.sh
 ```
+
+The summary lists each group that ran and each group skipped. `OK` means every group ran and passed. `PARTIAL` exits successfully when optional checks were skipped. Any failed check stops the script with a nonzero exit. [CI](.github/workflows/checks.yml) installs the lab and policy tools and validates all three OSCAL documents against the pinned NIST schema.
 
 ## Interactive local site (frozen at `v1.1.0`)
 

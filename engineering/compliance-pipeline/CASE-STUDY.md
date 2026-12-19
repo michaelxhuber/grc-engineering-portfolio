@@ -1,35 +1,18 @@
-# Michael Huber: A Historical AWS Compliance-as-Code Demonstration
+# AWS case study · Does the plan encrypt both S3 buckets?
 
-A historical six-week AWS pipeline demonstration (resources destroyed the same day; signed evidence bundle retained as an external CI artifact, not committed to Git). A cloud change is implemented in Terraform, checked by fail-closed Rego policies, blocked when non-compliant or missing plan structure, signed with keyless Cosign, observed once in AWS, and described in OSCAL. Screenshots and a quarterly console review are not the proof.
+A six-week GRC Engineering Club project used a primary S3 bucket and a log bucket to demonstrate four NIST SP 800-53 controls. The AWS resources were torn down the same day. You can still reproduce the decision to accept or reject a proposed configuration from the committed Terraform plans.
 
-## The system
+## Follow one control from configuration to evidence
 
-1. Terraform implements SC-28, AC-3, CM-6, and AU-3 on one S3 pair.
-2. Rego checks `SC-28`, `AC-3`, and `CM-6` on committed Terraform plan JSON and fails closed on missing/empty `{}` plan structure (9/9 `opa test` cases pass). `AU-3` access-log configuration is present in Terraform without a separate Conftest gate.
-3. GitHub Actions is fail-closed for the three Rego controls against committed plans (no live Terraform regeneration in this public mirror). A green PR merges; a red PR or empty plan is blocked.
-4. Cosign signs `evidence.tar.gz`. `./verify-evidence.sh evidence.tar.gz` prints `CHAIN INTACT`.
-5. CloudTrail and Security Hub ran once as NIST 800-53 Rev. 5 evidence, then were destroyed the same day.
-6. OSCAL names the four demonstrated controls and links each to that signed bundle.
+1. **Configure.** [Terraform](terraform/main.tf) configures server-side encryption on both buckets for SC-28.
+2. **Check.** The [Rego policy](policies/sc28_encryption_aws.rego) checks each planned bucket for a matching encryption resource. Compare the [passing plan](plan.json) with the [broken SC-28 fixture](evidence/plan-broken-sc28.json) using the [local commands](README.md#run-the-checks).
+3. **Test missing evidence.** [CI](../../.github/workflows/checks.yml) runs nine OPA tests. It checks that all three Conftest gates accept the passing plan and each rejects an empty plan. It also checks that the broken SC-28 fixture is rejected.
+4. **Inspect the evidence link.** The [OSCAL profile](oscal/profiles/grc-pipeline-profile/profile.json) selects four controls. The [component definition](oscal/component-definitions/my-pipeline/component-definition.json) links their implementations to the original signed evidence bundle.
 
-## Proof
+## What a reviewer can verify
 
-- Source: six-week compliance-as-code pipeline (`engineering/compliance-pipeline/`)
-- Green PR: original private challenge PR #2
-- Red PR: original private challenge PR #3
-- Week 4 sign: original private challenge PR #4
-- Week 5 monitor: original private challenge PR #5
-- Policy tests: `opa test policies/ -v` → 9/9 (including fail-closed `{}` plan structure checks)
-- Evidence: `./verify-evidence.sh evidence.tar.gz` → `CHAIN INTACT`
-- OSCAL: `trestle validate` on `oscal/component-definitions/my-pipeline/component-definition.json` and `oscal/profiles/grc-pipeline-profile/profile.json` → `VALID`
+The three plan gates cover encryption (SC-28), public access blocking (AC-3) and required tag keys (CM-6). Access logging (AU-3) is visible in Terraform and has no separate plan gate.
 
-OSCAL validation proves structure. It does not prove that a link resolves. Traversal is a separate check: SC-28 → `../../../evidence.tar.gz` → `CHAIN INTACT`.
+The [original signing workflow](ci/grc-gate.yml) stored the bundle as an external CI artifact. The repository includes the [signing record](evidence/week4-acceptance.md) and [verifier](verify-evidence.sh). Verifying the signature requires the [original bundle and sidecars](README.md#historical-evidence). The OSCAL links alone cannot establish that the artifact is available or intact.
 
-## Judgment
-
-The profile lists only those four IDs. Week 5 findings are not added as extra controls. A profile is a claim. Extra IDs would be padding.
-
-Limit: the signed bundle is a CI artifact. It is not in git. A reviewer must download it from a successful `grc-gate` run, then run the verify script.
-
-## Next
-
-Add a scheduled check that every OSCAL evidence `href` still resolves and still verifies. Then apply the same pipeline to a second resource type.
+The [CloudTrail and Security Hub capture](evidence/week5-acceptance.md) records a single observation. Current CI checks the committed fixtures and makes no live AWS queries.
