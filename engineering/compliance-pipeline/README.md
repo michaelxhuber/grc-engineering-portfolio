@@ -1,55 +1,32 @@
 # AWS Compliance-as-Code Pipeline
 
-Built from the six-week GRC Engineering Club pipeline challenge: a complete
-compliance-as-code pipeline — Terraform that *implements* five NIST 800-53
-controls, Rego/OPA policies that *prove* them, and a GitHub Actions gate that
-*enforces* them on every pull request.
+This historical six-week GRC Engineering Club demonstration implemented four NIST SP 800-53 controls on two S3 buckets. The AWS resources were torn down the same day. The [repository workflow](../../.github/workflows/checks.yml) runs nine OPA tests and three Conftest gates against committed Terraform plan fixtures. It does not deploy infrastructure or inspect a live AWS account.
 
+## Controls and checks
 
-## Layout (what Week 3 expects)
+| Control | [Terraform configuration](terraform/main.tf) | Plan check |
+|---|---|---|
+| SC-28 | Server-side encryption on both buckets | [Matching encryption resource](policies/sc28_encryption_aws.rego) for each bucket |
+| AC-3 | All four public access block flags enabled on both buckets | [Matching block and public access flags](policies/ac3_no_public_aws.rego) |
+| CM-6 | Four default tags on both buckets and versioning on the primary bucket | [Required tag keys](policies/cm6_required_tags_aws.rego) only. Versioning has no separate check. |
+| AU-3 | Access logs sent to a dedicated log bucket | Terraform configuration only. No Conftest gate. |
 
-```
-terraform/                        # Week 1: the compliant bucket build (5 TODO controls)
-policies/                         # Week 2: three Rego policies + their test specs
-plan.json                         # committed `terraform show -json` of the compliant plan
-evidence/                         # plan JSON + conftest results (gate artifacts)
-ci/grc-gate.yml    # Week 3: the fail-closed PR gate (TODO steps)
-```
+## Run the checks
 
-## Status
-
-- [x] Week 1 — five controls implemented in `terraform/main.tf`, `terraform validate` green, `evidence/plan.json` captured
-- [x] Week 2 — `opa test policies/ -v` shows **6/6**, Conftest passes `plan.json`, SC-28 fails on `evidence/plan-broken-sc28.json`
-- [x] Week 3 — `grc-gate.yml` pins Conftest v0.69.0, fail-closed, evidence upload `if: always()`. Green + red PRs opened against `main`.
-- [x] Week 4 — keyless Cosign sign of `evidence.tar.gz`. `./verify-evidence.sh evidence.tar.gz` prints `CHAIN INTACT`. One-byte append fails integrity.
-- [x] Week 5 — CloudTrail + Security Hub NIST 800-53 Rev. 5. 50 findings. Same-day destroy. (original private challenge PR #5)
-- [x] Week 6 — OSCAL component + profile for SC-28, AC-3, CM-6, AU-3. `trestle validate` returns VALID. Case study: `CASE-STUDY.md`
-
-## Tooling
+From this directory, run the policy tests and the passing plan with OPA and Conftest. Neither requires AWS credentials.
 
 ```bash
-brew install terraform opa conftest cosign
+opa test policies/ -v
+conftest test --policy policies \
+  --namespace compliance.sc28_aws \
+  --namespace compliance.ac3_aws \
+  --namespace compliance.cm6_aws plan.json
 ```
 
-### Verify a signed evidence bundle (Week 4)
+Replace `plan.json` with [the broken encryption plan](evidence/plan-broken-sc28.json) to see SC-28 fail. CI also checks that each gate rejects an empty JSON object (`{}`).
 
-Download the `grc-evidence-signed` artifact from a **successful** `grc-gate` run into this directory, then:
+## Historical evidence
 
-```bash
-./verify-evidence.sh evidence.tar.gz
-# expected: CHAIN INTACT
+The [case study](CASE-STUDY.md) covers the four controls in [OSCAL](oscal/), the original [signing workflow](ci/grc-gate.yml) and the [CloudTrail and Security Hub capture](evidence/week5-acceptance.md). The signing workflow is a reference copy. The signed bundle was an external CI artifact.
 
-cp evidence.tar.gz /tmp/tampered-evidence.tar.gz
-printf 'junk' >> /tmp/tampered-evidence.tar.gz
-./verify-evidence.sh /tmp/tampered-evidence.tar.gz
-# expected: non-zero exit (integrity fail)
-```
-
-## Controls enforced
-
-| NIST 800-53 | Meaning here | Implemented by | Proven by |
-|---|---|---|---|
-| SC-28 | Encryption at rest on both buckets | `aws_s3_bucket_server_side_encryption_configuration` | `policies/sc28_encryption_aws.rego` |
-| AC-3 | All four public-access flags true | public access block resource | `policies/ac3_no_public_aws.rego` |
-| CM-6 | Versioning + 4 required tags | versioning resource + provider `default_tags` | `policies/cm6_required_tags_aws.rego` |
-| AU-3/AU-6 | Access logs to a dedicated log bucket | ownership controls → ACL → logging | (gate evidence artifact) |
+If you have the original `grc-evidence-signed` artifact, extract `evidence.tar.gz`, `evidence.tar.gz.sha256`, `evidence.sigstore.json` and `evidence.identity.txt` together in this directory. With Cosign installed, run `./verify-evidence.sh evidence.tar.gz`. The verifier prints `CHAIN INTACT` only after the checksum and signature checks pass.

@@ -2,6 +2,14 @@
 
 All notable changes to this portfolio are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.2.1] - Unreleased
+
+### Fixed
+- A.8.32 matches GitHub merge SHAs, including squash merges, and verifies independent approval of the final PR head. Missing PR links and missing approvals are reported separately. The check now requires `ISMS_CHANGE_REPO` and GitHub API access.
+- Five host-control mappings now point to behavioral tests for network exposure, TLS, privileged access, time synchronization and package integrity. Failed or incomplete probes can no longer supply passing results in the tested cases.
+- The [local verification script](scripts/verify-all.sh) lists passed and skipped groups and reports `PARTIAL` when optional checks are unavailable.
+- The engineering index and documentation distinguish the local MCP demo, historical AWS evidence and offline crosswalks. A test checks both published collector test counts against discovery.
+
 ## [1.2.0] - 2026-12-19
 
 ### Added

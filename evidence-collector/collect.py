@@ -38,7 +38,6 @@ TEST_REPO = ENV("ISMS_TEST_REPO", "")        # GitHub owner/name checked by A.8.
 TEST_WORKFLOW = ENV("ISMS_TEST_WORKFLOW", "")  # CI workflow checked by A.8.29 (defaults to ISMS_CI_WORKFLOW)
 TEST_JOB = ENV("ISMS_TEST_JOB", "tests")
 MERGE_AUDIT_JOB = ENV("ISMS_MERGE_AUDIT_JOB", "merge-audit")
-BRIDGE_AUTHOR = ENV("ISMS_BRIDGE_AUTHOR", "sync-bot")
 VPS_REPO = ENV("ISMS_CONFIG_REPO", "")       # GitHub owner/name of the server configuration repository
 BRIDGE_LOG = Path(ENV("ISMS_BRIDGE_LOG", str(Path.home() / ".sync-bridge.log")))
 BRIDGE_UNIT = ENV("ISMS_BRIDGE_UNIT", "sync-bridge.service")
@@ -143,62 +142,102 @@ def parse_prom_metrics(path):
     return metrics
 
 
-def _first_parent_commits_api(repo, days):
-    """Walk the first-parent commit chain on main over the last `days` via the GitHub API."""
-    since = (NOW - dt.timedelta(days=days)).isoformat(timespec="seconds").replace("+00:00", "Z")
-    commits = gh_json(["api", f"repos/{repo}/commits?sha=main&since={since}&per_page=100"])
-    if not commits:
-        return []
-    by_sha = {c["sha"]: c for c in commits}
+def _github_rows(resource):
+    """Read every page so older changes and later review decisions are included."""
+    sep = "&" if "?" in resource else "?"
+    pages = gh_json(["api", f"repos/{KB_REPO}/{resource}{sep}per_page=100", "--paginate", "--slurp"])
+    if not isinstance(pages, list) or not pages or not all(isinstance(page, list) for page in pages):
+        raise ValueError("invalid GitHub response")
+    return [row for page in pages for row in page]
+
+
+def _first_parent_commits_api(days):
+    cutoff = NOW - dt.timedelta(days=days)
+    since = cutoff.isoformat(timespec="seconds").replace("+00:00", "Z")
+    commits = _github_rows(f"commits?sha=main&since={since}")
+    by_sha = {commit["sha"]: commit for commit in commits}
+    current = commits[0] if commits else None
     rows = []
-    seen = set()
-    cur = commits[0]
-    while cur and cur["sha"] not in seen:
-        seen.add(cur["sha"])
-        commit = cur.get("commit") or {}
-        committer = commit.get("committer") or {}
-        author = commit.get("author") or {}
-        subject = (commit.get("message") or "").splitlines()[0] if commit.get("message") else ""
-        parents = cur.get("parents") or []
-        rows.append((committer.get("date") or author.get("date") or "", author.get("name") or "", subject, len(parents)))
-        next_sha = parents[0]["sha"] if parents else None
-        cur = by_sha.get(next_sha) if next_sha else None
+    while current:
+        sha = current["sha"]
+        by_sha.pop(sha)
+        when = ts(current["commit"]["committer"]["date"])
+        if not sha or when > NOW:
+            raise ValueError("invalid commit evidence")
+        rows.append((sha, when))
+        parents = current["parents"]
+        if parents == []:
+            break
+        parent = parents[0]["sha"]
+        current = by_sha.get(parent)
+        if current is None:
+            # A missing page of in-window changes must not look like the cutoff.
+            previous = gh_json(["api", f"repos/{KB_REPO}/commits/{parent}"])
+            if previous["sha"] != parent or ts(previous["commit"]["committer"]["date"]) >= cutoff:
+                raise ValueError("incomplete first-parent history")
     return rows
+
+
+def _merged_pull_request(sha):
+    matches = [pr for pr in _github_rows(f"commits/{sha}/pulls")
+               if pr["merged_at"] and pr["merge_commit_sha"] == sha and pr["base"]["ref"] == "main"
+               and pr["base"]["repo"]["full_name"].casefold() == KB_REPO.casefold()]
+    return matches[0] if len(matches) == 1 else None
+
+
+def _approved(pr):
+    """GitHub returns reviews chronologically. Keep each reviewer's latest decision."""
+    author = pr["user"]["id"]
+    head = pr["head"]["sha"]
+    merged = ts(pr["merged_at"])
+    if type(author) is not int or author <= 0 or not head or merged > NOW:
+        return False
+    approvals = set()
+    for review in _github_rows(f"pulls/{pr['number']}/reviews"):
+        state = review["state"]
+        if state not in ("APPROVED", "CHANGES_REQUESTED", "DISMISSED"):
+            continue
+        if ts(review["submitted_at"]) > merged:
+            continue
+        user = review["user"]
+        reviewer = user["id"]
+        if type(reviewer) is not int or reviewer <= 0:
+            return False
+        approvals.discard(reviewer)
+        if (state == "APPROVED" and user["type"] == "User"
+                and reviewer != author and review["commit_id"] == head):
+            approvals.add(reviewer)
+    return bool(approvals)
 
 
 # Each check returns (ok: bool, detail: str, evidence_time: datetime|None).
 
 def change_management():
-    # Documented exceptions: legacy sync-bridge commits ("sync: <time>") and the initial snapshot.
-    if GIT_DIR:
-        r = kb_git("log", "--first-parent", "origin/main", "--since=30.days", "--format=%cI%x09%an%x09%s")
-        raw_rows = [l.split("\t", 2) for l in r.stdout.splitlines() if l.strip()]
-        rows = [(x[0], x[1], x[2], 2 if x[2].startswith("Merge pull request #") else 1) for x in raw_rows]
-    else:
-        if not KB_REPO:
-            return False, "ISMS_CHANGE_REPO not configured", None
-        rows = _first_parent_commits_api(KB_REPO, 30)
-    via_pr = [x for x in rows if x[2].startswith("Merge pull request #") and x[3] >= 2]
-    bridge = [x for x in rows if x[1] == BRIDGE_AUTHOR and x[2].startswith("sync: ")]
-    initial = [x for x in rows if x[2].startswith("Initial allowlisted snapshot")]
-    other = len(rows) - len(via_pr) - len(bridge) - len(initial)
-    unchecked = []
+    # A local checkout cannot attest to PR associations or review decisions.
+    if not KB_REPO:
+        return False, "ISMS_CHANGE_REPO not configured", None
+    rows = _first_parent_commits_api(30)
+    unmatched = 0
+    unapproved = []
+    for sha, _ in rows:
+        pr = _merged_pull_request(sha)
+        if not pr:
+            unmatched += 1
+        elif not _approved(pr):
+            unapproved.append(f"#{pr['number']}")
+    audit_failures = []
     if MERGE_AUDIT_JOB:
-        for x in main_runs(30):
-            if x["conclusion"] == "failure" and failed_jobs(x["databaseId"]).get(MERGE_AUDIT_JOB) == "failure":
-                m = re.search(r"#(\d+)", x["displayTitle"])
-                unchecked.append("#" + m.group(1) if m else str(x["databaseId"]))
-    newest = ts(rows[0][0]) if rows and rows[0][0] else None
-    repo_label = f" ({KB_REPO.split('/', 1)[-1]})" if KB_REPO and not GIT_DIR else ""
-    detail = f"{len(rows)} changes to main in 30 days{repo_label}: {len(via_pr)} via merged pull request"
-    if bridge or initial or GIT_DIR:
-        detail += (f", {len(bridge)} sync-bridge commits and {len(initial)} initial snapshot"
-                   f" (documented exceptions), {other} other direct pushes")
-    else:
-        detail += f", {other} direct pushes"
-    if MERGE_AUDIT_JOB:
-        detail += f"; merged without a passing kb/pr-check: {', '.join(sorted(unchecked)) or 'none'}"
-    return other == 0 and not unchecked and bool(rows), detail, newest
+        for run_info in main_runs(30):
+            if (run_info["conclusion"] == "failure"
+                    and failed_jobs(run_info["databaseId"]).get(MERGE_AUDIT_JOB) == "failure"):
+                audit_failures.append(str(run_info["databaseId"]))
+    detail = (f"{len(rows)} first-parent changes to main in 30 days: {len(rows) - unmatched} via merged PR, "
+              f"{unmatched} without verified PR, PRs without verified approval: {len(unapproved)}")
+    if unapproved:
+        detail += " (" + ", ".join(unapproved) + ")"
+    if audit_failures:
+        detail += "; failed merge-audit runs: " + ", ".join(audit_failures)
+    return bool(rows) and not (unmatched or unapproved or audit_failures), detail, rows[0][1] if rows else None
 
 
 def failed_jobs(run_id, repo=None):
@@ -309,7 +348,17 @@ def data_leakage():
 
 
 def serve_status():
-    return json.loads(run(["tailscale", "serve", "status", "--json"]).stdout or "{}")
+    result = run(["tailscale", "serve", "status", "--json"])
+    if result.returncode:
+        raise RuntimeError("could not read service status")
+    status = json.loads(result.stdout)
+    if not isinstance(status.get("Web", {}), dict):
+        raise ValueError("invalid service list")
+    for endpoint in status.get("Web", {}):
+        host, _, port = endpoint.rpartition(":")
+        if not host or not port.isdecimal() or not 1 <= int(port) <= 65535:
+            raise ValueError("invalid service endpoint")
+    return status
 
 
 def listener_class(addr):
@@ -339,9 +388,11 @@ def public_tcp_ports():
     ports = set()
     for line in result.stdout.splitlines():
         fields = line.split()
-        if len(fields) < 4:
-            continue
+        if len(fields) < 5 or fields[0] != "LISTEN":
+            raise RuntimeError("incomplete listener evidence")
         addr, _, port = fields[3].rpartition(":")
+        if not addr or not port.isdecimal() or not 1 <= int(port) <= 65535:
+            raise RuntimeError("invalid listener address")
         if listener_class(addr) == "public":
             ports.add(port)
     return ports
@@ -645,10 +696,16 @@ def backup():
 
 
 def privileged_access():
-    nnp = "NoNewPrivs:\t1" in Path("/proc/self/status").read_text()
-    sudo = shutil.which("sudo") and run(["sudo", "-n", "true"]).returncode == 0
+    nnp = "NoNewPrivs:\t1" in Path("/proc/self/status").read_text().splitlines()
+    executable = shutil.which("sudo")
+    if not executable:
+        raise RuntimeError("sudo probe unavailable")
+    probe = run([executable, "-n", "true"])
+    if probe.returncode not in (0, 1):
+        raise RuntimeError("sudo probe failed")
+    sudo = probe.returncode == 0
     return (nnp and not sudo,
-            f"agent session: no-new-privileges {'set' if nnp else 'NOT set'}; passwordless sudo {'available' if sudo else 'not available'}",
+            f"agent session: no-new-privileges {'set' if nnp else 'NOT set'}; sudo -n true exited {probe.returncode}",
             NOW)
 
 
@@ -903,12 +960,12 @@ def vulnerabilities():
 
 
 def parse_dpkg_verify(text):
-    """Classify `dpkg --verify` lines: changed programs fail; config changes, missing and unreadable are reported."""
+    """Classify `dpkg --verify` lines: only configuration changes are informational."""
     out = {"changed_programs": [], "changed_config": 0, "missing": 0, "unreadable": 0}
     for line in text.splitlines():
         parts = line.split()
         if len(parts) < 2:
-            continue
+            raise ValueError("invalid dpkg verification output")
         flags = parts[0]
         is_config = len(parts) >= 3 and parts[1] == "c"
         path = parts[2] if is_config else parts[1]
@@ -921,6 +978,8 @@ def parse_dpkg_verify(text):
                 out["changed_programs"].append(path)
         elif len(flags) == 9 and flags[2] == "?":
             out["unreadable"] += 1
+        else:
+            raise ValueError("unrecognized dpkg verification flags")
     return out
 
 
@@ -930,7 +989,7 @@ def dpkg_verify_cached():
     try:
         data = json.loads(cache.read_text())
         when = ts(data["checked_at"])
-        if age_h(when) < DPKG_VERIFY_HOURS:
+        if 0 <= age_h(when) < DPKG_VERIFY_HOURS:
             return data["result"], when
     except (OSError, ValueError, KeyError):
         pass
@@ -938,6 +997,8 @@ def dpkg_verify_cached():
     if result.returncode not in (0, 1):  # 1 means differences were found
         raise RuntimeError("dpkg --verify failed")
     parsed = parse_dpkg_verify(result.stdout)
+    if result.returncode and not any(parsed.values()):
+        raise RuntimeError("dpkg verification returned no usable evidence")
     STATE.mkdir(parents=True, exist_ok=True)
     cache.write_text(json.dumps({"checked_at": NOW.isoformat(timespec="seconds"), "result": parsed}) + "\n")
     return parsed, NOW
@@ -945,10 +1006,11 @@ def dpkg_verify_cached():
 
 def unowned_setid_files():
     """SUID/SGID files on the root file system that belong to no installed package."""
-    found = run(["find", "/", "-xdev", "(", "-path", "/proc", "-o", "-path", "/sys", ")", "-prune",
-                 "-o", "-type", "f", "-perm", "/6000", "-print"], timeout=600).stdout.splitlines()
-    if not found:
-        raise RuntimeError("no SUID files found; the search probably failed")
+    result = run(["find", "/", "-xdev", "(", "-path", "/proc", "-o", "-path", "/sys", ")", "-prune",
+                  "-o", "-type", "f", "-perm", "/6000", "-print"], timeout=600)
+    found = result.stdout.splitlines()
+    if result.returncode or not found:
+        raise RuntimeError("incomplete SUID/SGID search")
     return found, [f for f in found if run(["dpkg", "-S", f]).returncode != 0]
 
 
@@ -957,7 +1019,7 @@ def malware_protection():
     verify, verified_at = dpkg_verify_cached()
     setid, unowned = unowned_setid_files()
     changed = verify["changed_programs"]
-    ok = not changed and not unowned
+    ok = not changed and not unowned and not verify["missing"] and not verify["unreadable"]
     detail = (f"dpkg verify {age_h(verified_at):.0f} h ago: {len(changed)} changed program files"
               + (f" ({', '.join(changed[:3])})" if changed else "")
               + f", {verify['changed_config']} changed config files, {verify['missing']} missing, "
@@ -966,8 +1028,13 @@ def malware_protection():
     return ok, detail, verified_at
 
 def clock_sync():
-    out = run(["timedatectl", "show", "-p", "NTP", "-p", "NTPSynchronized"]).stdout
-    vals = dict(l.split("=", 1) for l in out.splitlines() if "=" in l)
+    result = run(["timedatectl", "show", "-p", "NTP", "-p", "NTPSynchronized"])
+    if result.returncode:
+        return False, "clock status unavailable", None
+    lines = result.stdout.splitlines()
+    if len(lines) != 2:
+        return False, "clock status incomplete", None
+    vals = dict(line.split("=", 1) for line in lines)
     ntp, synced = vals.get("NTP") == "yes", vals.get("NTPSynchronized") == "yes"
     return ntp and synced, f"NTP {'enabled' if ntp else 'DISABLED'}; clock {'synchronised' if synced else 'NOT synchronised'}", NOW
 

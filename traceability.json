@@ -6,9 +6,9 @@
     {
       "artefact_id": "ART-AEDD4A08",
       "control_id": "A.8.32",
-      "operation": "Change management PR-merge verification on tracked configuration repository",
+      "operation": "Verify main changes against merged PRs and independent approvals of the final PR head",
       "implementation": "evidence-collector/collect.py:change_management",
-      "test": "evidence-collector/test_collect.py:test_first_parent_merges_pass_ignoring_branch_commits",
+      "test": "evidence-collector/test_collect.py:test_squash_merge_requires_independent_approval",
       "evidence_id": "A.8.32_obj",
       "coverage": "automated"
     },
@@ -33,18 +33,18 @@
     {
       "artefact_id": "ART-736F5EFF",
       "control_id": "A.8.20",
-      "operation": "Host firewall and listening-socket boundary check",
+      "operation": "UFW configuration, public TCP listeners and Funnel exposure",
       "implementation": "evidence-collector/collect.py:network_security",
-      "test": "evidence-collector/test_oscal.py:test_collect_controls_template_and_oscal_identifiers",
+      "test": "evidence-collector/test_collect.py:test_network_security_firewall_and_listeners",
       "evidence_id": "A.8.20_obj",
       "coverage": "partial"
     },
     {
       "artefact_id": "ART-63572055",
       "control_id": "A.8.24",
-      "operation": "Host TLS certificate expiry and cryptographic posture check",
+      "operation": "TLS certificate trust and expiry for served endpoints",
       "implementation": "evidence-collector/collect.py:cryptography",
-      "test": "evidence-collector/test_oscal.py:test_collect_controls_template_and_oscal_identifiers",
+      "test": "evidence-collector/test_collect.py:test_cryptography_tls_trust_and_expiry",
       "evidence_id": "A.8.24_obj",
       "coverage": "partial"
     },
@@ -78,9 +78,9 @@
     {
       "artefact_id": "ART-2AEF3F48",
       "control_id": "A.8.2",
-      "operation": "Host privileged user and sudoers boundary inspection",
+      "operation": "Session NoNewPrivs and non-interactive sudo probe",
       "implementation": "evidence-collector/collect.py:privileged_access",
-      "test": "evidence-collector/test_oscal.py:test_collect_controls_template_and_oscal_identifiers",
+      "test": "evidence-collector/test_collect.py:test_privileged_access_session_and_sudo",
       "evidence_id": "A.8.2_obj",
       "coverage": "partial"
     },
@@ -116,16 +116,16 @@
       "control_id": "A.8.17",
       "operation": "Host NTP clock synchronization check",
       "implementation": "evidence-collector/collect.py:clock_sync",
-      "test": "evidence-collector/test_oscal.py:test_collect_controls_template_and_oscal_identifiers",
+      "test": "evidence-collector/test_collect.py:test_clock_sync_requires_enabled_and_synchronised",
       "evidence_id": "A.8.17_obj",
       "coverage": "partial"
     },
     {
       "artefact_id": "ART-89094017",
       "control_id": "A.8.7",
-      "operation": "Host malware/integrity protection status check",
+      "operation": "Package integrity and root-filesystem set-ID file ownership",
       "implementation": "evidence-collector/collect.py:malware_protection",
-      "test": "evidence-collector/test_oscal.py:test_collect_controls_template_and_oscal_identifiers",
+      "test": "evidence-collector/test_collect.py:test_malware_protection_integrity_and_ownership",
       "evidence_id": "A.8.7_obj",
       "coverage": "partial"
     },

@@ -2,17 +2,15 @@
 """Repeatable, leak-gated sync pipeline for grc-engineering-portfolio.
 
 Assembles the public-ready GRC Engineering Portfolio from local source repositories
-without hardcoding machine-local paths or modifying any private source checkout:
+without hardcoding machine-local paths or modifying any private source checkout.
 
-1. Re-exports the static ISMS site, 205 ISO/IEC 27001:2022 templates, Markdown pages,
-   and llms.txt via prepare-public.py --repo-only.
-2. Injects the interactive NIST OSCAL 1.2.2 Assessment Results viewer into site/.
-3. Exports the sanitized 84-test Annex A evidence collector + OSCAL 1.2.2 generator.
-4. Exports the license-clean CIS Ubuntu 26.04 L1 x 6-framework crosswalk.
-5. Exports the sanitized 6-week AWS compliance-as-code pipeline (from git archive).
-6. Exports all 8 runnable GRC engineering labs including ITGC workbook (from git archive)
-   and rebuilds site/assets/control-room/agent-policy.wasm from relative paths.
-7. Packages the offline NIST SP 800-53 Rev 5 OSCAL + OLIR Control Lookup CLI with
+The site and template exports are frozen at v1.1.0.
+
+1. Exports the sanitized Annex A evidence collector + OSCAL 1.2.2 generator.
+2. Exports the license-clean CIS Ubuntu 26.04 L1 x 6-framework crosswalk.
+3. Exports the sanitized 6-week AWS compliance-as-code pipeline (from git archive).
+4. Exports the 7 curated GRC engineering labs including ITGC workbook (from git archive).
+5. Packages the offline NIST SP 800-53 Rev 5 OSCAL + OLIR Control Lookup CLI with
    public-domain NIST data compressed deterministically as .json.gz.
 
 All paths are supplied via CLI flags or PORTFOLIO_* environment variables so this
@@ -202,7 +200,7 @@ def sync_cis_crosswalk(isms_repo: Path, out: Path) -> None:
             "- [ISMS processes](portfolio/processes.md): owners, inputs, steps and outputs",
             "- [ISMS processes](portfolio/processes.md): owners, inputs, steps and outputs\n"
             "- [CIS benchmark crosswalk](portfolio/cis-crosswalk.md): 274 CIS Ubuntu 26.04 L1 recommendations mapped to ISO 27001 Annex A, NIST CSF 2.0, NIS2 Art. 21(2), PCI DSS v4.0.1, BSI IT-Grundschutz, and CIS Controls v8\n"
-            "- [Engineering projects](engineering/README.md): AWS compliance-as-code pipeline, 7 GRC engineering labs (including ITGC testing workbook), and offline NIST SP 800-53 Rev 5 OSCAL/OLIR lookup CLI\n"
+            "- [Engineering projects](engineering/README.md): local MCP policy gate, historical AWS demonstration, 7 GRC labs and offline OSCAL/OLIR lookup CLI\n"
             "- [Evidence collector](evidence-collector/README.md): 14 Annex A checks + NIST OSCAL 1.2.2 Assessment Results generator",
         )
         llms_path.write_text(llms_text, encoding="utf-8")
@@ -211,7 +209,7 @@ def sync_cis_crosswalk(isms_repo: Path, out: Path) -> None:
 
 
 def sync_evidence_collector(isms_repo: Path, out: Path) -> None:
-    """Export and neutralize the 84-test Annex A evidence collector + OSCAL 1.2.2 generator."""
+    """Export and neutralize the Annex A evidence collector + OSCAL 1.2.2 generator."""
     src_dir = isms_repo / "evidence"
     dst_dir = out / "evidence-collector"
     dst_dir.mkdir(parents=True, exist_ok=True)
@@ -269,7 +267,7 @@ def sync_evidence_collector(isms_repo: Path, out: Path) -> None:
             text = text.replace(old, new)
         (dst_dir / name).write_text(text, encoding="utf-8")
 
-    print("[ok] Evidence collector (OSCAL 1.2.2 + 84-test suite) synced and neutralized.")
+    print("[ok] Evidence collector (OSCAL 1.2.2 + tests) synced and neutralized.")
 
 
 def sync_compliance_pipeline(challenge_repo: Path, out: Path) -> None:
@@ -374,7 +372,7 @@ def sync_compliance_pipeline(challenge_repo: Path, out: Path) -> None:
 
 
 def sync_grc_labs(labs_repo: Path, out: Path) -> None:
-    """Export the 7 curated runnable GRC engineering labs from origin/main and rebuild browser Wasm."""
+    """Export the 7 curated runnable GRC engineering labs from origin/main."""
     dst = out / "engineering" / "grc-labs"
     keep_dirs = [
         "grc-automation",

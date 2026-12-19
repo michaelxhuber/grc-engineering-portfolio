@@ -1,6 +1,6 @@
 # NIST SP 800-53 Rev 5 OSCAL and OLIR Control Lookup CLI
 
-An offline, standard-library Python CLI for looking up NIST SP 800-53 Rev 5.2.0 controls (1,196 catalog IDs), control enhancements, parameter substitutions, supplemental guidance, and reference-only NIST OLIR ID-to-ID crosswalks across **6 reachable target frameworks** (unit-tested under `<1500 ms` per CLI invocation).
+An offline, standard-library Python CLI for looking up NIST SP 800-53 Rev 5.2.0 controls (1,196 catalog IDs), control enhancements, parameter substitutions, supplemental guidance, and reference-only NIST OLIR ID-to-ID crosswalks across **6 reachable target frameworks**. The runtime test requires `AC-2 --crosswalk --json` to finish in under 1500 ms.
 
 ## Purpose
 
@@ -44,4 +44,4 @@ Accepts canonical or shorthand IDs (`AC-2`, `ac-02`, `AC-2(1)`, `ac-2.01`, `ac-2
 python3 -B -m unittest discover -s tests -p 'test_*.py' -v
 ```
 
-Tests verify ID normalization, parameter placeholder resolution (no raw `{{ insert: param }}` tokens), enhancement lookup, live multi-framework crosswalks, and three fail-closed mutation proofs (unknown control ID, malformed ID, corrupt catalog JSON).
+Tests verify ID normalization, parameter placeholder resolution (no raw `{{ insert: param }}` tokens), enhancement lookup, offline multi-framework crosswalks, and three fail-closed mutation proofs (unknown control ID, malformed ID, corrupt catalog JSON).
