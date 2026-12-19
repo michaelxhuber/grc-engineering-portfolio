@@ -168,7 +168,16 @@
     {
       "artefact_id": "ART-AF60662E",
       "control_id": "A.8.2",
-      "operation": "MCP Policy Gate minimal-verb tools/list filter and fail-closed tools/call contract (Ops 1-5, 7; runtime proxy and OSCAL Op 10 in PR 2-3)",
+      "operation": "MCP stdio enforcement and OSCAL 1.2.2 Assessment Results (Ops 1-5, 7, 10). Local simulation excludes non-bypassable egress (Op 8) and microVM isolation (Op 11).",
+      "implementation": "engineering/mcp-policy-gate/proxy/server.py:dispatch",
+      "test": "engineering/mcp-policy-gate/tests/test_demo.py:test_demo_matches_dispatch_and_traceability",
+      "evidence_id": "ART-AF60662E.mcp-gate",
+      "coverage": "partial"
+    },
+    {
+      "artefact_id": "ART-AF60662E",
+      "control_id": "A.8.2",
+      "operation": "MCP Policy Gate minimal-verb tools/list filter and fail-closed tools/call Rego contract (Ops 1-5, 7)",
       "implementation": "engineering/mcp-policy-gate/policy/mcp_gate.rego:verdict",
       "test": "engineering/mcp-policy-gate/policy/mcp_gate_test.rego:test_approval_arg_swap_toctou_denied",
       "evidence_id": "mcp.gate.result",
