@@ -10,6 +10,23 @@ In this portfolio I test proposed changes to cloud infrastructure, collect evide
 
 [Governance documents](portfolio/index.md) · [Engineering projects](engineering/README.md) · [Five-minute reviewer guide](REVIEWER-GUIDE.md) · [Verify the repository](#verify-the-repository)
 
+## Five-minute walkthrough
+
+I follow three controls from the Statement of Applicability to a test you can rerun: a Terraform plan check, a certificate expiry check and an AI agent authorization check. Each section ends with what the evidence supports and what it doesn't.
+
+VIDEO_URL_PLACEHOLDER
+
+| Time | Chapter |
+|---|---|
+| 0:00 | From Annex A to the cloud policy and cryptography control |
+| 0:55 | How I review a control in seven steps |
+| 1:14 | Cloud infrastructure: would I approve this plan? |
+| 2:06 | Evidence collection: is renewal due? |
+| 3:14 | AI agent authorization: who can deploy? |
+| 4:29 | What the evidence supports |
+
+The recording shows the v1.3.0 release. The command output is real; the narration is synthesized with ElevenLabs.
+
 ## How I review a control
 
 **Risk → Requirement → Implementation → Test → Evidence → Assessment → Limitation**
@@ -47,15 +64,6 @@ The [Statement of Applicability](portfolio/soa.md) records design decisions for 
 The [traceability records](traceability.json) show which parts I've tested. Each entry links a requirement to its implementation, test, evidence ID and coverage. For example, A.8.2 has separate entries for the agent's policy and the runtime test that checks whether the tool received a call. [CI checks these links](tools/validate_templates.py).
 
 The [seven engineering labs](engineering/grc-labs/README.md) include IAM auditing and an IT general controls workbook. I use the [offline NIST lookup](engineering/oscal-control-lookup/README.md) and [CIS Ubuntu crosswalk](portfolio/cis-crosswalk.md) to find related requirements.
-
-<details>
-<summary>Earlier video walkthrough of the AWS project (80 seconds)</summary>
-
-This recording shows an earlier version of the repository.
-
-https://github.com/user-attachments/assets/7517d5e8-0e68-4b43-87bf-a128e5ff7925
-
-</details>
 
 ## Verify the repository
 
