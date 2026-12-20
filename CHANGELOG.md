@@ -2,6 +2,11 @@
 
 All notable changes to this portfolio are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.3.1] - 2026-12-20
+
+### Changed
+- The [portfolio overview](README.md) opens with a five-minute narrated walkthrough of the three case studies at v1.3.0, with chapters. It replaces the earlier 80-second AWS recording.
+
 ## [1.3.0] - 2026-12-19
 
 ### Added
