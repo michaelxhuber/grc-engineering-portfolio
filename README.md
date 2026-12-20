@@ -14,7 +14,7 @@ In this portfolio I test proposed changes to cloud infrastructure, collect evide
 
 I follow three controls from the Statement of Applicability to a test you can rerun: a Terraform plan check, a certificate expiry check and an AI agent authorization check. Each section ends with what the evidence supports and what it doesn't.
 
-VIDEO_URL_PLACEHOLDER
+https://github.com/user-attachments/assets/423cc19e-19ce-4989-a0e3-72194d54a2d5
 
 | Time | Chapter |
 |---|---|
