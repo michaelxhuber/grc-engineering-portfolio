@@ -11,13 +11,9 @@ A public GRC engineering portfolio:
 - `engineering/`: an AWS compliance-as-code pipeline, GRC labs and an OSCAL lookup CLI.
 - `site/`: an offline site.
 
-Most of it is **generated**. `tools/sync-portfolio.py` exports these folders from the author's private sources and replaces them on every sync:
-- `site/`, `portfolio/` and `isms-templates/`
-- `evidence-collector/`
-- the `engineering/` subfolders
-- `llms.txt`, `LICENSE` and `LICENSE-CODE`
+Change everything here, through pull requests, with one exception: `site/` and `isms-templates/` are frozen at v1.1.0 (`e72855e`), and CI fails on any change to them.
 
-An edit to those paths in this repository is overwritten the next time the maintainer syncs from the private source repos. External contributors can still open PRs against these paths normally—just note in the PR which generated files changed so the maintainer can mirror accepted changes upstream. Root files such as `README.md`, `CHANGELOG.md` and this file, plus `.github/`, `.agents/`, `.claude/`, `tools/` and `scripts/`, are kept between syncs.
+`evidence-collector/` reads all host-specific values from `ISMS_*` environment variables. Keep host names, unit names and metric prefixes out of the code and in those variables.
 
 ## Checks
 
@@ -48,13 +44,17 @@ CI (`.github/workflows/checks.yml`) runs the same checks, plus NIST OSCAL JSON S
 
   The privacy gate and gitleaks block these.
 - **Framework references by ID only.** Cite ISO, CIS, PCI DSS and other standards by clause or control ID and short title. Never copy normative text. `tools/validate_templates.py` holds the allowed ID formats for all 11 frameworks.
-- **Write for public readers.** User-facing docs (`README.md`, `CHANGELOG.md`, `portfolio/`, `.agents/skills/`) are read by people who don't have the maintainer's private repos or sync scripts. Keep internal sync/export details out of user-facing docs and scoped to `AGENTS.md` and `tools/sync-portfolio.py`.
-- **Keep the counts true.** If you add tests, templates or controls, update the numbers in `README.md`. Counts in synced files (`evidence-collector/README.md`, `llms.txt`) must change in the source too.
+- **Write for public readers.** Docs, code comments and PR text in this repository are read by people outside it. Describe only what is in this repository; don't mention other repositories, hosts or internal workflows.
+- **Keep the counts true.** If you add tests, templates or controls, update the numbers in `README.md`, `evidence-collector/README.md` and `llms.txt`.
 - **Changelog.** Add a line under a new version in `CHANGELOG.md` for every user-visible change. Versions follow Semantic Versioning.
 
 ## Pull requests
 
-Keep each pull request to one change. Link an issue (`Fixes #N`), say how to reproduce a bug, and list what you ran. Use the `bug`, `enhancement`, `documentation` and `evidence-collector` labels.
+- **Branch:** a type prefix and a short slug, for example `docs/readme-walkthrough-video`, `fix/collector-metric-prefix` or `feat/mcp-policy-gate-proxy`. Use `docs/`, `fix/`, `feat/`, `test/` or `chore/`. Don't name branches after the agent (`claude/`, `agy/`, `codex/`).
+- **Title:** an imperative sentence in sentence case. Add the version in parentheses when the PR ships one, for example `(v1.3.2)`.
+- **Body:** a short summary of what changed and why, then `## Verification` with what you ran and the results.
+- **Label:** add one of `documentation`, `bug`, `enhancement`, `evidence-collector` or `accessibility` when you open the PR.
+- Keep each pull request to one change. Link an issue (`Fixes #N`) and say how to reproduce a bug.
 
 ## Skills
 

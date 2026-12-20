@@ -224,7 +224,6 @@ jobs:
               ".gitleaks.toml",
               ".github/workflows/checks.yml",
               "tools/check-site.py",
-              "tools/sync-portfolio.py",
               "engineering/grc-labs/itgc-workbook/itgc/redact.py",
               "engineering/grc-labs/itgc-workbook/tests/fixtures/lynis-report-synthetic.dat",
           }
