@@ -2,6 +2,15 @@
 
 All notable changes to this portfolio are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] - 2026-12-19
+
+### Added
+- A [five-minute reviewer guide](REVIEWER-GUIDE.md) follows A.8.24 from the risk of overlooking a log bucket through a Terraform plan test, a separate TLS observation and the limits of each result ([#10](https://github.com/michaelxhuber/grc-engineering-portfolio/pull/10)).
+- The [collector case study](evidence-collector/CASE-STUDY.md) distinguishes certificate validity from evidence freshness and shows how to verify approval of a merged revision ([#10](https://github.com/michaelxhuber/grc-engineering-portfolio/pull/10)).
+
+### Changed
+- The [portfolio overview](README.md), [engineering index](engineering/README.md), [governance overview](portfolio/index.md) and [plain-text index](llms.txt) show how to assess a control in seven stages across cloud infrastructure, evidence collection and AI agent authorization ([#10](https://github.com/michaelxhuber/grc-engineering-portfolio/pull/10)).
+
 ## [1.2.1] - 2026-12-19
 
 ### Fixed

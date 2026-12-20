@@ -1,28 +1,41 @@
-# ISMS System Portfolio
+# Governance behind the engineering projects
 
-Michael Huber, ISMS / BCMS and GRC practitioner.
+I use the [Statement of Applicability](soa.md) to record which controls apply and why. The [processes](processes.md) identify who does the work. When I review a control, I use those documents to decide what to test and whose evidence to ask for.
 
-I design information security management systems as operating systems for governance: explicit decisions, repeatable workflows, traceable evidence, and measurable improvement.
+**Michael Huber** · ISMS, business continuity and GRC practitioner
 
-## At a glance
+[Five-minute reviewer guide](../REVIEWER-GUIDE.md) · [Engineering projects](../engineering/README.md) · [Repository overview](../README.md)
 
-- 205 documented artefacts, 22 of them required by ISO/IEC 27001
-- 18 processes and 90 controls
-- 11 frameworks mapped: CIS Controls v8, GDPR, ISO 22301, ISO 27001, ISO 27002, ISO 42001, NIS2, NIST CSF, NIST RMF, PCI DSS, SOC 2
-- 19 learning labs
+## From a control to a decision
+
+**Risk → Requirement → Implementation → Test → Evidence → Assessment → Limitation**
+
+The [engineering projects](../engineering/README.md#how-the-three-reviews-work) apply these stages to cloud infrastructure, evidence collection and AI agent authorization. The [cryptography template](../isms-templates/cryptography-management-and-key-control.md) illustrates why a single control can lead to different tests. It covers both storage and transport.
+
+| Decision | Evidence a reviewer can inspect | What remains open |
+|---|---|---|
+| Does the plan configure encryption for the primary and log buckets? | [AWS case study](../engineering/compliance-pipeline/CASE-STUDY.md) · Compare the passing plan with two SC-28 failures. | The encryption state of deployed resources and stored objects. |
+| Did the listed TLS endpoints present trusted certificates with at least 14 days left? | [Collector case study](../evidence-collector/CASE-STUDY.md) · Compare the certificate lifetime with the observation's expiry. | The condition of those endpoints after collection. |
+
+Search [traceability.json](../traceability.json) for `ART-63572055`. The evidence IDs are `compliance.sc28_aws` for the historical plan check and `A.8.24_obj` for the collector's partial assessment. A reviewer can follow each record to its implementation and test.
+
+## Applying the same method to authority
+
+The [Change Control Procedure](../isms-templates/change-control-procedure.md) raises a question about human approval (A.8.32). The [GitHub check](../evidence-collector/README.md#what-counts-as-evidence) can verify an approval on the final revision. Review quality still calls for judgment.
+
+[AI Agent Governance](../isms-templates/ai-agent-governance-control.md) raises a related question about delegated authority (A.8.2). The [MCP case study](../engineering/mcp-policy-gate/CASE-STUDY.md) compares a denied request with the calls a mock tool received. That result applies to the simulated session.
+
+## Read the ISMS
+
+- The [artefact library](library.md) groups **205 templates** by document type, including **90 control templates**. It also includes policies, procedures and records.
+- The [Statement of Applicability](soa.md) records decisions for **93 ISO/IEC 27001:2022 Annex A controls**. These entries describe the intended design. One template can address several controls, and one control can lead to several tests.
+- The [18 ISMS processes](processes.md) describe owners, inputs, steps and outputs.
+- The [CIS Ubuntu 26.04 L1 crosswalk](cis-crosswalk.md) relates 274 recommendation IDs to six frameworks. Use it to find relevant requirements. Assess implementation separately.
 
 ## Certifications
 
-- Certified in Governance, Risk and Compliance (CGRC), ISC2, issued 2026-04, valid until 2029-04: https://www.credly.com/badges/f15e484f-9d3a-45eb-880b-3c1e0548a5a3
-- Systems Security Certified Practitioner (SSCP), ISC2, issued 2025-06, valid until 2028-06: https://www.credly.com/badges/cfa865a3-2b2d-4155-931f-9557fd150265
-- CompTIA Security+, CompTIA, issued 2025-05, valid until 2028-05: https://www.credly.com/badges/49fbce64-be52-4342-b7bf-069401063876/public_url
+- [Certified in Governance, Risk and Compliance (CGRC)](https://www.credly.com/badges/f15e484f-9d3a-45eb-880b-3c1e0548a5a3) · ISC2 · April 2026 to April 2029
+- [Systems Security Certified Practitioner (SSCP)](https://www.credly.com/badges/cfa865a3-2b2d-4155-931f-9557fd150265) · ISC2 · June 2025 to June 2028
+- [CompTIA Security+](https://www.credly.com/badges/49fbce64-be52-4342-b7bf-069401063876/public_url) · CompTIA · May 2025 to May 2028
 
-## Pages
-
-- [Artefact library](library.md)
-- [Statement of Applicability](soa.md)
-- [ISMS processes](processes.md)
-- [CIS Ubuntu 26.04 L1 multi-framework crosswalk](cis-crosswalk.md) (274 recommendations mapped across ISO 27001, NIST CSF 2.0, NIS2, PCI DSS v4.0.1, BSI IT-Grundschutz 2023/++, and CIS Controls v8)
-
----
-Licence: content CC BY 4.0, code MIT · Author: Michael Huber
+[CC BY 4.0](../LICENSE) · Code under [MIT](../LICENSE-CODE) · Michael Huber
