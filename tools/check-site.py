@@ -37,7 +37,6 @@ PATTERN_DEFINITION_FILES = {
     ".gitleaks.toml",
     ".github/workflows/checks.yml",
     "tools/check-site.py",
-    "tools/sync-portfolio.py",
 }
 
 EXAMPLE_AWS_ACCOUNTS = {"111122223333", "123456789012", "444455556666"}

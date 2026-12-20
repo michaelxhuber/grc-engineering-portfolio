@@ -42,6 +42,7 @@ VPS_REPO = ENV("ISMS_CONFIG_REPO", "")       # GitHub owner/name of the server c
 BRIDGE_LOG = Path(ENV("ISMS_BRIDGE_LOG", str(Path.home() / ".sync-bridge.log")))
 BRIDGE_UNIT = ENV("ISMS_BRIDGE_UNIT", "sync-bridge.service")
 SYNC_METRICS = ENV("ISMS_SYNC_METRICS", "")  # Prometheus textfile for sync client metrics (A.8.15, A.8.16)
+SYNC_METRIC_PREFIX = ENV("ISMS_SYNC_METRIC_PREFIX", "sync_client_")  # metric name prefix in the textfile
 SYNC_UNIT = ENV("ISMS_SYNC_UNIT", "")        # systemd service unit of the Sync client (optional cross-check)
 SYNC_METRICS_MAX_MINUTES = float(ENV("ISMS_SYNC_METRICS_MAX_MINUTES", "10"))
 SYNC_MAX_STALE_MINUTES = float(ENV("ISMS_SYNC_MAX_STALE_MINUTES", "15"))
@@ -507,12 +508,8 @@ def configuration_management():
             ts(last["createdAt"]))
 
 
-SYNC_REQUIRED_METRICS = (
-    "sync_client_up",
-    "sync_client_restarts",
-    "sync_client_last_synced_timestamp_seconds",
-    "sync_client_metrics_last_run_timestamp_seconds",
-)
+SYNC_METRIC_NAMES = ("up", "restarts", "last_synced_timestamp_seconds", "metrics_last_run_timestamp_seconds")
+SYNC_REQUIRED_METRICS = tuple("sync_client_" + n for n in SYNC_METRIC_NAMES)
 
 
 def _read_sync_metrics():
@@ -523,10 +520,13 @@ def _read_sync_metrics():
         metrics = parse_prom_metrics(p)
     except (OSError, ValueError) as exc:
         return None, f"sync client metrics unreadable ({type(exc).__name__})"
-    missing = [k for k in SYNC_REQUIRED_METRICS if k not in metrics]
+    # Map the configured prefix (e.g. "node_sync_client_") onto the canonical "sync_client_" names.
+    renamed = {"sync_client_" + k[len(SYNC_METRIC_PREFIX):]: v for k, v in metrics.items()
+               if k.startswith(SYNC_METRIC_PREFIX)}
+    missing = [SYNC_METRIC_PREFIX + n for n in SYNC_METRIC_NAMES if "sync_client_" + n not in renamed]
     if missing:
         return None, f"sync client metrics incomplete: missing {', '.join(missing)}"
-    return metrics, ""
+    return renamed, ""
 
 
 def monitoring():

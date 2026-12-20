@@ -2,7 +2,7 @@
 
 A standard-library Python collector that checks 14 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
 
-The 90 collector tests use fixtures. Running them requires no access to the systems being assessed.
+The 92 collector tests use fixtures. Running them requires no access to the systems being assessed.
 
 ## How it works
 
@@ -37,6 +37,8 @@ The 90 collector tests use fixtures. Running them requires no access to the syst
 For each matched PR, a GitHub user other than the PR author must have approved the final head SHA by merge time. A dismissed approval or a later request for changes from that reviewer invalidates their approval. The result distinguishes unmatched commits from PRs lacking approval evidence. This verifies a recorded decision, without assessing review quality. Empty history and unavailable API data fail closed.
 
 The optional merge audit checks for failures of `ISMS_MERGE_AUDIT_JOB` (default `merge-audit`) in the latest 100 runs of `ISMS_CI_WORKFLOW` (default `ci.yml`) on `main` within the same window. It requires Actions read access. Set `ISMS_MERGE_AUDIT_JOB` to an empty string to disable this additional check. Approval evidence remains required.
+
+**Sync client metrics (A.8.15, A.8.16).** Set `ISMS_SYNC_METRICS` to a Prometheus textfile with `sync_client_up`, `sync_client_restarts`, `sync_client_last_synced_timestamp_seconds` and `sync_client_metrics_last_run_timestamp_seconds`. If your exporter uses another prefix, set `ISMS_SYNC_METRIC_PREFIX` (default `sync_client_`). A missing metric under the configured prefix fails both checks.
 
 **Host checks.** A.8.20 reads UFW configuration files and inspects listening sockets. Live firewall rules remain outside this check. A.8.2 observes one process and command, so it cannot establish every sudoers permission. A.8.7 requires a complete root-filesystem search and fails if permissions prevent it. Changes to package configuration files are reported separately.
 

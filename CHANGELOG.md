@@ -2,6 +2,15 @@
 
 All notable changes to this portfolio are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.3.2] - Unreleased
+
+### Added
+- `ISMS_SYNC_METRIC_PREFIX` lets the [collector](evidence-collector/README.md) read sync client metrics that an exporter writes under another prefix (default `sync_client_`). A missing metric under the configured prefix still fails A.8.15 and A.8.16.
+- [AGENTS.md](AGENTS.md) lists the branch, title, body and label conventions for pull requests.
+
+### Removed
+- `tools/sync-portfolio.py`. Every folder except the frozen `site/` and `isms-templates/` is now edited directly in this repository.
+
 ## [1.3.1] - 2026-12-20
 
 ### Changed
