@@ -2,6 +2,14 @@
 
 All notable changes to this portfolio are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.3.2] - 2026-12-20
+
+### Changed
+- This repository is now the source of truth for the evidence collector and the engineering projects. `tools/sync-portfolio.py` only exports the CIS crosswalk, so a sync can no longer overwrite fixes made here. [AGENTS.md](AGENTS.md) describes the new boundaries and the pull request conventions.
+
+### Added
+- `ISMS_SYNC_METRIC_PREFIX` lets the collector read sync client metrics under another prefix. A missing metric under the configured prefix still fails A.8.15 and A.8.16.
+
 ## [1.3.1] - 2026-12-20
 
 ### Changed

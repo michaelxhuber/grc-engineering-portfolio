@@ -338,6 +338,24 @@ class SyncMonitoringAndLoggingTests(unittest.TestCase):
         self.assertFalse(ok2)
         self.assertIn("incomplete", detail2)
 
+    def test_monitoring_reads_configured_metric_prefix(self):
+        text = self.prom.read_text(encoding="utf-8").replace("sync_client_", "kb_sync_client_")
+        self.prom.write_text(text, encoding="utf-8")
+        ok, detail, _ = collect.monitoring()
+        self.assertFalse(ok)
+        self.assertIn("missing sync_client_up", detail)
+        with patch.object(collect, "SYNC_METRIC_PREFIX", "kb_sync_client_"):
+            ok, detail, when = collect.monitoring()
+        self.assertTrue(ok, detail)
+        self.assertEqual(when, self.now - collect.dt.timedelta(minutes=2))
+
+    def test_configured_prefix_fails_closed_on_default_names(self):
+        with patch.object(collect, "SYNC_METRIC_PREFIX", "kb_sync_client_"):
+            ok, detail, when = collect.monitoring()
+        self.assertFalse(ok)
+        self.assertIsNone(when)
+        self.assertIn("missing kb_sync_client_up", detail)
+
     def test_logging_passes_when_journald_active_and_heartbeat_fresh(self):
         ok, detail, when = collect.logging_control()
         self.assertTrue(ok, detail)

@@ -11,13 +11,13 @@ A public GRC engineering portfolio:
 - `engineering/`: an AWS compliance-as-code pipeline, GRC labs and an OSCAL lookup CLI.
 - `site/`: an offline site.
 
-Most of it is **generated**. `tools/sync-portfolio.py` exports these folders from the author's private sources and replaces them on every sync:
-- `site/`, `portfolio/` and `isms-templates/`
-- `evidence-collector/`
-- the `engineering/` subfolders
-- `llms.txt`, `LICENSE` and `LICENSE-CODE`
+This repository is the source of truth for `evidence-collector/`, `engineering/`, the root docs, `tools/` and `scripts/`. Change them here, through pull requests.
 
-An edit to those paths in this repository is overwritten the next time the maintainer syncs from the private source repos. External contributors can still open PRs against these paths normally—just note in the PR which generated files changed so the maintainer can mirror accepted changes upstream. Root files such as `README.md`, `CHANGELOG.md` and this file, plus `.github/`, `.agents/`, `.claude/`, `tools/` and `scripts/`, are kept between syncs.
+Two parts are not edited here:
+- `site/` and `isms-templates/` are frozen at v1.1.0 (`e72855e`). CI fails on any change to them.
+- `portfolio/cis-crosswalk.md` and `portfolio/cis-crosswalk.json` are exported from the maintainer's private ISMS repository by `tools/sync-portfolio.py`. Propose changes to them in a PR and note that the maintainer must mirror them upstream.
+
+The maintainer's live evidence collector runs `evidence-collector/collect.py` from this repository, configured entirely through `ISMS_*` environment variables. Keep host-specific names out of the code and in those variables.
 
 ## Checks
 
@@ -53,6 +53,11 @@ CI (`.github/workflows/checks.yml`) runs the same checks, plus NIST OSCAL JSON S
 - **Changelog.** Add a line under a new version in `CHANGELOG.md` for every user-visible change. Versions follow Semantic Versioning.
 
 ## Pull requests
+
+- **Branch:** a type prefix and a short slug, for example `docs/readme-walkthrough-video`, `fix/collector-metric-prefix` or `feat/mcp-policy-gate-proxy`. Use `docs/`, `fix/`, `feat/`, `test/` or `chore/`. Don't name branches after the agent (`claude/`, `agy/`, `codex/`).
+- **Title:** an imperative sentence in sentence case. Add the version in parentheses when the PR ships one, for example `(v1.3.2)`.
+- **Body:** a short summary of what changed and why, then `## Verification` with what you ran and the results. Add `## Maintainer note` when an exported file changed.
+- **Label:** add one of `documentation`, `bug`, `enhancement`, `evidence-collector` or `accessibility` when you open the PR.
 
 Keep each pull request to one change. Link an issue (`Fixes #N`), say how to reproduce a bug, and list what you ran. Use the `bug`, `enhancement`, `documentation` and `evidence-collector` labels.
 
