@@ -60,4 +60,6 @@ I would accept the scoped grant for this job and reject the wildcard grant. The 
 
 ### 7. Limitation
 
-This is a plan-time check for one workload. It requires exact spelling. Other IAM resource types, conditional statements and incomplete plans fail the check and need manual review. A passing result says nothing about other policies already attached to the role. For a live review, I would inspect effective permissions and verify that the role can read the approved file and cannot read a different report.
+This is a plan-time check for one workload. It requires exact spelling. Other IAM resource types, conditional statements and incomplete plans fail the check and need manual review.
+
+The check skips resource-based policies, including an S3 bucket policy (`aws_s3_bucket_policy`) in the same plan. A passing result also says nothing about other policies already attached to the role. For a live review, I would inspect effective permissions and verify that the role can read the approved file and cannot read a different report.

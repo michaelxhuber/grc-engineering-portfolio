@@ -51,7 +51,7 @@ fi
 
 echo "==> 4/5 OPA / Rego & Conftest policy-as-code proofs (positive + fail-closed negative)"
 if command -v opa >/dev/null 2>&1; then
-  opa test engineering/compliance-pipeline/policies/ -v
+  opa test engineering/compliance-pipeline/policies/ -v --fail-on-empty
   (cd engineering/grc-labs/grc-policy-as-code && opa test agent/policies agent/data/data.json agent/scenarios/scenarios.json --fail-on-empty)
   opa test \
     engineering/grc-labs/grc-policy-as-code/agent/policies \

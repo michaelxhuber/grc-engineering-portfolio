@@ -18,7 +18,7 @@ The [repository workflow](../../.github/workflows/checks.yml) runs 19 OPA tests 
 From this directory, run the policy tests and the passing plan with OPA and Conftest. Neither requires AWS credentials.
 
 ```bash
-opa test policies/ -v
+opa test policies/ -v --fail-on-empty
 conftest test --policy policies \
   --namespace compliance.sc28_aws \
   --namespace compliance.ac3_aws \
