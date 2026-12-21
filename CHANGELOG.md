@@ -2,19 +2,16 @@
 
 All notable changes to this portfolio are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
-## [1.4.0] - Unreleased
+## [1.4.0] - 2026-12-21
 
 ### Added
-- [IAM plan review](engineering/compliance-pipeline/CASE-STUDY.md#can-the-report-reader-read-more-than-one-file) for A.5.15 and A.8.3. Conftest compares a single-object grant with a wildcard grant. The offline runner records both decisions in OSCAL 1.2.2, and CI validates the results against the NIST schema.
-
-## [1.3.2] - Unreleased
-
-### Added
-- `ISMS_SYNC_METRIC_PREFIX` lets the [collector](evidence-collector/README.md) read sync client metrics that an exporter writes under another prefix (default `sync_client_`). A missing metric under the configured prefix still fails A.8.15 and A.8.16.
-- [AGENTS.md](AGENTS.md) lists the branch, title, body and label conventions for pull requests.
+- [IAM plan review](engineering/compliance-pipeline/CASE-STUDY.md#can-the-report-reader-read-more-than-one-file) for A.5.15 and A.8.3. Conftest compares a single-object grant with a wildcard grant. The offline runner records both decisions in OSCAL 1.2.2, and CI validates the results against the NIST schema ([#14](https://github.com/michaelxhuber/grc-engineering-portfolio/pull/14)).
+- `ISMS_SYNC_METRIC_PREFIX` lets the [collector](evidence-collector/README.md) read sync client metrics that an exporter writes under another prefix (default `sync_client_`). A missing metric under the configured prefix still fails A.8.15 and A.8.16 ([#13](https://github.com/michaelxhuber/grc-engineering-portfolio/pull/13)).
+- [AGENTS.md](AGENTS.md), the [pull request template](.github/pull_request_template.md) and a read-only [PR conventions workflow](.github/workflows/pr-conventions.yml) document and check branch prefixes, titles, changelog versions, verification notes and labels ([#13](https://github.com/michaelxhuber/grc-engineering-portfolio/pull/13), [#15](https://github.com/michaelxhuber/grc-engineering-portfolio/pull/15)).
+- CI parity and documentation tests (`tools/test_ci_and_doc_parity.py`) check compliance-pipeline OPA/Conftest counts across READMEs, `--fail-on-empty` parity between CI and `scripts/verify-all.sh`, and single-unreleased changelog hygiene.
 
 ### Removed
-- `tools/sync-portfolio.py`. Every folder except the frozen `site/` and `isms-templates/` is now edited directly in this repository.
+- `tools/sync-portfolio.py`. Every folder except the frozen `site/` and `isms-templates/` is now edited directly in this repository ([#13](https://github.com/michaelxhuber/grc-engineering-portfolio/pull/13)).
 
 ## [1.3.1] - 2026-12-20
 
