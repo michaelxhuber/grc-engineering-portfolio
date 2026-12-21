@@ -959,9 +959,21 @@ def vulnerabilities():
     return ok, detail, last
 
 
+def permission_denied(path):
+    """True only if this user may not open the file; a missing file or an I/O error is not a denial."""
+    try:
+        os.close(os.open(path, os.O_RDONLY | os.O_NONBLOCK))
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+    return False
+
+
 def parse_dpkg_verify(text):
-    """Classify `dpkg --verify` lines: only configuration changes are informational."""
-    out = {"changed_programs": [], "changed_config": 0, "missing": 0, "unreadable": 0}
+    """Classify `dpkg --verify` lines (LC_ALL=C). Configuration changes and files that this user
+    may not open are informational; every other difference fails the check."""
+    out = {"changed_programs": [], "changed_config": 0, "missing": 0, "unreadable": 0, "denied": 0}
     for line in text.splitlines():
         parts = line.split()
         if len(parts) < 2:
@@ -969,15 +981,15 @@ def parse_dpkg_verify(text):
         flags = parts[0]
         is_config = len(parts) >= 3 and parts[1] == "c"
         path = parts[2] if is_config else parts[1]
-        if flags == "missing":
-            out["missing"] += 1
+        if flags == "missing":  # dpkg also says "missing" when a closed folder hides the file
+            out["denied" if line.endswith(" (Permission denied)") else "missing"] += 1
         elif len(flags) == 9 and flags[2] == "5":
             if is_config:
                 out["changed_config"] += 1
             else:
                 out["changed_programs"].append(path)
         elif len(flags) == 9 and flags[2] == "?":
-            out["unreadable"] += 1
+            out["denied" if permission_denied(path) else "unreadable"] += 1
         else:
             raise ValueError("unrecognized dpkg verification flags")
     return out
@@ -989,11 +1001,12 @@ def dpkg_verify_cached():
     try:
         data = json.loads(cache.read_text())
         when = ts(data["checked_at"])
-        if 0 <= age_h(when) < DPKG_VERIFY_HOURS:
+        # A cache without these keys was written by an older version: verify again.
+        if 0 <= age_h(when) < DPKG_VERIFY_HOURS and set(data["result"]) == set(parse_dpkg_verify("")):
             return data["result"], when
-    except (OSError, ValueError, KeyError):
+    except (OSError, ValueError, KeyError, TypeError):
         pass
-    result = run(["dpkg", "--verify"], timeout=900)
+    result = run(["dpkg", "--verify"], timeout=900, env={**os.environ, "LC_ALL": "C"})
     if result.returncode not in (0, 1):  # 1 means differences were found
         raise RuntimeError("dpkg --verify failed")
     parsed = parse_dpkg_verify(result.stdout)
@@ -1028,7 +1041,7 @@ def malware_protection():
     detail = (f"dpkg verify {age_h(verified_at):.0f} h ago: {len(changed)} changed program files"
               + (f" ({', '.join(changed[:3])})" if changed else "")
               + f", {verify['changed_config']} changed config files, {verify['missing']} missing, "
-              f"{verify['unreadable']} not readable by the collector; {len(setid)} SUID/SGID files, "
+              f"{verify['unreadable']} unreadable, {verify['denied']} not checked (permission denied); {len(setid)} SUID/SGID files, "
               f"{len(unowned)} from no package" + (f" ({', '.join(unowned[:3])})" if unowned else "")
               + (f"; {denied} paths not searched (permission denied)" if denied else ""))
     return ok, detail, verified_at

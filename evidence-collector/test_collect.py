@@ -791,7 +791,7 @@ class HostControlTests(unittest.TestCase):
             ("clean", [done(), found, done()], "pass", "0 changed program files"),
             ("changed", [changed, found, done()], "fail", "1 changed program files"),
             ("missing", [done(out="missing /usr/bin/demo"), found, done()], "fail", "1 missing"),
-            ("unreadable", [done(out="????????? /usr/bin/demo"), found, done()], "fail", "1 not readable"),
+            ("unreadable", [done(out="????????? /no-such-file"), found, done()], "fail", "1 unreadable"),
             ("invalid flags", [done(out="invalid output")], "fail", "collection failed: ValueError"),
             ("unowned", [done(), found, done(1)], "fail", "1 from no package"),
             ("no files", [done(), done()], "fail", "collection failed"),
@@ -823,6 +823,39 @@ class HostControlTests(unittest.TestCase):
                  patch.object(collect, "run", side_effect=results) as run:
                 self.check("A.8.7", expected, detail)
                 self.assertEqual(run.call_args_list[1].kwargs["env"]["LC_ALL"], "C")
+
+    def test_dpkg_verify_reports_denied_files_and_fails_missing_ones(self):
+        found = done(out="/usr/bin/demo\n")
+        denied = ("??5?????? c /etc/demo.conf\n????????? c /etc/sudoers\n"
+                  "missing   c /etc/sudoers.d/README (Permission denied)\n")
+        for label, lines, may_not_open, expected, detail in (
+            ("denied", denied, True, "pass", "1 changed config files, 0 missing, 0 unreadable, 2 not checked"),
+            ("unreadable for another reason", denied, False, "fail", "0 missing, 1 unreadable, 1 not checked"),
+            ("denied and missing", denied + "missing     /etc/demo.d\n", True, "fail", "1 missing, 0 unreadable, 2 not"),
+            ("denied and changed", denied + "??5??????   /usr/bin/demo\n", True, "fail", "1 changed program files"),
+        ):
+            with self.subTest(case=label), tempfile.TemporaryDirectory() as tmp, \
+                 patch.object(collect, "STATE", Path(tmp)), \
+                 patch.object(collect, "permission_denied", return_value=may_not_open), \
+                 patch.object(collect, "run", side_effect=[done(0, lines), found, done()]) as run:
+                self.check("A.8.7", expected, detail)
+                self.assertEqual(run.call_args_list[0].kwargs["env"]["LC_ALL"], "C")
+
+    def test_permission_denied_excludes_other_open_errors(self):
+        with patch.object(collect.os, "open", side_effect=PermissionError):
+            self.assertTrue(collect.permission_denied("/etc/demo"))
+        for error in (FileNotFoundError, OSError):
+            with self.subTest(error=error.__name__), patch.object(collect.os, "open", side_effect=error):
+                self.assertFalse(collect.permission_denied("/etc/demo"))
+        self.assertFalse(collect.permission_denied(__file__))
+
+    def test_dpkg_verify_repeats_when_the_cache_has_an_older_format(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(collect, "STATE", Path(tmp)), \
+             patch.object(collect, "run", side_effect=[done(), done(out="/usr/bin/demo\n"), done()]):
+            old = {"changed_programs": [], "changed_config": 0, "missing": 2, "unreadable": 6}
+            (Path(tmp) / "integrity-cache.json").write_text(
+                collect.json.dumps({"checked_at": collect.NOW.isoformat(), "result": old}))
+            self.check("A.8.7", "pass", "0 missing, 0 unreadable")
 
     def test_malware_protection_ignores_a_future_dated_cache(self):
         found = done(out="/usr/bin/demo\n")
