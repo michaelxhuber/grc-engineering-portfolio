@@ -51,7 +51,7 @@ A reporting job needs one CSV file. In the [IAM access review](engineering/compl
 
 I set a renewal threshold of 14 days for HTTPS certificates. In the [offline test](evidence-collector/test_collect.py#L713-L727), a trusted certificate with exactly 14 days left passes. Move its expiry one second earlier and it fails. Even during the report's 24-hour evidence window, a certificate can cross that threshold.
 
-The [collector](evidence-collector/README.md) checks 14 Annex A controls using Linux and GitHub data, including approval of merged changes. It writes NIST OSCAL 1.2.2 Assessment Results. All 92 collector tests run offline. [Run the certificate and approval tests](evidence-collector/CASE-STUDY.md#reproduce-the-boundary-offline) with Python 3.
+The [collector](evidence-collector/README.md) checks 14 Annex A controls using Linux and GitHub data, including approval of merged changes. It writes NIST OSCAL 1.2.2 Assessment Results. All 97 collector tests run offline. [Run the certificate and approval tests](evidence-collector/CASE-STUDY.md#reproduce-the-boundary-offline) with Python 3.
 
 ### [AI agent authorization](engineering/mcp-policy-gate/CASE-STUDY.md) · A.8.2
 

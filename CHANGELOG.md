@@ -2,6 +2,13 @@
 
 All notable changes to this portfolio are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.4.1] - 2026-12-21
+
+### Fixed
+- A.8.7 no longer fails for every unprivileged run. Both the package check and the set-ID file search now count what they have no permission to open and report the number in the evidence. Missing files and all other errors still fail the check ([collector README](evidence-collector/README.md#what-counts-as-evidence)).
+- The [collector README](evidence-collector/README.md#what-counts-as-evidence) explains why A.8.7 checks file integrity instead of running a malware scanner.
+- The Markdown register no longer states a refresh interval, which depends on how you schedule the collector.
+
 ## [1.4.0] - 2026-12-21
 
 ### Added

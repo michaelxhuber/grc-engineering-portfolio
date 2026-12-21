@@ -959,9 +959,21 @@ def vulnerabilities():
     return ok, detail, last
 
 
+def permission_denied(path):
+    """True only if this user may not open the file; a missing file or an I/O error is not a denial."""
+    try:
+        os.close(os.open(path, os.O_RDONLY | os.O_NONBLOCK))
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+    return False
+
+
 def parse_dpkg_verify(text):
-    """Classify `dpkg --verify` lines: only configuration changes are informational."""
-    out = {"changed_programs": [], "changed_config": 0, "missing": 0, "unreadable": 0}
+    """Classify `dpkg --verify` lines (LC_ALL=C). Configuration changes and files that this user
+    may not open are informational; every other difference fails the check."""
+    out = {"changed_programs": [], "changed_config": 0, "missing": 0, "unreadable": 0, "denied": 0}
     for line in text.splitlines():
         parts = line.split()
         if len(parts) < 2:
@@ -969,15 +981,15 @@ def parse_dpkg_verify(text):
         flags = parts[0]
         is_config = len(parts) >= 3 and parts[1] == "c"
         path = parts[2] if is_config else parts[1]
-        if flags == "missing":
-            out["missing"] += 1
+        if flags == "missing":  # dpkg also says "missing" when a closed folder hides the file
+            out["denied" if line.endswith(" (Permission denied)") else "missing"] += 1
         elif len(flags) == 9 and flags[2] == "5":
             if is_config:
                 out["changed_config"] += 1
             else:
                 out["changed_programs"].append(path)
         elif len(flags) == 9 and flags[2] == "?":
-            out["unreadable"] += 1
+            out["denied" if permission_denied(path) else "unreadable"] += 1
         else:
             raise ValueError("unrecognized dpkg verification flags")
     return out
@@ -989,11 +1001,12 @@ def dpkg_verify_cached():
     try:
         data = json.loads(cache.read_text())
         when = ts(data["checked_at"])
-        if 0 <= age_h(when) < DPKG_VERIFY_HOURS:
+        # A cache without these keys was written by an older version: verify again.
+        if 0 <= age_h(when) < DPKG_VERIFY_HOURS and set(data["result"]) == set(parse_dpkg_verify("")):
             return data["result"], when
-    except (OSError, ValueError, KeyError):
+    except (OSError, ValueError, KeyError, TypeError):
         pass
-    result = run(["dpkg", "--verify"], timeout=900)
+    result = run(["dpkg", "--verify"], timeout=900, env={**os.environ, "LC_ALL": "C"})
     if result.returncode not in (0, 1):  # 1 means differences were found
         raise RuntimeError("dpkg --verify failed")
     parsed = parse_dpkg_verify(result.stdout)
@@ -1005,26 +1018,32 @@ def dpkg_verify_cached():
 
 
 def unowned_setid_files():
-    """SUID/SGID files on the root file system that belong to no installed package."""
+    """SUID/SGID files on the root file system, those that belong to no installed package, and how
+    many paths the search could not open. An unprivileged collector cannot open every folder, so a
+    denied path is counted and reported; any other search error fails the check."""
     result = run(["find", "/", "-xdev", "(", "-path", "/proc", "-o", "-path", "/sys", ")", "-prune",
-                  "-o", "-type", "f", "-perm", "/6000", "-print"], timeout=600)
+                  "-o", "-type", "f", "-perm", "/6000", "-print"], timeout=600,
+                 env={**os.environ, "LC_ALL": "C"})  # fixed language, so the messages can be matched
     found = result.stdout.splitlines()
-    if result.returncode or not found:
+    errors = result.stderr.splitlines()
+    denied = [e for e in errors if re.fullmatch(r"find: .+: Permission denied", e)]
+    if len(denied) != len(errors) or result.returncode != (1 if denied else 0) or not found:
         raise RuntimeError("incomplete SUID/SGID search")
-    return found, [f for f in found if run(["dpkg", "-S", f]).returncode != 0]
+    return found, [f for f in found if run(["dpkg", "-S", f]).returncode != 0], len(denied)
 
 
 def malware_protection():
     """Integrity of packaged programs and set-id files (A.8.7 without a signature scanner)."""
     verify, verified_at = dpkg_verify_cached()
-    setid, unowned = unowned_setid_files()
+    setid, unowned, denied = unowned_setid_files()
     changed = verify["changed_programs"]
     ok = not changed and not unowned and not verify["missing"] and not verify["unreadable"]
     detail = (f"dpkg verify {age_h(verified_at):.0f} h ago: {len(changed)} changed program files"
               + (f" ({', '.join(changed[:3])})" if changed else "")
               + f", {verify['changed_config']} changed config files, {verify['missing']} missing, "
-              f"{verify['unreadable']} not readable by the collector; {len(setid)} SUID/SGID files, "
-              f"{len(unowned)} from no package" + (f" ({', '.join(unowned[:3])})" if unowned else ""))
+              f"{verify['unreadable']} unreadable, {verify['denied']} not checked (permission denied); {len(setid)} SUID/SGID files, "
+              f"{len(unowned)} from no package" + (f" ({', '.join(unowned[:3])})" if unowned else "")
+              + (f"; {denied} paths not searched (permission denied)" if denied else ""))
     return ok, detail, verified_at
 
 def clock_sync():
@@ -1156,8 +1175,8 @@ def markdown(reg):
              f"topics: {REGISTER_TOPICS}", "output_type: register", "---", "",
              "# Evidence register", "",
              f"> [!{kind}] {title}",
-             f"> Collected {when} by `collect.py`. Annex A control count: {len(rows)}. Refreshed about every 30 minutes; "
-             "if this time is more than a day old, treat every row as stale.", ""]
+             f"> Collected {when} by `collect.py`. Annex A control count: {len(rows)}. "
+             "If this time is more than a day old, treat every row as stale.", ""]
     lines += trend(read_history(), [r["control"] for r in rows])
     if bad:
         lines += ["## Needs attention", "", "| Control | Status | Evidence |", "|---|---|---|"]
