@@ -1,0 +1,101 @@
+"""Check the pull request event against the contribution rules in AGENTS.md."""
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import re
+import sys
+
+LABELS = {"documentation", "bug", "enhancement", "evidence-collector", "accessibility"}
+BRANCH = re.compile(r"(?:feat|fix|docs|test|chore)/[A-Za-z0-9][A-Za-z0-9._/-]*")
+NUMBER = r"(?:0|[1-9][0-9]*)"
+VERSION = re.compile(rf" \(v({NUMBER}\.{NUMBER}\.{NUMBER})\)$")
+CHANGELOG = Path(__file__).resolve().parents[1] / "CHANGELOG.md"
+
+
+def markdown_lines(text: str):
+    """Yield visible lines and ATX heading levels. Fenced examples are never headings."""
+    fence = ""
+    for line in re.sub(r"<!--.*?(?:-->|\Z)", "", text, flags=re.S).splitlines():
+        if fence:
+            marker = line.strip()
+            if marker.startswith(fence) and not marker.strip(fence[0]):
+                fence = ""
+            else:
+                yield 0, line.strip()
+            continue
+        opening = re.match(r" {0,3}(`{3,}|~{3,})", line)
+        if opening:
+            fence = opening[1]
+            continue
+        heading = re.match(r" {0,3}(#{1,6})[ \t]+", line)
+        yield len(heading[1]) if heading else 0, line.strip()
+
+
+def has_verification(body: str) -> bool:
+    in_section = False
+    for level, line in markdown_lines(body):
+        if level in (1, 2):
+            in_section = level == 2 and line == "## Verification"
+        elif in_section and not level:
+            content = line.strip(" -*_[]~`.")
+            if re.search(r"\w", content) and content.lower() not in {"todo", "tbd", "pending"}:
+                return True
+    return False
+
+
+def sentence_case(title: str) -> bool:
+    # Screen for obvious title case. Reviewers judge imperative mood and proper nouns.
+    if not title or not title[0].isupper() or title.isupper():
+        return False
+    prose = title.replace("GitHub Actions", "GitHub").replace("Open Policy Agent", "OPA")
+    connectors = {"a", "an", "the", "of", "for", "in", "on", "with", "and", "to", "from", "or"}
+    words = [w for w in re.findall(r"\b[A-Za-z]+\b", prose)[1:]
+             if w.lower() not in connectors and (w.islower() or w.istitle())]
+    return len(words) < 2 or any(w.islower() for w in words)
+
+
+def problems(pr: dict, changelog: str) -> list[str]:
+    errors = []
+    if not BRANCH.fullmatch(pr["head"]["ref"]):
+        errors.append("Start the branch with feat/, fix/, docs/, test/ or chore/ and add a descriptive slug.")
+
+    title = pr["title"].strip()
+    version = VERSION.search(title)
+    summary = title[:version.start()] if version else title
+    if not sentence_case(summary):
+        errors.append("Use sentence case for the title, starting with a capitalized verb.")
+    if re.search(r"\(v\d|\(\d+\.\d+\.\d+\)|\bv\d+\.\d+\.\d+\b", summary, re.I):
+        errors.append("Put a single release version at the end of the title in the form (v1.2.3).")
+    elif version:
+        heading = f"## [{version[1]}]"
+        if not any(level == 2 and (line == heading or line.startswith(heading + " - "))
+                   for level, line in markdown_lines(changelog)):
+            errors.append("Add a matching version heading to CHANGELOG.md, such as ## [1.2.3] - Unreleased.")
+
+    if not has_verification(pr["body"] or ""):
+        errors.append("Add a ## Verification section with the checks you ran and their results.")
+    if LABELS.isdisjoint(label["name"] for label in pr["labels"]):
+        errors.append("Add at least one supported label (" + ", ".join(sorted(LABELS)) + ").")
+    return errors
+
+
+def main() -> int:
+    # Never echo event fields or file contents into the workflow log.
+    try:
+        event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_bytes())
+        errors = problems(event["pull_request"], CHANGELOG.read_text(encoding="utf-8"))
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        print("Could not read the pull request event or CHANGELOG.md.", file=sys.stderr)
+        return 1
+    for error in errors:
+        print(error, file=sys.stderr)
+    if errors:
+        return 1
+    print("Pull request conventions passed.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
