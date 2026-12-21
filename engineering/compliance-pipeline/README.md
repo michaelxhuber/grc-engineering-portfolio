@@ -1,8 +1,10 @@
 # AWS Compliance-as-Code Pipeline
 
-This historical six-week GRC Engineering Club demonstration implemented four NIST SP 800-53 controls on two S3 buckets. The AWS resources were torn down the same day. The [repository workflow](../../.github/workflows/checks.yml) runs nine OPA tests and three Conftest gates against committed Terraform plan fixtures. It does not deploy infrastructure or inspect a live AWS account.
+This historical six-week GRC Engineering Club demonstration implemented four NIST SP 800-53 controls on two S3 buckets. The AWS resources were torn down the same day. A separate [IAM example](CASE-STUDY.md#can-the-report-reader-read-more-than-one-file) uses synthetic plans for one report reader. Both reviews run offline.
 
-## Controls and checks
+The [repository workflow](../../.github/workflows/checks.yml) runs 19 OPA tests (nine S3 and ten IAM) and checks four Conftest namespaces. The S3 and IAM fixtures model different workloads. Run each against its own rules.
+
+## S3 controls and checks
 
 | Control | [Terraform configuration](terraform/main.tf) | Plan check |
 |---|---|---|
@@ -16,7 +18,7 @@ This historical six-week GRC Engineering Club demonstration implemented four NIS
 From this directory, run the policy tests and the passing plan with OPA and Conftest. Neither requires AWS credentials.
 
 ```bash
-opa test policies/ -v
+opa test policies/ -v --fail-on-empty
 conftest test --policy policies \
   --namespace compliance.sc28_aws \
   --namespace compliance.ac3_aws \
@@ -24,6 +26,22 @@ conftest test --policy policies \
 ```
 
 Replace `plan.json` with [the broken encryption plan](evidence/plan-broken-sc28.json) to see SC-28 fail. CI also checks that each gate rejects an empty JSON object (`{}`).
+
+## Reproduce the IAM decision
+
+From this directory, use Python 3 and Conftest to run both synthetic plans. Choose a new output directory for each run.
+
+```bash
+python3 oscal/assess_iam.py --out iam-review
+```
+
+The [runner](oscal/assess_iam.py) expects a pass for the scoped plan and a specific resource denial for the wildcard plan. It saves the policy, both input plans, both raw Conftest reports and `oscal-assessment-results.json`. Omit `--out` for a temporary run. CI adds `--schema` with the pinned NIST 1.2.2 Assessment Results schema and installs `jsonschema` and `regex` for that step.
+
+To inspect the denial directly, run this command. Expect exit code 1 and a message naming `aws_iam_role_policy.report_reader` and `Resource`.
+
+```bash
+conftest test --policy policies/iam_aws.rego --namespace compliance.iam_aws evidence/plan-iam-wildcard.json
+```
 
 ## Historical evidence
 

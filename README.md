@@ -39,11 +39,13 @@ You can [compare the three projects at each stage](engineering/README.md#how-the
 
 ## Three case studies
 
-### [Cloud infrastructure](engineering/compliance-pipeline/CASE-STUDY.md) · A.8.24
+### [Cloud infrastructure](engineering/compliance-pipeline/CASE-STUDY.md) · A.8.24, A.5.15 and A.8.3
 
 An S3 bucket sends its access logs to a second bucket that's easy to overlook. To test my [Rego rule](engineering/compliance-pipeline/policies/sc28_encryption_aws.rego), I removed the encryption settings for both buckets from a copy of the Terraform plan. Conftest flagged each by name, which gives me a reason to reject the plan. Verifying how AWS stored the files would require a separate check.
 
 [Run the plan checks](REVIEWER-GUIDE.md#4-test) locally with Conftest. I took the original AWS environment down after the exercise.
+
+A reporting job needs one CSV file. In the [IAM access review](engineering/compliance-pipeline/CASE-STUDY.md#can-the-report-reader-read-more-than-one-file), I keep the role and action fixed and change the object ARN to `*`. Run both plans offline to see why Conftest rejects the second one and how the denial appears in OSCAL.
 
 ### [Evidence collection](evidence-collector/CASE-STUDY.md) · A.8.24 and A.8.32
 
@@ -73,7 +75,7 @@ cd grc-engineering-portfolio
 ./scripts/verify-all.sh
 ```
 
-The [runner](scripts/verify-all.sh) lists each group that passed or was skipped. `OK` means every group passed. `PARTIAL` exits successfully when optional checks were skipped. A failed check stops the run with a nonzero exit. [GitHub Actions](.github/workflows/checks.yml) installs the required tools and validates the collector, published sample and MCP results against the pinned NIST schema.
+The [runner](scripts/verify-all.sh) lists each group that passed or was skipped. `OK` means every group passed. `PARTIAL` exits successfully when optional checks were skipped. A failed check stops the run with a nonzero exit. [GitHub Actions](.github/workflows/checks.yml) installs the required tools and validates the collector, published sample, MCP and IAM results against the pinned NIST schema.
 
 <details>
 <summary>Explore the offline site</summary>

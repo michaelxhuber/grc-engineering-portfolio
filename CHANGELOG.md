@@ -2,6 +2,11 @@
 
 All notable changes to this portfolio are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.4.0] - Unreleased
+
+### Added
+- [IAM plan review](engineering/compliance-pipeline/CASE-STUDY.md#can-the-report-reader-read-more-than-one-file) for A.5.15 and A.8.3. Conftest compares a single-object grant with a wildcard grant. The offline runner records both decisions in OSCAL 1.2.2, and CI validates the results against the NIST schema.
+
 ## [1.3.2] - Unreleased
 
 ### Added

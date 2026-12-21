@@ -157,6 +157,24 @@
       "coverage": "historical-demo"
     },
     {
+      "artefact_id": "ART-931BFFED",
+      "control_id": "A.5.15",
+      "operation": "Limit the report reader to the approved action and object in the proposed IAM policy",
+      "implementation": "engineering/compliance-pipeline/policies/iam_aws.rego:deny",
+      "test": "engineering/compliance-pipeline/policies/iam_aws_test.rego:test_wildcard_action",
+      "evidence_id": "ART-931BFFED.iam-plan",
+      "coverage": "partial"
+    },
+    {
+      "artefact_id": "ART-A8767683",
+      "control_id": "A.8.3",
+      "operation": "Restrict the proposed report read to the approved S3 object",
+      "implementation": "engineering/compliance-pipeline/policies/iam_aws.rego:deny",
+      "test": "engineering/compliance-pipeline/policies/iam_aws_test.rego:test_wildcard_resource",
+      "evidence_id": "ART-A8767683.iam-plan",
+      "coverage": "partial"
+    },
+    {
       "artefact_id": "ART-AF60662E",
       "control_id": "A.8.2",
       "operation": "Static OPA AI-agent authorization and verdict contract (Ops 1-5: registered humans, human-agent scope intersection, SoD)",
