@@ -2,6 +2,12 @@
 
 All notable changes to this portfolio are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.4.1] - 2026-12-21
+
+### Fixed
+- A.8.7 no longer fails for every unprivileged run. The set-ID file search now counts paths it has no permission to open and reports the number in the evidence. Any other search error still fails the check ([collector README](evidence-collector/README.md#what-counts-as-evidence)).
+- The Markdown register no longer states a refresh interval, which depends on how you schedule the collector.
+
 ## [1.4.0] - 2026-12-21
 
 ### Added

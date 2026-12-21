@@ -1005,26 +1005,32 @@ def dpkg_verify_cached():
 
 
 def unowned_setid_files():
-    """SUID/SGID files on the root file system that belong to no installed package."""
+    """SUID/SGID files on the root file system, those that belong to no installed package, and how
+    many paths the search could not open. An unprivileged collector cannot open every folder, so a
+    denied path is counted and reported; any other search error fails the check."""
     result = run(["find", "/", "-xdev", "(", "-path", "/proc", "-o", "-path", "/sys", ")", "-prune",
-                  "-o", "-type", "f", "-perm", "/6000", "-print"], timeout=600)
+                  "-o", "-type", "f", "-perm", "/6000", "-print"], timeout=600,
+                 env={**os.environ, "LC_ALL": "C"})  # fixed language, so the messages can be matched
     found = result.stdout.splitlines()
-    if result.returncode or not found:
+    errors = result.stderr.splitlines()
+    denied = [e for e in errors if re.fullmatch(r"find: .+: Permission denied", e)]
+    if len(denied) != len(errors) or result.returncode != (1 if denied else 0) or not found:
         raise RuntimeError("incomplete SUID/SGID search")
-    return found, [f for f in found if run(["dpkg", "-S", f]).returncode != 0]
+    return found, [f for f in found if run(["dpkg", "-S", f]).returncode != 0], len(denied)
 
 
 def malware_protection():
     """Integrity of packaged programs and set-id files (A.8.7 without a signature scanner)."""
     verify, verified_at = dpkg_verify_cached()
-    setid, unowned = unowned_setid_files()
+    setid, unowned, denied = unowned_setid_files()
     changed = verify["changed_programs"]
     ok = not changed and not unowned and not verify["missing"] and not verify["unreadable"]
     detail = (f"dpkg verify {age_h(verified_at):.0f} h ago: {len(changed)} changed program files"
               + (f" ({', '.join(changed[:3])})" if changed else "")
               + f", {verify['changed_config']} changed config files, {verify['missing']} missing, "
               f"{verify['unreadable']} not readable by the collector; {len(setid)} SUID/SGID files, "
-              f"{len(unowned)} from no package" + (f" ({', '.join(unowned[:3])})" if unowned else ""))
+              f"{len(unowned)} from no package" + (f" ({', '.join(unowned[:3])})" if unowned else "")
+              + (f"; {denied} paths not searched (permission denied)" if denied else ""))
     return ok, detail, verified_at
 
 def clock_sync():
@@ -1156,8 +1162,8 @@ def markdown(reg):
              f"topics: {REGISTER_TOPICS}", "output_type: register", "---", "",
              "# Evidence register", "",
              f"> [!{kind}] {title}",
-             f"> Collected {when} by `collect.py`. Annex A control count: {len(rows)}. Refreshed about every 30 minutes; "
-             "if this time is more than a day old, treat every row as stale.", ""]
+             f"> Collected {when} by `collect.py`. Annex A control count: {len(rows)}. "
+             "If this time is more than a day old, treat every row as stale.", ""]
     lines += trend(read_history(), [r["control"] for r in rows])
     if bad:
         lines += ["## Needs attention", "", "| Control | Status | Evidence |", "|---|---|---|"]

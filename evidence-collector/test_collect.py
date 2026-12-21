@@ -15,8 +15,8 @@ import collect
 CI_OK = [{"status": "completed", "conclusion": "success", "createdAt": "2026-11-25T03:00:00Z", "name": "Config CI"}]
 
 
-def done(code=0, out=""):
-    return subprocess.CompletedProcess([], code, out, "")
+def done(code=0, out="", err=""):
+    return subprocess.CompletedProcess([], code, out, err)
 
 
 class UnitCoverageTests(unittest.TestCase):
@@ -802,6 +802,31 @@ class HostControlTests(unittest.TestCase):
             with self.subTest(case=label), tempfile.TemporaryDirectory() as tmp, \
                  patch.object(collect, "STATE", Path(tmp)), patch.object(collect, "run", side_effect=results):
                 self.check("A.8.7", expected, detail)
+    def test_malware_protection_reports_denied_paths_and_fails_other_search_errors(self):
+        out = "/usr/bin/demo\n"
+        denied = "find: '/root': Permission denied\nfind: '/etc/app keys': Permission denied\n"
+        for label, results, expected, detail in (
+            ("denied paths", [done(), done(1, out, denied), done()], "pass",
+             "0 from no package; 2 paths not searched (permission denied)"),
+            ("denied paths and unowned file", [done(), done(1, out, denied), done(1)], "fail",
+             "1 from no package (/usr/bin/demo); 2 paths not searched"),
+            ("denied paths and no files", [done(), done(1, "", denied)], "fail", "collection failed: RuntimeError"),
+            ("other error", [done(), done(1, out, "find: '/data': Input/output error\n")], "fail",
+             "collection failed: RuntimeError"),
+            ("denied path and other error", [done(), done(1, out, denied + "find: '/data': Input/output error\n")],
+             "fail", "collection failed: RuntimeError"),
+            ("killed search", [done(), done(-9, out, denied)], "fail", "collection failed: RuntimeError"),
+            ("error with exit 0", [done(), done(0, out, "find: warning\n")], "fail", "collection failed: RuntimeError"),
+        ):
+            with self.subTest(case=label), tempfile.TemporaryDirectory() as tmp, \
+                 patch.object(collect, "STATE", Path(tmp)), \
+                 patch.object(collect, "run", side_effect=results) as run:
+                self.check("A.8.7", expected, detail)
+                self.assertEqual(run.call_args_list[1].kwargs["env"]["LC_ALL"], "C")
+
+    def test_malware_protection_ignores_a_future_dated_cache(self):
+        found = done(out="/usr/bin/demo\n")
+        changed = done(1, "??5?????? /usr/bin/demo\n")
         with tempfile.TemporaryDirectory() as tmp, patch.object(collect, "STATE", Path(tmp)), \
              patch.object(collect, "run", side_effect=[done(), found, done(), changed, found, done()]):
             with patch.object(collect, "NOW", collect.NOW + collect.dt.timedelta(hours=1)):

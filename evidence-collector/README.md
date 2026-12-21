@@ -2,7 +2,7 @@
 
 A standard-library Python collector that checks 14 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
 
-The 92 collector tests use fixtures. Running them requires no access to the systems being assessed.
+The 94 collector tests use fixtures. Running them requires no access to the systems being assessed.
 
 ## How it works
 
@@ -40,7 +40,7 @@ The optional merge audit checks for failures of `ISMS_MERGE_AUDIT_JOB` (default 
 
 **Sync client metrics (A.8.15, A.8.16).** Set `ISMS_SYNC_METRICS` to a Prometheus textfile with `sync_client_up`, `sync_client_restarts`, `sync_client_last_synced_timestamp_seconds` and `sync_client_metrics_last_run_timestamp_seconds`. If your exporter uses another prefix, set `ISMS_SYNC_METRIC_PREFIX` (default `sync_client_`). A missing metric under the configured prefix fails both checks.
 
-**Host checks.** A.8.20 reads UFW configuration files and inspects listening sockets. Live firewall rules remain outside this check. A.8.2 observes one process and command, so it cannot establish every sudoers permission. A.8.7 requires a complete root-filesystem search and fails if permissions prevent it. Changes to package configuration files are reported separately.
+**Host checks.** A.8.20 reads UFW configuration files and inspects listening sockets. Live firewall rules remain outside this check. A.8.2 observes one process and command, so it cannot establish every sudoers permission. A.8.7 searches the root filesystem for set-ID files that no package owns. An unprivileged user cannot open every folder, so the detail line counts the paths that the search could not open because permission was denied. A pass says nothing about files in those paths. Any other search error, an empty result or an unowned file fails the check. Changes to package configuration files are reported separately.
 
 ## Design choices
 
