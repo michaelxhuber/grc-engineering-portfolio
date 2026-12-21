@@ -1,5 +1,6 @@
 <!-- Summarize the change and why it matters. Link a related issue if applicable. -->
 <!-- Choose one label from documentation, bug, enhancement, evidence-collector or accessibility. -->
+<!-- If you cannot add a label, ask a maintainer to apply it. The check runs again when the label changes. -->
 
 ## Verification
 

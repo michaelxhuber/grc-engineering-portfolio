@@ -11,6 +11,7 @@ LABELS = {"documentation", "bug", "enhancement", "evidence-collector", "accessib
 BRANCH = re.compile(r"(?:feat|fix|docs|test|chore)/[A-Za-z0-9][A-Za-z0-9._/-]*")
 NUMBER = r"(?:0|[1-9][0-9]*)"
 VERSION = re.compile(rf" \(v({NUMBER}\.{NUMBER}\.{NUMBER})\)$")
+TOOL = r"\b(?:Conftest|Docker|GitHub Actions|Linux|OPA|Open Policy Agent|Python|Rego|Terraform)\b"
 CHANGELOG = Path(__file__).resolve().parents[1] / "CHANGELOG.md"
 
 
@@ -49,11 +50,20 @@ def sentence_case(title: str) -> bool:
     # Screen for obvious title case. Reviewers judge imperative mood and proper nouns.
     if not title or not title[0].isupper() or title.isupper():
         return False
-    prose = title.replace("GitHub Actions", "GitHub").replace("Open Policy Agent", "OPA")
+    prose = re.sub(TOOL, "TOOL", title)
     connectors = {"a", "an", "the", "of", "for", "in", "on", "with", "and", "to", "from", "or"}
     words = [w for w in re.findall(r"\b[A-Za-z]+\b", prose)[1:]
              if w.lower() not in connectors and (w.islower() or w.istitle())]
     return len(words) < 2 or any(w.islower() for w in words)
+
+
+def misplaced_version(summary: str) -> bool:
+    # The optional release suffix has already been removed.
+    if re.search(r"\(\s*(?:v\s*\d|\d+\.\d+\.\d+)", summary, re.I):
+        return True
+    # A bare version can end a tool reference or an upgrade such as "to v0.69.0".
+    bare = re.search(r"\bv\d+\.\d+\.\d+$", summary, re.I)
+    return bool(bare and not re.search(rf"(?:{TOOL}|\bfrom|\bto)\s+$", summary[:bare.start()]))
 
 
 def problems(pr: dict, changelog: str) -> list[str]:
@@ -66,7 +76,7 @@ def problems(pr: dict, changelog: str) -> list[str]:
     summary = title[:version.start()] if version else title
     if not sentence_case(summary):
         errors.append("Use sentence case for the title, starting with a capitalized verb.")
-    if re.search(r"\(v\d|\(\d+\.\d+\.\d+\)|\bv\d+\.\d+\.\d+\b", summary, re.I):
+    if misplaced_version(summary):
         errors.append("Put a single release version at the end of the title in the form (v1.2.3).")
     elif version:
         heading = f"## [{version[1]}]"
