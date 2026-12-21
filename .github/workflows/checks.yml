@@ -77,34 +77,8 @@ jobs:
       - name: Generate MCP evidence from a live stdio run
         run: timeout 60s make -C engineering/mcp-policy-gate demo OUT="$RUNNER_TEMP/mcp"
 
-      - name: Validate collector and MCP OSCAL 1.2.2 Assessment Results against NIST JSON Schema
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -m venv "$RUNNER_TEMP/oscal-schema-venv"
-          "$RUNNER_TEMP/oscal-schema-venv/bin/pip" install --quiet jsonschema regex
-          schema="$RUNNER_TEMP/oscal_assessment-results_schema.json"
-          curl --fail --silent --show-error --location \
-            "https://github.com/usnistgov/OSCAL/releases/download/v1.2.2/oscal_assessment-results_schema.json" \
-            --output "$schema"
-          printf '%s  %s\n' "$OSCAL_SCHEMA_SHA256" "$schema" | sha256sum --check --strict
-          MCP_OSCAL_PATH="$RUNNER_TEMP/mcp/oscal-assessment-results.json" \
-          OSCAL_SCHEMA_PATH="$schema" "$RUNNER_TEMP/oscal-schema-venv/bin/python" -B \
-            -m unittest discover -s evidence-collector -p 'test_oscal.py' -v
-
-  policy-as-code:
-    name: OPA / Rego and Conftest fail-closed checks
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - *install-opa
-
-      - name: Install pinned Conftest (checksum-verified)
+      - &install-conftest
+        name: Install pinned Conftest (checksum-verified)
         shell: bash
         run: |
           set -euo pipefail
@@ -123,11 +97,43 @@ jobs:
 
           conftest --version
 
+      - name: Validate collector, MCP and IAM OSCAL 1.2.2 Assessment Results against NIST JSON Schema
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/oscal-schema-venv"
+          "$RUNNER_TEMP/oscal-schema-venv/bin/pip" install --quiet jsonschema regex
+          schema="$RUNNER_TEMP/oscal_assessment-results_schema.json"
+          curl --fail --silent --show-error --location \
+            "https://github.com/usnistgov/OSCAL/releases/download/v1.2.2/oscal_assessment-results_schema.json" \
+            --output "$schema"
+          printf '%s  %s\n' "$OSCAL_SCHEMA_SHA256" "$schema" | sha256sum --check --strict
+          MCP_OSCAL_PATH="$RUNNER_TEMP/mcp/oscal-assessment-results.json" \
+          OSCAL_SCHEMA_PATH="$schema" "$RUNNER_TEMP/oscal-schema-venv/bin/python" -B \
+            -m unittest discover -s evidence-collector -p 'test_oscal.py' -v
+          "$RUNNER_TEMP/oscal-schema-venv/bin/python" -B engineering/compliance-pipeline/oscal/assess_iam.py \
+            --schema "$schema" --out "$RUNNER_TEMP/iam"
+
+  policy-as-code:
+    name: OPA / Rego and Conftest fail-closed checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - *install-opa
+
+      - *install-conftest
+
       - name: Run AWS compliance-pipeline OPA tests and Conftest positive + fail-closed checks
         shell: bash
         run: |
           set -euo pipefail
-          opa test engineering/compliance-pipeline/policies/ -v
+          opa test engineering/compliance-pipeline/policies/ -v --fail-on-empty
+          python3 -B -m unittest discover -s engineering/compliance-pipeline/tests -p 'test_iam_gate.py' -v
           conftest test \
             --policy engineering/compliance-pipeline/policies \
             --namespace compliance.sc28_aws \

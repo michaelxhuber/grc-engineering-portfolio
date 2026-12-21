@@ -97,8 +97,16 @@ if command -v conftest >/dev/null 2>&1; then
   done
   echo "PASS: empty plan {} failed closed across sc28_aws, ac3_aws, and cm6_aws."
   passed+=("Conftest positive and negative checks")
+  iam_args=(engineering/compliance-pipeline/oscal/assess_iam.py)
+  if [[ -n "${OSCAL_SCHEMA_PATH:-}" ]]; then
+    iam_args+=(--schema "$OSCAL_SCHEMA_PATH")
+  else
+    skipped+=("IAM OSCAL schema validation (OSCAL_SCHEMA_PATH unset)")
+  fi
+  "$PYTHON" -B "${iam_args[@]}"
+  passed+=("IAM Conftest decisions and OSCAL evidence")
 else
-  skipped+=("Conftest checks (conftest unavailable)")
+  skipped+=("Conftest checks and IAM evidence (conftest unavailable)")
 fi
 
 echo "==> 5/5 Gitleaks working-tree secret & privacy scan"
