@@ -402,12 +402,12 @@ class EncryptedBackupTests(unittest.TestCase):
 
     def fake_run(self, cmd, **kw):
         if cmd[:2] == ["systemctl", "show"]:
-            return done(0, f"Result={self.unit_result}\n")
+            return done(0, {"LoadState": "LoadState=loaded\n", "Result": f"Result={self.unit_result}\n"}[cmd[-1]])
         raise AssertionError(f"unexpected command {cmd}")
 
     def make_archive(self, name, hours_ago, size=2048):
         p = self.dir / name
-        p.write_bytes(b"x" * size)
+        p.write_bytes(b"age-encryption.org/v1\n".ljust(size, b"x"))
         t = (self.now - collect.dt.timedelta(hours=hours_ago)).timestamp()
         os.utime(p, (t, t))
         return p
@@ -446,57 +446,13 @@ class EncryptedBackupTests(unittest.TestCase):
         ok, detail, when = collect.backup()
         self.assertFalse(ok)
         self.assertIsNone(when)
-        self.assertIn("no encrypted vault backup archives", detail)
+        self.assertIn("no backup archives", detail)
         real = self.dir / "outside.bin"
         real.write_bytes(b"x" * 2048)
         (self.dir / "vault-2026-12-01.tar.zst.age").symlink_to(real)
         self.assertFalse(collect.backup()[0])
         with patch.object(collect, "BACKUP_DIR", str(self.dir / "missing")):
             self.assertFalse(collect.backup()[0])
-
-
-class GitMirrorBackupTests(unittest.TestCase):
-    """A.8.13 git-mirror fallback: fails closed unless the mirrored repository is configured."""
-
-    def setUp(self):
-        self.calls = []
-        self.patches = [
-            patch.object(collect, "BACKUP_DIR", ""),
-            patch.object(collect, "BACKUP_UNIT", ""),
-            patch.object(collect, "BACKUP_STAMP", ""),
-            patch.object(collect, "run", self.fake_run),
-        ]
-        for p in self.patches:
-            p.start()
-
-    def tearDown(self):
-        for p in self.patches:
-            p.stop()
-
-    def fake_run(self, cmd, **kw):
-        self.calls.append(cmd)
-        if "rev-parse" in cmd:
-            return done(0, "abc123\n")
-        if "log" in cmd:
-            return done(0, "2026-12-01T20:00:00+00:00\n")
-        if "rev-list" in cmd:
-            return done(0, "0\n")
-        return done(0, "")
-
-    def test_unconfigured_fails_closed_without_running_git(self):
-        with patch.object(collect, "GIT_DIR", ""), patch.object(collect, "WORK_TREE", ""):
-            ok, detail, when = collect.backup()
-        self.assertFalse(ok)
-        self.assertIsNone(when)
-        self.assertIn("not configured", detail)
-        self.assertEqual(self.calls, [])
-
-    def test_configured_git_dir_uses_mirror(self):
-        with patch.object(collect, "GIT_DIR", "/srv/vault.git"), patch.object(collect, "WORK_TREE", ""):
-            ok, detail, when = collect.backup()
-        self.assertTrue(ok)
-        self.assertIn("mirrored off-host", detail)
-        self.assertTrue(any("--git-dir=/srv/vault.git" in c for cmd in self.calls for c in cmd))
 
 
 class OffsiteBackupTests(unittest.TestCase):
@@ -749,25 +705,6 @@ class HostControlTests(unittest.TestCase):
             self.check("A.8.24", "fail", "0 TLS endpoints")
             run.return_value = done(out='{"Web":["demo:443"]}')
             self.check("A.8.24", "fail", "collection failed: ValueError")
-
-    def test_privileged_access_session_and_sudo(self):
-        with patch.object(Path, "read_text", return_value="NoNewPrivs:\t1\n") as status, \
-             patch.object(collect.shutil, "which", return_value="sudo") as which, \
-             patch.object(collect, "run", return_value=done(code=1)) as run:
-            self.check("A.8.2", "pass", "no-new-privileges set")
-            run.return_value = done()
-            self.check("A.8.2", "fail", "sudo -n true exited 0")
-            run.return_value = done(code=2)
-            self.check("A.8.2", "fail", "collection failed: RuntimeError")
-            run.return_value = done(code=1)
-            which.return_value = None
-            self.check("A.8.2", "fail", "collection failed: RuntimeError")
-            which.return_value = "sudo"
-            for value in ("0", "10"):
-                status.return_value = f"NoNewPrivs:\t{value}\n"
-                self.check("A.8.2", "fail", "no-new-privileges NOT set")
-            status.side_effect = PermissionError()
-            self.check("A.8.2", "fail", "collection failed")
 
     def test_clock_sync_requires_enabled_and_synchronised(self):
         with patch.object(collect, "run") as run:

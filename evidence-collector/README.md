@@ -2,7 +2,7 @@
 
 A standard-library Python collector that checks 14 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
 
-The 97 collector tests use fixtures. Running them requires no access to the systems being assessed.
+The 108 collector tests use fixtures. Running them requires no access to the systems being assessed.
 
 ## How it works
 
@@ -16,14 +16,14 @@ The 97 collector tests use fixtures. Running them requires no access to the syst
 | Control | Question checked |
 |---|---|
 | `A.8.32` Change management | Does each first-parent commit on `main` match a merged PR with an independent approval of its final head? |
-| `A.8.29` Security testing | Do CI tests pass on `main`? |
+| `A.8.29` Security testing | Did every completed CI run on `main` in the last 7 days pass its test job, and did that job run in the newest one? |
 | `A.8.12` Data leakage prevention | Are tracked files and CI secret-scan runs free of secrets, hostnames, IPs, paths, or private emails? |
 | `A.8.20` Networks security | Does the UFW configuration enable a deny-by-default inbound policy, with only allowed public TCP listeners and no public Funnel entries? |
 | `A.8.24` Use of cryptography | Do served TLS certificates verify and remain valid for at least 14 days? |
-| `A.8.9` Configuration management | Does the configuration repo's CI pass, and is every locally added systemd unit under change control? |
+| `A.8.9` Configuration management | Does the configuration repo's CI pass, and does the repository hold a unit file with the same name for each locally added systemd unit? |
 | `A.8.16` Monitoring activities | Is the sync service running, logging, and succeeding within its freshness window? |
-| `A.8.13` Information backup | Are encrypted backups fresh, non-empty, and verified off-host? |
-| `A.8.2` Privileged access rights | Is `NoNewPrivs` set in this session and does `sudo -n true` exit with status 1? |
+| `A.8.13` Information backup | Did the backup job report success recently, or is the newest local archive fresh, large enough and in age format? |
+| `A.8.2` Privileged access rights | Does the collector process run without root, capabilities, administrator groups or a way to gain privileges? |
 | `A.8.15` Logging | Are operational logs and journald heartbeats actively written? |
 | `A.8.5` Secure authentication | Does effective `sshd` configuration prohibit password login? |
 | `A.8.8` Technical vulnerabilities | Are unattended security updates current, and are global tooling packages checked against OSV? |
@@ -40,13 +40,15 @@ The optional merge audit checks for failures of `ISMS_MERGE_AUDIT_JOB` (default 
 
 **Sync client metrics (A.8.15, A.8.16).** Set `ISMS_SYNC_METRICS` to a Prometheus textfile with `sync_client_up`, `sync_client_restarts`, `sync_client_last_synced_timestamp_seconds` and `sync_client_metrics_last_run_timestamp_seconds`. If your exporter uses another prefix, set `ISMS_SYNC_METRIC_PREFIX` (default `sync_client_`). A missing metric under the configured prefix fails both checks.
 
-**Host checks.** A.8.20 reads UFW configuration files and inspects listening sockets. Live firewall rules remain outside this check. A.8.2 observes one process and command, so it cannot establish every sudoers permission. A.8.7 compares installed files with their packages and searches the root filesystem for set-ID files that no package owns. An unprivileged user cannot open every file and folder, so the detail line counts what was not checked because permission was denied. A pass says nothing about those files and folders. Missing files, files that are unreadable for another reason, other search errors and an empty search result fail the check. Changes to package configuration files are reported separately.
+**Host checks.** A.8.20 reads UFW configuration files and inspects listening sockets. Live firewall rules remain outside this check. A.8.2 judges the collector's own process, so it says nothing about other accounts or sudoers rules. It needs `NoNewPrivileges=yes` in the systemd unit, or `setpriv --no-new-privs python3 collect.py` in a shell. The collector does not probe `sudo`: with that flag set, `sudo` refuses even a user who may run everything. A.8.9 compares unit names. It does not compare file contents and does not see drop-in overrides. A.8.7 compares installed files with their packages and searches the root filesystem for set-ID files that no package owns. An unprivileged user cannot open every file and folder, so the detail line counts what was not checked because permission was denied. A pass says nothing about those files and folders. Missing files, files that are unreadable for another reason, other search errors and an empty search result fail the check. Changes to package configuration files are reported separately.
+
+**Backups (A.8.13).** The check reads one of three sources: a status file that the backup job writes (`ISMS_BACKUP_STAMP`), the result of its systemd unit (`ISMS_BACKUP_UNIT`) or a folder of archives (`ISMS_BACKUP_DIR`). The first two rely on what the job reports about itself. For a folder, the check reads the header of a `.age` file and states when it did not check the encryption of another format. It never decrypts, restores or looks for the off-site copy, so keep restore tests as separate evidence.
 
 **No malware scanner, by design.** For a small, single-purpose Linux server, I judged that a signature scanner adds too little detection to justify running it. A.8.7 therefore checks program integrity and unexpected privileged files. This detects signs of tampering, not malware itself, and covers the control only in part. If you run a scanner or EDR, use its coverage and alert reports as your main evidence for A.8.7.
 
 ## Design choices
 
-- **Fail closed.** Collection errors and missing evidence return `fail`. A successful check with expired evidence returns `stale`.
+- **Fail closed.** Collection errors and missing evidence return `fail`. A successful check with expired evidence returns `stale`. [One test](test_fail_closed.py) starts from a synthetic host on which all 14 checks pass, then breaks each command and removes each evidence file in turn. A host without `npm` may pass A.8.8, because it has no global npm packages to check.
 - **Freshness over presence.** A pass expires automatically when its evidence ages past its freshness window.
 - **Least privilege.** Runs as an unprivileged user reading explicit stamps and metrics, noting visibility limits in the detail line.
 - **Configuration by environment.** Every path, repository, unit, and threshold uses an `ISMS_*` environment variable with generic defaults.

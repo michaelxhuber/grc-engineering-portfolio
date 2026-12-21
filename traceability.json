@@ -69,7 +69,7 @@
     {
       "artefact_id": "ART-3AD06D7B",
       "control_id": "A.8.13",
-      "operation": "Off-site encrypted restic backup freshness and size-guard verification",
+      "operation": "Backup job status or local archive freshness, without decryption or restore",
       "implementation": "evidence-collector/collect.py:backup",
       "test": "evidence-collector/test_collect.py:test_stamp_and_unit_pass_and_survive_reboot_idle_unit",
       "evidence_id": "A.8.13_obj",
@@ -78,9 +78,9 @@
     {
       "artefact_id": "ART-2AEF3F48",
       "control_id": "A.8.2",
-      "operation": "Session NoNewPrivs and non-interactive sudo probe",
+      "operation": "Privileges of the collector process: no-new-privileges, root, capabilities and administrator groups",
       "implementation": "evidence-collector/collect.py:privileged_access",
-      "test": "evidence-collector/test_collect.py:test_privileged_access_session_and_sudo",
+      "test": "evidence-collector/test_fail_closed.py:test_each_source_of_privilege_fails",
       "evidence_id": "A.8.2_obj",
       "coverage": "partial"
     },
