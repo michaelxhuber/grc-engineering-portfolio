@@ -5,9 +5,10 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 ## [1.11.0] - 2026-12-22
 
 ### Added
-- The [framework crosswalk](portfolio/cis-crosswalk.md) now covers SOC 2. It maps 38 Trust Services Criteria to ISO/IEC 27001:2022 clauses and Annex A controls, and shows which CIS recommendations relate to each. The [JSON copy](portfolio/cis-crosswalk.json) carries the same data. [`tools/test_crosswalk.py`](tools/test_crosswalk.py) keeps the two in step.
+- The [SOC 2 mapping](portfolio/soc2-mapping.md) links 38 Trust Services Criteria to ISO/IEC 27001:2022 clauses and Annex A controls, in both directions. The [JSON copy](portfolio/soc2-mapping.json) carries the same data. [`tools/test_soc2_mapping.py`](tools/test_soc2_mapping.py) keeps the two in step.
 
 ### Removed
+- The CIS benchmark crosswalk (`portfolio/cis-crosswalk.md` and `.json`). The new SOC 2 mapping replaces it as the cross-framework reference.
 - The offline site (`site/`). GitHub shows the templates, the Statement of Applicability, the processes, the case studies and the labs directly. Release [v1.10.0](https://github.com/michaelxhuber/grc-engineering-portfolio/tree/v1.10.0/site) still contains the site.
 
 ## [1.10.0] - 2026-12-22

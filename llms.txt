@@ -34,7 +34,7 @@ Risk → Requirement → Implementation → Test → Evidence → Assessment →
 
 ## Reference material
 
-- [Framework crosswalk](portfolio/cis-crosswalk.md) — Related control IDs for 274 CIS Ubuntu Level 1 recommendations, and 38 SOC 2 criteria mapped to ISO/IEC 27001:2022.
+- [SOC 2 to ISO 27001 mapping](portfolio/soc2-mapping.md) — 38 SOC 2 criteria mapped to ISO/IEC 27001:2022 clauses and Annex A controls.
 - [Offline NIST SP 800-53 lookup](engineering/oscal-control-lookup/README.md) — Reference mappings to six target frameworks.
 - [Engineering labs](engineering/grc-labs/README.md) — Seven projects including the agent policy reused by the proxy.
 

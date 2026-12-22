@@ -30,7 +30,7 @@ The [Change Control Procedure](../isms-templates/change-control-procedure.md) ra
 - The [artefact library](library.md) groups **205 templates** by document type, including **90 control templates**. It also includes policies, procedures and records.
 - The [Statement of Applicability](soa.md) records decisions for **93 ISO/IEC 27001:2022 Annex A controls**. These entries describe the intended design. One template can address several controls, and one control can lead to several tests.
 - The [18 ISMS processes](processes.md) describe owners, inputs, steps and outputs.
-- The [framework crosswalk](cis-crosswalk.md) relates 274 CIS Ubuntu 26.04 L1 recommendation IDs to seven frameworks and maps 38 SOC 2 criteria to ISO/IEC 27001:2022. Use it to find relevant requirements. Assess implementation separately.
+- The [SOC 2 mapping](soc2-mapping.md) relates 38 SOC 2 criteria to ISO/IEC 27001:2022 clauses and Annex A controls. Use it to find relevant requirements. Assess implementation separately.
 - The [`adapt-isms-template` agent skill](../.agents/skills/adapt-isms-template/SKILL.md) tailors these templates to an organization's roles, governance, jurisdiction and scope, or reviews adapted documents against the originals with `check_adapted.py`.
 
 ## Certifications
