@@ -1,4 +1,4 @@
-"""A synthetic host on which every collector check passes. Used by the tests, with no real host data.
+"""A synthetic host on which every collector check passes. Used by the tests and the sample, with no real host data.
 
 `SyntheticHost` answers every command, HTTPS request and file read of the collector with invented
 values. `break_command` and `remove_file` then take away one source of evidence at a time.

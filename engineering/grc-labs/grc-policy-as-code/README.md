@@ -26,12 +26,12 @@ OPA is the decision engine in this implementation. It is not synonymous with GRC
 
 | Tool | Pinned/tested version | Note |
 |---|---:|---|
-| Terraform CLI | 1.15.8 | Pinned in CI and `required_version` |
+| Terraform CLI | 1.15.8 | Pinned in `required_version` |
 | OPA CLI | 1.18.2 | Rego unit tests and Wasm compilation |
 | Conftest | 0.68.2 | Homebrew build reports `Conftest: dev` |
 | OPA embedded in Conftest | 1.15.2 | Disclosed because it differs from the standalone CLI |
 | `@open-policy-agent/opa-wasm` | 1.10.0 | Browser and Node Wasm evaluation |
-| Node.js | 25.2.1 local / 25.2.1 CI | JavaScript parity checks |
+| Node.js | 25.2.1 | JavaScript parity checks |
 | npm | 11.7.0 | Exact dependency lock generation |
 
 The AWS provider version is locked by `terraform/.terraform.lock.hcl` after initialization.
@@ -51,7 +51,7 @@ Three Rego packages make the first three control groups enforceable across root 
 ## Run the foundation
 
 ```bash
-cd grc-policy-as-code
+cd engineering/grc-labs/grc-policy-as-code
 ./scripts/run-foundation-checks.sh
 ```
 
@@ -75,7 +75,7 @@ npm ci
 node scripts/check-agent-parity.mjs
 ```
 
-The browser gate now lives in the knowledge vault at `04_outputs/site/test-control-room-browser.mjs`. That gate tests the generated site. Lab CI tests Terraform, Rego, and Wasm policy parity.
+The browser gate now lives in the knowledge vault at `04_outputs/site/test-control-room-browser.mjs`. That gate tests the generated site. [GitHub Actions](../../../.github/workflows/checks.yml) runs the Rego tests of the agent policy. Run the Terraform checks and the Wasm parity check yourself with the commands above.
 
 The agent policy produces one decision contract with `allow`, `require_approval`, or `deny`. `deny` overrides approval. Approval never permits self-modification or an unapproved route for sensitive institutional judgment.
 
@@ -86,7 +86,7 @@ For SC-28:
 - **Input:** Terraform plan JSON containing configuration references and planned values.
 - **Rule:** every S3 bucket must have a matching encryption configuration.
 - **Decision:** OPA returns no denial for compliant input or a stable `SC28_ENCRYPTION_REQUIRED` denial.
-- **Enforcement point:** Conftest exits non-zero in the local script or CI job.
+- **Enforcement point:** Conftest exits non-zero in the local script.
 - **Evidence chain:** control requirement → Terraform resource → plan digest → policy result → retained synthetic decision record.
 
 The implementation can be working while the learning status remains unmastered. Mastery requires being able to reconstruct that chain without relying on the README.

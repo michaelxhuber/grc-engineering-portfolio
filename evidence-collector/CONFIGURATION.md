@@ -1,0 +1,117 @@
+# Configure the collector
+
+The collector reads every system-specific value from an environment variable. A check that lacks its settings or tools fails. [One test](../tools/test_collector_docs.py) compares the tables below with the code.
+
+## Before you start
+
+- **Python 3.10 or newer** on Linux, with no other packages. The version is tested in CI.
+- **A Debian-based system with systemd.** A.8.7 and A.8.8 use `dpkg` and `apt`.
+- **GitHub CLI (`gh`)**, signed in with read access to the repositories you name.
+- **An unprivileged user of its own**, outside `sudo`, `docker` and similar groups.
+
+Run it once with `--check`. This prints the result and writes nothing.
+
+```bash
+export ISMS_CHANGE_REPO=example-org/example-config
+export ISMS_CONFIG_REPO=example-org/example-config
+export ISMS_DLP_REPOS=example-org/example-config:ci.yml:secret-scan
+export ISMS_BACKUP_UNIT=backup.service
+setpriv --no-new-privs python3 collect.py --check
+```
+
+As a systemd service, set `NoNewPrivileges=yes` and `User=`, and pass the settings through `EnvironmentFile=`. A timer decides how often it runs. A.8.15, A.8.16 and A.8.17 have a freshness window of one hour, so their last result says little after that.
+
+## What each check needs
+
+| Control | Needs |
+|---|---|
+| A.8.32 | `ISMS_CHANGE_REPO` and a second person who approves each pull request. A project with one maintainer can't pass this check, because GitHub doesn't let authors approve their own pull requests. Record the accepted risk instead. |
+| A.8.29 | `ISMS_CHANGE_REPO` or `ISMS_TEST_REPO`, with a GitHub Actions workflow that contains the job `ISMS_TEST_JOB` |
+| A.8.12 | `ISMS_DLP_REPOS`, or `ISMS_LEAK_GATE` together with a local checkout |
+| A.8.20 | Tailscale with at least one Serve endpoint, `ss`, and UFW with a default inbound policy of deny or reject. Other firewalls and VPNs aren't supported. |
+| A.8.24 | Tailscale with at least one Serve endpoint. The check connects to each one. |
+| A.8.9 | `ISMS_CONFIG_REPO` with a CI workflow and your unit files in the repository |
+| A.8.16 | `ISMS_SYNC_METRICS`, or `ISMS_BRIDGE_LOG` with `ISMS_BRIDGE_UNIT` |
+| A.8.13 | One of `ISMS_BACKUP_STAMP`, `ISMS_BACKUP_UNIT` or `ISMS_BACKUP_DIR` |
+| A.8.2 | The no-new-privileges flag and a user without administrator groups |
+| A.8.15 | systemd-journald and the same source as A.8.16 |
+| A.8.5 | A readable `sshd_config`, or `ISMS_SSHD_STAMP` |
+| A.8.8 | `unattended-upgrades`, `apt`, and access to the OSV service if npm is installed |
+| A.8.17 | `timedatectl` with NTP turned on |
+| A.8.7 | `dpkg` and `find` |
+
+## Settings
+
+### Output
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `ISMS_OUT` | the collector's folder | Folder for the register, dashboard and Markdown page |
+| `ISMS_STATE` | same as `ISMS_OUT` | Folder for history and caches. Keep it outside a synced folder. |
+| `ISMS_HISTORY` | `1` | `1` adds a line per run to `history.log` |
+| `ISMS_OSCAL` | `1` | `1` writes the OSCAL document |
+| `ISMS_REGISTER_HISTORY` | `12` | Runs shown on the Markdown page |
+| `ISMS_TREND_DAYS` | `7` | Days shown in the trend |
+| `ISMS_REGISTER_TOPICS` | `[]` | YAML value for the page's `topics` field |
+
+### Repositories (A.8.32, A.8.29, A.8.12, A.8.9)
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `ISMS_CHANGE_REPO` | not set | GitHub `owner/name` whose changes A.8.32 reviews |
+| `ISMS_CI_WORKFLOW` | `ci.yml` | Workflow file of that repository |
+| `ISMS_MERGE_AUDIT_JOB` | `merge-audit` | Job whose failure also fails A.8.32. Set it to an empty string to turn this off. |
+| `ISMS_TEST_REPO` | not set | Repository for A.8.29, if not `ISMS_CHANGE_REPO` |
+| `ISMS_TEST_WORKFLOW` | not set | Workflow for A.8.29, if not `ISMS_CI_WORKFLOW` |
+| `ISMS_TEST_JOB` | `tests` | Job that must have passed. An empty string accepts any green run. |
+| `ISMS_CONFIG_REPO` | not set | Repository with the server configuration, for A.8.9 |
+| `ISMS_UNIT_DIR` | `/etc/systemd/system` | Folder with the units added on this host |
+| `ISMS_DLP_REPOS` | not set | Comma-separated `owner/name:workflow[:job]` entries with secret scans |
+| `ISMS_DLP_MAX_HOURS` | `36` | Highest age of those scans |
+| `ISMS_LEAK_GATE` | not set | Local scanner that accepts `--full <dir>`, used without `ISMS_DLP_REPOS` |
+| `ISMS_GIT_DIR` | not set | Git directory of the local checkout |
+| `ISMS_WORK_TREE` | not set | Its work tree, if it is separate |
+
+### Sync service and logs (A.8.16, A.8.15)
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `ISMS_SYNC_METRICS` | not set | Prometheus textfile with the sync metrics |
+| `ISMS_SYNC_METRIC_PREFIX` | `sync_client_` | Prefix of the metric names |
+| `ISMS_SYNC_METRICS_MAX_MINUTES` | `10` | Highest age of the metrics |
+| `ISMS_SYNC_MAX_STALE_MINUTES` | `15` | Highest age of the last sync |
+| `ISMS_SYNC_UNIT` | not set | Unit that must also be active |
+| `ISMS_BRIDGE_LOG` | `.sync-bridge.log` in the home folder | Log file, used without `ISMS_SYNC_METRICS` |
+| `ISMS_BRIDGE_UNIT` | `sync-bridge.service` | Unit that writes this log |
+| `ISMS_JOURNAL_UNIT` | `systemd-journald.service` | Journal service that must be active |
+
+### Backup (A.8.13)
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `ISMS_BACKUP_STAMP` | not set | JSON file that the backup job writes: `{"ok": true, "completed_at": "2026-01-15T04:00:00Z", "backend": "restic"}` |
+| `ISMS_BACKUP_UNIT` | not set | systemd service of the backup job |
+| `ISMS_BACKUP_TIMER` | not set | Its timer, which must be active |
+| `ISMS_BACKUP_DIR` | not set | Folder with backup archives. It takes precedence over the stamp and the unit. |
+| `ISMS_BACKUP_GLOB` | `vault-*.tar.zst.age` | File names of the archives |
+| `ISMS_BACKUP_MAX_HOURS` | `36` | Highest age of the newest backup |
+| `ISMS_BACKUP_MIN_BYTES` | `1048576` | Smallest plausible archive |
+
+### Host (A.8.5, A.8.7, A.8.8, A.8.20)
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `ISMS_SSHD_CONFIG` | `/etc/ssh/sshd_config` | SSH server configuration |
+| `ISMS_SSHD_STAMP` | not set | JSON copy of `sshd -T` written by root, for hosts where the configuration isn't readable |
+| `ISMS_SSHD_STAMP_MAX_HOURS` | `2` | Highest age of that copy |
+| `ISMS_PUBLIC_PORTS` | `22` | Comma-separated TCP ports that may listen beyond the VPN |
+| `ISMS_UFW_CONF` | `/etc/ufw/ufw.conf` | UFW configuration |
+| `ISMS_UFW_DEFAULT` | `/etc/default/ufw` | UFW default policies |
+| `ISMS_APT_CONF_DIR` | `/etc/apt/apt.conf.d` | apt configuration |
+| `ISMS_APT_STAMP` | `/var/lib/apt/periodic/unattended-upgrades-stamp` | Time of the last automatic update |
+| `ISMS_APT_RUN_MAX_HOURS` | `26` | Highest age of that run |
+| `ISMS_REBOOT_FLAG` | `/var/run/reboot-required` | File that marks a pending restart |
+| `ISMS_NPM_GLOBAL` | `1` | `1` checks global npm packages against OSV |
+| `ISMS_OSV_URL` | `https://api.osv.dev/v1/querybatch` | OSV service. It receives package names and versions. |
+| `ISMS_VULN_IGNORE` | not set | Comma-separated vulnerability IDs that you accept |
+| `ISMS_DPKG_VERIFY_HOURS` | `24` | Hours before the package check runs again |

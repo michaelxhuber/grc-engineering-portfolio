@@ -114,6 +114,26 @@ jobs:
           "$RUNNER_TEMP/oscal-schema-venv/bin/python" -B engineering/compliance-pipeline/oscal/assess_iam.py \
             --schema "$schema" --out "$RUNNER_TEMP/iam"
 
+  oldest-python:
+    name: Collector tests on the oldest supported Python
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install the documented minimum version
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.10"
+
+      - name: Run the collector tests
+        run: |
+          python -B -m unittest discover -s evidence-collector -p 'test_*.py' -v
+          cd evidence-collector && python -B collect.py --help
+
   policy-as-code:
     name: OPA / Rego and Conftest fail-closed checks
     runs-on: ubuntu-24.04

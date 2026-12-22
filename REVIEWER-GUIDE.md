@@ -1,6 +1,6 @@
 # Five-minute reviewer guide · A.8.24, Use of cryptography
 
-Start with these two lines in the [S3 logging configuration](engineering/compliance-pipeline/terraform/main.tf#L101-L107).
+Start with these two lines in the [S3 logging configuration](engineering/compliance-pipeline/terraform/main.tf#L101-L107 "aws_s3_bucket_logging").
 
 ```hcl
 bucket        = aws_s3_bucket.primary.id
@@ -21,7 +21,7 @@ The [Statement of Applicability](portfolio/soa.md#a8-technological-controls-34-o
 
 ## 3. Implementation
 
-In [the two encryption resources](engineering/compliance-pipeline/terraform/main.tf#L40-L58), follow each `bucket` reference back to `primary` or `log`. The [SC-28 rule](engineering/compliance-pipeline/policies/sc28_encryption_aws.rego#L13-L44) looks for those references in the plan. You can also see `AES256` in Terraform, but the rule doesn't check the algorithm.
+In [the two encryption resources](engineering/compliance-pipeline/terraform/main.tf#L40-L58 "aws_s3_bucket_server_side_encryption_configuration"), follow each `bucket` reference back to `primary` or `log`. The [SC-28 rule](engineering/compliance-pipeline/policies/sc28_encryption_aws.rego#L13-L44 "configuration.root_module.resources") looks for those references in the plan. You can also see `AES256` in Terraform, but the rule doesn't check the algorithm.
 
 ## 4. Test
 
@@ -40,18 +40,18 @@ conftest test --policy "$pipeline/policies" --namespace compliance.sc28_aws "$pi
 
 ## 5. Evidence
 
-The [December OSCAL report](site/assets/learning-artifacts/applied-oscal/assessment-results-sample.json#L980-L1021) also has an entry for A.8.24. It records `satisfied` for `A.8.24_obj`. To see what passed, match the finding's `observation-uuid` to the [observation's `uuid`](site/assets/learning-artifacts/applied-oscal/assessment-results-sample.json#L332-L378).
+The [sample OSCAL report](evidence-collector/sample/oscal-assessment-results.json#L979-L1021 "A.8.24 Use of cryptography: pass") also has an entry for A.8.24. The collector wrote it for a synthetic host, so nothing in it describes a real system. It records `satisfied` for `A.8.24_obj`. To see what passed, match the finding's `observation-uuid` to the [observation's `uuid`](evidence-collector/sample/oscal-assessment-results.json#L332-L378 "A.8.24 Use of cryptography automated check").
 
 ```bash
-sample=site/assets/learning-artifacts/applied-oscal/assessment-results-sample.json
+sample=evidence-collector/sample/oscal-assessment-results.json
 grep -A 9 '"target-id": "A.8.24_obj"' "$sample"
 grep -B 1 -A 1 '"title": "A.8.24 Use of cryptography automated check"' "$sample"
 python3 -B evidence-collector/oscal.py --validate "$sample"
 ```
 
-On 4 December 2026 at 10:50 UTC, the collector verified the HTTPS certificates on a separate system. The first certificate due to expire had **64 days left**. The observation itself expired 24 hours after collection.
+The first certificate due to expire has **60 days left**. The observation itself expires 24 hours after collection.
 
-The Python command checks the saved report's structure and references. [CI](.github/workflows/checks.yml) also validates it against the pinned NIST schema. Neither step contacts the endpoints.
+The Python command checks the saved report's structure and references. [CI](.github/workflows/checks.yml) also validates it against the pinned NIST schema and compares it with what the collector writes today. None of these steps contacts an endpoint.
 
 ## 6. Assessment
 

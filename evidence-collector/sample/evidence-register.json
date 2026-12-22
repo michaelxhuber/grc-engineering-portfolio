@@ -1,0 +1,131 @@
+{
+  "collected_at": "2026-01-15T12:00:00+00:00",
+  "controls": [
+    {
+      "control": "A.8.32",
+      "name": "Change management",
+      "status": "pass",
+      "detail": "1 first-parent changes to main in 30 days: 1 via merged PR, 0 without verified PR, PRs without verified approval: 0",
+      "evidence_time": "2026-01-15T07:00:00+00:00",
+      "freshness_window_hours": 720,
+      "template": "Change Control Procedure"
+    },
+    {
+      "control": "A.8.29",
+      "name": "Security testing in development and acceptance",
+      "status": "pass",
+      "detail": "CI test job on main (example-config), last 7 days: 1 of 1 completed runs passed; 0 cancelled by a newer run",
+      "evidence_time": "2026-01-15T07:00:00+00:00",
+      "freshness_window_hours": 168,
+      "template": "Secure Development and Testing Control"
+    },
+    {
+      "control": "A.8.12",
+      "name": "Data leakage prevention",
+      "status": "pass",
+      "detail": "CI secret scan on main: 1 of 1 repos passed (example-config: pass 5 h ago)",
+      "evidence_time": "2026-01-15T07:00:00+00:00",
+      "freshness_window_hours": 48,
+      "template": "Data Leakage Prevention"
+    },
+    {
+      "control": "A.8.20",
+      "name": "Networks security",
+      "status": "pass",
+      "detail": "host firewall on, default inbound DROP; TCP ports bound beyond the VPN: 22 (allowed: 22); 1 HTTPS services on the VPN only; public Funnel entries: 0",
+      "evidence_time": "2026-01-15T12:00:00+00:00",
+      "freshness_window_hours": 24,
+      "template": "Network Security Control"
+    },
+    {
+      "control": "A.8.24",
+      "name": "Use of cryptography",
+      "status": "pass",
+      "detail": "1 TLS endpoints verified against the system trust store; fewest days to expiry: 60",
+      "evidence_time": "2026-01-15T12:00:00+00:00",
+      "freshness_window_hours": 24,
+      "template": "Cryptography Management and Key Control"
+    },
+    {
+      "control": "A.8.9",
+      "name": "Configuration management",
+      "status": "pass",
+      "detail": "latest config-repo CI on main: success (configuration validation and tests); 1 locally added units, 0 in no reviewed repository",
+      "evidence_time": "2026-01-15T07:00:00+00:00",
+      "freshness_window_hours": 192,
+      "template": "Configuration Management Control"
+    },
+    {
+      "control": "A.8.16",
+      "name": "Monitoring activities",
+      "status": "pass",
+      "detail": "sync client up (unit active), 0 restart(s); last synced 1 min ago; metrics updated 1 min ago",
+      "evidence_time": "2026-01-15T11:59:00+00:00",
+      "freshness_window_hours": 1,
+      "template": "Anomalous Activity Monitoring Control"
+    },
+    {
+      "control": "A.8.13",
+      "name": "Information backup",
+      "status": "pass",
+      "detail": "off-site encrypted backup (restic): last success 8.0 h ago; unit result: success; timer: active",
+      "evidence_time": "2026-01-15T04:00:00+00:00",
+      "freshness_window_hours": 168,
+      "template": "Information Backup Verification"
+    },
+    {
+      "control": "A.8.2",
+      "name": "Privileged access rights",
+      "status": "pass",
+      "detail": "collector process: no-new-privileges set; not root; capabilities none; administrator groups: none",
+      "evidence_time": "2026-01-15T12:00:00+00:00",
+      "freshness_window_hours": 24,
+      "template": "Privileged Access Rights Management"
+    },
+    {
+      "control": "A.8.15",
+      "name": "Logging",
+      "status": "pass",
+      "detail": "systemd-journald active; sync client journal heartbeat 1 min ago; metrics updated 1 min ago",
+      "evidence_time": "2026-01-15T11:59:00+00:00",
+      "freshness_window_hours": 1,
+      "template": "Logging Management"
+    },
+    {
+      "control": "A.8.5",
+      "name": "Secure authentication",
+      "status": "fail",
+      "detail": "SSH login: password yes, keyboard-interactive no, public key yes; root login no; source: sshd -T stamp 30 min old",
+      "evidence_time": "2026-01-15T11:30:00+00:00",
+      "freshness_window_hours": 24,
+      "template": "Secure Authentication Control"
+    },
+    {
+      "control": "A.8.8",
+      "name": "Management of technical vulnerabilities",
+      "status": "pass",
+      "detail": "automatic security updates on; last run 2026-01-15T06:00+00:00 (6 h ago); 0 security updates pending (0 new since the last run, 0 left pending by a run); 0 other updates pending; reboot not required; npm tooling: 1 packages, 0 with known vulnerabilities",
+      "evidence_time": "2026-01-15T06:00:00+00:00",
+      "freshness_window_hours": 48,
+      "template": "Vulnerability Management Control"
+    },
+    {
+      "control": "A.8.17",
+      "name": "Clock synchronization",
+      "status": "pass",
+      "detail": "NTP enabled; clock synchronised",
+      "evidence_time": "2026-01-15T12:00:00+00:00",
+      "freshness_window_hours": 1,
+      "template": "Clock Synchronization Control"
+    },
+    {
+      "control": "A.8.7",
+      "name": "Protection against malware",
+      "status": "pass",
+      "detail": "dpkg verify 0 h ago: 0 changed program files, 0 changed config files, 0 missing, 0 unreadable, 0 not checked (permission denied); 1 SUID/SGID files, 0 from no package",
+      "evidence_time": "2026-01-15T12:00:00+00:00",
+      "freshness_window_hours": 48,
+      "template": "Malware Protection Control"
+    }
+  ]
+}

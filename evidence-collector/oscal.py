@@ -7,9 +7,9 @@ schema-conformant OSCAL 1.2.2 Assessment Results JSON suitable for continuous
 assessment consumers and GRC pipelines.
 
 Usage:
-  python3 evidence/oscal.py evidence-register.json                  # print OSCAL JSON
-  python3 evidence/oscal.py evidence-register.json -o out.json      # write OSCAL JSON
-  python3 evidence/oscal.py --validate oscal-assessment-results.json
+  python3 oscal.py evidence-register.json                  # print OSCAL JSON
+  python3 oscal.py evidence-register.json -o out.json      # write OSCAL JSON
+  python3 oscal.py --validate oscal-assessment-results.json
 """
 from __future__ import annotations
 
@@ -207,8 +207,9 @@ def build_assessment_results(
         }
         if status == "stale":
             target_status["remarks"] = (
-                f"Underlying evidence exceeded its {window_hours} h freshness window "
-                "and is treated fail-closed as not-satisfied."
+                (f"Underlying evidence exceeded its {window_hours} h freshness window " if raw_ev_time
+                 else "No evidence exists for the assessed period ")
+                + "and is treated fail-closed as not-satisfied."
             )
 
         finding_props: list[dict[str, str]] = [
@@ -254,15 +255,15 @@ def build_assessment_results(
                 "for automated ISO/IEC 27001:2022 Annex A evidence collection."
             ),
             "rlinks": [
-                {"href": "docs/evidence-automation.md", "media-type": "text/markdown"},
-                {"href": "isms/soa.md", "media-type": "text/markdown"},
+                {"href": "README.md", "media-type": "text/markdown"},
+                {"href": "../portfolio/soa.md", "media-type": "text/markdown"},
             ],
         },
         {
             "uuid": REGISTER_RESOURCE_UUID,
             "title": "Applied ISMS Machine Evidence Register (JSON)",
             "description": (
-                "Point-in-time machine-readable register emitted by evidence/collect.py "
+                "Point-in-time machine-readable register emitted by collect.py "
                 "from which this OSCAL Assessment Results document was generated."
             ),
             "rlinks": [register_rlink],
@@ -302,7 +303,7 @@ def build_assessment_results(
                     }
                 ],
                 "remarks": (
-                    "Generated automatically by evidence/collect.py and evidence/oscal.py. "
+                    "Generated automatically by collect.py and oscal.py. "
                     "Hostnames, IP addresses, and secrets are omitted by design."
                 ),
             },
@@ -332,10 +333,10 @@ def build_assessment_results(
                             "assessment-platforms": [
                                 {
                                     "uuid": PLATFORM_UUID,
-                                    "title": "ISMS Evidence Collector (evidence/collect.py)",
+                                    "title": "ISMS Evidence Collector (collect.py)",
                                     "props": [
-                                        {"name": "implementation", "value": "evidence/collect.py"},
-                                        {"name": "oscal-bridge", "value": "evidence/oscal.py"},
+                                        {"name": "implementation", "value": "collect.py"},
+                                        {"name": "oscal-bridge", "value": "oscal.py"},
                                     ],
                                 }
                             ]

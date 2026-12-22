@@ -1,5 +1,5 @@
 # GRC gate — 17-week week 10. Runs IAM audit + compliance reporter on fixtures.
-# Set the GitLab project CI config path to this file, or copy it to the repo root.
+# Set the GitLab project CI config path to this file. Jobs start in the repository root and change to the labs folder.
 # Unit tests fail the pipeline. Finding FAIL rows do not.
 
 stages:
@@ -15,8 +15,9 @@ variables:
 
 .test_python:
   variables:
-    PYTHONPATH: "$CI_PROJECT_DIR/iam-audit:$CI_PROJECT_DIR/compliance-reporter"
+    PYTHONPATH: "$CI_PROJECT_DIR/engineering/grc-labs/iam-audit:$CI_PROJECT_DIR/engineering/grc-labs/compliance-reporter"
   before_script:
+    - cd engineering/grc-labs
     - python -m pip install --upgrade pip
     - python -m pip install -r iam-audit/requirements.txt
     - python -m pip install -r compliance-reporter/requirements.txt
@@ -57,5 +58,5 @@ write-reports:
   artifacts:
     when: always
     paths:
-      - gitlab-ci-gate/reports/ci/
+      - engineering/grc-labs/gitlab-ci-gate/reports/ci/
     expire_in: 14 days

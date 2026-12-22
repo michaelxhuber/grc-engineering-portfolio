@@ -10,7 +10,7 @@
       "implementation": "evidence-collector/collect.py:change_management",
       "test": "evidence-collector/test_collect.py:test_squash_merge_requires_independent_approval",
       "evidence_id": "A.8.32_obj",
-      "coverage": "automated"
+      "coverage": "partial"
     },
     {
       "artefact_id": "ART-EBAAF566",
@@ -19,7 +19,7 @@
       "implementation": "evidence-collector/collect.py:security_testing",
       "test": "evidence-collector/test_collect.py:test_security_testing_uses_test_repo_and_judges_runs",
       "evidence_id": "A.8.29_obj",
-      "coverage": "automated"
+      "coverage": "partial"
     },
     {
       "artefact_id": "ART-46A0D9FF",
@@ -28,7 +28,7 @@
       "implementation": "evidence-collector/collect.py:data_leakage",
       "test": "evidence-collector/test_collect.py:test_all_repos_passing_and_fresh_pass",
       "evidence_id": "A.8.12_obj",
-      "coverage": "automated"
+      "coverage": "partial"
     },
     {
       "artefact_id": "ART-736F5EFF",
@@ -55,7 +55,7 @@
       "implementation": "evidence-collector/collect.py:configuration_management",
       "test": "evidence-collector/test_collect.py:test_all_units_tracked_pass",
       "evidence_id": "A.8.9_obj",
-      "coverage": "automated"
+      "coverage": "partial"
     },
     {
       "artefact_id": "ART-2163ADB2",
@@ -64,7 +64,7 @@
       "implementation": "evidence-collector/collect.py:monitoring",
       "test": "evidence-collector/test_collect.py:test_monitoring_passes_when_client_up_and_fresh",
       "evidence_id": "A.8.16_obj",
-      "coverage": "automated"
+      "coverage": "partial"
     },
     {
       "artefact_id": "ART-3AD06D7B",
@@ -73,7 +73,7 @@
       "implementation": "evidence-collector/collect.py:backup",
       "test": "evidence-collector/test_collect.py:test_stamp_and_unit_pass_and_survive_reboot_idle_unit",
       "evidence_id": "A.8.13_obj",
-      "coverage": "automated"
+      "coverage": "partial"
     },
     {
       "artefact_id": "ART-2AEF3F48",
@@ -91,7 +91,7 @@
       "implementation": "evidence-collector/collect.py:logging_control",
       "test": "evidence-collector/test_collect.py:test_logging_passes_when_journald_active_and_heartbeat_fresh",
       "evidence_id": "A.8.15_obj",
-      "coverage": "automated"
+      "coverage": "partial"
     },
     {
       "artefact_id": "ART-F0C3ABEF",
@@ -100,7 +100,7 @@
       "implementation": "evidence-collector/collect.py:secure_authentication",
       "test": "evidence-collector/test_collect.py:test_fresh_key_only_stamp_passes_without_reading_the_files",
       "evidence_id": "A.8.5_obj",
-      "coverage": "automated"
+      "coverage": "partial"
     },
     {
       "artefact_id": "ART-37DF5690",
@@ -109,7 +109,7 @@
       "implementation": "evidence-collector/collect.py:vulnerabilities",
       "test": "evidence-collector/test_collect.py:test_nothing_pending_passes",
       "evidence_id": "A.8.8_obj",
-      "coverage": "automated"
+      "coverage": "partial"
     },
     {
       "artefact_id": "ART-E328C310",

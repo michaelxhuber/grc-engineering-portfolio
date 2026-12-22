@@ -27,13 +27,13 @@ The [offline TLS test](test_collect.py) holds the clock fixed and changes the ce
 
 ## 5. Evidence
 
-The [published OSCAL observation](../site/assets/learning-artifacts/applied-oscal/assessment-results-sample.json#L332-L378) is a separate historical example. It records **64 days** of remaining certificate validity at 10:50 UTC on 4 December 2026. Its evidence window ended at 10:50 UTC on 5 December. The [linked finding](../site/assets/learning-artifacts/applied-oscal/assessment-results-sample.json#L980-L1024) records `satisfied` for `A.8.24_obj`.
+The collector also ran against a synthetic host. The [OSCAL observation](sample/oscal-assessment-results.json#L332-L378 "A.8.24 Use of cryptography automated check") in that sample records **60 days** of remaining certificate validity at 12:00 UTC on 15 January 2026. Its evidence window ends 24 hours later. The [linked finding](sample/oscal-assessment-results.json#L979-L1021 "A.8.24 Use of cryptography: pass") records `satisfied` for `A.8.24_obj`. Host, certificate and dates are invented. The sample shows the format and the decision, not a real endpoint.
 
 ## 6. Assessment
 
 **The certificate threshold and the evidence window answer different questions.** The first determines whether the endpoint passes at collection time. The second limits how long the observation can support a review. A new measurement can fail before the older observation expires.
 
-The [OSCAL generator](oscal.py) links each finding to an observation and records the source register's SHA-256 digest. It maps `pass` to `satisfied` and both `fail` and `stale` to `not-satisfied`. The historical file retains its original result after the window closes.
+The [OSCAL generator](oscal.py) links each finding to an observation and records the source register's SHA-256 digest. It maps `pass` to `satisfied` and both `fail` and `stale` to `not-satisfied`. A saved file retains its original result after the window closes.
 
 ## 7. Limitation
 
@@ -41,7 +41,7 @@ Request a fresh observation for a current TLS decision. For encryption at rest, 
 
 ## Reproduce the boundary offline
 
-Run these tests from the repository root with Python 3. They use fixtures for the host, certificate, clock and GitHub responses. No host configuration or credentials are required.
+Run these tests from the repository root with Python 3.10 or later. They use fixtures for the host, certificate, clock and GitHub responses. No host configuration or credentials are required.
 
 ```bash
 python3 -B -m unittest discover -s evidence-collector -p test_collect.py -v \
@@ -60,6 +60,6 @@ The [Change Control Procedure](../isms-templates/change-control-procedure.md) (`
 
 For each first-parent commit on `main` in the last 30 days, `change_management()` looks for one matching merged PR. The test removes the approval, changes the approved commit or moves the review past merge time. Each case still has a merged PR. Each fails the approval check.
 
-The [collector guide](README.md#what-counts-as-evidence) describes the GitHub permissions, matching rules and limits. A recorded approval cannot tell you how thoroughly someone reviewed the change. The published OSCAL sample predates these approval checks.
+The [collector guide](README.md#what-counts-as-evidence) describes the GitHub permissions, matching rules and limits. A recorded approval cannot tell you how thoroughly someone reviewed the change. In the synthetic sample, the invented change has such an approval.
 
 [Five-minute reviewer guide](../REVIEWER-GUIDE.md) · [All 14 collector checks](README.md#what-it-checks) · [Portfolio overview](../README.md)

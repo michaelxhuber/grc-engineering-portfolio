@@ -2,6 +2,23 @@
 
 All notable changes to this portfolio are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.5.0] - 2026-12-22
+
+### Added
+- [Configuration guide](evidence-collector/CONFIGURATION.md) with every collector setting, its default and what each check needs. A test compares it with the code.
+- A [synthetic sample](evidence-collector/sample/) that the collector itself writes for an invented host. A test compares it with the current output. The case study and the reviewer guide use it instead of an older report.
+- CI runs the collector tests on Python 3.10, the oldest supported version.
+- Links to line numbers name the text they point at, and a test checks it.
+
+### Changed
+- A.8.32 and A.8.29 return `stale` instead of `fail` when nothing happened in their period.
+- [traceability.json](traceability.json) marks every collector check as `partial`. No check covers a whole control.
+
+### Fixed
+- The collector starts on Python 3.10 and 3.11.
+- `--check` no longer writes the package check cache.
+- The GitLab pipeline works from the repository root, and the policy lab no longer says that CI runs its Terraform and Wasm checks.
+
 ## [1.4.3] - 2026-12-22
 
 ### Added
