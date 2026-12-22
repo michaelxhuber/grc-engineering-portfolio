@@ -78,10 +78,6 @@ class RefreshTests(unittest.TestCase):
             self.assertIn("04-overdue-state.json", html)
             self.assertIn("AC-6", html)
             self.assertIn("Not published to the ISMS site", html)
-            self.assertNotIn(
-                "04_outputs/site",
-                html.replace("Do not copy this page into 04_outputs/site/", ""),
-            )
 
     def test_closed_response_writes_zero_open_responses(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

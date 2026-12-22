@@ -26,12 +26,12 @@ class UnitCoverageTests(unittest.TestCase):
         self.packaged = set()
         self.tree = {"tree": [{"path": "systemd/backup.service"}, {"path": "systemd/backup.timer"},
                               {"path": "opt-app/app.service.example"}, {"path": "README.md"}]}
-        self.kb_files = ".kb/host-scripts/systemd/check.service\nREADME.md\n"
+        self.tracked_files = "host-scripts/systemd/check.service\nREADME.md\n"
         self.patches = [patch.object(collect, "UNIT_DIR", self.dir),
                         patch.object(collect, "GIT_DIR", "/tmp/fake-git"),
                         patch.object(collect, "run", self.fake_run),
                         patch.object(collect, "gh_json", self.fake_gh),
-                        patch.object(collect, "kb_git", lambda *a: done(0, self.kb_files))]
+                        patch.object(collect, "repo_git", lambda *a: done(0, self.tracked_files))]
         for p in self.patches:
             p.start()
 
@@ -108,11 +108,11 @@ class UnitCoverageTests(unittest.TestCase):
             ok, _, _ = collect.configuration_management()
         self.assertFalse(ok)
 
-    def test_no_git_dir_skips_kb_git_and_uses_config_repo(self):
+    def test_no_git_dir_skips_the_checkout_and_uses_config_repo(self):
         self.unit("backup.service")
-        def fail_kb_git(*a):
-            raise AssertionError("kb_git should not be called when GIT_DIR is empty")
-        with patch.object(collect, "GIT_DIR", ""), patch.object(collect, "kb_git", fail_kb_git):
+        def fail_repo_git(*a):
+            raise AssertionError("repo_git should not be called when GIT_DIR is empty")
+        with patch.object(collect, "GIT_DIR", ""), patch.object(collect, "repo_git", fail_repo_git):
             ok, detail, _ = collect.configuration_management()
             self.assertTrue(ok, detail)
             self.unit("rogue.service")
@@ -130,7 +130,7 @@ OTHER = "bar/noble-updates 2.0-2 amd64 [upgradable from: 2.0-1]"
 
 
 class SecurityUpdateTests(unittest.TestCase):
-    """A.8.8 (ISMS 64): only a security update that survived a full update run fails."""
+    """A.8.8: only a security update that survived a full update run fails."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -818,7 +818,7 @@ class SyncEraChangeAndTestingTests(unittest.TestCase):
         self.patches = [
             patch.object(collect, "NOW", self.now),
             patch.object(collect, "GIT_DIR", ""),
-            patch.object(collect, "KB_REPO", "example-org/config-repo"),
+            patch.object(collect, "CHANGE_REPO", "example-org/config-repo"),
             patch.object(collect, "MERGE_AUDIT_JOB", ""),
             patch.object(collect, "TEST_REPO", "example-org/config-repo"),
             patch.object(collect, "TEST_WORKFLOW", "config-ci.yml"),
@@ -863,7 +863,7 @@ class SyncEraChangeAndTestingTests(unittest.TestCase):
 
     def merged_pr(self, sha, number):
         pr = {"number": number, "merged_at": self.now.isoformat(), "merge_commit_sha": sha,
-              "base": {"ref": "main", "repo": {"full_name": collect.KB_REPO}},
+              "base": {"ref": "main", "repo": {"full_name": collect.CHANGE_REPO}},
               "head": {"sha": "head-" + sha}, "user": {"id": 1}}
         self.pulls[sha] = [pr]
         self.reviews[number] = [{"state": "APPROVED", "commit_id": pr["head"]["sha"],
@@ -925,7 +925,7 @@ class SyncEraChangeAndTestingTests(unittest.TestCase):
                 self.assertIn("1 without verified PR", detail)
 
     def test_missing_or_unavailable_review_evidence_fails_closed(self):
-        with patch.multiple(collect, GIT_DIR="checkout", KB_REPO=""):
+        with patch.multiple(collect, GIT_DIR="checkout", CHANGE_REPO=""):
             self.assertFalse(collect.change_management()[0])
         self.commits = [self.mk_commit("s1", [], 1, "Fix test (#101)")]
         self.merged_pr("s1", 101)

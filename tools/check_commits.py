@@ -15,6 +15,10 @@ import re
 import subprocess
 import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # python3 -I leaves this folder out
+from private_mentions import mentions  # noqa: E402
+from public_words import PUBLIC_WORDS  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
 NOREPLY = re.compile(r"(?:\d+\+)?[A-Za-z0-9-]+(?:\[bot\])?@users\.noreply\.github\.com")
 WEB_COMMITTER = "noreply@github.com"  # GitHub commits merges and web edits with this address
@@ -26,16 +30,7 @@ SESSION_LINK = re.compile(r"claude\.ai/\S*(?:session|project|chat|share|thread|c
 REQUEST_LINE = re.compile(r"^[\W_]*requested by\b.*\bthread\b", re.I | re.M)
 
 # A capitalized word and a short number, such as "Board 57", looks like a task on a private board.
-# These words are followed by a number in public writing. Extend the list when a real product name fails.
-PUBLIC_WORDS = set("""
-    annex appendix article articles chapter clause control controls figure level page part phase requirement
-    section stage step table version week release
-    january february march april may june july august september october november december
-    ansible chrome conftest debian docker firefox go java kubernetes linux macos node nodejs opa oscal python
-    rego rhel ruby terraform tls ubuntu ssl http wcag windows
-    aes art cis cve cvss cwe fips gdpr iec iso nis nist pci pr rfc rsa sha soc sp utf
-    ac at au ca cm cp ia ir ma mp pe pl pm ps pt ra sa sc si sr
-""".split())
+# Extend tools/public_words.py when a real product name fails.
 KEY = re.compile(r"\b([A-Z][A-Z0-9]*)-\d+\b")
 NUMBERED = re.compile(r"\b([A-Z][A-Za-z]+) #?\d{1,4}(?=\s*(?:$|[),:;\]]|\.(?!\d)))", re.M)
 CARD = re.compile(r"\b(?:card|task|ticket|story)s? (?:id )?#?(?:[A-Z][A-Za-z]* ?-?)?\d+\b", re.I)
@@ -58,7 +53,9 @@ def message_problems(message: str) -> list[str]:
            if not a.lower().endswith("@anthropic.com")):
         errors.append("use a GitHub noreply address in the trailer")
     if has_task_id(message):
-        errors.append("remove the internal task ID (a public product name belongs in PUBLIC_WORDS)")
+        errors.append("remove the internal task ID (a public product name belongs in tools/public_words.py)")
+    if mentions(message):
+        errors.append("remove the mention of something outside this repository")
     return errors
 
 
@@ -77,11 +74,16 @@ def branch_problems(branch: str) -> list[str]:
         errors.append("Do not name the branch after an AI agent.")
     if any(w.lower() not in PUBLIC_WORDS for w in BRANCH_KEY.findall(branch)):
         errors.append("Remove the internal task ID from the branch name.")
+    if mentions(branch):
+        errors.append("Remove the private name from the branch name.")
     return errors
 
 
 def title_problems(title: str) -> list[str]:
-    return ["Remove the internal task ID from the title."] if has_task_id(title) else []
+    errors = ["Remove the internal task ID from the title."] if has_task_id(title) else []
+    if mentions(title):
+        errors.append("Remove the mention of something outside this repository from the title.")
+    return errors
 
 
 def body_problems(body: str) -> list[str]:
@@ -90,6 +92,8 @@ def body_problems(body: str) -> list[str]:
         errors.append("Remove the line about who requested the change in which thread from the description.")
     if SESSION_LINK.search(body):
         errors.append("Remove the link to an AI session from the description.")
+    if mentions(body):
+        errors.append("Remove the mention of something outside this repository from the description.")
     return errors
 
 

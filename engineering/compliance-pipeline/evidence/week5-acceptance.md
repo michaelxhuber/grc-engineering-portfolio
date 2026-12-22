@@ -11,7 +11,7 @@
 | Findings captured | 50 (`evidence/security-hub-findings.json`) |
 | Apply | 2026-08-15T18:12:04Z |
 | Teardown | same calendar day |
-| Signed run | run `31900524890` (original private challenge) — `CHAIN INTACT`; one-byte tamper failed integrity |
+| Signed run | run `31900524890` (not publicly accessible) — `CHAIN INTACT`; one-byte tamper failed integrity |
 
 | Criterion | Result |
 |---|---|

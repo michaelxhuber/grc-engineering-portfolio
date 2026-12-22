@@ -1,5 +1,5 @@
-    // Career 01: the SOC 2 criteria, mapped in the vault project notes, beside the SoA status.
-    // Site 25: documents start closed. Criteria groups follow compactLayout unless the reader set a state.
+    // The SOC 2 criteria, beside the SoA status.
+    // Documents start closed. Criteria groups follow compactLayout unless the reader set a state.
     function renderSoc2() {
       const soc2 = siteConfig.soc2;
       const content = document.getElementById("soc2-content");
@@ -64,7 +64,7 @@
       const details = event.target.closest(".soa-theme-toggle")?.parentElement;
       if (details?.dataset.soc2Disclosure) soc2DisclosureOpen[details.dataset.soc2Disclosure] = !details.open;
     });
-    // Site 56: find-in-page opens a closed disclosure with no click and no jump. Record that from the toggle event,
+    // Find-in-page opens a closed disclosure with no click and no jump. Record that from the toggle event,
     // which does not bubble, so the listener captures. It records only a change from what the next render would show,
     // so the open attribute written by a render or by print does not become the reader's choice.
     document.getElementById("soc2-content")?.addEventListener("toggle", event => {
@@ -73,7 +73,7 @@
       if (!id || soc2PrintState) return;
       if (details.open !== (soc2DisclosureOpen[id] ?? details.dataset.soc2Default === "1")) soc2DisclosureOpen[id] = details.open;
     }, true);
-    // Site 25: print shows every SOC 2 section. Each disclosure then returns to its prior state.
+    // Print shows every SOC 2 section. Each disclosure then returns to its prior state.
     let soc2PrintState = null;
     window.addEventListener("beforeprint", () => {
       if (soc2PrintState) return;

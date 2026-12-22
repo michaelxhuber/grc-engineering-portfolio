@@ -33,13 +33,13 @@ OUT = Path(ENV("ISMS_OUT", str(HERE)))
 STATE = Path(ENV("ISMS_STATE", str(OUT)))
 GIT_DIR = ENV("ISMS_GIT_DIR", "")            # git dir of the change-managed repository checkout
 WORK_TREE = ENV("ISMS_WORK_TREE", "")        # its work tree (needed when the git dir is separate)
-KB_REPO = ENV("ISMS_CHANGE_REPO", "")        # GitHub owner/name of the change-managed repository
+CHANGE_REPO = ENV("ISMS_CHANGE_REPO", "")        # GitHub owner/name of the change-managed repository
 CI_WORKFLOW = ENV("ISMS_CI_WORKFLOW", "ci.yml")
 TEST_REPO = ENV("ISMS_TEST_REPO", "")        # GitHub owner/name checked by A.8.29 (defaults to ISMS_CHANGE_REPO)
 TEST_WORKFLOW = ENV("ISMS_TEST_WORKFLOW", "")  # CI workflow checked by A.8.29 (defaults to ISMS_CI_WORKFLOW)
 TEST_JOB = ENV("ISMS_TEST_JOB", "tests")
 MERGE_AUDIT_JOB = ENV("ISMS_MERGE_AUDIT_JOB", "merge-audit")
-VPS_REPO = ENV("ISMS_CONFIG_REPO", "")       # GitHub owner/name of the server configuration repository
+CONFIG_REPO = ENV("ISMS_CONFIG_REPO", "")       # GitHub owner/name of the server configuration repository
 BRIDGE_LOG = Path(ENV("ISMS_BRIDGE_LOG", str(Path.home() / ".sync-bridge.log")))
 BRIDGE_UNIT = ENV("ISMS_BRIDGE_UNIT", "sync-bridge.service")
 SYNC_METRICS = ENV("ISMS_SYNC_METRICS", "")  # Prometheus textfile for sync client metrics (A.8.15, A.8.16)
@@ -48,8 +48,8 @@ SYNC_UNIT = ENV("ISMS_SYNC_UNIT", "")        # systemd service unit of the Sync 
 SYNC_METRICS_MAX_MINUTES = float(ENV("ISMS_SYNC_METRICS_MAX_MINUTES", "10"))
 SYNC_MAX_STALE_MINUTES = float(ENV("ISMS_SYNC_MAX_STALE_MINUTES", "15"))
 JOURNAL_UNIT = ENV("ISMS_JOURNAL_UNIT", "systemd-journald.service")
-BACKUP_DIR = ENV("ISMS_BACKUP_DIR", "")      # directory containing encrypted vault backup archives (A.8.13)
-BACKUP_GLOB = ENV("ISMS_BACKUP_GLOB", "vault-*.tar.zst.age")
+BACKUP_DIR = ENV("ISMS_BACKUP_DIR", "")      # directory containing encrypted backup archives (A.8.13)
+BACKUP_GLOB = ENV("ISMS_BACKUP_GLOB", "*.age")
 BACKUP_MAX_HOURS = float(ENV("ISMS_BACKUP_MAX_HOURS", "36"))
 BACKUP_MIN_BYTES = int(ENV("ISMS_BACKUP_MIN_BYTES", "1048576"))
 BACKUP_UNIT = ENV("ISMS_BACKUP_UNIT", "")    # optional systemd backup service unit (A.8.13)
@@ -111,7 +111,7 @@ def git_cmd():
     return cmd
 
 
-def kb_git(*args):
+def repo_git(*args):
     return run([*git_cmd(), *args], cwd=WORK_TREE or None)
 
 
@@ -155,7 +155,7 @@ def parse_prom_metrics(path):
 def _github_rows(resource):
     """Read every page so older changes and later review decisions are included."""
     sep = "&" if "?" in resource else "?"
-    pages = gh_json(["api", f"repos/{KB_REPO}/{resource}{sep}per_page=100", "--paginate", "--slurp"])
+    pages = gh_json(["api", f"repos/{CHANGE_REPO}/{resource}{sep}per_page=100", "--paginate", "--slurp"])
     if not isinstance(pages, list) or not pages or not all(isinstance(page, list) for page in pages):
         raise ValueError("invalid GitHub response")
     return [row for page in pages for row in page]
@@ -182,7 +182,7 @@ def _first_parent_commits_api(days):
         current = by_sha.get(parent)
         if current is None:
             # A missing page of in-window changes must not look like the cutoff.
-            previous = gh_json(["api", f"repos/{KB_REPO}/commits/{parent}"])
+            previous = gh_json(["api", f"repos/{CHANGE_REPO}/commits/{parent}"])
             if previous["sha"] != parent or ts(previous["commit"]["committer"]["date"]) >= cutoff:
                 raise ValueError("incomplete first-parent history")
     return rows
@@ -191,7 +191,7 @@ def _first_parent_commits_api(days):
 def _merged_pull_request(sha):
     matches = [pr for pr in _github_rows(f"commits/{sha}/pulls")
                if pr["merged_at"] and pr["merge_commit_sha"] == sha and pr["base"]["ref"] == "main"
-               and pr["base"]["repo"]["full_name"].casefold() == KB_REPO.casefold()]
+               and pr["base"]["repo"]["full_name"].casefold() == CHANGE_REPO.casefold()]
     return matches[0] if len(matches) == 1 else None
 
 
@@ -225,7 +225,7 @@ def _approved(pr):
 
 def change_management():
     # A local checkout cannot attest to PR associations or review decisions.
-    if not KB_REPO:
+    if not CHANGE_REPO:
         return False, "ISMS_CHANGE_REPO not configured", None
     rows = _first_parent_commits_api(30)
     unmatched = 0
@@ -256,13 +256,13 @@ def change_management():
 
 
 def failed_jobs(run_id, repo=None):
-    target = repo or KB_REPO
+    target = repo or CHANGE_REPO
     jobs = gh_json(["run", "view", str(run_id), "-R", target, "--json", "jobs"])["jobs"]
     return {j["name"]: j["conclusion"] for j in jobs}
 
 
 def main_runs(days, repo=None, workflow=None):
-    target = repo or KB_REPO
+    target = repo or CHANGE_REPO
     wf = workflow or CI_WORKFLOW
     runs = gh_json(["run", "list", "-R", target, "--workflow", wf, "--branch", "main",
                     "--limit", "100", "--json", "conclusion,createdAt,status,databaseId,displayTitle"])
@@ -271,7 +271,7 @@ def main_runs(days, repo=None, workflow=None):
 
 def security_testing():
     # Uses ISMS_TEST_REPO / ISMS_TEST_WORKFLOW when set, otherwise falls back to ISMS_CHANGE_REPO / ISMS_CI_WORKFLOW.
-    repo = TEST_REPO or KB_REPO
+    repo = TEST_REPO or CHANGE_REPO
     workflow = TEST_WORKFLOW or CI_WORKFLOW
     if not repo:
         return False, "ISMS_TEST_REPO / ISMS_CHANGE_REPO not configured", None
@@ -290,7 +290,7 @@ def security_testing():
         latest = max(decided, key=lambda x: ts(x["createdAt"]))
         job_ran = failed_jobs(latest["databaseId"], repo=repo).get(TEST_JOB) == "success"
     newest = max(ts(x["createdAt"]) for x in decided)
-    label = f"CI test job on main ({repo.split('/', 1)[-1]})" if TEST_REPO else "vault test job on main"
+    label = f"CI test job on main ({repo.split('/', 1)[-1]})" if TEST_REPO else "CI test job on main"
     return (not failed and job_ran,
             f"{label}, last 7 days: {len(decided) - len(failed)} of {len(decided)} completed runs passed; {superseded} cancelled by a newer run"
             + ("" if job_ran else f"; no successful job '{TEST_JOB}' in the newest run"),
@@ -492,12 +492,12 @@ def local_units():
 def managed_unit_names():
     """Unit file names in the reviewed repositories; a redacted NAME.example counts as NAME."""
     names = set()
-    tree = gh_json(["api", f"repos/{VPS_REPO}/git/trees/main?recursive=1"])
+    tree = gh_json(["api", f"repos/{CONFIG_REPO}/git/trees/main?recursive=1"])
     if tree.get("truncated"):
         raise RuntimeError("configuration repository tree truncated")
     paths = [t["path"] for t in tree.get("tree", [])]
     if GIT_DIR:
-        tracked = kb_git("ls-files")
+        tracked = repo_git("ls-files")
         if tracked.returncode != 0:
             raise RuntimeError("change-managed repository not readable")
         paths += tracked.stdout.splitlines()
@@ -513,7 +513,7 @@ def managed_unit_names():
 
 
 def configuration_management():
-    runs = gh_json(["run", "list", "-R", VPS_REPO, "--branch", "main", "--limit", "10",
+    runs = gh_json(["run", "list", "-R", CONFIG_REPO, "--branch", "main", "--limit", "10",
                     "--json", "conclusion,createdAt,status,name"])
     done = [x for x in runs if x["status"] == "completed"]
     if not done:

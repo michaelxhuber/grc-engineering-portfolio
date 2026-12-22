@@ -100,7 +100,7 @@ The catalogue covers **88 of the 93 ISO/IEC 27001:2022 Annex A controls**. Five 
 | A.5.37 | Documented operating procedures | Makes the operation of all controls repeatable. It does not reduce one exposure. |
 | A.8.34 | Protection of information systems during audit testing | Controls how audit testing is done. |
 
-`.kb/scripts/check-isms-standards-semantics.py` checks the coverage against the [Statement of Applicability (SoA)](statement-of-applicability-soa.md). The check fails if an applicable control outside these five has no scenario, or if a scenario cites a control that is not applicable in the SoA.
+An automated check compares the coverage with the [Statement of Applicability (SoA)](statement-of-applicability-soa.md). The check fails if an applicable control outside these five has no scenario, or if a scenario cites a control that is not applicable in the SoA.
 
 ### Completion Instructions
 
@@ -119,7 +119,7 @@ Keep the catalogue in the approved ISMS repository under change control. Restric
 
 ### Exceptions
 
-A control or procedure without `risk_ref` is a nonconformity, unless it operates the management system and does not treat a risk. Only these seven artefacts are exempt: four controls and three procedures. The four controls are [Management Responsibilities Control](management-responsibilities-control.md) (A.5.4), [Documented Procedures Control](documented-procedures-control.md) (A.5.37), [Audit Testing Security Control](audit-testing-security-control.md) (A.8.34), and [ISMS Review and Monitoring](isms-review-and-monitoring.md). The three procedures are [Internal Audit Procedure](internal-audit-procedure.md), [Management Review Procedure](management-review-procedure.md), and [Corrective Action Procedure](corrective-action-procedure.md). `.kb/scripts/check-isms-standards-semantics.py` holds this fixed list.
+A control or procedure without `risk_ref` is a nonconformity, unless it operates the management system and does not treat a risk. Only these seven artefacts are exempt: four controls and three procedures. The four controls are [Management Responsibilities Control](management-responsibilities-control.md) (A.5.4), [Documented Procedures Control](documented-procedures-control.md) (A.5.37), [Audit Testing Security Control](audit-testing-security-control.md) (A.8.34), and [ISMS Review and Monitoring](isms-review-and-monitoring.md). The three procedures are [Internal Audit Procedure](internal-audit-procedure.md), [Management Review Procedure](management-review-procedure.md), and [Corrective Action Procedure](corrective-action-procedure.md). This list is fixed.
 
 A scenario with no applicable control is an accepted risk or a gap in the [Statement of Applicability (SoA)](statement-of-applicability-soa.md). Record an accepted risk with its rationale and expiry in [Results of Information Security Risk Assessments](results-of-information-security-risk-assessments.md). Acceptance cannot cover a deliberate or continuing violation of law or a binding contract, as given in [Risk Acceptance Criteria](risk-acceptance-criteria.md). The SoA applies the same limit to an exclusion. The [Risk Acceptance Criteria](risk-acceptance-criteria.md) set the acceptance authority, the maximum period, and the review frequency. Resolve each case before the next SoA review.
 

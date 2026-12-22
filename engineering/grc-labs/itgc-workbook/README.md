@@ -108,14 +108,13 @@ Scan only machines you own. All sample data is fictional.
 
 ## How to run the manual tests
 
-Do this in the repository on the Mac, in Terminal or in VS Code. Obsidian shows this note, but it can't edit CSV files.
+Work in your own copy of the repository, in a terminal or an editor.
 
-**1. Get the branch.**
+**1. Create a branch.**
 
 ```bash
-cd <your grc-engineering-labs checkout>
-git switch claude/itgc-workbook && git pull
-cd itgc-workbook
+cd engineering/grc-labs/itgc-workbook
+git switch -c test/itgc-manual-tests
 ```
 
 **2. Draw the samples.** Run each command once. It writes a test sheet to `workbook/testing/` and refuses to overwrite an existing sheet, so your sample can't change after you start.

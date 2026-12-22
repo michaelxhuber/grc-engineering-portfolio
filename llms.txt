@@ -41,6 +41,6 @@ Risk → Requirement → Implementation → Test → Evidence → Assessment →
 
 - [Repository checks](.github/workflows/checks.yml) — Test suites, OSCAL schema validation, policy and privacy checks.
 - [Changelog](CHANGELOG.md) — Version history.
-- [Offline site](site/index.html) — The site and ISMS templates are frozen at v1.1.0.
+- [Offline site](site/index.html) — The site and ISMS templates are frozen.
 - [Content licence](LICENSE) — CC BY 4.0.
 - [Code licence](LICENSE-CODE) — MIT.

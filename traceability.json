@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "frozen_baseline_commit": "e72855e",
+  "frozen_trees": {"site": "482c2f55700c0ec2b469f2d6d27d23f646436ced", "isms-templates": "6fe1c2227893598e69a9534af42d5ef10d2a14a2"},
   "note": "Mechanical ISMS-to-code-to-evidence traceability. Enforced in CI by tools/validate_templates.py. Reference-only crosswalks (portfolio/cis-crosswalk.json, engineering/oscal-control-lookup/) are explicitly excluded from enforcement claims.",
   "mappings": [
     {
@@ -51,7 +51,7 @@
     {
       "artefact_id": "ART-387A6D6B",
       "control_id": "A.8.9",
-      "operation": "Tracked systemd unit configuration drift check against vps-config",
+      "operation": "Compare the names of locally added systemd units with the configuration repository",
       "implementation": "evidence-collector/collect.py:configuration_management",
       "test": "evidence-collector/test_collect.py:test_all_units_tracked_pass",
       "evidence_id": "A.8.9_obj",

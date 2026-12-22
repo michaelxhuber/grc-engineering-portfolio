@@ -16,7 +16,7 @@ echo "==> 1/5 Repository, ISMS template/clause/traceability, freeze, privacy, an
 "$PYTHON" -B tools/check-site.py
 "$PYTHON" -B tools/validate_templates.py
 "$PYTHON" -B tools/check_commits.py
-git diff --exit-code e72855e HEAD -- site/ isms-templates/
+"$PYTHON" -B tools/check_frozen.py
 passed+=("Repository, ISMS, freeze and privacy checks")
 
 echo "==> 2/5 Python stdlib unit tests (tools, evidence collector, compliance-pipeline, OSCAL lookup, GRC labs, ITGC)"

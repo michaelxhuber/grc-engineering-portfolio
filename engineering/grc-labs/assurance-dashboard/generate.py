@@ -222,7 +222,7 @@ def render_html(snapshots: list[dict[str, Any]]) -> str:
         {''.join(table_rows)}
       </tbody>
     </table>
-    <footer>Generated from snapshot JSON. Do not commit live AWS account data. Do not copy this page into 04_outputs/site/.</footer>
+    <footer>Generated from snapshot JSON. Do not commit live AWS account data.</footer>
   </main>
   <script>
     const points = {trend_json};

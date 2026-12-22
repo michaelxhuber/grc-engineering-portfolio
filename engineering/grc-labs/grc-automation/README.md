@@ -2,11 +2,11 @@
 
 This folder is a 12-week Python study track built around practical GRC automation tools.
 
-## Learning notes
+## Contents
 
-Weekly lesson notes and their learning status stay in the private knowledge vault under `02_Projects/grc-automation/lesson-notes/`. This repository contains executable tools, datasets, tests, and demonstration reports.
+The folder contains executable tools, datasets, tests, and demonstration reports.
 
-Every lesson produces a working script, sample data, and an Obsidian-ready report. The tools start with CSV exports because that is how most GRC, IAM, audit, supplier, and risk data can be obtained without waiting for API access.
+Every lesson produces a working script, sample data, and a Markdown report. The tools start with CSV exports because that is how most GRC, IAM, audit, supplier, and risk data can be obtained without waiting for API access.
 
 ## Folder Layout
 

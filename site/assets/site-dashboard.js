@@ -100,7 +100,7 @@
 
       const attnMeta = document.getElementById("dash-attn-meta");
       const attnBody = document.getElementById("dash-attn-body");
-      // Site 75: a visitor who has tracked nothing yet gets a welcome, not a list of "Not set" rows.
+      // A visitor who has tracked nothing yet gets a welcome, not a list of "Not set" rows.
       const firstVisit = entries.length === 0;
       if (attnMeta) {
         attnMeta.textContent = firstVisit ? "Not started"
