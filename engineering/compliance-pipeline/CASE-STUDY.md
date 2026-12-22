@@ -10,7 +10,7 @@ A six-week GRC Engineering Club project used a primary S3 bucket and a log bucke
 
 1. **Configure.** [Terraform](terraform/main.tf) configures server-side encryption on both buckets for SC-28.
 2. **Check.** The [Rego policy](policies/sc28_encryption_aws.rego) checks each planned bucket for a matching encryption resource. Compare the [passing plan](plan.json) with the [broken SC-28 fixture](evidence/plan-broken-sc28.json) using the [local commands](README.md#run-the-checks).
-3. **Test missing evidence.** [CI](../../.github/workflows/checks.yml) runs nine S3 policy tests with OPA. It checks that all three Conftest gates accept the passing plan and each rejects an empty plan. It also checks that the broken SC-28 fixture is rejected.
+3. **Test missing evidence.** [CI](../../.github/workflows/checks.yml) runs 14 S3 policy tests with OPA. It checks that all three Conftest gates accept the passing plan and each rejects an empty plan. It also checks that the broken SC-28 fixture is rejected.
 4. **Inspect the evidence link.** The [OSCAL profile](oscal/profiles/grc-pipeline-profile/profile.json) selects four controls. The [component definition](oscal/component-definitions/my-pipeline/component-definition.json) links their implementations to the original signed evidence bundle.
 
 ### What a reviewer can verify

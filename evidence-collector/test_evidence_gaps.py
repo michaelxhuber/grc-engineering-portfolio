@@ -17,9 +17,9 @@ def done(code=0, out=""):
     return subprocess.CompletedProcess([], code, out if isinstance(out, str) else json.dumps(out), "")
 
 
-def ci_run(conclusion, hours_ago=1.0, name="Example CI", sha="merge1", run_id=1):
+def ci_run(conclusion, hours_ago=1.0, name="Example CI", sha="merge1", run_id=1, workflow_id=10):
     return {"status": "completed", "conclusion": conclusion, "createdAt": ago(hours_ago), "databaseId": run_id,
-            "displayTitle": "Example", "name": name, "headSha": sha}
+            "displayTitle": "Example", "name": name, "headSha": sha, "workflowDatabaseId": workflow_id}
 
 
 class FutureEvidenceTests(unittest.TestCase):
@@ -81,11 +81,47 @@ class CiRunTests(unittest.TestCase):
                 self.assertEqual("fail", self.status("A.8.29", [ci_run(conclusion)], jobs=[]))
 
     def test_a_green_workflow_does_not_hide_a_red_one_on_the_same_commit(self):
-        green, red = ci_run("success", 1), ci_run("failure", 2, "Other CI")
+        green, red = ci_run("success", 1), ci_run("failure", 2, "Other CI", workflow_id=11)
         self.assertEqual("fail", self.status("A.8.9", [green, red]))
         self.assertEqual("pass", self.status("A.8.9", [green, dict(red, headSha="older")]))
-        self.assertEqual("pass", self.status("A.8.9", [green, red, ci_run("success", 1.5, "Other CI")]))
+        self.assertEqual("pass", self.status("A.8.9", [green, red, ci_run("success", 1.5, "Other CI", workflow_id=11)]))
         self.assertEqual("fail", self.status("A.8.9", [ci_run("skipped", 1)]))
+
+    def test_config_ci_requires_every_workflow_on_the_current_commit(self):
+        green = ci_run("success", 1)
+        other = ci_run("success", 2, workflow_id=11)
+        for label, runs, expected in (
+            ("both passed", [green, other], "pass"),
+            ("old commit only", [dict(green, headSha="older")], "fail"),
+            ("duplicate name", [green, dict(other, conclusion="failure")], "fail"),
+            ("missing workflow ID", [green, dict(other, workflowDatabaseId=None)], "fail"),
+            ("still running", [green, dict(other, status="in_progress", conclusion="")], "fail"),
+            ("pending retry", [green, dict(green, databaseId=2, status="queued", conclusion="")], "fail"),
+            ("skipped", [green, dict(other, conclusion="skipped")], "fail"),
+        ):
+            with self.subTest(case=label):
+                self.assertEqual(expected, self.status("A.8.9", runs))
+        with patch.object(collect, "RUN_LIMIT", 2):
+            self.assertEqual("fail", self.status("A.8.9", [green, other]))
+
+    def test_each_green_run_needs_the_named_test_job(self):
+        runs = [ci_run("success", 1), ci_run("success", 2, run_id=2)]
+        for result in ("success", "skipped", "failure", None):
+            with self.subTest(older_job=result), SyntheticHost() as host:
+                host.break_command(("gh", "run list"), done(0, runs))
+                jobs = {1: {"tests": "success"}, 2: {"tests": result} if result else {}}
+                with patch.object(collect, "failed_jobs", side_effect=lambda run_id, repo, jobs=jobs: jobs[run_id]):
+                    ok, detail, _ = collect.security_testing()
+                self.assertEqual(result == "success", ok, detail)
+                self.assertIn("2 of 2" if ok else "1 of 2", detail)
+
+    def test_duplicate_job_names_cannot_hide_a_failure(self):
+        for control, name in (("A.8.29", "tests"), ("A.8.12", "secret-scan")):
+            green = {"name": name, "conclusion": "success"}
+            red = dict(green, conclusion="failure")
+            for jobs, expected in (([green, green], "pass"), ([red, green], "fail"), ([green, red], "fail")):
+                with self.subTest(control=control, jobs=jobs):
+                    self.assertEqual(expected, self.status(control, [ci_run("success")], jobs))
 
     def test_the_run_list_may_not_be_cut_off_inside_the_period(self):
         with SyntheticHost() as host, patch.object(collect, "RUN_LIMIT", 2):
@@ -139,9 +175,24 @@ class SettingsFileTests(unittest.TestCase):
                 ok, detail, _ = self.ssh(text + self.OFF)
                 self.assertEqual(expected, ok, detail)
 
+    def test_later_includes_cannot_hide_match_exceptions(self):
+        settings = self.OFF + "PubkeyAuthentication yes\n"
+        with patch.object(collect.os, "listdir", side_effect=PermissionError()):
+            self.assertFalse(self.ssh(settings + "Include extra.d/*.conf\n")[0])
+        with tempfile.TemporaryDirectory() as tmp:
+            config, extra = Path(tmp) / "sshd_config", Path(tmp) / "extra.conf"
+            config.write_text(settings + "Include extra.conf\nMatch User example\nInclude extra.conf\n")
+            for value, expected in (("yes", False), ("no", True)):
+                extra.write_text(f"PasswordAuthentication {value}\n")
+                with self.subTest(value=value), patch.multiple(collect, SSHD_STAMP="", SSHD_CONFIG=config):
+                    self.assertEqual(expected, collect.secure_authentication()[0])
+
     def test_match_exceptions_in_the_ssh_stamp(self):
         stamp = {"schema": 1, "ok": True, "generated_at": ago(1), "settings": {
             "passwordauthentication": "no", "kbdinteractiveauthentication": "no", "pubkeyauthentication": "yes"}}
+        with SyntheticHost() as host:
+            host.write("sshd.json", json.dumps(stamp))
+            self.assertEqual("fail", host.statuses()["A.8.5"])
         for overrides, expected in (([], "pass"), (["passwordauthentication no"], "pass"), (["PasswordAuthentication yes"], "fail"),
                                     (["passwordauthentication=yes"], "fail"), ([{"passwordauthentication": "yes"}], "fail")):
             with self.subTest(overrides=overrides), SyntheticHost() as host:
@@ -187,9 +238,54 @@ class OtherSourceTests(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn("unit unknown", detail)
 
+    def test_backup_unit_and_timer_are_required_in_every_configured_mode(self):
+        for mode in ("folder", "unit", "stamp"):
+            for label, field, value, expected in (
+                ("healthy", "LoadState", "loaded", True),
+                ("unit missing", "LoadState", "not-found", False),
+                ("inactive timer", "ActiveState", "inactive", False),
+                ("unreadable result", "Result", "", False),
+            ):
+                with self.subTest(mode=mode, case=label), SyntheticHost() as host:
+                    archive = host.dir / "example.age"
+                    archive.write_bytes(b"age-encryption.org/v1\n")
+                    os.utime(archive, (NOW.timestamp(),) * 2)
+                    answer = host.answer
+                    host.answer = lambda cmd, field=field, value=value, answer=answer: (
+                        f"{field}={value}\n" if cmd[-1] == field else answer(cmd))
+                    with patch.multiple(collect, BACKUP_DIR=str(host.dir) if mode == "folder" else "",
+                                        BACKUP_STAMP=collect.BACKUP_STAMP if mode == "stamp" else "", BACKUP_MIN_BYTES=1):
+                        ok, detail, _ = collect.backup()
+                    self.assertEqual(expected, ok, detail)
+
+    def test_partial_npm_lists_cannot_pass_as_a_clean_inventory(self):
+        tool = {"version": "1.0.0"}
+        valid = {"dependencies": {"example-tool": tool}}
+        for label, code, tree, expected in (
+            ("empty inventory", 0, {"name": "lib"}, True),
+            ("installed", 0, valid, True),
+            ("optional", 0, {"dependencies": {"example-tool": dict(tool, dependencies={"optional": {}})}}, True),
+            ("extraneous", 1, dict(valid, problems=["extraneous: example-tool@1.0.0"]), True),
+            ("extraneous with ELSPROBLEMS", 1, dict(valid, problems=["extraneous: example-tool@1.0.0"], error={"code": "ELSPROBLEMS"}), True),
+            ("extraneous with real error", 1, dict(valid, problems=["extraneous: example-tool@1.0.0"], error={"code": "EACCES"}), False),
+            ("bad problems field", 1, dict(valid, problems="extraneous: example-tool@1.0.0"), False),
+            ("partial", 1, dict(valid, problems=["missing: example-lib@1.0.0"]), False),
+            ("unexpected exit", 2, valid, False),
+            ("error", 0, dict(valid, error={"code": "E"}), False),
+            ("no tree", 0, {}, False),
+            ("unknown version", 0, {"dependencies": {"example-tool": tool, "example-lib": {}}}, False),
+            ("bad dependency list", 0, {"dependencies": None}, False),
+        ):
+            with self.subTest(case=label), SyntheticHost() as host:
+                host.break_command(("npm", "ls"), done(code, tree))
+                ok, detail, _ = collect.vulnerabilities()
+                self.assertEqual(expected, ok, detail)
+
     def test_an_incomplete_vulnerability_answer_is_an_error(self):
         packages = {("example-a", "1.0.0"), ("example-b", "1.0.0")}
-        for results in ([{}], [{}, {"next_page_token": "more"}], []):
+        for results in ([{}], [{}, {"next_page_token": "more"}], [], [{}, {"error": "unavailable"}],
+                        [{}, {"vulns": {}}], [{}, None], [{}, {"vulns": [{"id": "test"}], "next_page_token": "more"}],
+                        [{}, {"vulns": [None]}], [{}, {"vulns": [{}]}], [{}, {"vulns": [{"id": ""}]}]):
             with self.subTest(results=results), self.assertRaises(ValueError), \
                     patch.object(urllib.request, "urlopen", return_value=io.BytesIO(json.dumps({"results": results}).encode())):
                 collect.osv_vulnerable(packages)

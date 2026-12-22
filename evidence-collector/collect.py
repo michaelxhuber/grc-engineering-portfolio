@@ -253,25 +253,53 @@ def _owner_merged_after_green_checks(pr):
     full = gh_json(["api", f"repos/{CHANGE_REPO}/pulls/{pr['number']}"])
     merged_by = full.get("merged_by") or {}
     head = pr["head"]["sha"]
-    if (full.get("number") != pr["number"] or full.get("head", {}).get("sha") != head
-            or not full.get("merged_at") or merged_by.get("type") != "User"
+    if (not head or full.get("number") != pr["number"] or full.get("head", {}).get("sha") != head
+            or full.get("merged_at") != pr["merged_at"] or merged_by.get("type") != "User"
             or str(merged_by.get("login", "")).casefold() != OWNER_MERGE.casefold()):
         return False
     merged = ts(full["merged_at"])
+    if merged > NOW:
+        return False
     data = gh_json(["api", f"repos/{CHANGE_REPO}/commits/{head}/check-runs?per_page=100"])
     runs = data["check_runs"]
     if data["total_count"] != len(runs):
         raise ValueError("incomplete check-run evidence")
-    latest = {}
+    by_suite = {}
     for run in runs:
-        if run.get("status") != "completed" or not run.get("completed_at"):
+        # A check started after the merge is separate from the pre-merge decision.
+        # If it was already running at merge time, another green check cannot cover it.
+        if run.get("started_at") and ts(run["started_at"]) > merged:
             continue
+        if run.get("status") != "completed" or not run.get("completed_at"):
+            return False
         done = ts(run["completed_at"])
         if done > merged:
-            continue  # a run that finished after the merge cannot have informed it
-        name = run["name"]
-        if name not in latest or done >= latest[name][0]:
-            latest[name] = (done, run["conclusion"])
+            return False
+        app_id = (run.get("app") or {}).get("id")
+        suite_id = (run.get("check_suite") or {}).get("id")
+        conclusion = run["conclusion"]
+        # Within one check suite, duplicate check names must not hide a failure.
+        # Across suites (e.g. a cancelled run superseded by a rerun), the newest suite wins per (app, name).
+        skey = (app_id, run["name"], suite_id)
+        if skey in by_suite:
+            prev_done, prev_conclusion = by_suite[skey]
+            if suite_id is not None:
+                if prev_conclusion != conclusion:
+                    conclusion = "failure"
+                done = max(done, prev_done)
+            else:
+                if done == prev_done and conclusion != prev_conclusion:
+                    return False
+                if done < prev_done:
+                    continue
+        by_suite[skey] = (done, conclusion)
+    latest = {}
+    for (app_id, name, _suite_id), (done, conclusion) in by_suite.items():
+        key = (app_id, name)
+        if key in latest and done == latest[key][0] and conclusion != latest[key][1]:
+            return False  # conflicting results with no way to tell which was last
+        if key not in latest or done > latest[key][0]:
+            latest[key] = (done, conclusion)
     conclusions = [c for _, c in latest.values()]
     return ("success" in conclusions
             and all(c in ("success", "neutral", "skipped") for c in conclusions))
@@ -323,7 +351,14 @@ def change_management():
 def failed_jobs(run_id, repo=None):
     target = repo or CHANGE_REPO
     jobs = gh_json(["run", "view", str(run_id), "-R", target, "--json", "jobs"])["jobs"]
-    return {j["name"]: j["conclusion"] for j in jobs}
+    results = {}
+    for job in jobs:
+        name, result = job["name"], job["conclusion"]
+        if name in results and results[name] != result:
+            results[name] = "failure"  # duplicate display names must not hide a failure
+        else:
+            results[name] = result
+    return results
 
 
 def main_runs(days, repo=None, workflow=None):
@@ -348,21 +383,18 @@ def security_testing():
     superseded = len(week) - len(decided)
     if not decided:
         return True, f"no completed CI run on main in 7 days ({superseded} cancelled), so nothing to assess", None
+    # Even a green run can have skipped or renamed the test job. Check every run in the window.
     if TEST_JOB:
-        failed = [x for x in decided if x["conclusion"] != "success" and failed_jobs(x["databaseId"], repo=repo).get(TEST_JOB) != "success"]
+        failed = [x for x in decided if x["conclusion"] in ("action_required", "startup_failure")
+                  or failed_jobs(x["databaseId"], repo=repo).get(TEST_JOB) != "success"]
     else:
         failed = [x for x in decided if x["conclusion"] != "success"]
-    # A run can be green because the test job was skipped or renamed.
-    job_ran = True
-    if TEST_JOB:
-        latest = max(decided, key=lambda x: ts(x["createdAt"]))
-        job_ran = failed_jobs(latest["databaseId"], repo=repo).get(TEST_JOB) == "success"
-    newest = max(ts(x["createdAt"]) for x in decided)
+    latest = max(decided, key=lambda x: ts(x["createdAt"]))
     label = f"CI test job on main ({repo.split('/', 1)[-1]})" if TEST_REPO else "CI test job on main"
-    return (not failed and job_ran,
+    return (not failed,
             f"{label}, last 7 days: {len(decided) - len(failed)} of {len(decided)} completed runs passed; {superseded} cancelled by a newer run"
-            + ("" if job_ran else f"; no successful job '{TEST_JOB}' in the newest run"),
-            newest)
+            + (f"; no successful job '{TEST_JOB}' in the newest run" if TEST_JOB and latest in failed else ""),
+            ts(latest["createdAt"]))
 
 
 def _parse_dlp_specs(raw):
@@ -557,10 +589,10 @@ def local_units():
     return local
 
 
-def managed_unit_names():
+def managed_unit_names(sha):
     """Unit file names in the reviewed repositories; a redacted NAME.example counts as NAME."""
     names = set()
-    tree = gh_json(["api", f"repos/{CONFIG_REPO}/git/trees/main?recursive=1"])
+    tree = gh_json(["api", f"repos/{CONFIG_REPO}/git/trees/{sha}?recursive=1"])
     if tree.get("truncated"):
         raise RuntimeError("configuration repository tree truncated")
     paths = [t["path"] for t in tree.get("tree", [])]
@@ -581,26 +613,37 @@ def managed_unit_names():
 
 
 def configuration_management():
-    runs = gh_json(["run", "list", "-R", CONFIG_REPO, "--branch", "main", "--limit", "50",
-                    "--json", "conclusion,createdAt,status,name,headSha"])
-    done = sorted((x for x in runs if x["status"] == "completed"), key=lambda x: ts(x["createdAt"]))
-    if not done:
-        return False, "no completed config-repo CI run on main", None
-    last = done[-1]
-    # Several workflows can run on one commit. Take the newest run of each, so one green run hides no red one.
-    results = {x["name"]: x["conclusion"] for x in done if x["headSha"] == last["headSha"]}
-    failed = sorted(f"{name}: {result}" for name, result in results.items()
-                    if result not in ("success", "skipped", "neutral"))
-    ci_ok = not failed and "success" in results.values()
+    if not CONFIG_REPO:
+        return False, "ISMS_CONFIG_REPO not configured", None
+    # Check the same revision for both CI and the tree, even if main advances during collection.
+    sha = gh_json(["api", f"repos/{CONFIG_REPO}/git/ref/heads/main"])["object"]["sha"]
+    if not sha:
+        return False, "missing config-repo main revision", None
+    runs = gh_json(["run", "list", "-R", CONFIG_REPO, "--branch", "main", "--commit", sha,
+                    "--limit", str(RUN_LIMIT), "--json", "conclusion,createdAt,status,name,headSha,workflowDatabaseId,databaseId"])
+    if len(runs) >= RUN_LIMIT:
+        return False, "config-repo CI run list may be incomplete", None
+    latest = {}
+    for run_info in sorted(runs, key=lambda x: (ts(x["createdAt"]), x["databaseId"])):
+        if run_info["headSha"] == sha:
+            workflow = run_info["workflowDatabaseId"]
+            if not workflow:
+                return False, "missing config-repo workflow ID", None
+            latest[workflow] = run_info  # different workflows can share a display name
+    if not latest:
+        return False, "no config-repo CI run on the current main commit", None
+    failed = sorted(f"{x['name']}: {x['conclusion'] or x['status']}" for x in latest.values()
+                    if x["status"] != "completed" or x["conclusion"] != "success")
+    ci_ok = not failed
     local = local_units()
-    managed = managed_unit_names()
+    managed = managed_unit_names(sha)
     untracked = [u for u in local if u not in managed]
     ok = ci_ok and not untracked
     return (ok,
             f"latest config-repo CI on main: {'success' if ci_ok else ', '.join(failed) or 'no successful run'} (configuration validation and tests); "
             f"{len(local)} locally added units, {len(untracked)} in no reviewed repository"
             + (f": {', '.join(untracked)}" if untracked else ""),
-            ts(last["createdAt"]))
+            max(ts(x["createdAt"]) for x in latest.values()))
 
 
 SYNC_METRIC_NAMES = ("up", "restarts", "last_synced_timestamp_seconds", "metrics_last_run_timestamp_seconds")
@@ -699,6 +742,11 @@ AGE_HEADERS = (b"age-encryption.org/", b"-----BEGIN AGE ENCRYPTED FILE-----")
 
 
 def backup():
+    if BACKUP_UNIT and unit_property(BACKUP_UNIT, "LoadState") != "loaded":
+        return False, "backup unit unknown to systemd or not readable", None
+    timer_state = unit_property(BACKUP_TIMER, "ActiveState") if BACKUP_TIMER else ""
+    timer_ok = not BACKUP_TIMER or timer_state == "active"
+    timer_detail = f"; timer: {timer_state or 'unknown'}" if BACKUP_TIMER else ""
     if BACKUP_DIR:
         bdir = Path(BACKUP_DIR)
         if not bdir.is_dir():
@@ -714,24 +762,22 @@ def backup():
         fresh_ok = fresh(newest_dt, BACKUP_MAX_HOURS)
         size_ok = st.st_size >= BACKUP_MIN_BYTES
         unit_res = unit_property(BACKUP_UNIT, "Result") if BACKUP_UNIT else ""
-        unit_ok = unit_succeeded(BACKUP_UNIT) if BACKUP_UNIT else True
+        unit_ok = not BACKUP_UNIT or unit_res == "success"
         # Only the age format is recognised. For other formats the detail line says that nobody looked.
         is_age = newest_path.suffix == ".age"
         with newest_path.open("rb") as fh:
             encrypted = not is_age or fh.read(64).startswith(AGE_HEADERS)
-        ok = fresh_ok and size_ok and unit_ok and encrypted
+        ok = fresh_ok and size_ok and unit_ok and timer_ok and encrypted
         size_str = (f"{st.st_size / (1024 * 1024):.1f} MiB" if st.st_size >= 1024 * 1024
                     else f"{st.st_size} B")
         detail = (f"local backup folder: {len(archives)} archive(s), newest {max(0.0, age):.1f} h ago ({size_str})"
                   + ("" if fresh_ok else not_fresh(newest_dt))
                   + ("" if size_ok else ", TOO SMALL")
                   + (", age format" if is_age and encrypted else ", NOT AN AGE FILE" if is_age else ", encryption not checked")
-                  + (f"; unit result: {unit_res or 'unknown'}" if BACKUP_UNIT else ""))
+                  + (f"; unit result: {unit_res or 'unknown'}" if BACKUP_UNIT else "") + timer_detail)
         return ok, detail, newest_dt
 
     if BACKUP_UNIT or BACKUP_STAMP:
-        timer_state = unit_property(BACKUP_TIMER, "ActiveState") if BACKUP_TIMER else ""
-        timer_ok = (timer_state == "active") if BACKUP_TIMER else True
         unit_res = unit_property(BACKUP_UNIT, "Result") if BACKUP_UNIT else ""
         exec_status = unit_property(BACKUP_UNIT, "ExecMainStatus") if BACKUP_UNIT else ""
         exit_dt = _parse_systemd_ts(unit_property(BACKUP_UNIT, "ExecMainExitTimestamp")) if BACKUP_UNIT else None
@@ -750,40 +796,35 @@ def backup():
             if stamp_dt is None:
                 return False, "off-site backup status stamp missing valid completed_at timestamp", None
             # Reject a live unit failure immediately even while yesterday's stamp is still within window.
-            unit_ok, unit_missing = True, False
-            if BACKUP_UNIT:
-                # A unit that has not run since the last boot has no result, but systemd still knows it.
-                unit_missing = unit_property(BACKUP_UNIT, "LoadState") != "loaded"
-                unit_ok = not unit_missing
-                if unit_res and unit_res != "success":
-                    unit_ok = False
-                if exec_status and exec_status != "0":
-                    unit_ok = False
-            newest_dt = max(stamp_dt, exit_dt) if (exit_dt and unit_ok and unit_res == "success") else stamp_dt
-            age = age_h(newest_dt)
-            fresh_ok = fresh(newest_dt, BACKUP_MAX_HOURS)
+            # A loaded unit can have no result after reboot. A recorded exit needs both fields.
+            idle = not unit_res and not exec_status and exit_dt is None
+            unit_ok = idle or (unit_res == "success" and exec_status == "0")
+            # A service exit cannot renew the backup job's own completion stamp.
+            if in_future(exit_dt):
+                return False, "backup unit completion time is in the future", exit_dt
+            age = age_h(stamp_dt)
+            fresh_ok = fresh(stamp_dt, BACKUP_MAX_HOURS)
             backend = str(data.get("backend") or "restic")
             ok = fresh_ok and unit_ok and timer_ok
             detail = (f"off-site encrypted backup ({backend}): last success {max(0.0, age):.1f} h ago"
-                      + ("" if fresh_ok else not_fresh(newest_dt))
+                      + ("" if fresh_ok else not_fresh(stamp_dt))
                       + (f"; unit result: {unit_res or 'idle'}" if BACKUP_UNIT else "")
-                      + ("; unit unknown to systemd or not readable" if unit_missing else "")
                       + (f" (exit {exec_status})" if BACKUP_UNIT and exec_status and exec_status != "0" else "")
-                      + (f"; timer: {timer_state or 'unknown'}" if BACKUP_TIMER else ""))
-            return ok, detail, newest_dt
+                      + timer_detail)
+            return ok, detail, stamp_dt
 
         unit_ok = (unit_res == "success") and (exec_status == "0")
         if exit_dt is None:
             return False, (f"off-site encrypted backup ({BACKUP_UNIT}): no completion timestamp"
                            + f"; unit result: {unit_res or 'unknown'}"
-                           + (f"; timer: {timer_state or 'unknown'}" if BACKUP_TIMER else "")), None
+                           + timer_detail), None
         age = age_h(exit_dt)
         fresh_ok = fresh(exit_dt, BACKUP_MAX_HOURS)
         ok = fresh_ok and unit_ok and timer_ok
         detail = (f"off-site encrypted backup ({BACKUP_UNIT}): last run {max(0.0, age):.1f} h ago"
                   + ("" if fresh_ok else not_fresh(exit_dt))
                   + f"; unit result: {unit_res or 'unknown'} (exit {exec_status or 'unknown'})"
-                  + (f"; timer: {timer_state or 'unknown'}" if BACKUP_TIMER else ""))
+                  + timer_detail)
         return ok, detail, exit_dt
 
     # A mirrored Git repository is no backup evidence: it proves neither encryption nor a backup run.
@@ -881,9 +922,9 @@ def sshd_files(path, seen=None, in_match=False):
     """Yield (file, readable, directive lines) in the order sshd reads them; follows Include.
     A file included inside a Match block applies only to matching connections."""
     seen = seen if seen is not None else set()
-    if path in seen:
+    if (path, in_match) in seen:
         return
-    seen.add(path)
+    seen.add((path, in_match))
     try:
         lines = path.read_text(encoding="utf-8", errors="ignore").splitlines()
     except OSError:
@@ -937,7 +978,7 @@ def secure_authentication_from_stamp():
     if data.get("ok") is not True:
         return False, f"SSH settings stamp reports a failed sshd -T: {str(data.get('error', 'no reason'))[:200]}", when
     settings = data.get("settings")
-    overrides = data.get("match_overrides", [])
+    overrides = data.get("match_overrides")
     if not isinstance(settings, dict) or any(k not in settings for k in want):
         return False, "SSH settings stamp lacks a login setting", when
     if not isinstance(overrides, list) or not all(isinstance(o, str) for o in overrides):
@@ -960,35 +1001,32 @@ def secure_authentication_from_stamp():
 def secure_authentication():
     if SSHD_STAMP:
         return secure_authentication_from_stamp()
-    # sshd uses the first value it reads for each keyword. An unreadable file before that point
-    # could hold an earlier value, so the result is then unknown and the check fails.
+    # sshd uses the first global value for each keyword. Even a later file can contain
+    # a Match exception, so every include must be readable.
     want = {"passwordauthentication": "no", "kbdinteractiveauthentication": "no", "pubkeyauthentication": "yes"}
     default = {"passwordauthentication": "yes", "kbdinteractiveauthentication": "yes", "pubkeyauthentication": "yes"}
     if not SSHD_CONFIG.exists():
         return False, "SSH server configuration not found", None
-    found, unknown, unreadable = {}, [], 0
+    found, exceptions, unreadable = {}, set(), 0
     for _path, readable, directives in sshd_files(SSHD_CONFIG):
         if not readable:
             unreadable += 1
-            unknown.extend(k for k in want if k not in found and k not in unknown)
             continue
         for key, value in directives:
-            if key in want and key not in found:
-                found[key] = value
+            if key.startswith("match:"):
+                name = key.removeprefix("match:")
+                if name in want and value != want[name]:
+                    exceptions.add(name)
+            else:
+                found.setdefault(key, value)
     effective = {k: found.get(k, default[k]) for k in want}
     bad = [k for k in want if effective[k] != want[k]]
-    # A Match block that switches a login method back on is an exception for some connections.
-    exceptions = sorted({k[6:] for _p, r, d in sshd_files(SSHD_CONFIG) if r for k, v in d
-                         if k.startswith("match:") and k[6:] in want and v != want[k[6:]]})
-    bad += [k for k in exceptions if k not in bad]
-    undecided = unknown  # not yet set when an unreadable file came
-    root = next((v for _p, r, d in sshd_files(SSHD_CONFIG) if r for k, v in d if k == "permitrootlogin"), "default")
-    ok = not bad and not undecided
+    root = found.get("permitrootlogin", "default")
+    ok = not bad and not exceptions and not unreadable
     names = {"passwordauthentication": "password", "kbdinteractiveauthentication": "keyboard-interactive", "pubkeyauthentication": "public key"}
     detail = (f"SSH login: password {effective['passwordauthentication']}, keyboard-interactive {effective['kbdinteractiveauthentication']}, "
               f"public key {effective['pubkeyauthentication']}; root login {root}; {unreadable} unreadable config file(s)"
-              + (f"; undecided because of an unreadable file: {', '.join(names[k] for k in undecided)}" if undecided else "")
-              + (f"; Match exception re-enables: {', '.join(names[k] for k in exceptions)}" if exceptions else ""))
+              + (f"; Match exception re-enables: {', '.join(names[k] for k in sorted(exceptions))}" if exceptions else ""))
     return ok, detail, NOW
 
 
@@ -1011,17 +1049,30 @@ def npm_global_packages():
     """Return {(name, version)} for every globally installed npm package and its dependencies."""
     result = run(["npm", "ls", "-g", "--all", "--json"])
     tree = json.loads(result.stdout)  # empty output is an error, not an empty list
+    if not isinstance(tree, dict) or not (tree.get("name") or "dependencies" in tree):
+        raise ValueError("missing npm package tree")
     found = set()
 
     def walk(node):
-        for name, dep in (node.get("dependencies") or {}).items():
-            if dep.get("version"):
-                found.add((name, dep["version"]))
+        for name, dep in node.get("dependencies", {}).items():
+            if dep == {} and node is not tree:  # npm includes absent optional dependencies as empty objects
+                continue
+            version = dep.get("version")
+            if not name or not isinstance(version, str) or not version.strip() or dep.get("missing"):
+                raise ValueError("incomplete npm dependency")
+            found.add((name, version))
             walk(dep)
 
     walk(tree)
-    # npm also exits 1 for harmless problems such as an extraneous package, but then it still lists packages.
-    if result.returncode and not found:
+    # An extraneous package is installed and still listed. Other errors may hide part of the tree.
+    problems = tree.get("problems", [])
+    if not isinstance(problems, list) or not all(isinstance(p, str) for p in problems):
+        raise ValueError("invalid npm problems list")
+    err = tree.get("error")
+    non_ls_error = "error" in tree and not (isinstance(err, dict) and err.get("code") == "ELSPROBLEMS")
+    extraneous_only = bool(found and problems) and not non_ls_error and all(
+        p == "extraneous" or p.startswith("extraneous:") for p in problems)
+    if result.returncode not in (0, 1) or ((result.returncode or problems or "error" in tree) and not extraneous_only):
         raise RuntimeError("npm could not list packages")
     return found
 
@@ -1037,14 +1088,19 @@ def osv_vulnerable(packages, ecosystem="npm"):
         req = urllib.request.Request(OSV_URL, data=body.encode(), headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=60) as resp:
             results = json.load(resp)["results"]
-        if len(results) != len(chunk):
+        if not isinstance(results, list) or len(results) != len(chunk):
             raise ValueError("incomplete OSV answer")
         for pkg, res in zip(chunk, results, strict=True):
-            ids = [v["id"] for v in res.get("vulns", []) if v["id"] not in VULN_IGNORE]
+            # OSV returns {} for a clean package, never an error or a continuation token.
+            if (not isinstance(res, dict) or "error" in res or res.get("next_page_token")
+                    or (res and not isinstance(res.get("vulns"), list))):
+                raise ValueError("incomplete OSV answer")
+            vulns = res.get("vulns", [])
+            if any(not isinstance(v, dict) or not isinstance(v.get("id"), str) or not v["id"].strip() for v in vulns):
+                raise ValueError("incomplete OSV answer")
+            ids = [v["id"] for v in vulns if v["id"] not in VULN_IGNORE]
             if ids:
                 hits[pkg] = ids
-            elif res.get("next_page_token"):
-                raise ValueError("incomplete OSV answer")
     return hits
 
 

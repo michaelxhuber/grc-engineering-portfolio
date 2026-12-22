@@ -72,9 +72,24 @@ def _finding(
 
 
 def _collector_errors(inventory: Inventory) -> list[Finding]:
-    if not inventory.collector_errors:
+    errors = list(inventory.collector_errors)
+    if not inventory.summary_available:
+        errors.append("Account summary unavailable")
+    if not inventory.password_policy_available:
+        errors.append("Password policy unavailable")
+    for role in inventory.roles:
+        if not _has_statements(role.assume_role_policy, "Principal"):
+            errors.append(f"Missing or incomplete trust policy for {role.role_name}")
+    for policy in inventory.customer_policies:
+        if not _has_statements(policy.document, "Resource"):
+            errors.append(f"Missing or incomplete document for {policy.policy_name}")
+    for identity in [*inventory.users, *inventory.groups, *inventory.roles]:
+        for name, document in identity.inline_policies.items():
+            if not _has_statements(document, "Resource"):
+                errors.append(f"Missing or incomplete inline policy {name}")
+    if not errors:
         return []
-    evidence = "; ".join(inventory.collector_errors)
+    evidence = "; ".join(errors)
     return [
         _finding(
             "AUDIT-001",
@@ -97,13 +112,13 @@ def _root_account(inventory: Inventory) -> list[Finding]:
     summary = inventory.account_summary
     findings: list[Finding] = []
     keys_present = summary.get("AccountAccessKeysPresent")  # a missing value is unknown, not zero
-    mfa_enabled = int(summary.get("AccountMFAEnabled") or 0)
+    mfa_enabled = summary.get("AccountMFAEnabled")
     findings.append(
         _finding(
             "IAM-006",
             "Root access keys must not exist",
             "critical",
-            "PASS" if keys_present is not None and int(keys_present) == 0 else "FAIL",
+            "PASS" if type(keys_present) is int and keys_present == 0 else "FAIL",
             f"account/{inventory.account_id}/root",
             f"AccountAccessKeysPresent={'not reported' if keys_present is None else keys_present}",
             "Delete every root access key. Use an IAM or Identity Center user for API work.",
@@ -117,9 +132,9 @@ def _root_account(inventory: Inventory) -> list[Finding]:
             "IAM-007",
             "Root account MFA must be enabled",
             "critical",
-            "FAIL" if not mfa_enabled else "PASS",
+            "PASS" if type(mfa_enabled) is int and mfa_enabled == 1 else "FAIL",
             f"account/{inventory.account_id}/root",
-            f"AccountMFAEnabled={mfa_enabled}",
+            f"AccountMFAEnabled={'not reported' if mfa_enabled is None else mfa_enabled}",
             "Enable MFA on the root user. Prefer a hardware token.",
             ("IA-2",),
             ("A.5.17",),
@@ -134,7 +149,7 @@ def _password_policy(inventory: Inventory) -> list[Finding]:
         return []
     policy = inventory.password_policy
     resource = f"account/{inventory.account_id}/password-policy"
-    if not policy:
+    if not isinstance(policy, dict) or not policy:
         return [
             _finding(
                 "IAM-008",
@@ -149,12 +164,15 @@ def _password_policy(inventory: Inventory) -> list[Finding]:
                 "1.8",
             )
         ]
-    length = int(policy.get("MinimumPasswordLength") or 0)
-    too_short = length < PASSWORD_MIN_LENGTH
+    length = policy.get("MinimumPasswordLength")
+    invalid = type(length) is not int
+    too_short = invalid or length < PASSWORD_MIN_LENGTH
     expire_note = ""
     if policy.get("ExpirePasswords"):
         expire_note = " ExpirePasswords is on; NIST SP 800-63B says do not require periodic rotation."
-    if too_short:
+    if invalid:
+        evidence = "MinimumPasswordLength is missing or is not an integer."
+    elif too_short:
         evidence = f"MinimumPasswordLength={length} (< {PASSWORD_MIN_LENGTH}).{expire_note}"
     else:
         evidence = f"MinimumPasswordLength={length}.{expire_note}".rstrip()
@@ -207,7 +225,7 @@ def _users(inventory: Inventory, now: datetime) -> list[Finding]:
                     "IAM-002",
                     "Active access key is older than 90 days",
                     "high",
-                    "FAIL" if age_days > KEY_MAX_AGE_DAYS else "PASS",
+                    "PASS" if 0 <= age_days <= KEY_MAX_AGE_DAYS else "FAIL",
                     f"{resource}/access-key/{key.access_key_id}",
                     f"create_date={key.create_date.date().isoformat()} age_days={age_days}",
                     "Rotate the access key. Prefer an IAM role over long-lived keys.",
@@ -222,7 +240,7 @@ def _users(inventory: Inventory, now: datetime) -> list[Finding]:
                     "IAM-003",
                     "Active access key is unused for 90 days",
                     "medium",
-                    "FAIL" if unused_days > UNUSED_DAYS else "PASS",
+                    "PASS" if 0 <= unused_days <= UNUSED_DAYS and key.create_date <= (key.last_used or now) else "FAIL",
                     f"{resource}/access-key/{key.access_key_id}",
                     f"last_used={_iso_or_never(key.last_used)} unused_days={unused_days}",
                     "Disable and delete unused access keys.",
@@ -273,7 +291,7 @@ def _users(inventory: Inventory, now: datetime) -> list[Finding]:
         )
         unused_user_days = (now - last_activity).days if last_activity else (now - user.create_date).days
         never_used = user.password_last_used is None and not any(key.last_used for key in user.access_keys)
-        stale = unused_user_days > UNUSED_DAYS
+        stale = not 0 <= unused_user_days <= UNUSED_DAYS
         findings.append(
             _finding(
                 "IAM-010",
@@ -317,8 +335,8 @@ def _roles(inventory: Inventory) -> list[Finding]:
     findings: list[Finding] = []
     for role in inventory.roles:
         open_trust = _principal_is_star(role.assume_role_policy)
-        findings.append(
-            _finding(
+        if open_trust or _has_statements(role.assume_role_policy, "Principal"):
+            findings.append(_finding(
                 "IAM-009",
                 "Role trust policy allows Principal=*",
                 "critical",
@@ -329,8 +347,7 @@ def _roles(inventory: Inventory) -> list[Finding]:
                 ("AC-3", "AC-6"),
                 ("A.5.15", "A.8.3"),
                 None,
-            )
-        )
+            ))
         for name, document in role.inline_policies.items():
             if _allow_star_star(document):
                 findings.append(
@@ -383,7 +400,7 @@ def _customer_policies(inventory: Inventory) -> list[Finding]:
                     None,
                 )
             )
-        else:
+        elif _has_statements(policy.document, "Resource"):
             findings.append(
                 _finding(
                     "IAM-012",
@@ -406,10 +423,38 @@ def _has_admin(policy_arns: Iterable[str]) -> bool:
 
 
 def _statements(document: dict[str, Any]) -> list[dict[str, Any]]:
-    statement = document.get("Statement", [])
+    statement = document.get("Statement") if isinstance(document, dict) else None
     if isinstance(statement, dict):
         return [statement]
-    return [item for item in statement if isinstance(item, dict)]
+    return [item for item in statement if isinstance(item, dict)] if isinstance(statement, list) else []
+
+
+def _has_statements(document: dict[str, Any], target: str) -> bool:
+    """Missing statements cannot establish a PASS. Still report violations in any readable ones."""
+    statements = _statements(document)
+    if not statements:
+        return False
+    raw = document["Statement"]
+    if isinstance(raw, list) and len(raw) != len(statements):
+        return False
+    for statement in statements:
+        if statement.get("Effect") not in ("Allow", "Deny"):
+            return False
+        if not _has_names(statement.get("Action", statement.get("NotAction"))):
+            return False
+        value = statement.get(target, statement.get("Not" + target))
+        if target == "Principal" and value != "*":
+            if (not isinstance(value, dict) or not value
+                    or not all(isinstance(k, str) and k.strip() and _has_names(item) for k, item in value.items())):
+                return False
+        elif not _has_names(value):
+            return False
+    return True
+
+
+def _has_names(value: Any) -> bool:
+    items = value if isinstance(value, list) else [value]
+    return bool(items) and all(isinstance(item, str) and item.strip() for item in items)
 
 
 def _as_list(value: Any) -> list[str]:
@@ -417,7 +462,7 @@ def _as_list(value: Any) -> list[str]:
         return []
     if isinstance(value, str):
         return [value]
-    return [str(item) for item in value]
+    return [str(item) for item in value] if isinstance(value, list) else []
 
 
 def _allow_star_star(document: dict[str, Any]) -> bool:

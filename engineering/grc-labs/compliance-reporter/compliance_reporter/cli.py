@@ -36,13 +36,17 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     rows: list[dict] = []
     inputs: list[str] = []
-    rows.extend(_load("--iam", args.iam, iam_rows, args.skip_missing, inputs))
-    rows.extend(_load("--security-hub", args.security_hub, security_hub_rows, args.skip_missing, inputs))
-    rows.extend(_load("--cloudtrail", args.cloudtrail, cloudtrail_rows, args.skip_missing, inputs))
-    if not rows:
-        print("No evidence in any input file, so there is nothing to report.", file=sys.stderr)
-        return 1
-    summary = rollup(rows)
+    try:
+        rows.extend(_load("--iam", args.iam, iam_rows, args.skip_missing, inputs))
+        rows.extend(_load("--security-hub", args.security_hub, security_hub_rows, args.skip_missing, inputs))
+        rows.extend(_load("--cloudtrail", args.cloudtrail, cloudtrail_rows, args.skip_missing, inputs))
+        if not rows:
+            print("No evidence in any input file, so there is nothing to report.", file=sys.stderr)
+            return 1
+        summary = rollup(rows)
+    except (OSError, ValueError, OverflowError) as error:
+        print(f"Invalid evidence: {error}", file=sys.stderr)
+        return 2
     evidence = evidence_frame(rows)
     meta = {
         "generated_at": datetime.now(timezone.utc).isoformat(),

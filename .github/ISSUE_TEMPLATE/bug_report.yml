@@ -6,13 +6,13 @@ body:
     attributes:
       value: |
         Issues are public. Remove host names, addresses, account IDs and secrets before you paste output.
-        For a security problem, write only that you found one and which tool it affects. Leave out how to exploit it.
+        Keep security details private. Give only the affected tool and enter "withheld for security" in the reproduction and result fields.
   - type: dropdown
     id: severity
     attributes:
       label: What goes wrong?
       options:
-        - "S1: a check passes although it should fail"
+        - "S1: a false pass or disclosure of private data"
         - "S2: a crash, or another wrong result"
         - "S3: wrong or unclear text"
     validations:

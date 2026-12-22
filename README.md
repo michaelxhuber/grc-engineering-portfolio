@@ -49,9 +49,9 @@ A reporting job needs one CSV file. In the [IAM access review](engineering/compl
 
 ### [Evidence collection](evidence-collector/CASE-STUDY.md) · A.8.24 and A.8.32
 
-I set a renewal threshold of 14 days for HTTPS certificates. In the [offline test](evidence-collector/test_collect.py#L687-L707 "test_cryptography_tls_trust_and_expiry"), a trusted certificate with exactly 14 days left passes. Move its expiry one second earlier and it fails. Even during the 24-hour evidence window, a certificate can cross that threshold.
+I set a renewal threshold of 14 days for HTTPS certificates. In the [offline test](evidence-collector/test_collect.py#L704-L724 "test_cryptography_tls_trust_and_expiry"), a trusted certificate with exactly 14 days left passes. Move its expiry one second earlier and it fails. Even during the 24-hour evidence window, a certificate can cross that threshold.
 
-The [collector](evidence-collector/README.md) checks 14 Annex A controls using Linux and GitHub data, including approval of merged changes. [Configure it](evidence-collector/CONFIGURATION.md) for your own host. It writes NIST OSCAL 1.2.2 Assessment Results. All 134 collector tests run offline. [Run the certificate and approval tests](evidence-collector/CASE-STUDY.md#reproduce-the-boundary-offline) with Python 3.
+The [collector](evidence-collector/README.md) checks 14 Annex A controls using Linux and GitHub data, including approval of merged changes. [Configure it](evidence-collector/CONFIGURATION.md) for your own host. It writes NIST OSCAL 1.2.2 Assessment Results. All 142 collector tests run offline. [Run the certificate and approval tests](evidence-collector/CASE-STUDY.md#reproduce-the-boundary-offline) with Python 3.
 
 ### [AI agent authorization](engineering/mcp-policy-gate/CASE-STUDY.md) · A.8.2
 
@@ -75,7 +75,7 @@ cd grc-engineering-portfolio
 ./scripts/verify-all.sh
 ```
 
-The [runner](scripts/verify-all.sh) lists each group that passed or was skipped. `OK` means every group passed. `PARTIAL` exits successfully when optional checks were skipped. A failed check stops the run with a nonzero exit. [GitHub Actions](.github/workflows/checks.yml) installs the required tools and validates the collector, published sample, MCP and IAM results against the pinned NIST schema. The [QA plan](QA.md) explains the test levels, how bugs are handled and what must be true before a release.
+The [runner](scripts/verify-all.sh) lists each group that passed or was skipped. `OK` means every group passed. `PARTIAL` exits successfully when optional checks were skipped. A failed check stops the run with a nonzero exit. [GitHub Actions](.github/workflows/checks.yml) runs on pull requests and every Monday. Its `QA gate` summarizes the tests, dependency audits, policy checks, privacy scans and NIST OSCAL schema validation. The [QA plan](QA.md) explains the test levels, how bugs are handled and what must be true before a release.
 
 <details>
 <summary>Explore the offline site</summary>

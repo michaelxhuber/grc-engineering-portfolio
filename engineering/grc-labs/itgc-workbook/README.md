@@ -171,6 +171,8 @@ What it pushes:
 - **Evidence:** every test sheet and result file for a control (`evidence_ref`, `workbook/testing/<control_id>.csv`) is uploaded as an evidence document, linked to the control, and left in review. A rerun adds a new version of the same document.
 - Each open finding as a task linked to its control. The task note holds the finding facts, the exception facts table where there is one, and the five write-up sections to fill in KaitoSec. A rerun never overwrites an existing task, so a write-up made in KaitoSec is safe. `--reset-task-notes` overwrites the tasks on purpose.
 
+The client refuses HTTP redirects and stops on malformed lists or inconsistent bulk results. Check the records before retrying a failed write. With `--skip-unchanged`, the server must report a matching file name, size and SHA-256 digest. If it omits the digest, the client uploads a new version.
+
 KaitoSec's public API cannot set a control's status or effectiveness. The tool writes the result and the effectiveness to set after review into each control's description. With `--custom-fields` it also sends `itgc_*` custom fields, which must first exist in the workspace.
 
 ```bash

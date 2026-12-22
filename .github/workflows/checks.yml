@@ -2,6 +2,8 @@ name: Repository checks
 
 on:
   pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+  merge_group:
   push:
     branches: [main]
   schedule:
@@ -58,7 +60,7 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/labs-venv"
           "$RUNNER_TEMP/labs-venv/bin/pip" install --quiet -r engineering/grc-labs/compliance-reporter/requirements.txt
           "$RUNNER_TEMP/labs-venv/bin/python" -B -m unittest discover -s engineering/grc-labs/compliance-reporter/tests -p 'test_*.py' -v
-          (cd engineering/grc-labs && PYTHON="$RUNNER_TEMP/labs-venv/bin/python" gitlab-ci-gate/scripts/run-ci.sh)
+          (cd engineering/grc-labs && PYTHON="$RUNNER_TEMP/labs-venv/bin/python" gitlab-ci-gate/scripts/run-ci.sh --reports-only)
 
       - &install-opa
         name: Install pinned OPA (checksum-verified)
@@ -115,6 +117,7 @@ jobs:
           MCP_OSCAL_PATH="$RUNNER_TEMP/mcp/oscal-assessment-results.json" \
           OSCAL_SCHEMA_PATH="$schema" "$RUNNER_TEMP/oscal-schema-venv/bin/python" -B \
             -m unittest discover -s evidence-collector -p 'test_oscal.py' -v
+          "$RUNNER_TEMP/oscal-schema-venv/bin/python" -B engineering/compliance-pipeline/oscal/validate_models.py
           "$RUNNER_TEMP/oscal-schema-venv/bin/python" -B engineering/compliance-pipeline/oscal/assess_iam.py \
             --schema "$schema" --out "$RUNNER_TEMP/iam"
 
@@ -183,31 +186,7 @@ jobs:
           set -euo pipefail
           opa test engineering/compliance-pipeline/policies/ -v --fail-on-empty
           python3 -B -m unittest discover -s engineering/compliance-pipeline/tests -p 'test_iam_gate.py' -v
-          conftest test \
-            --policy engineering/compliance-pipeline/policies \
-            --namespace compliance.sc28_aws \
-            --namespace compliance.ac3_aws \
-            --namespace compliance.cm6_aws \
-            engineering/compliance-pipeline/plan.json
-          if conftest test \
-            --policy engineering/compliance-pipeline/policies \
-            --namespace compliance.sc28_aws \
-            --namespace compliance.ac3_aws \
-            --namespace compliance.cm6_aws \
-            engineering/compliance-pipeline/evidence/plan-broken-sc28.json >/dev/null 2>&1; then
-            echo "FAIL: deliberate SC-28 violation unexpectedly passed Conftest" >&2
-            exit 1
-          fi
-          echo "PASS: deliberate SC-28 violation failed closed."
-          empty_plan=$(mktemp "$RUNNER_TEMP/empty-plan.XXXXXX.json")
-          printf '{}\n' > "$empty_plan"
-          for ns in compliance.sc28_aws compliance.ac3_aws compliance.cm6_aws; do
-            if conftest test --policy engineering/compliance-pipeline/policies --namespace "$ns" "$empty_plan" >/dev/null 2>&1; then
-              echo "FAIL: empty plan {} unexpectedly passed Conftest namespace $ns" >&2
-              exit 1
-            fi
-          done
-          echo "PASS: empty plan {} failed closed across sc28_aws, ac3_aws, and cm6_aws."
+          python3 -B engineering/compliance-pipeline/check_s3.py
 
       - name: Run AI-agent and MCP policy gate OPA test suites
         run: |
@@ -275,6 +254,37 @@ jobs:
           npm ci --ignore-scripts
           ./scripts/build-agent-wasm.sh
           node scripts/check-agent-parity.mjs
+
+  dependency-audit:
+    name: Python and npm dependency advisories
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+
+      - name: Check Python requirements and their dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/audit"
+          "$RUNNER_TEMP/audit/bin/pip" install --quiet -r tools/requirements-audit.txt
+          "$RUNNER_TEMP/audit/bin/pip-audit" --strict \
+            -r tools/requirements-audit.txt \
+            -r tools/requirements-dev.txt \
+            -r engineering/compliance-pipeline/oscal/requirements.txt \
+            -r engineering/grc-labs/iam-audit/requirements.txt \
+            -r engineering/grc-labs/compliance-reporter/requirements.txt
+
+      - name: Check the locked policy lab dependencies
+        if: ${{ !cancelled() }}
+        working-directory: engineering/grc-labs/grc-policy-as-code
+        run: npm audit --ignore-scripts --audit-level=low
 
   secret-and-privacy-scan:
     name: Gitleaks 8.30.1 and byte-level privacy scan
@@ -347,3 +357,19 @@ jobs:
               sys.exit(1)
           print(f"Verified {len(files)} tracked files free of machine-local paths and tailnet hosts.")
           PY
+
+  qa:
+    name: QA gate
+    if: always()
+    needs: [site-and-python, static-and-coverage, oldest-python, policy-as-code, terraform-and-wasm, dependency-audit, secret-and-privacy-scan]
+    permissions: {}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Require every QA job to succeed
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+          REQUIRED_JOBS: '["site-and-python","static-and-coverage","oldest-python","policy-as-code","terraform-and-wasm","dependency-audit","secret-and-privacy-scan"]'
+        run: |
+          jq -r 'to_entries[] | [.key, .value.result] | @tsv' <<< "$RESULTS"
+          jq -e --argjson req "$REQUIRED_JOBS" '($req | length > 0) and (($req - keys) | length == 0) and (keys | length == ($req | length)) and all(.[]; .result == "success")' <<< "$RESULTS"

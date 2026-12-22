@@ -29,12 +29,17 @@ def find_exceptions(input_path: Path, as_of: str | None = None, stale_days: int 
         reasons = []
         if not row["manager"]:
             reasons.append("missing manager")
-        if not row["reviewer"] or not row["reviewed_on"]:
+        review_age = days_old(today, row["reviewed_on"])
+        if not row["reviewer"] or review_age is None or not row["review_decision"]:
             reasons.append("review incomplete")
+        elif review_age < 0:
+            reasons.append("review date is in the future")
         if row["account_status"].lower() == "enabled":
             age = days_old(today, row["last_login"])
             if age is None:
                 reasons.append("no recorded login")
+            elif age < 0:
+                reasons.append("login date is in the future")
             elif age > stale_days:
                 reasons.append(f"stale login {age} days")
         if parse_bool(row["privileged"]):

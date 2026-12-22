@@ -17,6 +17,7 @@ approved_algorithm(algorithm) if {
 
 encryption_planned(address) if {
 	resource := plan.planned_resource(address)
+	resource.type == "aws_s3_bucket_server_side_encryption_configuration"
 	rules := object.get(object.get(resource, "values", {}), "rule", [])
 	some rule in rules
 	defaults := object.get(rule, "apply_server_side_encryption_by_default", [])

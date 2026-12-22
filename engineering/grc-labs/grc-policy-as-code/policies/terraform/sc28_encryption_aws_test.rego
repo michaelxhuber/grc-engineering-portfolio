@@ -39,9 +39,12 @@ test_unencrypted_bucket_denied if {
 
 test_unapproved_or_missing_algorithm_denied if {
 	invalid := object.union(planned_encryption, {"values": {"rule": [{"apply_server_side_encryption_by_default": [{"sse_algorithm": "ROT13"}]}]}})
-	broken := object.union(compliant_input, {"planned_values": {"root_module": {"resources": [planned_bucket, invalid]}}})
-	some violation in deny with input as broken
-	violation.code == "SC28_ENCRYPTION_REQUIRED"
+	wrong_type := object.union(planned_encryption, {"type": "aws_s3_bucket"})
+	every candidate in [invalid, wrong_type] {
+		broken := object.union(compliant_input, {"planned_values": {"root_module": {"resources": [planned_bucket, candidate]}}})
+		some violation in deny with input as broken
+		violation.code == "SC28_ENCRYPTION_REQUIRED"
+	}
 }
 
 test_child_module_bucket_is_evaluated if {

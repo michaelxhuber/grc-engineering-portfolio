@@ -50,9 +50,16 @@ class DashboardTests(unittest.TestCase):
 
     def test_report_values_cannot_add_markup(self) -> None:
         payload = '"><script>alert(1)</script>'
+        script_break = '</script><img src=x onerror=alert(1)>'
         fields = ("control_id", "status", "freshness", "worst_severity", "owner", "last_evidence_at", "sources")
-        page = render_html([{"_date": "2026-01-01", "controls": [dict.fromkeys(fields, payload)]}])
+        page = render_html([{
+            "_date": script_break,
+            "summary": {"fail": 0, "pass": 0, "controls": payload},
+            "controls": [dict.fromkeys(fields, payload)],
+        }])
         self.assertNotIn("<script>alert", page)
+        self.assertNotIn("<img src=x", page)
+        self.assertNotIn("</script><img", page)
 
 
 if __name__ == "__main__":

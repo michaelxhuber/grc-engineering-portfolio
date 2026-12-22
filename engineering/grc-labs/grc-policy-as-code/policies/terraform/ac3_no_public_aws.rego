@@ -16,6 +16,7 @@ complete_public_access_block(bucket_address) if {
 	configured.type == "aws_s3_bucket_public_access_block"
 	plan.references_resource(configured, bucket_address)
 	planned := plan.planned_resource(configured.address)
+	planned.type == "aws_s3_bucket_public_access_block"
 	values := object.get(planned, "values", {})
 	values.block_public_acls == true
 	values.block_public_policy == true

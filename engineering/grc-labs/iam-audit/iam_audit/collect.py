@@ -511,17 +511,30 @@ def _merge_credential_report(iam: Any, users: list[dict[str, Any]], errors: list
         text = body.decode("utf-8") if isinstance(body, (bytes, bytearray)) else str(body)
         by_name = {user["user_name"]: user for user in users}
         reported: set[str] = set()
-        reader = csv.DictReader(io.StringIO(text))
+        reader = csv.DictReader(io.StringIO(text.removeprefix("\ufeff")), strict=True)
+        fields = reader.fieldnames or []
+        if len(set(fields)) != len(fields) or not {"user", "password_enabled", "mfa_active"}.issubset(fields):
+            errors.append("iam:GetCredentialReport has missing or repeated columns")
+            return
         for row in reader:
             name = row.get("user")
-            if not name or name == "<root_account>":
+            if name == "<root_account>":
                 continue
             user = by_name.get(name)
             if user is None:
+                errors.append(f"iam:GetCredentialReport row {reader.line_num} has no matching user")
+                continue
+            if name in reported:
+                errors.append(f"iam:GetCredentialReport has repeated rows for {name}")
                 continue
             reported.add(name)
-            user["password_enabled"] = str(row.get("password_enabled", "")).lower() == "true"
-            user["mfa_active"] = str(row.get("mfa_active", "")).lower() == "true"
+            password = (row["password_enabled"] or "").strip().lower()
+            mfa = (row["mfa_active"] or "").strip().lower()
+            if None in row or None in row.values() or password not in ("true", "false") or mfa not in ("true", "false"):
+                errors.append(f"iam:GetCredentialReport has an incomplete or invalid row for {name}")
+                continue
+            user["password_enabled"] = password == "true"
+            user["mfa_active"] = mfa == "true"
             user["password_last_used"] = _csv_dt(row.get("password_last_used")) or user.get("password_last_used")
             key1 = row.get("access_key_1_id")
             if key1 and key1 not in {"N/A", "not_supported"}:
@@ -544,6 +557,8 @@ def _merge_credential_report(iam: Any, users: list[dict[str, Any]], errors: list
         missing = sorted(set(by_name) - reported)
         if missing:  # their console password is unknown, so IAM-001 cannot judge them
             errors.append("iam:GetCredentialReport has no row for: " + ", ".join(missing))
+    except (csv.Error, ValueError, OverflowError):
+        errors.append("iam:GetCredentialReport returned malformed CSV or dates")
     except (BotoCoreError, ClientError) as exc:
         errors.append(f"iam:GenerateCredentialReport/GetCredentialReport denied: {exc}")
 

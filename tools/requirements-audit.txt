@@ -1,0 +1,2 @@
+# Standalone CI tool. Install in a separate environment.
+pip-audit==2.10.1

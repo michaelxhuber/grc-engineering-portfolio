@@ -63,6 +63,44 @@ class RollupTests(unittest.TestCase):
             self.assertEqual(1, main([*args, "--out", directory]))
             self.assertIn("No evidence", err.getvalue())
 
+    def test_logging_requires_two_true_booleans(self) -> None:
+        for field in ("IsLogging", "IsMultiRegionTrail"):
+            for value in (True, False, "false", "True", "true\n", 1, None, [True]):
+                with self.subTest(field=field, value=value):
+                    trail = {"IsLogging": True, "IsMultiRegionTrail": True, field: value}
+                    row, = cloudtrail_rows({"trail_status": trail})
+                    self.assertEqual("PASS" if value is True else "FAIL", row["status"])
+
+    def test_damaged_or_incomplete_findings_cannot_disappear(self) -> None:
+        for loader, key, good, invalid in (
+            (iam_rows, "findings", {"check_id": "IAM-001", "status": "PASS"},
+             [None, {"status": "FAIL"}, {"nist_800_53": "AC-6"}, {"check_id": "\n"}]),
+            (security_hub_rows, "Findings", {"GeneratorId": "IAM.1", "Compliance": {"Status": "PASSED"}},
+             [None, {"Compliance": {"Status": "FAILED"}}, {"Compliance": []}, {"Resources": ["bad"]}]),
+        ):
+            for bad in invalid:
+                with self.subTest(key=key, bad=bad), self.assertRaises(ValueError):
+                    loader({key: [good, bad]})
+        with self.assertRaises(ValueError):
+            iam_rows({"findings": []})
+        with tempfile.TemporaryDirectory() as directory, contextlib.redirect_stderr(io.StringIO()) as err:
+            path = Path(directory) / "hub.json"
+            path.write_text('{"Findings": [], "NextToken": "more"}', encoding="utf-8")
+            self.assertEqual(2, main(["--security-hub", str(path), "--out", directory]))
+            self.assertIn("all pages", err.getvalue())
+            self.assertFalse((path.parent / "compliance-report.json").exists())
+
+    def test_compare_evidence_times_across_sources_in_utc(self) -> None:
+        iam = iam_rows({"collected_at": "2026-08-18T01:00:00+02:00", "findings": [
+            {"check_id": "IAM-001", "status": "PASS", "nist_800_53": ["IA-2"]}]})
+        for newer in ("2026-08-18T00:00:00Z", "2026-08-17T20:00:00-04:00", "2026-08-18T00:00:00.500+00:00"):
+            with self.subTest(newer=newer):
+                hub = security_hub_rows({"Findings": [{"UpdatedAt": newer, "Compliance": {
+                    "Status": " failed\n", "RelatedRequirements": ["NIST.800-53.r5 IA-2"]}}]})
+                record = rollup(iam + hub).set_index("control_id").loc["IA-2"]
+                self.assertEqual("FAIL", record["status"])
+                self.assertEqual(newer, record["last_evidence_at"])
+
     def test_cli_writes_reports_and_fails_on_open_controls(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             code = main(["--out", directory])

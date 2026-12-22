@@ -23,6 +23,7 @@ import control_checklist_generator
 import evidence_freshness_checker
 import finding_aging_sla_tracker
 import hardened_grc_toolkit
+import security_hub_compliance_reporter
 import supplier_risk_triage_tool
 from access_review_exception_reporter import REQUIRED as ACCESS_REVIEW_COLUMNS
 from access_review_pack_generator import build_pack
@@ -195,6 +196,55 @@ class GrcToolTests(unittest.TestCase):
             path = Path(directory) / "excel.csv"
             path.write_text("owner\nIAM\n", encoding="utf-8-sig")
             self.assertEqual([{"owner": "IAM"}], read_csv(path, ["owner"]))
+
+    def test_open_findings_and_access_reviews_require_credible_dates(self) -> None:
+        access = read_csv(ROOT / "datasets/access_review.csv", ACCESS_REVIEW_COLUMNS)[0]
+        columns = finding_aging_sla_tracker.REQUIRED
+        finding = read_csv(ROOT / "datasets/findings.csv", columns)[0]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "rows.csv"
+            for value, expected in ((AS_OF, 0), ("2026-06-04", 0), ("2026-06-06", 1), ("", 1)):
+                with self.subTest(opened_on=value):
+                    write_csv(path, [{**finding, "opened_on": value}], columns)
+                    report = finding_aging_sla_tracker.build_report(path, path.with_suffix(".md"), AS_OF)
+                    self.assertEqual(expected, report["overdue"])
+                for field in ("last_login", "reviewed_on"):
+                    with self.subTest(field=field, value=value):
+                        write_csv(path, [{**access, field: value}], ACCESS_REVIEW_COLUMNS)
+                        self.assertEqual(expected, len(access_review_exception_reporter.find_exceptions(path, AS_OF)))
+            write_csv(path, [{**access, "review_decision": ""}], ACCESS_REVIEW_COLUMNS)
+            self.assertEqual(1, len(access_review_exception_reporter.find_exceptions(path, AS_OF)))
+
+    def test_configured_checks_require_evidence_checks_and_age_limits(self) -> None:
+        runner = configurable_control_test_runner
+        config = ROOT / "datasets/control_test_config.json"
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "evidence.csv"
+            write_csv(path, [], runner.REQUIRED)
+            with self.assertRaisesRegex(ValueError, "No evidence"):
+                runner.run_checks(path, config)
+            for age, expected in (("", "Fail"), (" ", "Fail"), ("0", "Pass"), ("1", "Pass"), ("2.0", "Pass")):
+                with self.subTest(age=age):
+                    write_csv(path, [{"collected_on": AS_OF, "max_age_days": age}], runner.REQUIRED)
+                    self.assertEqual(expected, runner.run_checks(path, config)[0]["result"])
+            invalid = Path(directory) / "invalid.json"
+            for content in ('{}', '{"checks":[]}', '{"checks":"bad"}', '[]'):
+                with self.subTest(config=content), self.assertRaisesRegex(ValueError, "at least one"):
+                    invalid.write_text(content, encoding="utf-8")
+                    runner.run_checks(path, invalid)
+
+    def test_security_hub_reporter_rejects_paginated_or_malformed_input(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "hub.json"
+            for payload, pattern in (
+                ('{"Findings": [], "NextToken": "page-2"}', "NextToken"),
+                ('[]', "JSON object"),
+                ('{"Findings": [null]}', "Findings list"),
+                ('{"Findings": ["bad"]}', "Findings list"),
+            ):
+                with self.subTest(payload=payload), self.assertRaisesRegex(ValueError, pattern):
+                    path.write_text(payload, encoding="utf-8")
+                    security_hub_compliance_reporter.load_findings(path)
 
     def test_toolkit_exit_code_reports_a_failed_tool(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

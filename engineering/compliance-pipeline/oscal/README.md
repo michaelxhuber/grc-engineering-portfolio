@@ -1,22 +1,14 @@
-# Week 6 — OSCAL
+# OSCAL component definition and profile
 
-Compliance Trestle 5.0.0. OSCAL 1.2.2. Python 3.13.
+Run these commands from the compliance pipeline directory with Python 3.13.
 
 ```bash
 cd oscal
 python3.13 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-trestle validate -f component-definitions/my-pipeline/component-definition.json
-trestle validate -f profiles/grc-pipeline-profile/profile.json
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python validate_models.py
 ```
 
-Expected result: `VALID` on both.
+The check downloads the component and profile JSON schemas from the [NIST OSCAL 1.2.2 release](https://github.com/usnistgov/OSCAL/releases/tag/v1.2.2), verifies their SHA-256 digests and prints `VALID` for each matching document. To work offline, pass `--schemas DIR` with `oscal_component_schema.json` and `oscal_profile_schema.json` in that directory.
 
-The profile selects only `sc-28`, `ac-3`, `cm-6`, and `au-3`.
-
-Evidence links use `../../../evidence.tar.gz`. From the repo root:
-
-```bash
-./verify-evidence.sh evidence.tar.gz
-```
+The profile selects `sc-28`, `ac-3`, `cm-6` and `au-3`. Schema validation checks document structure. It does not retrieve the catalog or verify the linked evidence. To check the original bundle, follow the [evidence verification instructions](../README.md#historical-evidence).

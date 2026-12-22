@@ -93,7 +93,7 @@ As a systemd service, set `NoNewPrivileges=yes` and `User=`, and pass the settin
 | `ISMS_BACKUP_STAMP` | not set | JSON file that the backup job writes: `{"ok": true, "completed_at": "2026-01-15T04:00:00Z", "backend": "restic"}` |
 | `ISMS_BACKUP_UNIT` | not set | systemd service of the backup job |
 | `ISMS_BACKUP_TIMER` | not set | Its timer, which must be active |
-| `ISMS_BACKUP_DIR` | not set | Folder with backup archives. It takes precedence over the stamp and the unit. |
+| `ISMS_BACKUP_DIR` | not set | Folder with backup archives. This takes precedence over the stamp. Configured service and timer checks still apply. |
 | `ISMS_BACKUP_GLOB` | `*.age` | File names of the archives |
 | `ISMS_BACKUP_MAX_HOURS` | `36` | Highest age of the newest backup |
 | `ISMS_BACKUP_MIN_BYTES` | `1048576` | Smallest plausible archive |
@@ -103,7 +103,7 @@ As a systemd service, set `NoNewPrivileges=yes` and `User=`, and pass the settin
 | Setting | Default | Meaning |
 |---|---|---|
 | `ISMS_SSHD_CONFIG` | `/etc/ssh/sshd_config` | SSH server configuration |
-| `ISMS_SSHD_STAMP` | not set | JSON copy of `sshd -T` written by root, for hosts where the configuration isn't readable |
+| `ISMS_SSHD_STAMP` | not set | Root-written SSH settings stamp. Include `schema` (1), `generated_at`, `ok`, `settings` from `sshd -T` and a `match_overrides` list of directives. Use `[]` only after checking for exceptions. |
 | `ISMS_SSHD_STAMP_MAX_HOURS` | `2` | Highest age of that copy |
 | `ISMS_PUBLIC_PORTS` | `22` | Comma-separated TCP ports that may listen beyond the VPN |
 | `ISMS_UFW_CONF` | `/etc/ufw/ufw.conf` | UFW configuration |

@@ -12,7 +12,8 @@ from unittest.mock import patch
 
 import collect
 
-CI_OK = [{"status": "completed", "conclusion": "success", "createdAt": "2026-11-25T03:00:00Z", "name": "Config CI", "headSha": "c1"}]
+CI_OK = [{"status": "completed", "conclusion": "success", "createdAt": "2026-11-25T03:00:00Z",
+          "name": "Config CI", "headSha": "c1", "databaseId": 1, "workflowDatabaseId": 10}]
 
 
 def done(code=0, out="", err=""):
@@ -28,6 +29,7 @@ class UnitCoverageTests(unittest.TestCase):
                               {"path": "opt-app/app.service.example"}, {"path": "README.md"}]}
         self.tracked_files = "host-scripts/systemd/check.service\nREADME.md\n"
         self.patches = [patch.object(collect, "UNIT_DIR", self.dir),
+                        patch.object(collect, "CONFIG_REPO", "example-org/config-repo"),
                         patch.object(collect, "GIT_DIR", "/tmp/fake-git"),
                         patch.object(collect, "run", self.fake_run),
                         patch.object(collect, "gh_json", self.fake_gh),
@@ -47,8 +49,12 @@ class UnitCoverageTests(unittest.TestCase):
 
     def fake_gh(self, args):
         if args[0] == "run":
+            self.assertEqual("c1", args[args.index("--commit") + 1])
             return CI_OK
+        if args == ["api", "repos/example-org/config-repo/git/ref/heads/main"]:
+            return {"object": {"sha": "c1"}}
         if args[0] == "api":
+            self.assertEqual("repos/example-org/config-repo/git/trees/c1?recursive=1", args[1])
             if isinstance(self.tree, Exception):
                 raise self.tree
             return self.tree
@@ -104,7 +110,7 @@ class UnitCoverageTests(unittest.TestCase):
     def test_failed_ci_still_fails(self):
         self.unit("backup.service")
         with patch.object(collect, "gh_json",
-                          lambda a: [dict(CI_OK[0], conclusion="failure")] if a[0] == "run" else self.tree):
+                          lambda a: [dict(CI_OK[0], conclusion="failure")] if a[0] == "run" else self.fake_gh(a)):
             ok, _, _ = collect.configuration_management()
         self.assertFalse(ok)
 
@@ -513,6 +519,17 @@ class OffsiteBackupTests(unittest.TestCase):
         self.assertTrue(ok2, detail2)
         self.assertIn("unit result: idle", detail2)
         self.assertEqual(when2, self.now - collect.dt.timedelta(hours=5.0))
+
+    def test_service_success_cannot_refresh_an_old_completion_stamp(self):
+        for hours, expected in ((1, True), (6, True), (36, True), (36.01, False), (48, False), (-1, False)):
+            with self.subTest(hours=hours):
+                self.write_stamp(hours_ago=hours)
+                ok, detail, when = collect.backup()
+                self.assertEqual(expected, ok, detail)
+                self.assertEqual(self.now - collect.dt.timedelta(hours=hours), when)
+        self.write_stamp()
+        self.props[("offsite-backup.service", "ExecMainExitTimestamp")] = "Fri 2026-12-04 10:00:00 UTC"
+        self.assertFalse(collect.backup()[0])
 
     def test_live_unit_failure_fails_even_with_fresh_stamp(self):
         self.write_stamp(hours_ago=5.0)
@@ -945,11 +962,43 @@ class SyncEraChangeAndTestingTests(unittest.TestCase):
         self.commits = [self.mk_commit("s1", ["base"], 1, "Fix test (#101)")]
         earlier = (self.now - collect.dt.timedelta(minutes=9)).isoformat()
         before = (self.now - collect.dt.timedelta(minutes=5)).isoformat()
-        self.owner_merged("s1", 101, runs=[
-            {"name": "contract", "status": "completed", "conclusion": "cancelled", "completed_at": earlier},
-            {"name": "contract", "status": "completed", "conclusion": "success", "completed_at": before}])
-        with patch.object(collect, "OWNER_MERGE", "owner"):
-            self.assertTrue(collect.change_management()[0])
+        for runs in (
+            [
+                {"name": "contract", "status": "completed", "conclusion": "cancelled", "completed_at": earlier},
+                {"name": "contract", "status": "completed", "conclusion": "success", "completed_at": before},
+            ],
+            # GitHub Actions allocates a distinct check_suite.id for each workflow run on the same commit.
+            [
+                {"name": "contract", "status": "completed", "conclusion": "cancelled", "completed_at": earlier,
+                 "app": {"id": 15368}, "check_suite": {"id": 1001}},
+                {"name": "contract", "status": "completed", "conclusion": "success", "completed_at": before,
+                 "app": {"id": 15368}, "check_suite": {"id": 1002}},
+            ],
+        ):
+            with self.subTest(runs=runs), patch.object(collect, "OWNER_MERGE", "owner"):
+                self.owner_merged("s1", 101, runs=runs)
+                self.assertTrue(collect.change_management()[0])
+
+    def test_owner_merge_rejects_an_unresolved_check_alongside_a_pass(self):
+        self.commits = [self.mk_commit("s1", ["base"], 1, "Fix test (#101)")]
+        earlier = (self.now - collect.dt.timedelta(minutes=9)).isoformat()
+        before = (self.now - collect.dt.timedelta(minutes=5)).isoformat()
+        after = (self.now + collect.dt.timedelta(minutes=5)).isoformat()
+        green = {"name": "tests", "status": "completed", "conclusion": "success", "completed_at": before,
+                 "app": {"id": 15368}, "check_suite": {"id": 1}}
+        other = dict(green, name="lint", check_suite={"id": 2})
+        for label, check, expected in (
+            ("both passed", other, True),
+            ("queued", dict(other, status="queued", completed_at=None), False),
+            ("unfinished at merge", dict(other, started_at=before, completed_at=after), False),
+            ("post-merge run", dict(other, started_at=after, completed_at=after), True),
+            ("duplicate name in same suite", dict(green, conclusion="failure", completed_at=earlier), False),
+            ("duplicate name from another app", dict(green, app={"id": 99999}, conclusion="failure", completed_at=earlier), False),
+            ("conflicting results at same time", dict(other, name="tests", conclusion="failure"), False),
+        ):
+            with self.subTest(case=label), patch.object(collect, "OWNER_MERGE", "owner"):
+                self.owner_merged("s1", 101, runs=[check, green])
+                self.assertEqual(expected, collect.change_management()[0])
 
     def test_owner_merge_with_truncated_check_runs_fails_closed(self):
         self.commits = [self.mk_commit("s1", ["base"], 1, "Fix test (#101)")]

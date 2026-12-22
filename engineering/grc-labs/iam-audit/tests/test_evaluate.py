@@ -177,6 +177,66 @@ class EvaluateFixtureTests(unittest.TestCase):
             with self.subTest(last_used=last_used):
                 self.assertEqual(expected, len(fails(self.check(users=[user]), "IAM-010")))
 
+    def test_password_policy_requires_a_reported_integer_length(self) -> None:
+        for value in (14, 16, 20):
+            self.assertFalse(fails(self.check(password_policy={"MinimumPasswordLength": value}), "IAM-008"))
+        for value in (13, "14", "14\n", '"14"', "unknown", True, 14.5, None, [18]):
+            with self.subTest(value=value):
+                self.assertTrue(fails(self.check(password_policy={"MinimumPasswordLength": value}), "IAM-008"))
+        for policy in ([], ["policy"], "policy", {}):
+            self.assertTrue(fails(self.check(password_policy=policy), "IAM-008"))
+
+    def test_require_exact_root_flags_and_available_data(self) -> None:
+        for value in (None, False, 0.1, -1, 2, "unknown", "0", "1"):
+            with self.subTest(value=value):
+                summary = {"AccountAccessKeysPresent": value, "AccountMFAEnabled": value}
+                findings = self.check(account_summary=summary)
+                self.assertTrue(fails(findings, "IAM-006"))
+                self.assertTrue(fails(findings, "IAM-007"))
+        findings = self.check(account_summary={"AccountAccessKeysPresent": 0, "AccountMFAEnabled": 1})
+        self.assertFalse(fails(findings, "IAM-006") or fails(findings, "IAM-007"))
+        self.assertTrue(fails(self.check(summary_available=False, password_policy_available=False), "AUDIT-001"))
+
+    def test_future_creation_and_use_dates_do_not_pass_age_checks(self) -> None:
+        for created, used, expected in (("2026-08-01", "2026-08-02", set()),
+                                         ("2026-08-19", None, {"IAM-002", "IAM-003", "IAM-010"}),
+                                         ("2026-08-01", "2026-08-19", {"IAM-003", "IAM-010"}),
+                                         ("2026-08-01", "2026-07-31", {"IAM-003"})):
+            with self.subTest(created=created, used=used):
+                key = {"access_key_id": "test", "create_date": created, "last_used": used}
+                user = {"user_name": "u", "create_date": "2026-07-01", "access_keys": [key]}
+                findings = self.check(users=[user])
+                self.assertEqual(expected, {c for c in ("IAM-002", "IAM-003", "IAM-010") if fails(findings, c)})
+
+    def test_unreadable_policies_produce_audit_failure_without_a_pass(self) -> None:
+        def check(trust, permissions):
+            return self.check(
+                roles=[{"role_name": "r", "assume_role_policy": trust}],
+                customer_policies=[{"policy_name": "p", "document": permissions}],
+                groups=[{"group_name": "g", "inline_policies": {"p": permissions}}],
+            )
+
+        statement = {"Effect": "Allow", "Action": "s3:GetObject", "Resource": "*"}
+        trust = {"Effect": "Allow", "Action": "sts:AssumeRole", "Principal": {"AWS": "account"}}
+        for document in ({}, {"Statement": []}, {"Statement": None}, {"Statement": [{}]},
+                         {"Statement": "bad"}, {"Statement": [statement, None]},
+                         {"Statement": {**statement, "Action": 7, "Principal": {"AWS": None}}},
+                         {"Statement": {**statement, "Resource": [""], "Principal": {}}},
+                         {"Statement": {**statement, "Resource": [""], "Principal": {"": "account"}}},
+                         {"Statement": {**statement, "Resource": {}, "Principal": ["*"]}}):
+            with self.subTest(document=document):
+                result = check(document, document)
+                self.assertTrue(fails(result, "AUDIT-001"))
+                self.assertFalse(any(f.check_id in ("IAM-009", "IAM-012") and f.status == "PASS" for f in result))
+        for wrap in (lambda s: s, lambda s: [s], lambda s: [s, {**s, "Effect": "Deny"}]):
+            result = check({"Statement": wrap(trust)}, {"Statement": wrap(statement)})
+            self.assertFalse(fails(result, "AUDIT-001"))
+            self.assertEqual({"IAM-009", "IAM-012"}, {f.check_id for f in result if f.status == "PASS"})
+        result = check({"Statement": [trust, {"Effect": "Allow", "Principal": "*"}]},
+                       {"Statement": [None, {**statement, "Action": ["s3:ListBucket", "*"]}]})
+        for check_id in ("AUDIT-001", "IAM-009", "IAM-005"):
+            self.assertTrue(fails(result, check_id))
+
 
 if __name__ == "__main__":
     unittest.main()

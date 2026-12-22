@@ -35,7 +35,7 @@ Default path: fixtures → `reports/demo/`.
 .venv/bin/python -m unittest discover -s tests -v
 ```
 
-Exit code `1` when any rolled-up control is FAIL.
+The reporter returns `1` for failing controls or no evidence and `2` for invalid input. Combine all Security Hub pages before reporting. CloudTrail flags must be JSON booleans. Each finding needs a control ID.
 
 ## Folder
 

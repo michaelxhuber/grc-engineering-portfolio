@@ -13,17 +13,16 @@ import rego.v1
 
 required_tags := {"Project", "Environment", "ManagedBy", "ComplianceScope"}
 
-present_tags(tags) := {tag |
-	some tag, value in tags
-	value != null
-	trim_space(sprintf("%v", [value])) != ""
-}
-
-missing_tags(address) := missing if {
+# A configured bucket without planned values has no proven tags.
+present_tags(address) := {tag |
 	resource := plan.planned_resource(address)
-	values := object.get(resource, "values", {})
-	tags := object.get(values, "tags_all", object.get(values, "tags", {}))
-	missing := required_tags - present_tags(tags)
+	resource.type == "aws_s3_bucket"
+	is_object(resource.values)
+	tags := object.get(resource.values, "tags_all", object.get(resource.values, "tags", {}))
+	is_object(tags)
+	some tag, value in tags
+	is_string(value)
+	trim_space(value) != ""
 }
 
 versioning_enabled(bucket_address) if {
@@ -31,6 +30,7 @@ versioning_enabled(bucket_address) if {
 	configured.type == "aws_s3_bucket_versioning"
 	plan.references_resource(configured, bucket_address)
 	planned := plan.planned_resource(configured.address)
+	planned.type == "aws_s3_bucket_versioning"
 	values := object.get(planned, "values", {})
 	configurations := object.get(values, "versioning_configuration", [])
 	some configuration in configurations
@@ -62,7 +62,7 @@ deny contains {
 	some bucket in plan.configuration_resources
 	bucket.type == "aws_s3_bucket"
 	address := plan.resource_address(bucket)
-	missing := missing_tags(address)
+	missing := required_tags - present_tags(address)
 	count(missing) > 0
 }
 

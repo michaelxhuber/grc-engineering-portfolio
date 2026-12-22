@@ -94,6 +94,22 @@ class CredentialReportTests(unittest.TestCase):
     def test_a_user_without_a_row_is_an_error(self) -> None:
         self.assertIn("no row for: grace", self.merge(self.REPORT, names=("ada", "grace"))[1][0])
 
+    def test_validate_credential_rows_before_using_them(self) -> None:
+        header = "user,password_enabled,mfa_active\n"
+        for row, password, mfa in (("ada,true,false", True, False), ('"ada","FALSE","TRUE"', False, True),
+                                   ("ada, True , FaLsE ", True, False)):
+            with self.subTest(row=row):
+                users, errors = self.merge("\ufeff" + header + row)
+                self.assertEqual([], errors)
+                self.assertEqual((password, mfa), (users[0]["password_enabled"], users[0]["mfa_active"]))
+        for report in ("user,mfa_active\nada,true", header + "ada,,true", header + "ada,true",
+                       header + "ada,invalid,true", header + "ada,true,unknown",
+                       header + "ada,true,false\nada,false,true", header + 'ada,"true,false',
+                       "user,password_enabled,mfa_active,password_enabled\nada,true,true,false",
+                       "user,password_enabled,mfa_active,password_last_used\nada,true,true,invalid"):
+            with self.subTest(report=report):
+                self.assertTrue(self.merge(report)[1])
+
 
 class GroupTests(unittest.TestCase):
     def test_inline_policies_of_a_group_are_collected(self) -> None:

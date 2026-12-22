@@ -26,6 +26,13 @@ def require_dt(value: str | datetime | None, field_name: str) -> datetime:
     return parsed
 
 
+def _boolean(data: dict[str, Any], field_name: str, default: bool) -> bool:
+    value = data.get(field_name, default)
+    if not isinstance(value, bool):
+        raise ValueError(f"{field_name} must be a JSON boolean")
+    return value
+
+
 @dataclass
 class AccessKey:
     access_key_id: str
@@ -63,9 +70,9 @@ class User:
             user_name=user_name,
             arn=str(data.get("arn") or f"arn:aws:iam::unknown:user/{user_name}"),
             create_date=require_dt(data.get("create_date"), f"users.{user_name}.create_date"),
-            password_enabled=bool(data.get("password_enabled", False)),
+            password_enabled=_boolean(data, "password_enabled", False),
             password_last_used=parse_dt(data.get("password_last_used")),
-            mfa_active=bool(data.get("mfa_active", False)),
+            mfa_active=_boolean(data, "mfa_active", False),
             access_keys=[AccessKey.from_dict(item) for item in data.get("access_keys") or []],
             attached_policies=list(data.get("attached_policies") or []),
             inline_policies=dict(data.get("inline_policies") or {}),
@@ -156,8 +163,8 @@ class Inventory:
             customer_policies=[CustomerPolicy.from_dict(item) for item in data.get("customer_policies") or []],
             collector_errors=list(data.get("collector_errors") or []),
             caller_arn=data.get("caller_arn"),
-            summary_available=bool(data.get("summary_available", True)),
-            password_policy_available=bool(data.get("password_policy_available", True)),
+            summary_available=_boolean(data, "summary_available", True),
+            password_policy_available=_boolean(data, "password_policy_available", True),
         )
 
 
