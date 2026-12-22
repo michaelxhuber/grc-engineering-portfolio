@@ -147,8 +147,6 @@ def main() -> int:
             "LICENSE-CODE",
             ".gitleaks.toml",
             "portfolio/index.md",
-            "portfolio/soc2-mapping.md",
-            "portfolio/soc2-mapping.json",
             "isms-templates",
             "evidence-collector/collect.py",
             "evidence-collector/oscal.py",

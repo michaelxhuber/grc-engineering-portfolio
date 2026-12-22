@@ -6,7 +6,7 @@ Notes for AI coding agents (Claude Code, Codex, Cursor, Copilot and others) and 
 
 A public GRC engineering portfolio:
 - `isms-templates/`: 205 ISO/IEC 27001:2022 templates.
-- `portfolio/`: the library, Statement of Applicability, processes and SOC 2 mapping.
+- `portfolio/`: the library, Statement of Applicability and processes.
 - `evidence-collector/`: the Annex A evidence collector with NIST OSCAL 1.2.2 output.
 - `engineering/`: an AWS compliance-as-code pipeline, GRC labs and an OSCAL lookup CLI.
 
