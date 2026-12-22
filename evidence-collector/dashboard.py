@@ -24,7 +24,7 @@ def history(codes, out):
     rows = []
     p = out / "history.log"
     if p.exists():
-        for line in p.read_text(encoding="utf-8").splitlines()[-48:]:
+        for line in p.read_text(encoding="utf-8", errors="replace").splitlines()[-48:]:
             parts = line.split()
             if parts:
                 rows.append((parts[0], dict(x.split("=", 1) for x in parts[1:] if "=" in x)))

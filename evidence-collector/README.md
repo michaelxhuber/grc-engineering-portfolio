@@ -2,14 +2,14 @@
 
 A standard-library Python collector that checks 14 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
 
-The 118 collector tests use fixtures. Running them requires no access to the systems being assessed.
+The 134 collector tests use fixtures. Running them requires no access to the systems being assessed.
 
 The collector needs Linux and the Python version named in the [configuration guide](CONFIGURATION.md), which lists every setting and what each check needs. The [sample](sample/) shows its output for an invented host.
 
 ## How it works
 
 1. **Collect (`collect.py`).** Each check returns pass or fail, a detail line, and the timestamp of its newest underlying evidence.
-2. **Judge freshness.** Each control has a freshness window. Evidence older than the window becomes stale, even if the check last passed. Collection errors fail closed as fail, never as skipped.
+2. **Judge freshness.** Each control has a freshness window. Evidence older than the window becomes stale, even if the check last passed. Evidence dated more than 15 minutes in the future fails, because the clock or the file time must be wrong. Collection errors fail closed as fail, never as skipped.
 3. **Emit NIST OSCAL 1.2.2 (`oscal.py`).** Translates the register into a schema-conformant OSCAL 1.2.2 `assessment-results` document with deterministic UUIDv5 identifiers, Annex A control mappings, assessment methods (`EXAMINE` / `TEST`), and a SHA-256 back-matter hash binding the OSCAL document to the source register.
 4. **Render offline dashboard (`dashboard.py`).** Generates a self-contained HTML dashboard using design-system tokens (`design_tokens.py`, no hardcoded hex colors, 12 px minimum font size) plus a Markdown status page with a 7-day trend (`history.log`).
 
@@ -22,7 +22,7 @@ The collector needs Linux and the Python version named in the [configuration gui
 | `A.8.12` Data leakage prevention | Are tracked files and CI secret-scan runs free of secrets, hostnames, IPs, paths, or private emails? |
 | `A.8.20` Networks security | Does the UFW configuration enable a deny-by-default inbound policy, with only allowed public TCP listeners and no public Funnel entries? |
 | `A.8.24` Use of cryptography | Do served TLS certificates verify and remain valid for at least 14 days? |
-| `A.8.9` Configuration management | Does the configuration repo's CI pass, and does the repository hold a unit file with the same name for each locally added systemd unit? |
+| `A.8.9` Configuration management | Did every CI workflow pass on the newest checked commit of the configuration repo, and does the repository hold a unit file with the same name for each locally added systemd unit? |
 | `A.8.16` Monitoring activities | Is the sync service running, logging, and succeeding within its freshness window? |
 | `A.8.13` Information backup | Did the backup job report success recently, or is the newest local archive fresh, large enough and in age format? |
 | `A.8.2` Privileged access rights | Does the collector process run without root, capabilities, administrator groups or a way to gain privileges? |
@@ -38,7 +38,7 @@ The collector needs Linux and the Python version named in the [configuration gui
 
 For each matched PR, a GitHub user other than the PR author must have approved the final head SHA by merge time. A dismissed approval or a later request for changes from that reviewer invalidates their approval. The result distinguishes unmatched commits from PRs lacking approval evidence. This verifies a recorded decision, without assessing review quality. Unavailable API data fails. With no change in 30 days there is nothing to assess, so the result is `stale`. A project with one maintainer cannot pass this check, because GitHub does not let authors approve their own pull requests.
 
-The optional merge audit checks for failures of `ISMS_MERGE_AUDIT_JOB` (default `merge-audit`) in the latest 100 runs of `ISMS_CI_WORKFLOW` (default `ci.yml`) on `main` within the same window. It requires Actions read access. Set `ISMS_MERGE_AUDIT_JOB` to an empty string to disable this additional check. Approval evidence remains required.
+The optional merge audit checks for failures of `ISMS_MERGE_AUDIT_JOB` (default `merge-audit`) in the runs of `ISMS_CI_WORKFLOW` (default `ci.yml`) on `main` within the same window. It requires Actions read access. Set `ISMS_MERGE_AUDIT_JOB` to an empty string to disable this additional check. Approval evidence remains required.
 
 A project with one maintainer can't get an independent approval on GitHub. With `ISMS_CHANGE_OWNER_MERGE` set to the maintainer's login, a pull request without one still counts if that account merged it and the latest run of every check on its final commit had passed before the merge. Checks that finished after the merge don't count. The detail line reports these pull requests separately, because a merge after green checks proves less than a second reviewer: it can't show who wrote the change.
 
