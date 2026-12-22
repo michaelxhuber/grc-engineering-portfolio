@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 import collect
 
-CI_OK = [{"status": "completed", "conclusion": "success", "createdAt": "2026-11-25T03:00:00Z", "name": "Config CI"}]
+CI_OK = [{"status": "completed", "conclusion": "success", "createdAt": "2026-11-25T03:00:00Z", "name": "Config CI", "headSha": "c1"}]
 
 
 def done(code=0, out="", err=""):
@@ -464,7 +464,7 @@ class OffsiteBackupTests(unittest.TestCase):
         self.now = collect.dt.datetime(2026, 12, 4, 8, 0, tzinfo=collect.dt.timezone.utc)
         self.stamp = self.dir / "status.json"
         self.props = {
-            ("offsite-backup.service", "Result"): "success",
+            ("offsite-backup.service", "LoadState"): "loaded", ("offsite-backup.service", "Result"): "success",
             ("offsite-backup.service", "ExecMainStatus"): "0",
             ("offsite-backup.service", "ExecMainExitTimestamp"): "Fri 2026-12-04 03:15:12 UTC",
             ("offsite-backup.timer", "ActiveState"): "active",

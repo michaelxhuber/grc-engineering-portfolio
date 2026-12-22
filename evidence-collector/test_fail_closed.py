@@ -1,5 +1,6 @@
 """No check may pass when a tool, a file or a named job that it relies on is missing or broken."""
 import json
+import os
 import subprocess
 import tempfile
 import unittest
@@ -103,6 +104,7 @@ class FailClosedTests(unittest.TestCase):
                                           (b"-----BEGIN AGE ENCRYPTED FILE-----\nexample", True)):
                     with self.subTest(content=content[:12]):
                         archive.write_bytes(content)
+                        os.utime(archive, (collect.NOW.timestamp(),) * 2)
                         ok, detail, _ = collect.backup()
                         self.assertEqual(expected, ok, detail)
 
@@ -148,7 +150,7 @@ class FailClosedTests(unittest.TestCase):
 class PrivilegeTests(unittest.TestCase):
     """A.8.2 judges the process itself: sudo always refuses under no-new-privileges, so probing it proves nothing."""
 
-    def check(self, uid=1500, groups="", caps="0000000000000000", nnp=1, names=None):
+    def check(self, uid=1500, groups="", caps="0000000000000000", permitted="", nnp=1, names=None):
         names = names or {}
 
         def group(gid):
@@ -157,7 +159,7 @@ class PrivilegeTests(unittest.TestCase):
             return type("Group", (), {"gr_name": names[gid]})
         with SyntheticHost() as host, patch.object(collect.grp, "getgrgid", group):
             host.write("status", f"Uid:\t{uid}\t{uid}\t{uid}\t{uid}\nGid:\t1500\t1500\t1500\t1500\nGroups:\t{groups}\n"
-                       f"CapEff:\t{caps}\nNoNewPrivs:\t{nnp}\n")
+                       f"CapPrm:\t{permitted or caps}\nCapEff:\t{caps}\nNoNewPrivs:\t{nnp}\n")
             return collect.privileged_access()
 
     def test_ordinary_user_passes(self):
@@ -168,6 +170,7 @@ class PrivilegeTests(unittest.TestCase):
             "no-new-privileges off": {"nnp": 0},
             "root": {"uid": 0},
             "capabilities": {"caps": "0000000000000400"},
+            "permitted capabilities": {"permitted": "0000000000000400"},
             "admin group": {"groups": "27", "names": {27: "sudo"}},
             "container group": {"groups": "1500 999", "names": {999: "docker"}},
             "primary group": {"names": {1500: "wheel"}},

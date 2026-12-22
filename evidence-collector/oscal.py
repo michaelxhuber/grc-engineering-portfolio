@@ -153,6 +153,8 @@ def build_assessment_results(
             raise ValueError(f"Control {cid} is missing 'name'")
         if status not in VALID_COLLECTOR_STATUSES:
             raise ValueError(f"Control {cid} has invalid status: {status!r}")
+        if status == "pass" and not raw_ev_time:
+            raise ValueError(f"Control {cid} passes without an evidence time")
         if window_hours is None or float(window_hours) <= 0:
             raise ValueError(f"Control {cid} must have positive freshness_window_hours")
 

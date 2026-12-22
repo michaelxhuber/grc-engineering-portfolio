@@ -49,7 +49,7 @@ class SyntheticHost:
             "passwordauthentication": "no", "kbdinteractiveauthentication": "no",
             "pubkeyauthentication": "yes", "permitrootlogin": "no"}, "match_overrides": []}))
         self.write("status", "Uid:\t1500\t1500\t1500\t1500\nGid:\t4294967000\t4294967000\t4294967000\t4294967000\nGroups:\t4294967000 \n"
-                   "CapEff:\t0000000000000000\nNoNewPrivs:\t1\n")
+                   "CapPrm:\t0000000000000000\nCapEff:\t0000000000000000\nNoNewPrivs:\t1\n")
         tls = MagicMock()
         tls.create_default_context.return_value.wrap_socket.return_value.__enter__.return_value \
             .getpeercert.return_value = {"notAfter": "Mar 16 12:00:00 2026 GMT"}
@@ -143,7 +143,7 @@ class SyntheticHost:
     def github(self, args):
         if args[:2] == ["run", "list"]:
             return [{"status": "completed", "conclusion": "success", "createdAt": ago(5), "databaseId": 1,
-                     "displayTitle": "Example", "name": "Example CI"}]
+                     "displayTitle": "Example", "name": "Example CI", "headSha": "merge1"}]
         if args[:2] == ["run", "view"]:
             return {"jobs": [{"name": n, "conclusion": "success"} for n in ("tests", "secret-scan")]}
         resource = args[1].split("?")[0]

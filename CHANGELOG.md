@@ -2,6 +2,22 @@
 
 All notable changes to this portfolio are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.6.1] - 2026-12-22
+
+### Fixed
+- The collector no longer passes a control in these cases:
+  - The evidence is dated in the future.
+  - A CI run could not start, or a second workflow failed on the same commit.
+  - The list of CI runs, the list of files to scan or the answer of the vulnerability service is incomplete.
+  - The configured backup service is unknown to systemd.
+  - The process holds permitted capabilities that it can activate.
+  - An `sshd_config` line uses `Keyword=value` or an older keyword, or a folder with SSH settings cannot be listed.
+  - The line that turns on automatic updates is commented out, overridden later or in a file that apt ignores.
+- A damaged line in `history.log` no longer stops a run, and details with a `|` no longer break the Markdown tables.
+
+### Changed
+- A.8.9 looks at every CI workflow of the newest checked commit instead of only the newest run.
+
 ## [1.6.0] - Unreleased
 
 ### Added
