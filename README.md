@@ -65,7 +65,7 @@ The [Statement of Applicability](portfolio/soa.md) records design decisions for 
 
 The [traceability records](traceability.json) show which parts I've tested. Each entry links a requirement to its implementation, test, evidence ID and coverage. No entry claims full coverage: each check tests a part of its control. For example, A.8.2 has separate entries for the agent's policy and the runtime test that checks whether the tool received a call. [CI checks these links](tools/validate_templates.py).
 
-The [seven engineering labs](engineering/grc-labs/README.md) include IAM auditing and an IT general controls workbook. I use the [offline NIST lookup](engineering/oscal-control-lookup/README.md) and [CIS Ubuntu crosswalk](portfolio/cis-crosswalk.md) to find related requirements.
+The [seven engineering labs](engineering/grc-labs/README.md) include IAM auditing and an IT general controls workbook. I use the [offline NIST lookup](engineering/oscal-control-lookup/README.md) and [CIS Ubuntu crosswalk](portfolio/cis-crosswalk.md) to find related requirements. The [`adapt-isms-template` skill](.agents/skills/adapt-isms-template/SKILL.md) helps tailor these templates to a real organization or review adapted documents against the originals.
 
 ## Verify the repository
 

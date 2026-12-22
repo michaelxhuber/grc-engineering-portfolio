@@ -179,10 +179,11 @@ jobs:
         with:
           python-version: "3.10"
 
-      - name: Run the collector tests
+      - name: Run the collector and skill checker tests
         run: |
           python -B -m unittest discover -s evidence-collector -p 'test_*.py' -v
           cd evidence-collector && python -B collect.py --help
+          cd .. && python -B -m unittest discover -s .agents/skills/adapt-isms-template/scripts -p 'test_*.py' -v
 
   policy-as-code:
     name: OPA / Rego and Conftest fail-closed checks

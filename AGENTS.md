@@ -76,4 +76,4 @@ If a commit breaks a rule, fix it before you push. If you have already pushed it
 ## Skills
 
 `.agents/skills/` holds skills for people who use these templates. Claude Code also finds them through `.claude/skills/`.
-- `adapt-isms-template`: adapts one or more ISMS templates to your own organization (roles, governance, scope and links), then checks the result.
+- `adapt-isms-template`: adapts one or more ISMS templates to your own organization (roles, governance, scope, frameworks and links) or reviews an adapted document against its upstream template, then checks the result.

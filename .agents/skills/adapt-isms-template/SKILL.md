@@ -1,93 +1,138 @@
 ---
 name: adapt-isms-template
-description: Adapt one or more of this repository's ISO/IEC 27001:2022 ISMS templates (isms-templates/*.md) to a real organization, by matching its roles, governance, size, country, scope and existing documents, then check the result. Use this whenever someone wants to use, tailor, customise, localise or "make this policy ours" for a template from this repo, asks which templates they need for ISO 27001, NIS2 or a SOC 2 start, or wants an adapted policy, procedure, control or record reviewed against the original. This applies even when they only name a topic ("I need an access control policy for our 40-person SaaS company").
+description: Adapt one or more of this repository's ISO/IEC 27001:2022 ISMS templates (isms-templates/*.md) to a real organization (roles, governance, size, country, scope, frameworks and links) or review an already-adapted policy, procedure, control or record against its upstream template, then check the result with scripts/check_adapted.py. Use whenever someone wants to use, tailor, customise, localise or audit-review a template from this repo, or asks which templates they need for ISO 27001, NIS2, GDPR, PCI DSS, NIST CSF, ISO 22301 or a SOC 2 baseline (even if they only name a topic such as "an access control policy for our 40-person SaaS company").
 ---
 
-# Adapt an ISMS template
+# Adapt or review an ISMS template
 
-The templates in `isms-templates/` describe one fictional organization in full. It is a German GmbH with fewer than 500 employees, a CEO and a CFO as Geschäftsführung, a CISO, an ISMS Manager and about 30 canonical roles. All the templates link to each other.
+The templates in `isms-templates/` describe one fictional organization in full: a German GmbH with fewer than 500 employees, a CEO and a CFO as Geschäftsführung, a CISO, an ISMS Manager and about 30 canonical roles. Nearly all templates link to each other.
 
-The aim is a document the user's organization could adopt. It should use their roles and their governance, and keep every requirement that still applies. Every change should be one the user can see and defend in an audit.
+Choose the mode that fits the request:
+- **Adapt mode (Sections 1–5):** turn one or more upstream templates in `isms-templates/` into documents the user's organization can adopt and defend in an audit.
+- **Review mode (Section 6):** compare an already-adapted document against its upstream template in `isms-templates/` and assess audit readiness.
+
+---
 
 ## 1. Learn the organization first
 
 Ask for anything you can't read from the conversation or from files the user gave you. Ask in one message, not one question at a time:
 
-- **Organization:** legal form, country, and headcount. The templates assume a GmbH with fewer than 500 employees.
-- **Governance:** who forms top management, whether there is a board or supervisory body, and who owns information security. In small companies, one person often holds several roles.
-- **ISMS scope:** sites, products, cloud or on-premises, and suppliers that matter.
-- **Frameworks in scope:** for example ISO 27001 only, or also NIS2, SOC 2, PCI DSS or GDPR.
-- **Existing documents:** documents the adapted one must agree with, or replace.
-- **Output language and spelling.** The templates are in British English.
-- **Which templates.** If the user only names a topic, find candidates in `portfolio/library.md` (titles, types and frameworks) and `portfolio/soa.md` (Annex A controls). Propose a short list.
+- **Organization:** legal name, legal form, country and headcount. The templates assume a German GmbH with fewer than 500 employees.
+- **Governance:** who forms top management, whether there is a board or supervisory body, and who owns information security. In small teams, one person often holds several roles.
+- **ISMS scope:** sites (or remote-only), products, cloud or on-premises environments, and key suppliers.
+- **Frameworks in scope:** for example ISO 27001 only, or also NIS2, GDPR, PCI DSS, NIST CSF, ISO 22301, SOC 2, HIPAA or DORA.
+- **Existing documents:** documents the adapted one must agree with or replace.
+- **Output language and spelling:** the upstream templates mix British English (`authorises`, `minimised`, `programme`, `Licence`) with US `organization*`. Ask which variant (UK English, US English or another language) to normalize to.
+- **Which templates:** if the user only names a topic or framework:
+  - Read `portfolio/library.md` for **titles, types and descriptions** (it does not list framework mappings).
+  - Read `portfolio/soa.md` for **ISO/IEC 27001:2022 Annex A controls**.
+  - To filter by framework (such as NIS2, GDPR, PCI DSS, NIST CSF, CIS Controls v8 or ISO 22301), search the `## Framework mapping` blocks across `isms-templates/*.md`.
+  - **SOC 2 note:** only one template (`isms-templates/ai-supply-chain-security-control.md`) carries a native `SOC 2` mapping line. For a SOC 2 baseline, select the matching ISO 27001/27002 governance, access, change, incident, risk, HR, supplier, logging and backup templates, state that SOC 2 criteria are not pre-mapped across the library, and mark any proposed Trust Services Criteria IDs with `{Confirm: ...}`.
 
-If the user wants a quick draft, make sensible assumptions instead of asking, and list them at the top of the change log.
+**Quick-draft rule:** if the user asks for a quick draft, do not block on an intake questionnaire or role-map sign-off. Make sensible assumptions, put both the assumptions and the provisional role map (with flagged SoD conflicts) at the top of the change log, and note that the role map must be confirmed before adapting further templates.
 
 ## 2. Map the roles
 
-Read `isms-templates/roles-and-responsibilities.md`. Build a role map from each canonical role to the user's title, or to "merged into X" or "not used". Show the map to the user before you rewrite anything, because every template depends on it.
+Read `isms-templates/roles-and-responsibilities.md`. Include both the role tables and the prose-only roles (`Internal ISMS Auditor`, `Line Manager` and the `ISMS Steering Committee`), and watch for table labels that combine acronym and title (`COO (Chief Operating Officer)`) as well as indirect references inside templates (for example `Control Owner of [Access and Identity Security Management]` refers to `IT Operations Manager` in that linked control).
 
-When you merge roles, keep the separations the templates rely on. Flag a conflict instead of silently merging these:
+Outside quick-draft mode, show the role map to the user before rewriting anything, because every template depends on it.
+
+When you merge roles, preserve the separations the templates rely on and flag conflicts instead of silently collapsing them:
 - No one approves their own access, change or exception.
-- The Internal ISMS Auditor does not audit their own work (ISO/IEC 27001 9.2.2).
+- The `Internal ISMS Auditor` does not audit their own work (ISO/IEC 27001 9.2.2) — never merge it with `CISO`, `ISMS Manager`, `IT Operations Manager`, `Change Manager` or any process/control owner.
 - Whoever runs a process does not verify their own corrective action.
-- Risk acceptance stays with the authority set for the risk level.
+- Document owner (`ISMS Manager`) and document approver (`CISO`) stay separate where team size allows.
+- Risk acceptance stays with an authority proportionate to the risk level.
 
-For a very small team, propose an external auditor or a peer review instead.
+**Small-team fallbacks:**
+- For internal audits, propose an external auditor or an independent peer reviewer outside the audited function.
+- When the 4-tier GmbH risk-acceptance matrix or 3-member ISMS Steering Committee quorum cannot be staffed (for example a 2-executive startup), collapse to the organization's actual executive tiers while keeping dual sign-off or board/peer review for High and Critical risks, and record the collapsed matrix in the change log.
 
 ## 3. Adapt each template
 
-Write the adapted files to a new folder that the user chooses, for example `adapted/<org-slug>/` (`adapted/` is gitignored). **Don't edit `isms-templates/`.** Keep it untouched as the upstream reference copy so you can pull updates and compare your adapted files against the original.
+Write adapted files to a folder outside `isms-templates/` that the user chooses, for example `adapted/<org-slug>/` (`adapted/` is gitignored). Save the machine-readable role map inside that same gitignored folder (`adapted/<org-slug>/role-map.json`), never in the repository root. **Never edit `isms-templates/`.**
 
 For each template:
 
-1. **Keep the structure.** Keep the title, the metadata list, the Framework mapping and the section headings. Keep the Artefact ID, so the user can trace the document back to this source, unless the user has their own numbering.
-2. **Roles.** Replace every canonical role with the user's title from the role map. Rewrite the Roles & Responsibilities table to match.
-3. **Governance and law.** Replace the German specifics with the user's equivalents, or remove them when they have none:
-   - GmbH, Geschäftsführung, Gesellschafterversammlung, Aufsichtsrat and Beirat;
-   - HinSchG, interne Meldestelle and Vertrauensanwalt;
-   - German statutory retention and cookie references (such as § 257 HGB, § 147 AO and § 25 TDDDG).
+1. **Structure and document control.** Keep the title, `Artefact ID` (for upstream traceability unless the user has their own IDs), `## Framework mapping` and the substantive section headings. Replace repository scaffolding (`## Template`, `- Requirement:`, `- PDCA phase:`) with an ISO/IEC 27001 Clause 7.5.2 document-control header (Version, Status, Owner, Approver, Effective Date, Next Review Date, Classification) unless the user wants to keep the template header.
+2. **Roles.** Replace every canonical role across all structures — not only `Roles & Responsibilities` tables (present in 48 templates), but also `Control Specification` (`Control owner` / `Operator` in controls), `Ownership and Responsibilities` (in records), body prose, spelled-out titles (`Chief Information Security Officer`, `Data Protection Officer`, `Chief Executive Officer`, `Chief Financial Officer`, `Chief Operating Officer`), lowercase/hyphenated forms (`Control owner`, `line-manager`), and compound phrases (`Process and System Owners`). Where a template mentions `"ISMS Roles and Terminology"` (27 templates), point it at the adapted Roles and Responsibilities record.
+3. **Governance, law and spelling.** Normalize spelling consistently to the user's chosen English variant (or target language). Replace German specifics with local equivalents, or remove them if inapplicable:
+   - GmbH, Geschäftsführung, Geschäftsführer, Gesellschafterversammlung, Aufsichtsrat and Beirat;
+   - HinSchG, Hinweisgeberschutzgesetz, interne Meldestelle and Vertrauensanwalt;
+   - German statutory and technical references (§ 257 HGB, § 147 AO, § 25 TDDDG, AGG / German General Equal Treatment Act, BSI TR-02102, IT-Grundschutz).
 
-   Never invent a law or a clause. Where you aren't sure of the local equivalent, put `{Confirm: ...}` in the text and list it as an open question.
-4. **Requirements.** Keep every "shall". If a requirement doesn't fit the organization:
-   - Don't delete it quietly.
-   - Either scale it, and say how, for example "quarterly" becomes "semi-annually, because of the team size".
-   - Or remove it and record why.
-
-   Both kinds of change go in the change log. Auditors look for them.
-5. **Scope.** Make the Scope section match the user's ISMS scope.
-6. **Links.** Templates link to other templates, for example a link to `risk-acceptance-criteria.md`. For each link, do one of these:
-   - keep it, if that template is also being adapted;
-   - point it at the user's existing document;
-   - list it as a document they still need.
-7. **Framework mapping.** Keep only the frameworks in scope. Use clause IDs only, in the formats that `tools/validate_templates.py` accepts. Never copy normative text from ISO, CIS, PCI DSS or other standards.
-8. **Placeholders and example markers.** Fill `{Name}`, `{Date}`, `{Email}`, `[contact removed]` and the other `{…}` fields when the user gave the value, and replace or remove `[EXAMPLE]` rows. Otherwise leave `{…}` placeholders in place for the user to fill.
-9. **Licence.** The templates are CC BY 4.0. Keep the footer line, or replace it with an attribution such as "Adapted from Michael Huber's ISMS templates (CC BY 4.0)". The licence requires credit.
+   Never invent a law or clause. Where a local equivalent is uncertain, insert `{Confirm: ...}` and list it as an open question. If the user's organization *is* subject to German law, keep the applicable German terms and pass `--keep-german` to the checker.
+4. **Requirements ("shall" clauses).** Keep every `"shall"` unless it genuinely does not fit:
+   - Never delete or weaken a requirement silently.
+   - Do not replace periodic obligations with unauditable wording such as `"as needed"`.
+   - When scaling a cadence or mechanism, state the new bound and rationale (for example "quarterly becomes semi-annually, with risk-based review after major changes").
+   - When dropping a control (for example physical access for a remote-only company, or DLP not yet deployed), check the rest of the document for contradictions (such as MFA or DLP cited in multiple sections), note the required Statement of Applicability (SoA) or formal risk-acceptance update, and record every change in the change log.
+5. **Scope.** Align the Scope section with the user's real locations, cloud/on-prem stack and suppliers.
+6. **Links.** Templates cross-link heavily (most link to 7–26 sibling files). Distinguish **load-bearing dependencies** (such as a linked control's Monitoring Specification that defines the policy's Measure of Achievement, or `risk-acceptance-criteria.md` for exception signers) from optional cross-references. For each link:
+   - keep the relative `.md` link if that template is being adapted in the same folder;
+   - point it at the user's existing document (never leave a link escaping `adapted/<org-slug>/` back to `isms-templates/`);
+   - or list it under documents still needed, and flag load-bearing dependencies that make the document incomplete until adopted or summarized inline.
+7. **Framework mapping.** Keep only frameworks in scope, using IDs only in the formats `tools/validate_templates.py` accepts — never copy normative text.
+   - **ISO 27001-only trap:** 147 of 205 templates map Annex A controls under `ISO 27002` (without `A.`) and have no `ISO 27001` line. Do **not** leave `## Framework mapping` empty: either retain `ISO 27002` or convert its Annex A numbers to `ISO 27001: A.x.y` (for example `ISO 27002: 5.15` -> `ISO 27001: A.5.15`).
+   - For frameworks outside the 11 built-in patterns (such as HIPAA, DORA, UK GDPR or BSI C5), use clause IDs only and pass `--allow-framework <NAME>` to `check_adapted.py`.
+8. **Organization name, placeholders and template markers.**
+   - Replace generic `"the organization"` with the user's organization name and fix redaction grammar (for example `"no the organization information"` -> `"no Acme information"`).
+   - Remove unfilled-template notices (`"This is an unfilled template..."`), `[EXAMPLE]` / `[EXAMPLE — …]` / `[EXAMPLE ROWS]` rows, `[TEMPLATE — complete before use]`, `[Fictional …]`, `[contact removed]`, `[website removed]` and `+XX XXX XXX XXXX`.
+   - Fill `{…}` curly placeholders and `[…]` bracket placeholders (`[Legal Entity Name]`, `[Date]`, `[Name and title]`, `[products and services]`, etc.) when the user gave the value; otherwise leave them visible as open items for handover.
+9. **Licence.** The templates are CC BY 4.0. Keep both the licence identifier (`CC BY 4.0` or `CC-BY-4.0`) **and** creator credit (`Michael Huber`), for example `"Adapted from Michael Huber's ISMS templates (CC BY 4.0)"`.
 
 ## 4. Check the result
 
-Run the checker on the output folder:
+Run `scripts/check_adapted.py` (located next to this `SKILL.md`; from the repository root, `.agents/skills/adapt-isms-template/scripts/check_adapted.py`) on the adapted folder or a single adapted `.md` file:
 
 ```bash
-python3 .agents/skills/adapt-isms-template/scripts/check_adapted.py adapted/<org-slug> --roles role-map.json
+python3 .agents/skills/adapt-isms-template/scripts/check_adapted.py \
+  adapted/<org-slug> \
+  --roles adapted/<org-slug>/role-map.json \
+  --exclude change-log.md
 ```
 
-`role-map.json` maps each canonical role to the user's title, or to `null` when the role isn't used. If you put a change log or notes file inside the same folder, pass `--exclude change-log.md` (repeatable) or save it outside the checked folder so the checker doesn't flag the documented old roles and German terms. The checker reports:
-- `{…}` placeholders, `[contact removed]` and `[EXAMPLE]` markers that are still open;
-- links to templates that aren't in the folder;
-- canonical role titles (singular or plural) or German governance and statutory terms that are still there;
-- framework IDs that `tools/validate_templates.py` would reject;
-- a missing licence attribution.
+Useful flags:
+- `--keep-german` — for organizations governed by German law that intentionally retain GmbH/HGB/AO/TDDDG/HinSchG/AGG terms.
+- `--allow-framework NAME` (repeatable) — allow an extra framework name (such as `HIPAA` or `DORA`) while still rejecting normative prose.
+- `--allow-open` — exit `0` when zero `[ERROR]` items remain even if intentional `[OPEN]` handover items (open placeholders or unadapted sibling links) are still listed.
 
-Fix what is a real problem. Then report the rest as open items.
+`role-map.json` must map each canonical role directly to the final replacement title string or JSON `null` — never to `"merged into X"`, `"not used"`, empty strings or chained targets.
+
+The checker separates findings into:
+- **`[ERROR]` (must fix before handover):** leftover canonical roles (including spelled-out executive titles, lowercase/hyphen variants and unlabelled form blocks), Segregation of Duties collisions (`Internal ISMS Auditor` sharing a title with operational/security roles), German governance/statutory terms (unless `--keep-german`), template markers (`[EXAMPLE…]`, `[TEMPLATE…]`, `[Fictional…]`, `[contact/website removed]`, `+XX…`, unfilled-template notices), unclosed code fences, links escaping the adapted folder, invalid/unknown/empty framework mappings, and missing CC BY 4.0 or author attribution.
+- **`[OPEN]` (review or hand over):** open `{…}` and `[…]` placeholders, links to sibling templates not yet adapted, and `ISMS Manager`/`CISO` merge review items.
+
+Fix every `[ERROR]`, then report any remaining `[OPEN]` items in the handover.
 
 ## 5. Hand over
 
 Give the user:
-- the adapted files;
-- the role map;
-- a change log for each document: roles replaced, requirements scaled or removed and why, and governance and legal changes;
-- the open questions;
-- the documents they still need.
+- the adapted files (and `adapted/<org-slug>/role-map.json`);
+- the role map (including flagged SoD splits or compensating controls);
+- a change log per document: assumptions (for quick drafts), roles replaced, requirements scaled or removed with rationale, and governance/legal/framework changes;
+- the open questions (`{Confirm: ...}` and unfilled placeholders);
+- the documents still needed, separating load-bearing dependencies from optional cross-references.
 
-Remind them that the adapted documents are a starting point and not legal advice. The organization still has to approve, implement and evidence each one.
+Remind the user that adapted documents are a starting point, not legal advice, and must be formally approved, implemented and evidenced by the organization.
+
+---
+
+## 6. Review an adapted document against the original
+
+When the user asks to review an already-adapted policy, procedure, control or record against its upstream template:
+
+1. **Locate the source template.** Match by `Artefact ID`, title or filename in `isms-templates/`. If no match exists, tell the user and ask which template it came from.
+2. **Run `check_adapted.py`.** Pass the single adapted `.md` file (or folder). If the user did not supply `role-map.json`, infer a temporary one from the adapted document's role table and the upstream template's roles so leftover canonical roles, spelled-out titles and SoD collisions are still checked. Pass `--keep-german` if the user operates under German law.
+3. **Diff substantive obligations.** Compare every `"shall"`, cadence, threshold and exception rule against the upstream template:
+   - Flag silently removed requirements, unauditable weakenings (such as `"quarterly"` -> `"as needed"`), and dropped core controls (such as privileged MFA) lacking risk acceptance and SoA reconciliation.
+   - Check internal consistency across sections of the adapted document (for example MFA dropped in Privileged Access while still mandated in Authentication or Monitoring).
+4. **Audit governance and Segregation of Duties.** Flag ISO/IEC 27001 9.2.2 self-audit merges (`Internal ISMS Auditor` merged into `CISO`, `ISMS Manager` or an operational lead), self-approval of access/changes/policies, and collapsed oversight where an operational head also owns security assurance without a compensating control.
+5. **Check dependencies, jurisdiction, Clause 7.5 and attribution.** Verify load-bearing linked documents exist or are replaced, local legal obligations (such as UK GDPR / DPA 2018 or US breach laws) are not silently dropped, ISO 27001 Clause 7.5.2 document-control fields are present, `## Framework mapping` matches the user's in-scope frameworks (including the `ISO 27002` -> `ISO 27001: A.*` check), and CC BY 4.0 + `Michael Huber` attribution is intact.
+6. **Deliver an audit-readiness report:**
+   - **Verdict:** Ready for approval / Gaps to close / Not audit-ready (state that document review alone does not prove operating evidence).
+   - **Findings grouped by severity:**
+     1. *Audit nonconformities & SoD failures* (blockers for certification/attestation);
+     2. *Internal contradictions, missing load-bearing dependencies & jurisdiction/framework gaps*;
+     3. *Template hygiene & licence attribution leftovers*.
+   - **Concrete remediation actions** mapped to exact sections of the adapted document.
