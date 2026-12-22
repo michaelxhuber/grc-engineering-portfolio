@@ -26,6 +26,7 @@ Run everything with one command before you open a pull request:
 It runs:
 - `tools/check-site.py`: links, privacy and binary checks.
 - `tools/validate_templates.py`: template structure and framework clause IDs.
+- `tools/check_commits.py`: addresses, AI lines, session links and task IDs in commits you have not merged yet.
 - All the Python unit test suites.
 - OPA/Conftest checks, if `opa` is installed.
 - gitleaks, if it is installed.
@@ -47,6 +48,20 @@ CI (`.github/workflows/checks.yml`) runs the same checks, plus NIST OSCAL JSON S
 - **Write for public readers.** Docs, code comments and PR text in this repository are read by people outside it. Describe only what is in this repository; don't mention other repositories, hosts or internal workflows.
 - **Keep the counts true.** If you add tests, templates or controls, update the numbers in `README.md`, `evidence-collector/README.md` and `llms.txt`.
 - **Changelog.** Add a line under a new version in `CHANGELOG.md` for every user-visible change. Versions follow Semantic Versioning.
+
+## Commits
+
+Everything you push to this public repository stays visible, even after you change it. Before your first push, turn on the check that stops a bad push on your computer:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+- **Address:** commit with your GitHub noreply address as author and committer (`git config user.email`). You find it in your GitHub email settings.
+- **No AI lines:** leave out `Co-Authored-By` lines for an AI agent, `Claude-Session` lines and links to AI sessions. This also applies to pull request descriptions, together with lines about who requested the change in which thread.
+- **No internal task IDs** in commit messages, branch names or pull request titles.
+
+If a commit breaks a rule, fix it before you push. If you have already pushed it, start a new branch from `main` with clean commits. `python3 tools/check_commits.py` checks the commits that `origin/main` doesn't have. Add `--title` and `--body-file` to check a pull request's text before you open it. CI repeats the check on the commits of each pull request.
 
 ## Pull requests
 

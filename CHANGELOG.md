@@ -2,6 +2,11 @@
 
 All notable changes to this portfolio are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.4.3] - 2026-12-22
+
+### Added
+- `tools/check_commits.py` rejects commits with an address other than a GitHub noreply address, AI co-author lines, links to AI sessions or internal task IDs. CI runs it on every pull request, together with the branch name, title and description. The optional [pre-push hook](AGENTS.md#commits) runs it before anything leaves your computer.
+
 ## [1.4.2] - 2026-12-21
 
 ### Fixed

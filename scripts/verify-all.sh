@@ -15,6 +15,7 @@ skipped=()
 echo "==> 1/5 Repository, ISMS template/clause/traceability, freeze, privacy, and binary Wasm gates"
 "$PYTHON" -B tools/check-site.py
 "$PYTHON" -B tools/validate_templates.py
+"$PYTHON" -B tools/check_commits.py
 git diff --exit-code e72855e HEAD -- site/ isms-templates/
 passed+=("Repository, ISMS, freeze and privacy checks")
 
