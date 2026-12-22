@@ -12,6 +12,7 @@ This record captures security integration artefacts for the organization project
 - ISO 27002: 5.8
 - ISO 27001: 6.1.2
 - NIST CSF: PR.PS-06
+- SOC 2: CC3.4, CC8.1
 
 ## Template
 

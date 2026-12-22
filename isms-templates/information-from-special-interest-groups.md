@@ -12,6 +12,7 @@ This record documents the organization's memberships in information security spe
 - ISO 27002: 5.5, 5.6, 5.7
 - NIS2: Article 21(2)(a)
 - NIST CSF: ID.RA-02
+- SOC 2: CC2.3, CC3.2
 
 ## Template
 

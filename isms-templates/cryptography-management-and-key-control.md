@@ -12,6 +12,7 @@ Ensure cryptography is used where information classification and regulation requ
 - ISO 27002: 8.24
 - NIS2: Article 21(2)(h)
 - PCI DSS: 3.6, 3.7
+- SOC 2: CC6.1, CC6.7
 
 ## Template
 

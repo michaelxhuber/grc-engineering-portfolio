@@ -10,6 +10,7 @@ Ensure information is deleted securely and verifiably when no longer required â€
 ## Framework mapping
 
 - ISO 27002: 8.10
+- SOC 2: CC6.5, C1.2
 
 ## Template
 

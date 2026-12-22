@@ -11,6 +11,7 @@ Ensure networks are segregated into domains by trust level, sensitivity, and cri
 
 - ISO 27002: 8.22
 - PCI DSS: 1.3, 1.4
+- SOC 2: CC6.1, CC6.6
 
 ## Template
 

@@ -11,6 +11,7 @@ This procedure defines how the organization plans, conducts, reports, and follow
 
 - ISO 27001: 9.2, 9.2.1, 9.2.2
 - NIS2: Article 21(2)(f)
+- SOC 2: CC1.2, CC4.1, CC4.2
 
 ## Template
 

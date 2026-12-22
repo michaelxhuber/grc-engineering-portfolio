@@ -13,6 +13,7 @@ This register captures the internal and external context factors relevant to the
 - NIS2: Article 20
 - NIST RMF: Prepare
 - NIST CSF: GV.PO-01, GV.RR-02
+- SOC 2: CC3.1, CC3.4
 
 ## Template
 

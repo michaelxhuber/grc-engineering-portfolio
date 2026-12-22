@@ -11,6 +11,7 @@ Ensure regular review confirms that information processing and procedures comply
 
 - ISO 27002: 5.36
 - NIS2: Article 21(2)(f)
+- SOC 2: CC4.1, CC4.2
 
 ## Template
 

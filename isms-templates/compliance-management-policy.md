@@ -13,6 +13,7 @@ This policy sets how the organization identifies its legal, statutory, regulator
 - ISO 22301: 4.2.2, 4.3.2, 8.6
 - NIS2: Article 21(2)(f)
 - PCI DSS: 12.1
+- SOC 2: CC3.1, CC4.1
 
 ## Template
 

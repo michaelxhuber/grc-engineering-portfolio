@@ -14,6 +14,7 @@ Ensure suppliers and the ICT supply chain meet the organization's information se
 - NIST CSF: GV.SC
 - CIS Controls v8: 15
 - GDPR: Article 32
+- SOC 2: CC9.2
 
 ## Template
 

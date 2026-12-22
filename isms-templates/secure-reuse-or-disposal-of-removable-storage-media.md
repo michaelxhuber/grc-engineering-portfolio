@@ -12,6 +12,7 @@ This procedure implements Asset Management Policy for the organization.
 - ISO 27002: 7.10, 7.14, 8.10, 5.12
 - NIS2: Article 21(2)(i)
 - NIST CSF: ID.AM-05, ID.AM-08, PR.PS-03
+- SOC 2: CC6.5, CC6.7, C1.2
 
 ## Template
 

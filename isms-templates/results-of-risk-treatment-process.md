@@ -13,6 +13,7 @@ This record holds the results of the information security risk treatment of the 
 - NIS2: Article 21(2)(a), Article 20, Article 21(1), Article 21(4)
 - NIST CSF: ID.RA-06, RS.MI, GV.RR, GV.PO, DE.CM
 - NIST RMF: Select
+- SOC 2: CC5.1
 
 ## Template
 

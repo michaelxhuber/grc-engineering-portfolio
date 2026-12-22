@@ -10,6 +10,7 @@ Detect and prevent unauthorized disclosure or exfiltration of sensitive informat
 ## Framework mapping
 
 - ISO 27002: 8.12
+- SOC 2: CC6.7, C1.1
 
 ## Template
 

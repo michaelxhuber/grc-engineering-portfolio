@@ -10,6 +10,7 @@ Protect information processing facilities from disruption caused by failure of s
 ## Framework mapping
 
 - ISO 27002: 7.11
+- SOC 2: A1.2
 
 ## Template
 

@@ -10,6 +10,7 @@ Ensure information processing capacity (compute, storage, network, and supportin
 ## Framework mapping
 
 - ISO 27002: 8.6
+- SOC 2: A1.1
 
 ## Template
 

@@ -11,6 +11,7 @@ Ensure changes to information processing facilities and systems follow change ma
 
 - ISO 27002: 8.32
 - NIS2: Article 21(3)
+- SOC 2: CC8.1
 
 ## Template
 

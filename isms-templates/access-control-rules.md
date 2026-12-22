@@ -12,6 +12,7 @@ This record is the authoritative catalogue of approved roles, entitlements, cons
 - ISO 27002: 5.3, 5.15, 5.18, 8.2, 8.4, 8.18
 - CIS Controls v8: 6
 - PCI DSS: 7.2, 7.3
+- SOC 2: CC5.2, CC6.1, CC6.3
 
 ## Template
 

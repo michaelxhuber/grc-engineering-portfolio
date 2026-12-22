@@ -12,6 +12,7 @@ Ensure that every autonomous or agentic AI system able to take actions on the or
 - ISO 27002: 5.3, 5.15, 5.16, 5.17, 5.18, 8.2, 8.3, 8.9, 8.12, 8.15, 8.16, 8.20, 8.22, 8.23, 8.28
 - ISO 42001: A.6 AI system life cycle, A.9 Use of AI systems
 - NIS2: Article 21(2)(i), Article 21(2)(j)
+- SOC 2: CC5.2, CC6.1, CC6.2, CC6.3, CC7.2, CC8.1
 
 ## Template
 

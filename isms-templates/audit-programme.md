@@ -14,6 +14,7 @@ This record is the internal ISMS audit programme for the organization.
 - NIS2: Article 21(1)
 - NIST CSF: DE.CM-01
 - NIST RMF: Assess
+- SOC 2: CC1.2, CC4.1
 
 ## Template
 

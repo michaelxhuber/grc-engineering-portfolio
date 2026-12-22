@@ -11,6 +11,7 @@ Prevent one identity from holding or exercising incompatible authority that coul
 
 - ISO 27002: 5.3
 - NIS2: Article 21(2)(i)
+- SOC 2: CC1.3, CC3.3, CC6.3
 
 ## Template
 

@@ -10,6 +10,7 @@ Ensure offices, rooms, and facilities are designed and managed to protect agains
 ## Framework mapping
 
 - ISO 27002: 7.3, 7.5
+- SOC 2: CC6.4, A1.2
 
 ## Template
 

@@ -10,6 +10,7 @@ Ensure information and associated assets are used acceptably — per documented 
 ## Framework mapping
 
 - ISO 27002: 5.10
+- SOC 2: C1.1
 
 ## Template
 

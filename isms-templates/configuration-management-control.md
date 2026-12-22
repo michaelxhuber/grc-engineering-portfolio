@@ -13,6 +13,7 @@ Ensure hardware, software, services, and networks are configured to secure basel
 - NIS2: Article 21(2)(e)
 - PCI DSS: 2.2
 - NIST CSF: PR.PS-01
+- SOC 2: CC5.2, CC7.1, CC8.1
 
 ## Template
 

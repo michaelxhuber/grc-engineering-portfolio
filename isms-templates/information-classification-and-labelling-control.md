@@ -11,6 +11,7 @@ Ensure information is classified by sensitivity and labeled accordingly — so t
 
 - ISO 27002: 5.12, 5.13
 - NIST RMF: Categorize
+- SOC 2: C1.1
 
 ## Template
 

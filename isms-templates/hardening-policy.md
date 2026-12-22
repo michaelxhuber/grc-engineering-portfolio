@@ -13,6 +13,7 @@ This policy sets the security baseline requirements for the systems, networks, d
 - NIS2: Article 21(2)(a), Article 21(2)(e), Article 21(2)(h)
 - PCI DSS: 2.1, 2.2
 - CIS Controls v8: 4, 10
+- SOC 2: CC5.2, CC6.1, CC6.6, CC7.1
 
 ## Template
 

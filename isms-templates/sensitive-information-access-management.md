@@ -11,6 +11,7 @@ Ensure access to sensitive information and associated assets is restricted to th
 
 - ISO 27002: 8.3
 - NIS2: Article 21(2)(i), Article 21(3)
+- SOC 2: CC6.1, CC6.3, C1.1
 
 ## Template
 

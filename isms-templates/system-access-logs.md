@@ -15,6 +15,7 @@ This record is the inventory of log sources of the organization.
 - NIST CSF: DE.CM-01
 - PCI DSS: 10.2, 10.3, 10.4
 - GDPR: Article 32
+- SOC 2: CC2.1, CC7.2
 
 ## Template
 

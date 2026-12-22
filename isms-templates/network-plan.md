@@ -12,6 +12,7 @@ This record documents the network zones of the organization, the controls at eac
 - ISO 27002: 8.20, 8.22, 8.21, 8.23
 - CIS Controls v8: 12
 - NIST CSF: PR.IR-01
+- SOC 2: CC6.1, CC6.6
 
 ## Template
 

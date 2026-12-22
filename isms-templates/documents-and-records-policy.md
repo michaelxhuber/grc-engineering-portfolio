@@ -12,6 +12,7 @@ This policy defines how the organization creates, approves, identifies, distribu
 - ISO 27001: 7.5, 7.5.1, 7.5.2, 7.5.3
 - ISO 27002: 5.12, 5.13, 5.33, 8.6
 - ISO 22301: 7.5, 7.5.1, 7.5.2, 7.5.3, 8.6
+- SOC 2: CC2.1, CC5.3, C1.1, C1.2
 
 ## Template
 

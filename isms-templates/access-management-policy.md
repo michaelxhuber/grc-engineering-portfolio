@@ -15,6 +15,7 @@ This policy sets how the organization identifies users and non-person entities a
 - CIS Controls v8: 6
 - PCI DSS: 7.1, 7.2, 7.3, 8.1
 - GDPR: Article 32
+- SOC 2: CC5.2, CC6.1, CC6.2, CC6.3
 
 ## Template
 

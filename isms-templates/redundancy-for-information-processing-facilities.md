@@ -11,6 +11,7 @@ Ensure information processing facilities have redundancy sufficient to meet avai
 
 - ISO 27002: 8.14
 - NIS2: Article 21(2)(c)
+- SOC 2: CC9.1, A1.2
 
 ## Template
 

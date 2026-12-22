@@ -10,6 +10,7 @@ This record captures the scope, reconciliation, explicit entitlement decisions, 
 ## Framework mapping
 
 - ISO 27002: 5.15, 5.16, 5.18, 8.2
+- SOC 2: CC6.2, CC6.3
 
 ## Template
 

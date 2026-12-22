@@ -13,6 +13,7 @@ Ensure the organization maintains a complete, accurate, current inventory of inf
 - NIS2: Article 21(2)(i)
 - NIST CSF: ID.AM
 - CIS Controls v8: 1
+- SOC 2: CC2.1, CC3.2, CC6.1
 
 ## Template
 

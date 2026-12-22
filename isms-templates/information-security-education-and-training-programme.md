@@ -15,6 +15,7 @@ This record holds the role-based education and training programme of the organiz
 - NIST CSF: PR.AT-01, PR.AT-02
 - NIS2: Article 20(2)
 - PCI DSS: 12.6
+- SOC 2: CC1.4, CC2.2
 
 ## Template
 

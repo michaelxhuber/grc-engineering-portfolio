@@ -11,6 +11,7 @@ This procedure implements Human Resources Security Policy for the organization.
 
 - ISO 27002: 6.5, 5.18, 5.11
 - GDPR: Article 17
+- SOC 2: CC6.2, CC6.3
 
 ## Template
 

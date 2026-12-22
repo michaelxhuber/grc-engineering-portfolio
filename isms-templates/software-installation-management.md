@@ -11,6 +11,7 @@ Ensure software installed on operational systems is authorized, controlled, and 
 
 - ISO 27002: 8.19
 - NIS2: Article 21(2)(e)
+- SOC 2: CC6.8
 
 ## Template
 

@@ -10,6 +10,7 @@ This record is the authoritative identity inventory and lifecycle history for hu
 ## Framework mapping
 
 - ISO 27002: 5.16, 5.18, 6.5
+- SOC 2: CC6.2, CC6.3
 
 ## Template
 

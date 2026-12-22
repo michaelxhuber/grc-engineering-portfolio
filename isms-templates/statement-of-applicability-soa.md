@@ -11,6 +11,7 @@ The Statement of Applicability (SoA) records the decision of the organization on
 
 - ISO 27001: 6.1.3, 7.5, 10.1
 - NIST RMF: Select
+- SOC 2: CC5.1, CC5.2
 
 ## Template
 

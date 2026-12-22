@@ -11,6 +11,7 @@ Ensure employment and contractual agreements state the information security resp
 
 - ISO 27002: 6.2
 - NIS2: Article 21(2)(i)
+- SOC 2: CC1.1, CC1.4
 
 ## Template
 

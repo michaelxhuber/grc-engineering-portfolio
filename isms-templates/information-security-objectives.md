@@ -13,6 +13,7 @@ This record holds the information security objectives of the organization.
 - NIS2: Article 21(1)
 - NIST CSF: GV.RM-01, ID.IM-01
 - NIST RMF: Prepare
+- SOC 2: CC3.1, CC4.1
 
 ## Template
 

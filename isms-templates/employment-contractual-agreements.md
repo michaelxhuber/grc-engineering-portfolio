@@ -11,6 +11,7 @@ This register documents the information security obligations, confidentiality re
 
 - ISO 27002: 6.2, 6.6, 5.10, 5.31
 - NIST CSF: GV.OC-03, GV.RR-04
+- SOC 2: CC1.1, CC2.3, C1.1
 
 ## Template
 

@@ -12,6 +12,7 @@ This record documents the planning, execution, and outcomes of all Business Cont
 - ISO 22301: 8.5, 9.1, 10.1
 - ISO 27002: 5.29, 5.30, 8.13, 8.14
 - NIS2: Article 21(2)(c)
+- SOC 2: CC7.5, A1.3
 
 ## Template
 

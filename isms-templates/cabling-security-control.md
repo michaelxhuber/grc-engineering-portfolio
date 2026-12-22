@@ -10,6 +10,7 @@ Protect power, data, and supporting-service cabling from interception, interfere
 ## Framework mapping
 
 - ISO 27002: 7.12
+- SOC 2: CC6.4, A1.2
 
 ## Template
 

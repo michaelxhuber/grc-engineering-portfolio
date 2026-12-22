@@ -10,6 +10,7 @@ Continuously monitor premises to detect unauthorized physical access and suspici
 ## Framework mapping
 
 - ISO 27002: 7.4
+- SOC 2: CC6.4, CC7.2
 
 ## Template
 

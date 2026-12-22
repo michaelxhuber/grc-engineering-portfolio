@@ -13,6 +13,7 @@ This record holds the Business Impact Analysis (BIA) results for the organizatio
 - ISO 27002: 5.29, 5.30
 - NIS2: Article 21(2)(c)
 - NIST RMF: Categorize
+- SOC 2: CC3.2, CC9.1
 
 ## Template
 

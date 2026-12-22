@@ -12,6 +12,7 @@ This record holds the preventive maintenance schedule for the equipment of the o
 - ISO 27002: 7.13, 7.11
 - CIS Controls v8: 12.1
 - NIST CSF: PR.PS-03
+- SOC 2: A1.2
 
 ## Template
 

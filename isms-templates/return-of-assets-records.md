@@ -10,6 +10,7 @@ This record logs the return of the organization assets from employees and contra
 ## Framework mapping
 
 - ISO 27002: 5.11, 5.18, 6.5, 8.10
+- SOC 2: CC6.2, CC6.5
 
 ## Template
 

@@ -10,6 +10,7 @@ This procedure implements Access Management Policy for the organization.
 ## Framework mapping
 
 - ISO 27002: 5.16, 5.17, 8.5
+- SOC 2: CC6.1, CC6.2
 
 ## Template
 

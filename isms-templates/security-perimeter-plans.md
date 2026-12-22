@@ -11,6 +11,7 @@ This record documents the physical security perimeters of the organization, thei
 
 - ISO 27002: 7.1, 7.2, 7.4, 7.3
 - NIST CSF: PR.AA-06
+- SOC 2: CC6.4
 
 ## Template
 

@@ -11,6 +11,7 @@ Ensure physical security perimeters protecting areas that hold information and i
 
 - ISO 27002: 7.1
 - NIS2: Article 21(2)(i)
+- SOC 2: CC6.4
 
 ## Template
 

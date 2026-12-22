@@ -12,6 +12,7 @@ Ensure information transferred within the organization and to external parties i
 - ISO 27002: 5.14
 - NIS2: Article 21(2)(j)
 - PCI DSS: 4.2
+- SOC 2: CC2.3, CC6.7
 
 ## Template
 

@@ -12,6 +12,7 @@ This record is the register of approved secure configuration baselines of the or
 - ISO 27002: 8.9, 8.8
 - CIS Controls v8: 4
 - NIST CSF: PR.PS-01
+- SOC 2: CC5.2, CC7.1
 
 ## Template
 

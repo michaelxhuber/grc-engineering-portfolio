@@ -11,6 +11,7 @@ This record documents ISMS roles, responsibilities, and reporting relationships 
 
 - ISO 27001: 5.3, 6.1.1
 - ISO 27002: 5.2, 5.4
+- SOC 2: CC1.3, CC1.5
 
 ## Template
 

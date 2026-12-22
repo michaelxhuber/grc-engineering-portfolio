@@ -12,6 +12,7 @@ This template records the boundaries and applicability of the organization's ISM
 - ISO 27001: 4.1, 4.2, 4.3, 4.4
 - NIST RMF: Prepare
 - PCI DSS: 12.5
+- SOC 2: CC3.1
 
 ## Template
 

@@ -12,6 +12,7 @@ This record holds the backup plan for each system and dataset in the ISMS scope 
 - ISO 27002: 8.13, 5.30, 8.24, 7.10
 - CIS Controls v8: 11.2
 - NIST CSF: RC.RP-01, PR.DS-01, PR.DS-11
+- SOC 2: A1.2
 
 ## Template
 

@@ -10,6 +10,7 @@ Ensure equipment is sited and protected to reduce risks from physical and enviro
 ## Framework mapping
 
 - ISO 27002: 7.8
+- SOC 2: CC6.4, A1.2
 
 ## Template
 

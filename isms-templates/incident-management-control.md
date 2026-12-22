@@ -15,6 +15,7 @@ Ensure information security incidents are managed through a defined lifecycle â€
 - CIS Controls v8: 17
 - PCI DSS: 12.10
 - GDPR: Article 32
+- SOC 2: CC7.3, CC7.4, CC7.5
 
 ## Template
 

@@ -10,6 +10,7 @@ Ensure test information is selected, protected, and managed so that using realis
 ## Framework mapping
 
 - ISO 27002: 8.33
+- SOC 2: CC8.1
 
 ## Template
 

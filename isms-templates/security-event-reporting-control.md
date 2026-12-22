@@ -11,6 +11,7 @@ Ensure personnel report observed or suspected information security events prompt
 
 - ISO 27002: 6.8
 - NIS2: Article 21(2)(b)
+- SOC 2: CC2.2, CC7.3
 
 ## Template
 

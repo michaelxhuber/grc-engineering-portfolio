@@ -4,6 +4,9 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 
 ## [1.11.0] - 2026-12-22
 
+### Added
+- 201 of the 205 templates now list related SOC 2 Trust Services Criteria next to their other framework references. The IDs cover Security, Availability and Confidentiality, and each of these 38 criteria appears in at least one template. [`tools/test_soc2_references.py`](tools/test_soc2_references.py) checks this.
+
 ### Removed
 - The CIS benchmark crosswalk (`portfolio/cis-crosswalk.md` and `.json`). Each template lists its own framework references.
 - The offline site (`site/`). GitHub shows the templates, the Statement of Applicability, the processes, the case studies and the labs directly. Release [v1.10.0](https://github.com/michaelxhuber/grc-engineering-portfolio/tree/v1.10.0/site) still contains the site.

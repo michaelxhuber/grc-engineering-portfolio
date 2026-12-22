@@ -10,6 +10,7 @@ Ensure records are protected from loss, destruction, falsification, unauthorized
 ## Framework mapping
 
 - ISO 27002: 5.33
+- SOC 2: CC2.1, C1.1, C1.2
 
 ## Template
 

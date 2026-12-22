@@ -10,6 +10,7 @@ Ensure network architecture diagrams and supporting system documentation accurat
 ## Framework mapping
 
 - PCI DSS: 1.2.3, 1.2.4
+- SOC 2: CC2.1, CC6.1, CC6.6
 
 ## Template
 

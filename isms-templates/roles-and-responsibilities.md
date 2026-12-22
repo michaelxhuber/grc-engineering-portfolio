@@ -11,6 +11,7 @@ This record states the information security roles, responsibilities, and authori
 
 - ISO 27001: 5.3
 - ISO 27002: 5.2, 5.3, 5.4
+- SOC 2: CC1.3, CC1.5
 
 ## Template
 

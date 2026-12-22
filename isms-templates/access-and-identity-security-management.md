@@ -15,6 +15,7 @@ Ensure that every human and non-person identity is authorised, attributable, lif
 - CIS Controls v8: 6
 - PCI DSS: 7.2, 7.3, 8.2, 8.3
 - GDPR: Article 32
+- SOC 2: CC6.1, CC6.2, CC6.3
 
 ## Template
 

@@ -28,8 +28,8 @@ Ask for anything you can't read from the conversation or from files the user gav
 - **Which templates:** if the user only names a topic or framework:
   - Read `portfolio/library.md` for **titles, types and descriptions** (it does not list framework mappings).
   - Read `portfolio/soa.md` for **ISO/IEC 27001:2022 Annex A controls**.
-  - To filter by framework (such as NIS2, GDPR, PCI DSS, NIST CSF, CIS Controls v8 or ISO 22301), search the `## Framework mapping` blocks across `isms-templates/*.md`.
-  - **SOC 2 note:** only one template (`isms-templates/ai-supply-chain-security-control.md`) carries a native `SOC 2` mapping line. For a SOC 2 baseline, select the matching ISO 27001/27002 governance, access, change, incident, risk, HR, supplier, logging and backup templates, state that SOC 2 criteria are not pre-mapped across the library, and list clean proposed Trust Services Criteria IDs in `## Framework mapping` while placing the `{Confirm: ...}` verification note outside `## Framework mapping` (for example in the introduction or `change-log.md`) so the checker does not reject it as a malformed mapping line.
+  - To filter by framework (such as NIS2, GDPR, PCI DSS, NIST CSF, SOC 2, CIS Controls v8 or ISO 22301), search the `## Framework mapping` blocks across `isms-templates/*.md`.
+  - **SOC 2 note:** the templates list related Trust Services Criteria for Security, Availability and Confidentiality (CC, A1 and C1). Processing Integrity and Privacy are not mapped, except for one broad line in `isms-templates/ai-supply-chain-security-control.md`. The IDs are our own mapping and mean "related", not "satisfied", so check them against the current AICPA criteria before an examination.
 
 **Quick-draft rule:** if the user asks for a quick draft, do not block on an intake questionnaire or role-map sign-off. Make sensible assumptions, put both the assumptions and the provisional role map (with flagged SoD conflicts) at the top of the separate `change-log.md` (not inside the adapted policy body, where old role names would trigger checker errors), and note that the role map must be confirmed before adapting further templates.
 

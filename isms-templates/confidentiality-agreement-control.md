@@ -11,6 +11,7 @@ Ensure employees, contractors, and relevant third parties are bound by current, 
 
 - ISO 27002: 6.6
 - NIS2: Article 21(2)(i)
+- SOC 2: CC1.1, CC2.3, C1.1
 
 ## Template
 

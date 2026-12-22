@@ -10,6 +10,7 @@ Reduce exposure to malicious and unauthorised web content by filtering outbound 
 ## Framework mapping
 
 - ISO 27002: 8.23
+- SOC 2: CC6.6, CC6.8
 
 ## Template
 

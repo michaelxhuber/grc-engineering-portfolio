@@ -10,6 +10,7 @@ Ensure a defined, competent, and resourced team structure exists to respond to d
 ## Framework mapping
 
 - ISO 22301: 8.4.2, 8.4.2.1, 8.4.2.2, 8.4.2.3, 8.4.2.4
+- SOC 2: CC1.3, CC7.4
 
 ## Template
 

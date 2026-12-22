@@ -11,6 +11,7 @@ This policy sets the information security requirements for personnel before, dur
 
 - ISO 27002: 6.1, 6.2, 6.5, 6.6
 - NIS2: Article 21(2)(i)
+- SOC 2: CC1.1, CC1.4, CC1.5
 
 ## Template
 

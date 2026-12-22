@@ -11,6 +11,7 @@ Ensure new systems, upgrades, and new versions undergo defined security testing 
 
 - ISO 27002: 8.29
 - NIS2: Article 21(3)
+- SOC 2: CC8.1
 
 ## Template
 

@@ -10,6 +10,7 @@ This record is the decision and implementation trail for every access assignment
 ## Framework mapping
 
 - ISO 27002: 5.15, 5.16, 5.18, 6.5, 8.2
+- SOC 2: CC6.2, CC6.3
 
 ## Template
 

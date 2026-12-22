@@ -12,6 +12,7 @@ This policy sets how personnel of the organization use and protect endpoint devi
 - ISO 27002: 6.7, 7.7, 7.13, 7.14, 8.1, 8.7, 8.17, 8.23
 - NIS2: Article 21(2)(i)
 - PCI DSS: 1.2.1, 1.2.5
+- SOC 2: CC6.6, CC6.7, CC6.8, C1.1
 
 ## Template
 

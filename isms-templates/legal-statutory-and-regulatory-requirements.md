@@ -13,6 +13,7 @@ This register records the legal, statutory, regulatory, and contractual requirem
 - ISO 27002: 5.31, 5.36
 - NIS2: Article 20
 - NIST CSF: GV.OC-03
+- SOC 2: CC2.3, CC3.1
 
 ## Template
 

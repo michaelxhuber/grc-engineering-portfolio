@@ -10,6 +10,7 @@ Ensure documented processes exist to restore and return business activities to n
 ## Framework mapping
 
 - ISO 22301: 8.4.5
+- SOC 2: CC7.5, CC9.1
 
 ## Template
 

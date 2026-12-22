@@ -10,6 +10,7 @@ Validate through regular, scenario-based exercising that the organization's busi
 ## Framework mapping
 
 - ISO 22301: 8.5
+- SOC 2: A1.3
 
 ## Template
 

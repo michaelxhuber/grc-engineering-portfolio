@@ -11,6 +11,7 @@ This record is the event log of the physical security monitoring systems of the 
 
 - ISO 27002: 7.4, 7.1, 8.15
 - NIST CSF: PR.AA-06
+- SOC 2: CC6.4, CC7.2
 
 ## Template
 

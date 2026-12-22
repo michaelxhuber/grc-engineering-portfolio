@@ -11,6 +11,7 @@ Keep the clocks of all information processing systems synchronized to approved r
 
 - ISO 27002: 8.17
 - PCI DSS: 10.6
+- SOC 2: CC2.1, CC7.2
 
 ## Template
 

@@ -14,6 +14,7 @@ This policy establishes the organization's information security direction and th
 - NIS2: Article 21(2)(a), Article 21(2)(c), Article 21(2)(d), Article 21(2)(e), Article 21(2)(f), Article 21(2)(g), Article 21(2)(i), Article 21(4)
 - PCI DSS: 12.1
 - NIST CSF: GV.PO, GV.RR
+- SOC 2: CC1.1, CC1.2, CC1.3, CC2.2, CC3.1, CC5.3
 
 ## Template
 

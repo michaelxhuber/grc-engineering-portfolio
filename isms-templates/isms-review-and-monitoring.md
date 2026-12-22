@@ -14,6 +14,7 @@ To provide timely, reliable evidence that the ISMS remains suitable, adequate, e
 - PCI DSS: 12.4
 - NIST RMF: Monitor
 - NIST CSF: GV.OV
+- SOC 2: CC1.2, CC4.1, CC4.2
 
 ## Template
 

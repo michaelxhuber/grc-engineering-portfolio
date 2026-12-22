@@ -12,6 +12,7 @@ Ensure no the organization information, licensed software, or identifying markin
 - ISO 27002: 7.14
 - NIS2: Article 21(2)(i)
 - PCI DSS: 9.4.7
+- SOC 2: CC6.5, C1.2
 
 ## Template
 

@@ -14,6 +14,7 @@ Ensure applications — developed in-house or acquired — have their informatio
 - NIST CSF: PR.PS-06
 - CIS Controls v8: 16
 - PCI DSS: 6.2, 6.4
+- SOC 2: CC8.1
 
 ## Template
 

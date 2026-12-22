@@ -11,6 +11,7 @@ Prevent unauthorised viewing, copying, or removal of information left exposed on
 
 - ISO 27002: 7.7
 - NIS2: Article 21(2)(i)
+- SOC 2: C1.1
 
 ## Template
 
