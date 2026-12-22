@@ -48,9 +48,12 @@ test_blank_tag_value_denied if {
 
 test_disabled_versioning_denied if {
 	disabled := object.union(planned_versioning, {"values": {"versioning_configuration": [{"status": "Suspended"}]}})
-	broken := object.union(compliant_input, {"planned_values": {"root_module": {"resources": [planned_bucket, disabled]}}})
-	some violation in deny with input as broken
-	violation.code == "CM6_VERSIONING_REQUIRED"
+	wrong_type := object.union(planned_versioning, {"type": "aws_s3_bucket"})
+	every candidate in [disabled, wrong_type] {
+		broken := object.union(compliant_input, {"planned_values": {"root_module": {"resources": [planned_bucket, candidate]}}})
+		some violation in deny with input as broken
+		violation.code == "CM6_VERSIONING_REQUIRED"
+	}
 }
 
 test_child_module_bucket_is_evaluated if {
@@ -80,4 +83,28 @@ test_missing_input_denied if {
 test_malformed_resources_denied if {
 	some violation in deny with input as {"configuration": {"root_module": {"resources": {}}}, "planned_values": {"root_module": {"resources": []}}}
 	violation.code == "PLAN_INPUT_MALFORMED"
+}
+
+test_planned_tags_accept_provider_or_direct_values if {
+	every values in [{"tags_all": tags}, {"tags": tags}, {"tags": null, "tags_all": tags}] {
+		planned := object.union(bucket, {"values": values})
+		plan := object.union(compliant_input, {"planned_values": {"root_module": {"resources": [planned, planned_versioning]}}})
+		count(deny) == 0 with input as plan
+	}
+}
+
+test_planned_tags_require_a_bucket_with_readable_values if {
+	every resources in [
+		[planned_versioning],
+		[bucket, planned_versioning],
+		[object.union(bucket, {"values": null}), planned_versioning],
+		[object.union(bucket, {"values": {"tags_all": null, "tags": tags}}), planned_versioning],
+		[object.union(planned_bucket, {"values": {"tags_all": {"Project": false}}}), planned_versioning],
+		[object.union(planned_bucket, {"type": "aws_s3_bucket_logging"}), planned_versioning],
+	] {
+		plan := object.union(compliant_input, {"planned_values": {"root_module": {"resources": resources}}})
+		some violation in deny with input as plan
+		violation.code == "CM6_REQUIRED_TAGS_MISSING"
+		violation.resource == bucket.address
+	}
 }

@@ -44,15 +44,17 @@ pab_for(name) := pab if {
 	pab_covers(pab, name)
 }
 
-pab_values(pab) := pv.values if {
+# Keep the lookup inside the positive check. A missing planned block or
+# values object must make the check false, so the denial still runs.
+complete_block(pab) if {
 	addr := sprintf("aws_s3_bucket_public_access_block.%s", [pab.name])
-	some pv in object.get(object.get(input, "planned_values", {}), "root_module", {"resources": []}).resources
-	pv.address == addr
-}
-
-flags_complete(values) if {
+	matches := [r | some r in input.planned_values.root_module.resources; r.address == addr]
+	count(matches) == 1
+	pv := matches[0]
+	pv.type == "aws_s3_bucket_public_access_block"
+	object.get(pv, "mode", "managed") == "managed"
 	every flag in required_flags {
-		values[flag] == true
+		pv.values[flag] == true
 	}
 }
 
@@ -76,8 +78,7 @@ deny contains msg if {
 deny contains msg if {
 	some b in s3_buckets
 	pab := pab_for(b.name)
-	values := pab_values(pab)
-	not flags_complete(values)
+	not complete_block(pab)
 	addr := bucket_addr(b.name)
 	msg := sprintf("AC-3: %s public access block does not set all four flags to true. Set block_public_acls, block_public_policy, ignore_public_acls, and restrict_public_buckets to true.", [addr])
 }

@@ -18,8 +18,9 @@ def build_report(input_path: Path, output_path: Path, as_of: str | None = None) 
             continue
         sla = parse_int(row["sla_days"])
         age = days_old(today, row["opened_on"])
-        if age is None:  # without a date nobody can show that the finding is within its SLA
-            open_findings.append({**row, "age_days": "", "days_remaining": "", "sla_status": "Overdue (no opening date)"})
+        if age is None or age < 0:
+            issue = "no opening date" if age is None else "future opening date"
+            open_findings.append({**row, "age_days": "", "days_remaining": "", "sla_status": f"Overdue ({issue})"})
             continue
         days_remaining = sla - age
         row_result = {

@@ -122,7 +122,12 @@ def render_html(snapshots: list[dict[str, Any]]) -> str:
             "<tr><td colspan=\"4\">No open response cases. Closed runs stay silent.</td></tr>"
         )
 
-    trend_json = json.dumps(trend_points)
+    trend_json = (
+        json.dumps(trend_points)
+        .replace("&", "\\u0026")
+        .replace("<", "\\u003c")
+        .replace(">", "\\u003e")
+    )
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -185,9 +190,9 @@ def render_html(snapshots: list[dict[str, Any]]) -> str:
       <button type="submit">Refresh snapshots</button>
     </form>
     <section class="kpis" aria-label="Latest snapshot">
-      <div class="kpi"><span>FAIL</span><strong id="kpi-fail">{summary.get('fail', 0)}</strong></div>
-      <div class="kpi"><span>PASS</span><strong id="kpi-pass">{summary.get('pass', 0)}</strong></div>
-      <div class="kpi"><span>Controls</span><strong id="kpi-controls">{summary.get('controls', 0)}</strong></div>
+      <div class="kpi"><span>FAIL</span><strong id="kpi-fail">{_esc(summary.get('fail', 0))}</strong></div>
+      <div class="kpi"><span>PASS</span><strong id="kpi-pass">{_esc(summary.get('pass', 0))}</strong></div>
+      <div class="kpi"><span>Controls</span><strong id="kpi-controls">{_esc(summary.get('controls', 0))}</strong></div>
       <div class="kpi"><span>FAIL delta</span><strong id="kpi-delta">{_esc(fail_delta or 'n/a')}</strong></div>
       <div class="kpi"><span>STALE</span><strong id="kpi-stale">{_esc(stale_label)}</strong></div>
       <div class="kpi"><span>Open responses</span><strong id="kpi-responses">{len(responses)}</strong></div>
@@ -238,11 +243,12 @@ def render_html(snapshots: list[dict[str, Any]]) -> str:
         const y = h - pad - (p.fail / max) * (h - pad * 2);
         return {{ x, y, label: p.date, fail: p.fail }};
       }});
+      const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (ch) => ({{ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }}[ch]));
       const d = coords.map((c, i) => (i === 0 ? "M" : "L") + c.x + " " + c.y).join(" ");
       svg.innerHTML = '<polyline fill="none" stroke="{DARK['bad']}" stroke-width="2" points="' +
         coords.map(c => c.x + "," + c.y).join(" ") + '"></polyline>' +
         coords.map(c => '<circle cx="' + c.x + '" cy="' + c.y + '" r="3.5" fill="{DARK['bad']}"></circle>' +
-          '<text x="' + c.x + '" y="' + (h - 2) + '" fill="{DARK['ink-2']}" font-size="12" text-anchor="middle">' + c.label + '</text>').join("");
+          '<text x="' + c.x + '" y="' + (h - 2) + '" fill="{DARK['ink-2']}" font-size="12" text-anchor="middle">' + esc(c.label) + '</text>').join("");
       void d;
     }}
   </script>

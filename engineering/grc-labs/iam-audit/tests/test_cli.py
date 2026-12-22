@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import sys
 import tempfile
@@ -17,6 +19,18 @@ from iam_audit.report import render_markdown, write_reports
 
 
 class CliAndReportTests(unittest.TestCase):
+    def test_boolean_fields_cannot_be_strings_or_numbers(self) -> None:
+        data = json.loads((ROOT / "fixtures" / "demo-account.json").read_text(encoding="utf-8"))
+        with tempfile.TemporaryDirectory() as directory:
+            fixture = Path(directory) / "account.json"
+            for value in ("false", "FALSE", '"false"', "true\n", 1, None):
+                with self.subTest(value=value), contextlib.redirect_stderr(io.StringIO()) as err:
+                    data["users"][0]["mfa_active"] = value
+                    fixture.write_text(json.dumps(data), encoding="utf-8")
+                    self.assertEqual(2, main(["--fixture", str(fixture), "--out", directory]))
+                    self.assertIn("mfa_active must be a JSON boolean", err.getvalue())
+                    self.assertFalse((Path(directory) / "iam-audit.json").exists())
+
     def test_fixture_run_writes_three_reports_and_fails_on_high(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             out = Path(directory)

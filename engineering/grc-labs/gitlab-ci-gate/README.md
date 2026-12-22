@@ -2,7 +2,7 @@
 
 17-week GRC Engineering week 10. The pipeline runs unit tests for the IAM audit and the compliance reporter, then writes fixture reports as artifacts.
 
-Finding FAIL rows do not fail the job. A broken test does.
+Both fixtures contain deliberate failures. The gate expects both commands to exit with code 1 and compares their decisions with the [IAM](../iam-audit/reports/demo/iam-audit.json) and [compliance](../compliance-reporter/reports/demo/compliance-report.json) examples. A lost finding, an unexpected exit code or a missing report fails the job.
 
 This is not the club GitHub Actions gate. That pipeline is in [`../../compliance-pipeline/`](../../compliance-pipeline/README.md). This one is GitLab YAML over the two Python labs.
 
@@ -13,6 +13,8 @@ From the repository root:
 ```bash
 engineering/grc-labs/gitlab-ci-gate/scripts/run-ci.sh
 ```
+
+The standalone command runs both unit test suites first. GitLab, GitHub Actions and the repository verification script run the suites separately and then call the same command with `--reports-only`. Both modes clear previous reports before generating new ones. Set `PYTHON` to an interpreter with the lab dependencies installed to override the local virtual environment.
 
 ## GitLab
 
@@ -30,7 +32,7 @@ Do not put live AWS credentials in GitLab CI variables for this gate. Fixture pa
 |---|---|---|
 | `iam-audit-tests` | test | A unit test fails |
 | `compliance-reporter-tests` | test | A unit test fails |
-| `write-reports` | report | A report file is missing |
+| `write-reports` | report | The CLI exit codes, JSON decisions, CSV decisions or Markdown summaries disagree with the fixtures, or the response demonstration fails |
 
 ## Folder
 

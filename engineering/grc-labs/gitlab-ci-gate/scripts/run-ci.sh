@@ -8,38 +8,42 @@ cd "$ROOT"
 export PYTHONDONTWRITEBYTECODE=1
 export PYTHONPATH="${ROOT}/iam-audit:${ROOT}/compliance-reporter${PYTHONPATH:+:${PYTHONPATH}}"
 
-PYTHON="${PYTHON:-python3}"
-if [[ -x "${ROOT}/compliance-reporter/.venv/bin/python" ]]; then
-  PYTHON="${ROOT}/compliance-reporter/.venv/bin/python"
+if [[ $# -gt 1 || ( $# -eq 1 && ${1:-} != --reports-only ) ]]; then
+  echo "Usage: run-ci.sh [--reports-only]" >&2
+  exit 2
 fi
 
-echo "== iam-audit tests =="
-"$PYTHON" -m unittest discover -s iam-audit/tests -v
+if [[ -z "${PYTHON:-}" && -x "${ROOT}/compliance-reporter/.venv/bin/python" ]]; then
+  PYTHON="${ROOT}/compliance-reporter/.venv/bin/python"
+fi
+PYTHON="${PYTHON:-python3}"
 
-echo "== compliance-reporter tests =="
-"$PYTHON" -m unittest discover -s compliance-reporter/tests -v
+if [[ $# -eq 0 ]]; then
+  echo "== iam-audit tests =="
+  "$PYTHON" -m unittest discover -s iam-audit/tests -v
+
+  echo "== compliance-reporter tests =="
+  "$PYTHON" -m unittest discover -s compliance-reporter/tests -v
+fi
 
 OUT="${ROOT}/gitlab-ci-gate/reports/ci"
 # Start without the reports of an earlier run, so a tool that crashes cannot pass with them.
-rm -rf "${OUT:?}/iam" "${OUT:?}/compliance" "${OUT:?}/response"
+rm -rf "${OUT:?}/iam" "${OUT:?}/compliance" "${OUT:?}/response" "${OUT:?}/run.txt"
 mkdir -p "${OUT}/iam" "${OUT}/compliance"
 
-echo "== write reports (finding FAIL does not fail this script) =="
-set +e
-"$PYTHON" -m iam_audit --out "${OUT}/iam"
-IAM_RC=$?
-"$PYTHON" -m compliance_reporter --out "${OUT}/compliance"
-REP_RC=$?
-set -e
+echo "== write reports and verify the expected fixture findings =="
+IAM_RC=0
+REP_RC=0
+"$PYTHON" -m iam_audit --out "${OUT}/iam" || IAM_RC=$?
+"$PYTHON" -m compliance_reporter --out "${OUT}/compliance" || REP_RC=$?
 {
   echo "iam_audit_exit=${IAM_RC}"
   echo "compliance_reporter_exit=${REP_RC}"
 } > "${OUT}/run.txt"
 
-test -f "${OUT}/iam/iam-audit.md"
-test -f "${OUT}/compliance/compliance-report.md"
 "$PYTHON" gitlab-ci-gate/scripts/check-reports.py "${OUT}"
 
 "$PYTHON" -m iam_audit.response_demo --out "${OUT}/response"
+test -s "${OUT}/response/response-demo.md"
 
 echo "CI local run OK. Reports in ${OUT}"

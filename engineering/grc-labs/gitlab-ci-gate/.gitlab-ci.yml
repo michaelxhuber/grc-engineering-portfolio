@@ -1,6 +1,6 @@
 # GRC gate — 17-week week 10. Runs IAM audit + compliance reporter on fixtures.
 # Set the GitLab project CI config path to this file. Jobs start in the repository root and change to the labs folder.
-# Unit tests fail the pipeline. Finding FAIL rows do not.
+# Expected fixture findings are checked against the published demo reports.
 
 stages:
   - test
@@ -18,7 +18,6 @@ variables:
     PYTHONPATH: "$CI_PROJECT_DIR/engineering/grc-labs/iam-audit:$CI_PROJECT_DIR/engineering/grc-labs/compliance-reporter"
   before_script:
     - cd engineering/grc-labs
-    - python -m pip install --upgrade pip
     - python -m pip install -r iam-audit/requirements.txt
     - python -m pip install -r compliance-reporter/requirements.txt
 
@@ -41,20 +40,7 @@ write-reports:
     - iam-audit-tests
     - compliance-reporter-tests
   script:
-    - mkdir -p gitlab-ci-gate/reports/ci
-    - |
-      set +e
-      python -m iam_audit --out gitlab-ci-gate/reports/ci/iam
-      IAM_RC=$?
-      python -m compliance_reporter --out gitlab-ci-gate/reports/ci/compliance
-      REP_RC=$?
-      set -e
-      echo "iam_audit_exit=${IAM_RC}" > gitlab-ci-gate/reports/ci/run.txt
-      echo "compliance_reporter_exit=${REP_RC}" >> gitlab-ci-gate/reports/ci/run.txt
-    - test -f gitlab-ci-gate/reports/ci/iam/iam-audit.md
-    - test -f gitlab-ci-gate/reports/ci/compliance/compliance-report.md
-    - python gitlab-ci-gate/scripts/check-reports.py gitlab-ci-gate/reports/ci
-    - python -m iam_audit.response_demo --out gitlab-ci-gate/reports/ci/response
+    - PYTHON=python gitlab-ci-gate/scripts/run-ci.sh --reports-only
   artifacts:
     when: always
     paths:

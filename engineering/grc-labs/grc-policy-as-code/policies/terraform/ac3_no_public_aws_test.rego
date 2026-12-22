@@ -40,9 +40,12 @@ test_missing_pab_denied if {
 
 test_incomplete_pab_denied if {
 	incomplete := object.union(planned_pab, {"values": object.union(planned_pab.values, {"block_public_policy": false})})
-	broken := object.union(compliant_input, {"planned_values": {"root_module": {"resources": [planned_bucket, incomplete]}}})
-	some violation in deny with input as broken
-	violation.code == "AC3_PUBLIC_ACCESS_BLOCK_REQUIRED"
+	wrong_type := object.union(planned_pab, {"type": "aws_s3_bucket"})
+	every candidate in [incomplete, wrong_type] {
+		broken := object.union(compliant_input, {"planned_values": {"root_module": {"resources": [planned_bucket, candidate]}}})
+		some violation in deny with input as broken
+		violation.code == "AC3_PUBLIC_ACCESS_BLOCK_REQUIRED"
+	}
 }
 
 test_child_module_bucket_is_evaluated if {

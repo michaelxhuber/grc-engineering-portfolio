@@ -2,7 +2,7 @@
 
 This historical six-week GRC Engineering Club demonstration implemented four NIST SP 800-53 controls on two S3 buckets. The AWS resources were torn down the same day. A separate [IAM example](CASE-STUDY.md#can-the-report-reader-read-more-than-one-file) uses synthetic plans for one report reader. Both reviews run offline.
 
-The [repository workflow](../../.github/workflows/checks.yml) runs 19 OPA tests (nine S3 and ten IAM) and checks four Conftest namespaces. The S3 and IAM fixtures model different workloads. Run each against its own rules.
+The [repository workflow](../../.github/workflows/checks.yml) runs 24 OPA tests (14 S3 and ten IAM) and checks four Conftest namespaces. The S3 and IAM fixtures model different workloads. Run each against its own rules.
 
 ## S3 controls and checks
 
@@ -25,7 +25,7 @@ conftest test --policy policies \
   --namespace compliance.cm6_aws plan.json
 ```
 
-Replace `plan.json` with [the broken encryption plan](evidence/plan-broken-sc28.json) to see SC-28 fail. CI also checks that each gate rejects an empty JSON object (`{}`).
+Replace `plan.json` with [the broken encryption plan](evidence/plan-broken-sc28.json) to see SC-28 fail. Run `python3 check_s3.py` to reproduce CI. Each namespace must return the expected decision for the passing plan, the broken plan and an empty JSON object. The check verifies the exit code, input file, policy and exact reasons for denial.
 
 ## Reproduce the IAM decision
 

@@ -70,12 +70,19 @@ def effectiveness_for(result: str) -> str | None:
     return EFFECTIVENESS.get((result or "").strip().upper())
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Only send API credentials and evidence to the originally selected endpoint."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise PushError(f"refusing HTTP redirect ({code})")
+
+
 def urllib_transport(method, url, headers, body, timeout):
     if urllib.parse.urlsplit(url).scheme != "https":
         raise PushError("refusing a non-https URL")
     req = urllib.request.Request(url, data=body, method=method, headers=headers)  # noqa: S310
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:  # nosec B310
+        with urllib.request.build_opener(_NoRedirect).open(req, timeout=timeout) as resp:  # nosec B310
             return resp.status, resp.read()
     except urllib.error.HTTPError as exc:
         return exc.code, exc.read()
@@ -316,7 +323,7 @@ class Client:
             url += "?" + urllib.parse.urlencode(query)
         data = json.dumps(body).encode("utf-8") if body is not None else None
         status, raw = self.transport(method, url, self._headers(data is not None), data, API_TIMEOUT)
-        if status >= 400:
+        if not 200 <= status < 300:
             text = self.scrub(raw.decode("utf-8", "replace"))[:BODY_LIMIT]
             raise ApiError(f"HTTP {status} on {method} {path}: {text}")
         if not raw:
@@ -335,9 +342,14 @@ class Client:
             if cursor:
                 q["cursor"] = cursor
             page = self.call("GET", path, q)
-            out.extend(page.get("items", []))
+            if (not isinstance(page, dict) or not isinstance(page.get("items"), list)
+                    or not all(isinstance(item, dict) for item in page["items"])):
+                raise ApiError(f"incomplete list on GET {path}")
+            out.extend(page["items"])
             cursor = page.get("nextCursor")
-            if not cursor:
+            if cursor is not None and (not isinstance(cursor, str) or not cursor.strip()):
+                raise ApiError(f"invalid cursor on GET {path}")
+            if cursor is None:
                 return out
         # A cut-off list would hide existing records, and the push would then create them again.
         raise ApiError(f"more than {max_pages} pages on GET {path}")
@@ -347,6 +359,16 @@ class Client:
         res = self.call("POST", path + "/bulk-upsert", body={key: items})
         if not isinstance(res, list) or len(res) != len(items):
             raise ApiError(f"incomplete answer to POST {path}/bulk-upsert; check the records before you retry")
+        seen = set()
+        for item, result in zip(items, res, strict=True):
+            record = result.get("record") if isinstance(result, dict) else None
+            record_id = record.get("id") if isinstance(record, dict) else None
+            if (not isinstance(record_id, str) or not record_id.strip() or record_id in seen
+                    or result.get("outcome") not in ("created", "updated", "unchanged")
+                    or ("id" in item and item["id"] != record_id)
+                    or ("title" in record and record["title"] != item.get("title"))):
+                raise ApiError(f"invalid result on POST {path}/bulk-upsert. Check records before retrying.")
+            seen.add(record_id)
         return res
 
     def send_bytes(self, up: dict, data: bytes, media_type: str, file_name: str) -> None:
@@ -381,7 +403,7 @@ class Client:
             headers.update(up.get("headers") or {})
             method = "PUT"
         status, raw = self.transport(method, url, headers, body, UPLOAD_TIMEOUT)
-        if status >= 400:
+        if not 200 <= status < 300:
             text = self.scrub(raw.decode("utf-8", "replace"))[:BODY_LIMIT]
             raise ApiError(f"HTTP {status} on file upload: {text}")
 
@@ -579,6 +601,7 @@ def apply_push(
             out(f"skip      {c.control_id} file not found: {m}")
         for f in c.files:
             data = f.path.read_bytes()
+            digest = hashlib.sha256(data).hexdigest()
             upload_name, media = upload_name_and_type(f.path.name)
             doc = docs.get(f.title)
             if doc and skip_unchanged:
@@ -588,15 +611,17 @@ def apply_push(
                     (v for v in full.get("versions", []) if v["id"] == full.get("currentVersionId")),
                     None,
                 )
-                if cur and cur.get("sizeBytes") == len(data) and cur.get("fileName") == upload_name:
+                remote_sha = cur.get("sha256") if cur else None
+                if (cur and cur.get("sizeBytes") == len(data) and cur.get("fileName") == upload_name
+                        and isinstance(remote_sha, str) and remote_sha.lower() == digest):
                     n.bump("skipped unchanged files")
-                    out(f"skip      {f.title} unchanged (name and size)")
+                    out(f"skip      {f.title} unchanged (verified SHA-256)")
                     continue
             req_body: dict = {
                 "fileName": upload_name,
                 "mediaType": media,
                 "sizeBytes": len(data),
-                "sha256": hashlib.sha256(data).hexdigest(),
+                "sha256": digest,
                 "subject": {"kind": "control", "id": ids[c.control_id], "purpose": "verification"},
             }
             if doc:
@@ -700,7 +725,7 @@ def main(argv: list[str] | None = None, env: dict | None = None, transport: Tran
                     help="overwrite existing finding tasks with the workbook note (erases write-ups made in KaitoSec)")
     ap.add_argument("--scope-id", default=env.get("KAITOSEC_SCOPE_ID"))
     ap.add_argument("--skip-unchanged", action="store_true",
-                    help="do not upload a new version when file name and size match the current one")
+                    help="do not upload a new version when file name, size and SHA-256 match the current version")
     ap.add_argument(
         "--custom-fields",
         action="store_true",

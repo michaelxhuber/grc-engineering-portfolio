@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import io
 import json
 import sys
@@ -8,6 +9,7 @@ import tempfile
 import unittest
 import urllib.parse
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -76,8 +78,8 @@ class Fake:
         if method == "POST" and path.endswith("/links"):
             return self._ok({"links": []})
         if (method, path) == ("POST", "/plan-entries/bulk-upsert"):
-            return self._ok([{"outcome": "created", "record": {"id": f"t{i}"}}
-                             for i, _ in enumerate(j["entries"])])
+            return self._ok([{"outcome": "updated" if "id" in it else "created", "record": {"id": it.get("id", f"t{i}")}}
+                             for i, it in enumerate(j["entries"])])
         return 404, b'{"error":"unexpected"}'
 
     @staticmethod
@@ -157,10 +159,38 @@ class ListTests(unittest.TestCase):
     def test_a_bulk_answer_with_missing_results_is_an_error(self):
         def answers(body):
             return make_client(lambda *_: (200, json.dumps(body).encode()))
-        self.assertEqual(2, len(answers([{}, {}]).bulk_upsert("/controls", "controls", [{}, {}])))
+        good = [{"outcome": "created", "record": {"id": "a"}}, {"outcome": "updated", "record": {"id": "b"}}]
+        items = [{"title": "first"}, {"id": "b"}]
+        self.assertEqual(good, answers(good).bulk_upsert("/controls", "controls", items))
+        for bad in ([{}, {}], good[::-1], good[:1] * 2, [None, good[1]], [dict(good[0], outcome="failed"), good[1]],
+                    [dict(good[0], record={"id": "a", "title": "other"}), good[1]]):
+            with self.subTest(bad=bad), self.assertRaises(kp.ApiError):
+                answers(bad).bulk_upsert("/controls", "controls", items)
         for body in ([{}], [], {"items": [{}, {}]}):
             with self.subTest(body=body), self.assertRaisesRegex(kp.ApiError, "incomplete answer"):
                 answers(body).bulk_upsert("/controls", "controls", [{}, {}])
+
+
+    def test_require_complete_list_pages(self):
+        for page in ({"items": []}, {"items": [{"title": "example"}]}, {"items": [{}], "nextCursor": None}):
+            self.assertEqual(make_client(lambda *_, p=page: Fake._ok(p)).list_all("/controls"), page["items"])
+        for page in ({}, {"items": [None]}, {"items": [], "nextCursor": False}, {"items": "[]"}, None):
+            with self.subTest(page=page), self.assertRaises(kp.ApiError):
+                make_client(lambda *_, p=page: Fake._ok(p)).list_all("/controls")
+
+    def test_transport_refuses_redirects_without_sending_a_second_request(self):
+        with patch.object(kp.urllib.request, "build_opener") as build:
+            build.return_value.open.return_value.__enter__.return_value.status = 200
+            kp.urllib_transport("GET", BASE, {}, None, 10)
+            handler = build.call_args.args[0]()
+            for code in (301, 302, 303, 307, 308):
+                with self.subTest(code=code), self.assertRaises(kp.PushError):
+                    handler.redirect_request(None, None, code, "", {}, UPLOAD_HOST)
+                client = make_client(lambda *_, status=code: (status, b""))
+                with self.assertRaises(kp.ApiError):
+                    client.call("GET", "/controls")
+                with self.assertRaises(kp.ApiError):
+                    client.send_bytes({"url": UPLOAD_HOST}, b"sample", "text/plain", "sample.txt")
 
 
 class MatchTests(unittest.TestCase):
@@ -358,10 +388,20 @@ class CliTests(unittest.TestCase):
                 name, _ = kp.upload_name_and_type(f.path.name)
                 vid = f"v-{c.control_id}-{i}"
                 docs.append({"id": f"d-{c.control_id}-{i}", "title": f.title, "currentVersionId": vid,
-                             "versions": [{"id": vid, "fileName": name, "sizeBytes": f.path.stat().st_size}]})
+                             "versions": [{"id": vid, "fileName": name, "sizeBytes": f.path.stat().st_size,
+                                           "sha256": hashlib.sha256(f.path.read_bytes()).hexdigest()}]})
         fake = Fake(reqs=annex_reqs(), existing_docs=docs)
         kp.apply_push(make_client(fake), controls, findings, skip_unchanged=True, out=lambda s: None)
         self.assertEqual(fake.find("POST", "/documents/uploads"), [])
+        docs[0]["versions"][0]["sha256"] = docs[0]["versions"][0]["sha256"].upper()
+        upper = Fake(reqs=annex_reqs(), existing_docs=docs)
+        kp.apply_push(make_client(upper), controls, findings, skip_unchanged=True, out=lambda s: None)
+        self.assertEqual(upper.find("POST", "/documents/uploads"), [])
+        docs[0]["versions"][0]["sha256"] = "0" * 64
+        del docs[1]["versions"][0]["sha256"]
+        changed = Fake(reqs=annex_reqs(), existing_docs=docs)
+        kp.apply_push(make_client(changed), controls, findings, skip_unchanged=True, out=lambda s: None)
+        self.assertEqual(len(changed.find("POST", "/documents/uploads")), 2)
 
     def test_exception_writeup_goes_into_task_note(self):
         _, findings = kp.load_workbook()

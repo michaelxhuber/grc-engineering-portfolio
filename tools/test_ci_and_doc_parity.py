@@ -112,9 +112,12 @@ class CiAndDocParityTests(unittest.TestCase):
         for path in (CHECKS_YML, VERIFY_ALL):
             text = path.read_text(encoding="utf-8")
             invokes_iam = "assess_iam.py" in text
+            runner = "engineering/compliance-pipeline/check_s3.py"
+            self.assertIn(runner, text)
+            s3_code = (ROOT / runner).read_text(encoding="utf-8")
             for ns in sorted(namespaces):
                 with self.subTest(path=path.relative_to(ROOT).as_posix(), namespace=ns):
-                    covered = (ns in text) or (ns == iam_ns and invokes_iam)
+                    covered = invokes_iam if ns == iam_ns else f'"{ns}":' in s3_code
                     self.assertTrue(covered, f"{path.name} does not exercise Conftest namespace {ns}")
 
     def test_changelog_has_at_most_one_unreleased_heading(self):

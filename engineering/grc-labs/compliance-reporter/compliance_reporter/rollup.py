@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from compliance_reporter.load import event_time
+
 try:
     import pandas as pd
 except ImportError as exc:  # pragma: no cover
@@ -98,7 +100,7 @@ def rollup(rows: list[dict[str, Any]]) -> pd.DataFrame:
                 "pass_count": int((group["status"] == "PASS").sum()),
                 "worst_severity": worst,
                 "owner": owner,
-                "last_evidence_at": max(times) if times else "",
+                "last_evidence_at": max(times, key=event_time) if times else "",
                 "sources": ", ".join(sources),
                 "resources": "; ".join(resources),
                 "title": title,

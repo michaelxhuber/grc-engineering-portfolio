@@ -2,6 +2,19 @@
 
 All notable changes to this portfolio are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.7.1] - 2026-12-22
+
+### Fixed
+- The evidence collector checks the current configuration commit and every reported workflow, verifies the named test job across runs and rejects checks still pending at owner merge. SSH, backup and package checks reject incomplete evidence. A service exit cannot refresh an expired backup stamp.
+- The IAM audit, compliance reporter, assurance dashboard and automation labs reject missing policies, ambiguous flags, incomplete pages, unmapped findings, unescaped summary/trend output and inconsistent dates.
+- The S3 policies reject incomplete public access blocks, missing or mismatched planned resources and blank or missing planned tag evidence. The Conftest runner checks the actual denial reasons. A tool error cannot count as a denial.
+- The GitLab fixture gate checks fresh reports, decisions and command exits in both CI systems. The ITGC client refuses redirects, checks bulk replies and verifies content before skipping an upload.
+- The OSCAL examples use the pinned NIST component and profile schemas, removing the optional validator that pulled in an affected JSON library.
+
+### Added
+- Python and npm advisory checks and a single `QA gate` for pull requests, merge queues, the main branch and Monday runs. Tests cover the triggers, dependencies and final result.
+- AI generator-credit and co-author attribution checks across both commit messages and pull request descriptions (`tools/check_commits.py`).
+
 ## [1.7.0] - 2026-12-22
 
 ### Added
@@ -47,7 +60,7 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 ### Changed
 - A.8.9 looks at every CI workflow of the newest checked commit instead of only the newest run.
 
-## [1.6.0] - Unreleased
+## [1.6.0] - 2026-12-22
 
 ### Added
 - `ISMS_CHANGE_OWNER_MERGE` lets a project with one maintainer record a compensating control for A.8.32: a pull request without an independent approval counts if that maintainer merged it after every check on its final commit had passed. The detail line counts these pull requests separately.

@@ -9,6 +9,14 @@ LABS = "engineering/grc-labs"
 
 
 class GitLabPathTests(unittest.TestCase):
+    def test_gitlab_runs_the_shared_fixture_gate_after_unit_tests(self):
+        text = (GATE / ".gitlab-ci.yml").read_text(encoding="utf-8")
+        report_job = text.split("\nwrite-reports:\n", 1)[1]
+        self.assertIn("    - PYTHON=python gitlab-ci-gate/scripts/run-ci.sh --reports-only\n", report_job)
+        self.assertTrue((GATE / "scripts/run-ci.sh").is_file())
+        for job in ("iam-audit-tests", "compliance-reporter-tests"):
+            self.assertIn(f"    - {job}\n", report_job)
+
     def test_documented_configuration_file_exists_from_the_root(self):
         readme = (GATE / "README.md").read_text(encoding="utf-8")
         documented = re.search(r"CI/CD configuration file\*\*: `([^`]+)`", readme)

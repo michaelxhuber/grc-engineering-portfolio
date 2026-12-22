@@ -47,7 +47,7 @@ python3 -m iam_audit --live --out reports/live
 
 The current `grcclub` user can call STS and cannot call IAM read APIs. Live mode then writes `AUDIT-001` instead of a silent empty report.
 
-Exit code `1` when a FAIL at `--fail-on` (default `high`) or worse exists.
+Exit code `1` means a finding reached `--fail-on` (default `high`) or worse. Invalid fixture input returns `2`. Supply JSON booleans for user flags, integers for account counters and complete policy statements.
 
 ## Test
 

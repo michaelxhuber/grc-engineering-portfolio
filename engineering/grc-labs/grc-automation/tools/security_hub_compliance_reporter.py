@@ -17,9 +17,13 @@ DEFAULT_CSV = REPORTS / "security-hub-compliance-findings.csv"
 def load_findings(path: Path) -> List[Dict[str, Any]]:
     with path.open(encoding="utf-8") as handle:
         document = json.load(handle)
+    if not isinstance(document, dict):
+        raise ValueError("Input JSON must be a JSON object matching AWS Security Hub get-findings output.")
+    if document.get("NextToken"):
+        raise ValueError("Security Hub findings are incomplete (NextToken present). Collect all pages before reporting.")
     findings = document.get("Findings")
-    if not isinstance(findings, list):
-        raise ValueError("Input JSON must contain a top-level Findings list, matching AWS Security Hub get-findings output.")
+    if not isinstance(findings, list) or not all(isinstance(item, dict) for item in findings):
+        raise ValueError("Input JSON must contain a top-level Findings list of JSON objects, matching AWS Security Hub get-findings output.")
     return findings
 
 

@@ -18,13 +18,13 @@ def utc():
     return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
-def verdict(proc, filename):
+def verdict(proc, filename, namespace=NAMESPACE):
     """A missing rule, unreadable file or tool error cannot count as a denial."""
     rows = json.loads(proc.stdout)
     if not isinstance(rows, list) or len(rows) != 1 or not isinstance(rows[0], dict):
         raise ValueError(f"{filename}: expected one Conftest result")
     row = rows[0]
-    if (row.get("filename") != filename or row.get("namespace") != NAMESPACE
+    if (row.get("filename") != filename or row.get("namespace") != namespace
             or any(row.get(k) for k in ("errors", "exceptions", "warnings", "skipped"))):
         raise ValueError(f"{filename}: unexpected Conftest result")
     failures = row.get("failures", [])
@@ -63,7 +63,6 @@ def validate_schema(doc, schema):
 
     validator = jsonschema.validators.extend(jsonschema.Draft7Validator, {"pattern": pattern})
     validator(json.loads(schema.read_bytes())).validate(doc)
-    print("IAM assessment passed OSCAL 1.2.2 schema validation")
 
 
 def assess(out, schema):
@@ -83,6 +82,7 @@ def assess(out, schema):
     doc = assessment_results(runs, policy)
     if schema:
         validate_schema(doc, schema)
+        print("IAM assessment passed OSCAL 1.2.2 schema validation")
     target = out / "oscal-assessment-results.json"
     target.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
     print(f"Wrote {target.name} with two plans and four partial findings")

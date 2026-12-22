@@ -23,24 +23,28 @@ The worst bug in a compliance tool is a check that passes although the control h
 | Format tests | Does the output match the published standard? | NIST OSCAL 1.2.2 JSON Schema |
 | Document tests | Are links, counts, clause IDs and settings in the documents true? | [`tools/`](tools/) |
 
-All tests run offline with invented data. They need no cloud account and no real host.
+The functional tests use synthetic data and need no cloud account. CI downloads tools, providers and reference schemas. The dependency audits query the Python and npm advisory services.
 
 ## Automatic checks
 
-These jobs run on every pull request, on `main` and once a week. The weekly run finds checks that break without a change here, for example because a date has passed or a download has moved.
+[Repository checks](.github/workflows/checks.yml) starts when a pull request opens, reopens, receives new commits or becomes ready for review. Drafts and documentation changes are included. A new run cancels an older run on the same PR. It also runs for merge queues, pushes to `main` and manual dispatches. The Monday schedule is 05:17 UTC on the default branch. The weekly run can catch a newly published advisory or a broken download.
 
 | Job | What it protects against |
 |---|---|
 | Site, Python tests, and OSCAL 1.2.2 schema | Bugs in the tools, broken links, invalid OSCAL files |
-| Static checks and collector coverage | Typical code mistakes, collector code without tests (at least 88% of lines and branches must be reached) |
+| Static checks and collector coverage | Typical code mistakes, collector code without tests (at least 88% combined statement and branch coverage) |
 | Collector tests on the oldest supported Python | Code that needs a newer Python than the documentation says |
 | OPA / Rego and Conftest fail-closed checks | Policies that let a broken configuration pass |
 | Terraform, Rego and Wasm parity | Terraform code that no longer validates, a browser policy that decides differently from OPA |
+| Python and npm dependency advisories | Known vulnerabilities in the resolved Python requirements and the policy lab lockfile |
 | Gitleaks 8.30.1 and byte-level privacy scan | Secrets and private data, also in old commits, and changes to frozen files |
+| QA gate | A missing, failed, cancelled or skipped job being mistaken for a successful review |
 
-A separate workflow checks the branch name, title, description, label and commits of each pull request.
+**Merge enforcement.** In a branch protection rule or ruleset for `main`, require the `QA gate` status check from GitHub Actions once the workflow has run, with administrator bypass disabled. Only the branch rule makes this check mandatory for merging. Require `Check pull request conventions` separately if the branch also needs the title, label and commit rules. That workflow runs on non-draft pull requests.
 
-[`test_qa_gates.py`](tools/test_qa_gates.py) checks the checks. It fails if a test folder doesn't run in CI and in `verify-all.sh`, if an action or tool has no fixed version, or if this table misses a job.
+Resolve merge conflicts before relying on a PR run. A fork may need a maintainer to authorize its first run. Never switch to a privileged trigger to execute proposed code.
+
+[`test_qa_gates.py`](tools/test_qa_gates.py) checks the trigger block, job dependencies, success rule, suite commands, action references, Python pins, audited manifests and job table. The audit includes transitive Python packages resolved for the runner. Transitive versions can change between runs. Advisory checks cannot rule out unknown issues.
 
 ## Run the checks yourself
 
@@ -50,7 +54,22 @@ python3 -m venv .venv
 PATH="$PWD/.venv/bin:$PATH" ./scripts/verify-all.sh
 ```
 
-The runner lists what it skipped because a tool is missing. While you work on a fix, run only the test folder you changed. Run everything once before you open the pull request.
+The runner lists any skips. To include schema checks, set `OSCAL_SCHEMA_PATH` to the NIST 1.2.2 assessment results schema, `MCP_OSCAL_PATH` to the [demo output](engineering/mcp-policy-gate/README.md#run-the-demo) and `OSCAL_MODEL_SCHEMA_DIR` to the [component and profile schema directory](engineering/compliance-pipeline/oscal/README.md). CI separately runs the dependency audits, Terraform plan, Wasm comparison, minimum Python version and full-history secret scan.
+
+To repeat the online dependency checks from a clean checkout, use a separate environment.
+
+```bash
+python3 -m venv tools/.venv
+tools/.venv/bin/pip install -r tools/requirements-audit.txt
+tools/.venv/bin/pip-audit --strict -r tools/requirements-audit.txt -r tools/requirements-dev.txt \
+  -r engineering/compliance-pipeline/oscal/requirements.txt \
+  -r engineering/grc-labs/iam-audit/requirements.txt -r engineering/grc-labs/compliance-reporter/requirements.txt
+(cd engineering/grc-labs/grc-policy-as-code && npm audit --ignore-scripts --audit-level=low)
+```
+
+If an audit fails, check the advisory and its dependency chain. Upgrade or remove the affected dependency, then run that audit again. A failed download leaves the result unknown and blocks the gate.
+
+While you work on a fix, run only the test folder you changed. Run everything once before you open the pull request.
 
 ## When a change is done
 
@@ -64,7 +83,7 @@ Don't skip or loosen a test to get a green run. If a test is wrong, explain why 
 
 ## Report a problem
 
-Open a [bug report](https://github.com/michaelxhuber/grc-engineering-portfolio/issues/new?template=bug_report.yml). It asks for the severity, the steps and the expected result. Issues are public, so remove host names, account IDs and secrets first. For a security problem, write only that you found one and which tool it affects.
+Open a [bug report](https://github.com/michaelxhuber/grc-engineering-portfolio/issues/new?template=bug_report.yml). It asks for the severity, the steps and the expected result. Issues are public, so remove host names, account IDs and secrets first. Keep security details out of public issues. If private vulnerability reporting is enabled, use the repository’s Security tab. Otherwise give only the affected tool and use “withheld for security” for the reproduction and result.
 
 Each bug goes through the same steps:
 

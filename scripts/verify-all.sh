@@ -21,7 +21,20 @@ passed+=("Repository, ISMS, freeze and privacy checks")
 
 echo "==> 2/6 Python stdlib unit tests (tools, evidence collector, compliance-pipeline, OSCAL lookup, GRC labs, ITGC)"
 "$PYTHON" -B -m unittest discover -s tools -p 'test_*.py'
-"$PYTHON" -B -m unittest discover -s evidence-collector -p 'test_*.py'
+if "$PYTHON" -c "import coverage" 2>/dev/null; then
+  (
+    export COVERAGE_FILE
+    COVERAGE_FILE=$(mktemp "${TMPDIR:-/tmp}/collector-coverage.XXXXXX")
+    trap 'rm -f "$COVERAGE_FILE"' EXIT
+    "$PYTHON" -B -m coverage run --branch --source=evidence-collector --omit='*/test_*' \
+      -m unittest discover -s evidence-collector -p 'test_*.py'
+    "$PYTHON" -B -m coverage report --fail-under=88
+  )
+  passed+=("Collector coverage")
+else
+  "$PYTHON" -B -m unittest discover -s evidence-collector -p 'test_*.py'
+  skipped+=("Collector coverage (coverage unavailable)")
+fi
 "$PYTHON" -B -m unittest discover -s engineering/compliance-pipeline/tests -p 'test_*.py'
 "$PYTHON" -B -m unittest discover -s engineering/oscal-control-lookup/tests -p 'test_*.py'
 "$PYTHON" -B -m unittest discover -s engineering/grc-labs/grc-automation/tests -p 'test_*.py'
@@ -40,11 +53,17 @@ if [[ -n "${OSCAL_SCHEMA_PATH:-}" ]]; then
 else
   skipped+=("OSCAL schema validation for collector, sample and MCP (OSCAL_SCHEMA_PATH unset)")
 fi
+if [[ -n "${OSCAL_MODEL_SCHEMA_DIR:-}" ]]; then
+  "$PYTHON" -B engineering/compliance-pipeline/oscal/validate_models.py --schemas "$OSCAL_MODEL_SCHEMA_DIR"
+  passed+=("OSCAL component and profile schemas")
+else
+  skipped+=("OSCAL component and profile schemas (OSCAL_MODEL_SCHEMA_DIR unset)")
+fi
 
 echo "==> 3/6 Compliance reporter & GitLab CI gate (optional pandas dependency)"
 if "$PYTHON" -c "import pandas" 2>/dev/null; then
   "$PYTHON" -B -m unittest discover -s engineering/grc-labs/compliance-reporter/tests -p 'test_*.py'
-  (cd engineering/grc-labs && PYTHON="$PYTHON" gitlab-ci-gate/scripts/run-ci.sh)
+  (cd engineering/grc-labs && PYTHON="$PYTHON" gitlab-ci-gate/scripts/run-ci.sh --reports-only)
   passed+=("Compliance reporter and GitLab CI gate")
 else
   skipped+=("Compliance reporter and GitLab CI gate (pandas unavailable in $PYTHON)")
@@ -70,33 +89,7 @@ else
 fi
 
 if command -v conftest >/dev/null 2>&1; then
-  conftest test \
-    --policy engineering/compliance-pipeline/policies \
-    --namespace compliance.sc28_aws \
-    --namespace compliance.ac3_aws \
-    --namespace compliance.cm6_aws \
-    engineering/compliance-pipeline/plan.json
-  if conftest test \
-    --policy engineering/compliance-pipeline/policies \
-    --namespace compliance.sc28_aws \
-    --namespace compliance.ac3_aws \
-    --namespace compliance.cm6_aws \
-    engineering/compliance-pipeline/evidence/plan-broken-sc28.json >/dev/null 2>&1; then
-    echo "FAIL: broken SC-28 plan unexpectedly passed Conftest!" >&2
-    exit 1
-  else
-    echo "PASS: deliberate SC-28 violation failed closed as expected."
-  fi
-  empty_plan=$(mktemp "/tmp/empty-plan.XXXXXX.json")
-  trap 'rm -f "$empty_plan"' EXIT
-  printf '{}\n' > "$empty_plan"
-  for ns in compliance.sc28_aws compliance.ac3_aws compliance.cm6_aws; do
-    if conftest test --policy engineering/compliance-pipeline/policies --namespace "$ns" "$empty_plan" >/dev/null 2>&1; then
-      echo "FAIL: empty plan {} unexpectedly passed Conftest namespace $ns!" >&2
-      exit 1
-    fi
-  done
-  echo "PASS: empty plan {} failed closed across sc28_aws, ac3_aws, and cm6_aws."
+  "$PYTHON" -B engineering/compliance-pipeline/check_s3.py
   passed+=("Conftest positive and negative checks")
   iam_args=(engineering/compliance-pipeline/oscal/assess_iam.py)
   if [[ -n "${OSCAL_SCHEMA_PATH:-}" ]]; then

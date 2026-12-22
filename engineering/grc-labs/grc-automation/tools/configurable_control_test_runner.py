@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from grc_common import DATASETS, REPORTS, markdown_table, read_csv, read_json, today_from_arg, write_csv, write_markdown
+from grc_common import DATASETS, REPORTS, markdown_table, parse_int, read_csv, read_json, today_from_arg, write_csv, write_markdown
 
 
 REQUIRED = ["evidence_id", "control_id", "evidence_name", "collected_on", "max_age_days", "owner", "source", "quality"]
@@ -11,20 +11,26 @@ REQUIRED = ["evidence_id", "control_id", "evidence_name", "collected_on", "max_a
 
 def run_checks(input_path: Path, config_path: Path) -> list[dict]:
     config = read_json(config_path)
+    if not isinstance(config, dict) or not isinstance(config.get("checks"), list) or not config["checks"]:
+        raise ValueError("Configure at least one control check")
     as_of = today_from_arg(str(config.get("as_of", "")) or None)
     rows = read_csv(input_path, REQUIRED)
+    if not rows:
+        raise ValueError("No evidence rows to check")
     results = []
     for row in rows:
-        for check in config.get("checks", []):
+        for check in config["checks"]:
             check_type = check["type"]
             passed = False
             reason = ""
             if check_type == "freshness":
                 if not row[check["date_column"]]:
                     reason = "Missing collection date"
+                elif not row[check["max_age_column"]]:
+                    reason = "Missing age limit"
                 else:
                     collected = today_from_arg(row[check["date_column"]])
-                    max_age = int(row[check["max_age_column"]] or 0)
+                    max_age = parse_int(row[check["max_age_column"]])
                     age = (as_of - collected).days
                     passed = 0 <= age <= max_age
                     reason = f"age={age} max={max_age}"

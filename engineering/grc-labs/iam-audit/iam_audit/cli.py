@@ -59,7 +59,11 @@ def main(argv: list[str] | None = None) -> int:
         output_dir = args.out or (ROOT / "reports" / "live")
     else:
         fixture = args.fixture or DEFAULT_FIXTURE
-        inventory = load_fixture(fixture)
+        try:
+            inventory = load_fixture(fixture)
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            print(f"Invalid IAM fixture: {error}", file=sys.stderr)
+            return 2
         output_dir = args.out or DEFAULT_OUT
     findings = evaluate(inventory)
     paths = write_reports(inventory, findings, output_dir)

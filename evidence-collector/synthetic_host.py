@@ -143,7 +143,7 @@ class SyntheticHost:
     def github(self, args):
         if args[:2] == ["run", "list"]:
             return [{"status": "completed", "conclusion": "success", "createdAt": ago(5), "databaseId": 1,
-                     "displayTitle": "Example", "name": "Example CI", "headSha": "merge1"}]
+                     "displayTitle": "Example", "name": "Example CI", "headSha": "merge1", "workflowDatabaseId": 10}]
         if args[:2] == ["run", "view"]:
             return {"jobs": [{"name": n, "conclusion": "success"} for n in ("tests", "secret-scan")]}
         resource = args[1].split("?")[0]
@@ -155,6 +155,8 @@ class SyntheticHost:
         if resource.endswith("/reviews"):
             return [[{"state": "APPROVED", "commit_id": "head1", "submitted_at": ago(6),
                       "user": {"id": 2, "type": "User"}}]]
-        if resource.endswith("/git/trees/main"):
+        if resource.endswith("/git/ref/heads/main"):
+            return {"object": {"sha": "merge1"}}
+        if resource.endswith("/git/trees/merge1"):
             return {"tree": [{"path": "systemd/backup.service"}]}
         raise AssertionError(f"unexpected GitHub call {args}")
