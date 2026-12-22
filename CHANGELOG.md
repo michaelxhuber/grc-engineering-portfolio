@@ -2,6 +2,11 @@
 
 All notable changes to this portfolio are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.9.1] - 2026-12-22
+
+### Fixed
+- `ISMS_CHANGE_OWNER_MERGE` now supports GitHub fine-grained personal access tokens (which cannot grant `Checks: Read` and fail `/commits/{sha}/check-runs` with HTTP 403) by falling back fail-closed to Actions workflow runs (`actions/runs`) and Commit Statuses (`commits/{sha}/statuses`) on the final commit, reporting the fallback visibility limit in the A.8.32 detail line. Non-PAT errors continue to fail closed.
+
 ## [1.9.0] - 2026-12-22
 
 ### Added

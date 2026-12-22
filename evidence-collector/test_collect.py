@@ -833,6 +833,10 @@ class SyncEraChangeAndTestingTests(unittest.TestCase):
         self.reviews = {}
         self.pr_details = {}
         self.check_runs = {}
+        self.check_runs_error = None
+        self.check_runs_calls = 0
+        self.workflow_runs = {}
+        self.commit_statuses = {}
         self.runs = []
         self.patches = [
             patch.object(collect, "NOW", self.now),
@@ -857,8 +861,15 @@ class SyncEraChangeAndTestingTests(unittest.TestCase):
         if args[0] == "api" and len(args) == 2 and "/pulls/" in args[1]:
             return self.pr_details[int(args[1].rsplit("/", 1)[1])]
         if args[0] == "api" and len(args) == 2 and args[1].endswith("/check-runs?per_page=100"):
+            self.check_runs_calls += 1
+            if self.check_runs_error is not None:
+                raise self.check_runs_error
             runs = self.check_runs[args[1].split("/")[4]]
             return {"total_count": len(runs), "check_runs": runs}
+        if args[0] == "api" and len(args) == 2 and "/actions/runs?head_sha=" in args[1]:
+            head = args[1].split("head_sha=", 1)[1].split("&", 1)[0]
+            runs = self.workflow_runs.get(head, [])
+            return {"total_count": len(runs), "workflow_runs": runs}
         if args[0] == "api":
             self.assertEqual(args[2:], ["--paginate", "--slurp"])
             self.assertTrue(args[1].startswith("repos/example-org/config-repo/"))
@@ -870,6 +881,8 @@ class SyncEraChangeAndTestingTests(unittest.TestCase):
                 rows = self.pulls.get(resource[1], [])
             elif resource[-1] == "reviews":
                 rows = self.reviews[int(resource[1])]
+            elif resource[-1] == "statuses":
+                rows = self.commit_statuses.get(resource[1], [])
             else:
                 raise AssertionError(args)
             return [[row] for row in rows] or [[]]  # one result per page
@@ -1012,6 +1025,171 @@ class SyncEraChangeAndTestingTests(unittest.TestCase):
         with patch.object(collect, "OWNER_MERGE", "owner"), patch.object(collect, "gh_json", truncated):
             with self.assertRaisesRegex(ValueError, "incomplete check-run evidence"):
                 collect.change_management()
+
+    def test_owner_merge_fine_grained_pat_falls_back_to_actions_and_statuses(self):
+        self.commits = [
+            self.mk_commit("s2", ["s1"], 1, "Second fix (#102)"),
+            self.mk_commit("s1", ["base"], 2, "First fix (#101)"),
+        ]
+        pr1 = self.owner_merged("s1", 101, runs=[])
+        pr2 = self.owner_merged("s2", 102, runs=[])
+        earlier = (self.now - collect.dt.timedelta(minutes=9)).isoformat()
+        before = (self.now - collect.dt.timedelta(minutes=5)).isoformat()
+        after = (self.now + collect.dt.timedelta(minutes=5)).isoformat()
+        self.check_runs_error = RuntimeError("gh: Resource not accessible by personal access token (HTTP 403)")
+        self.workflow_runs[pr1["head"]["sha"]] = [
+            {"workflow_id": 10, "name": "CI", "event": "pull_request", "head_sha": pr1["head"]["sha"],
+             "status": "completed", "conclusion": "success",
+             "created_at": earlier, "run_started_at": earlier, "updated_at": before},
+        ]
+        self.commit_statuses[pr1["head"]["sha"]] = [
+            {"context": "external/check", "state": "success", "created_at": before},
+        ]
+        self.workflow_runs[pr2["head"]["sha"]] = [
+            {"workflow_id": 10, "name": "CI", "event": "push", "head_sha": pr2["head"]["sha"],
+             "status": "in_progress", "conclusion": None,
+             "created_at": after, "run_started_at": after, "updated_at": after},
+        ]
+        self.commit_statuses[pr2["head"]["sha"]] = [
+            {"context": "external/check", "state": "success", "created_at": before},
+        ]
+        with patch.object(collect, "OWNER_MERGE", "owner"):
+            ok, detail, _ = collect.change_management()
+        self.assertTrue(ok, detail)
+        self.assertEqual(1, self.check_runs_calls, "subsequent PRs in the same run skip redundant 403 calls")
+        self.assertIn(
+            "merged by the owner after passing checks (compensating control): 2, "
+            "PRs without verified approval: 0; checks via Actions and commit statuses (token lacks Checks API)",
+            detail,
+        )
+
+    def test_owner_merge_fallback_accepts_superseded_workflow_and_status(self):
+        self.commits = [self.mk_commit("s1", ["base"], 1, "Fix test (#101)")]
+        pr = self.owner_merged("s1", 101, runs=[])
+        head = pr["head"]["sha"]
+        oldest = (self.now - collect.dt.timedelta(minutes=12)).isoformat()
+        earlier = (self.now - collect.dt.timedelta(minutes=9)).isoformat()
+        before = (self.now - collect.dt.timedelta(minutes=5)).isoformat()
+        self.check_runs_error = RuntimeError("gh: Resource not accessible by personal access token (HTTP 403)")
+        self.workflow_runs[head] = [
+            # Earlier same-timestamp conflict superseded by a strictly newer pre-merge pass (order-independent).
+            {"workflow_id": 10, "name": "CI", "event": "pull_request", "head_sha": head,
+             "status": "completed", "conclusion": "failure", "created_at": oldest, "updated_at": earlier},
+            {"workflow_id": 10, "name": "CI", "event": "pull_request", "head_sha": head,
+             "status": "completed", "conclusion": "cancelled", "created_at": oldest, "updated_at": earlier},
+            {"workflow_id": 10, "name": "CI", "event": "pull_request", "head_sha": head,
+             "status": "completed", "conclusion": "success", "created_at": earlier, "updated_at": before},
+            {"workflow_id": 11, "name": "Docs", "event": "pull_request", "head_sha": head,
+             "status": "completed", "conclusion": "skipped", "created_at": earlier, "updated_at": before},
+        ]
+        self.commit_statuses[head] = [
+            {"context": "ci/gate", "state": "success", "created_at": before},
+            {"context": "ci/gate", "state": "pending", "created_at": earlier},
+        ]
+        with patch.object(collect, "OWNER_MERGE", "owner"):
+            ok, detail, _ = collect.change_management()
+        self.assertTrue(ok, detail)
+
+    def test_owner_merge_fallback_rejects_failing_pending_post_merge_and_conflicting_evidence(self):
+        self.commits = [self.mk_commit("s1", ["base"], 1, "Fix test (#101)")]
+        pr = self.owner_merged("s1", 101, runs=[])
+        head = pr["head"]["sha"]
+        earlier = (self.now - collect.dt.timedelta(minutes=9)).isoformat()
+        before = (self.now - collect.dt.timedelta(minutes=5)).isoformat()
+        after = (self.now + collect.dt.timedelta(minutes=5)).isoformat()
+        self.check_runs_error = RuntimeError("gh: Resource not accessible by personal access token (HTTP 403)")
+        ok_wf = {"workflow_id": 10, "name": "CI", "event": "pull_request", "head_sha": head,
+                 "status": "completed", "conclusion": "success",
+                 "created_at": earlier, "run_started_at": earlier, "updated_at": before}
+        ok_st = {"context": "ci/gate", "state": "success", "created_at": before}
+        cases = (
+            ("no workflows or statuses", [], []),
+            ("only skipped workflow", [dict(ok_wf, conclusion="skipped")], []),
+            ("failed workflow", [dict(ok_wf, conclusion="failure")], []),
+            ("in-progress workflow", [ok_wf, dict(ok_wf, workflow_id=11, name="Lint", status="in_progress", conclusion=None)], []),
+            ("workflow missing updated_at", [dict(ok_wf, updated_at=None)], []),
+            ("workflow completed after merge", [dict(ok_wf, updated_at=after)], []),
+            ("workflow started after merge", [dict(ok_wf, run_started_at=after)], []),
+            ("workflow head_sha mismatch", [dict(ok_wf, head_sha="other-sha")], []),
+            ("workflow missing created_at", [dict(ok_wf, created_at="")], []),
+            ("workflow missing id and name", [dict(ok_wf, workflow_id=None, name="")], []),
+            ("different event cannot hide pull_request failure",
+             [dict(ok_wf, conclusion="failure", updated_at=earlier),
+              dict(ok_wf, event="push", conclusion="success", updated_at=before)], []),
+            ("conflicting workflows at same timestamp",
+             [ok_wf, dict(ok_wf, conclusion="failure")], []),
+            ("pending status with only post-merge success",
+             [ok_wf],
+             [{"context": "ci/gate", "state": "pending", "created_at": earlier},
+              {"context": "ci/gate", "state": "success", "created_at": after}]),
+            ("failed status alongside passing workflow",
+             [ok_wf], [dict(ok_st, state="failure")]),
+            ("errored status alongside passing workflow",
+             [ok_wf], [dict(ok_st, state="error")]),
+            ("conflicting statuses at same timestamp",
+             [ok_wf], [ok_st, dict(ok_st, state="failure")]),
+            ("malformed status missing context",
+             [ok_wf], [{"context": "", "state": "success", "created_at": before}]),
+            ("status-only pass after merge",
+             [], [dict(ok_st, created_at=after)]),
+        )
+        for label, wf_runs, statuses in cases:
+            with self.subTest(case=label), patch.object(collect, "OWNER_MERGE", "owner"):
+                self.workflow_runs[head] = wf_runs
+                self.commit_statuses[head] = statuses
+                ok, detail, _ = collect.change_management()
+                self.assertFalse(ok, label)
+                self.assertIn("PRs without verified approval: 1 (#101)", detail)
+                self.assertIn("checks via Actions and commit statuses (token lacks Checks API)", detail)
+
+    def test_owner_merge_fallback_fails_closed_on_truncated_workflows_and_non_pat_errors(self):
+        self.commits = [self.mk_commit("s1", ["base"], 1, "Fix test (#101)")]
+        pr = self.owner_merged("s1", 101, runs=[])
+        head = pr["head"]["sha"]
+        earlier = (self.now - collect.dt.timedelta(minutes=9)).isoformat()
+        before = (self.now - collect.dt.timedelta(minutes=5)).isoformat()
+        self.workflow_runs[head] = [
+            {"workflow_id": 10, "name": "CI", "event": "pull_request", "head_sha": head,
+             "status": "completed", "conclusion": "success", "created_at": earlier, "updated_at": before},
+        ]
+        # Non-PAT errors on /check-runs must never silently fall back.
+        for label, err in (
+            ("github app 403", RuntimeError("gh: Resource not accessible by integration (HTTP 403)")),
+            ("rate limit 403", RuntimeError("gh: API rate limit exceeded for user ID 1 (HTTP 403)")),
+            ("saml 403", RuntimeError("gh: Resource protected by organization SAML enforcement (HTTP 403)")),
+            ("server 500", RuntimeError("gh: HTTP 500")),
+            ("generic gh failure", RuntimeError("gh failed")),
+        ):
+            with self.subTest(case=label), patch.object(collect, "OWNER_MERGE", "owner"):
+                self.check_runs_error = err
+                with self.assertRaises(RuntimeError):
+                    collect.change_management()
+        # Truncated or malformed /actions/runs payload must fail closed.
+        self.check_runs_error = RuntimeError("gh: Resource not accessible by personal access token (HTTP 403)")
+        real = self.fake_gh
+        for label, bad_payload in (
+            ("truncated total_count", {"total_count": 2, "workflow_runs": self.workflow_runs[head]}),
+            ("bool total_count", {"total_count": True, "workflow_runs": self.workflow_runs[head]}),
+        ):
+            def broken(args, payload=bad_payload):
+                if len(args) == 2 and "/actions/runs?head_sha=" in args[1]:
+                    return payload
+                return real(args)
+            with self.subTest(case=label), patch.object(collect, "OWNER_MERGE", "owner"), patch.object(collect, "gh_json", broken):
+                with self.assertRaisesRegex(ValueError, "incomplete workflow-run evidence"):
+                    collect.change_management()
+        # Missing Actions or Commit statuses permission on fallback must also fail closed.
+        for label, needle in (
+            ("missing actions permission", "/actions/runs?head_sha="),
+            ("missing statuses permission", "/statuses?per_page=100"),
+        ):
+            def forbidden(args, target=needle):
+                if len(args) >= 2 and target in args[1]:
+                    raise RuntimeError("gh: Resource not accessible by personal access token (HTTP 403)")
+                return real(args)
+            with self.subTest(case=label), patch.object(collect, "OWNER_MERGE", "owner"), patch.object(collect, "gh_json", forbidden):
+                with self.assertRaises(RuntimeError):
+                    collect.change_management()
 
     def test_first_parent_merges_pass_ignoring_branch_commits(self):
         self.commits = [

@@ -20,7 +20,7 @@ Risk → Requirement → Implementation → Test → Evidence → Assessment →
 ## Reproduction
 
 - [Plan checks](engineering/compliance-pipeline/README.md#run-the-checks) — Run Conftest against committed configuration.
-- [Evidence collector](evidence-collector/README.md) — Review 14 Annex A checks, 164 collector tests, NIST OSCAL 1.2.2 output and CycloneDX 1.6 SBOM output.
+- [Evidence collector](evidence-collector/README.md) — Review 14 Annex A checks, 168 collector tests, NIST OSCAL 1.2.2 output and CycloneDX 1.6 SBOM output.
 - [Collector settings](evidence-collector/CONFIGURATION.md) — Every `ISMS_*` setting, its default and what each check needs.
 - [MCP simulation](engineering/mcp-policy-gate/README.md#run-the-demo) — Run `make -C engineering/mcp-policy-gate demo` from the repository root.
 
