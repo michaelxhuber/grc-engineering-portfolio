@@ -4,6 +4,7 @@ import json
 import os
 import secrets
 import select
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -186,6 +187,11 @@ class ProxyTests(unittest.TestCase):
                 self.call(token=self.approval())
                 reason = "OPA_TIMEOUT" if case == "timeout" else "OPA_ERROR"
                 self.assertEqual(records(self.audit)[-1]["reason_codes"], [reason])
+
+    def test_a_busy_computer_does_not_turn_an_allowed_call_into_a_denial(self):
+        with self.proxy(opa=f"/bin/sleep 0.4\nexec '{shutil.which('opa')}' \"$@\""):
+            self.assertIn("result", self.rpc("tools/list"))
+            self.assertEqual(records(self.audit)[-1]["verdict"], "allow")
 
     def test_unwritable_audit(self):
         with self.proxy(bad_audit=True):

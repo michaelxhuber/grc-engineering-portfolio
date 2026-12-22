@@ -6,7 +6,7 @@ An analyst asks a release agent to deploy a change. The agent holds the producti
 
 The [stdio proxy](proxy/server.py) takes the human and agent identities from a trusted launcher. [Rego](policy/mcp_gate.rego) intersects their permissions and checks the agent's autonomy tier. This limits both the visible menu and direct calls to a hidden tool.
 
-For a release, a separate signer authorizes one tool and one set of arguments in one session. Changing the target changes the argument digest. Replaying a consumed approval also fails. The proxy waits at most 150 ms for OPA and syncs its decision to disk before forwarding. Either failure blocks the call.
+For a release, a separate signer authorizes one tool and one set of arguments in one session. Changing the target changes the argument digest. Replaying a consumed approval also fails. The proxy waits at most one second for OPA and syncs its decision to disk before forwarding. Either failure blocks the call.
 
 ## Reproduce the result
 

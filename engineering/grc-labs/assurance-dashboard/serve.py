@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import socket
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 from urllib.parse import urlparse
 
 from generate import DEFAULT_OUT, DEFAULT_SNAPSHOTS, load_snapshots
@@ -50,9 +51,25 @@ def make_handler(
             return
 
         def do_GET(self) -> None:
+            self._answer(self._get)
+
+        def do_POST(self) -> None:
+            self._answer(self._post)
+
+        def _answer(self, action: Callable[[], None]) -> None:
+            try:
+                action()
+            except (Exception, SystemExit) as exc:  # argparse raises SystemExit
+                print(f"{self.command} {self.path}: {type(exc).__name__}: {exc}", file=sys.stderr)
+                self._send(500, "text/plain; charset=utf-8", b"internal error, see the server output\n")
+
+        def _get(self) -> None:
             path = urlparse(self.path).path
             if path in {"/", "/index.html"}:
                 page = html_dir / "index.html"
+                if not page.is_file():
+                    self._send(404, "text/plain; charset=utf-8", b"no dashboard yet, run generate.py first\n")
+                    return
                 body = page.read_bytes()
                 self._send(200, "text/html; charset=utf-8", body)
                 return
@@ -62,7 +79,7 @@ def make_handler(
                 return
             self._send(404, "text/plain; charset=utf-8", b"not found\n")
 
-        def do_POST(self) -> None:
+        def _post(self) -> None:
             path = urlparse(self.path).path
             if path != "/refresh":
                 self._send(404, "text/plain; charset=utf-8", b"not found\n")
@@ -85,6 +102,10 @@ def make_handler(
     return AssuranceHandler
 
 
+class IPv6Server(ThreadingHTTPServer):
+    address_family = socket.AF_INET6
+
+
 def build_server(
     host: str,
     port: int,
@@ -94,7 +115,8 @@ def build_server(
 ) -> ThreadingHTTPServer:
     assert_loopback(host)
     handler = make_handler(html_dir, snapshots_dir, refresh_argv)
-    return ThreadingHTTPServer((host, port), handler)
+    server_class = IPv6Server if ":" in host else ThreadingHTTPServer
+    return server_class((host, port), handler)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -124,6 +146,8 @@ def main(argv: list[str] | None = None) -> int:
     ]
     server = build_server(args.host, args.port, args.out, args.snapshots, refresh_argv)
     bound_host, bound_port = server.server_address[:2]
+    if ":" in bound_host:
+        bound_host = f"[{bound_host}]"
     print(f"Serving http://{bound_host}:{bound_port}/ (loopback only). Ctrl-C to stop.")
     try:
         server.serve_forever()

@@ -13,6 +13,9 @@ CATALOG = parse(TOOLS.read_bytes())["mcp"]["tool_catalog"]
 OPA = ["opa", "eval", "--stdin-input", "--fail", "--format=values",
        "-d", AGENT / "policies", "-d", DATA, "-d", GATE / "policy/mcp_gate.rego", "-d", TOOLS]
 
+# An evaluation takes about 50 ms, but a busy computer can need several hundred.
+OPA_TIMEOUT_SECONDS = 1.0
+
 
 def strings(value):
     return isinstance(value, list) and all(isinstance(s, str) for s in value)
@@ -23,7 +26,7 @@ def evaluate(context, listing=False):
     deny = dict(verdict="deny", reason_codes=["OPA_ERROR"])
     try:
         proc = subprocess.run([*OPA, query], input=canonical(context), capture_output=True,
-                              check=True, timeout=0.15)
+                              check=True, timeout=OPA_TIMEOUT_SECONDS)
         values = parse(proc.stdout)
         if not isinstance(values, list) or len(values) != 1:
             return deny

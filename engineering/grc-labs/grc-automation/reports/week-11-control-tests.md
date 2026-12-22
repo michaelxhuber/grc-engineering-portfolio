@@ -14,4 +14,4 @@
 | EV-004 | LOG-01 | Evidence is not stale | Fail | age=146 max=30 | Security Operations |
 | EV-004 | LOG-01 | Evidence quality is acceptable | Fail | value=Weak allowed=Medium, Strong | Security Operations |
 | EV-006 | BCM-01 | Evidence is not stale | Fail | Missing collection date | BCMS Owner |
-| EV-006 | BCM-01 | Evidence quality is acceptable | Fail | value=<blank> allowed=Medium, Strong | BCMS Owner |
+| EV-006 | BCM-01 | Evidence quality is acceptable | Fail | value=&lt;blank&gt; allowed=Medium, Strong | BCMS Owner |

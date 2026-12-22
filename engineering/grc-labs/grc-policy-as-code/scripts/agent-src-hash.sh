@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Prints one stable hash over everything the agent-policy Wasm build depends
 # on: the Rego packages, the data document, the build entrypoint, and the OPA
-# version. The hash is committed next to the Wasm artifact so CI can enforce
-# "the committed Wasm was rebuilt after its inputs last changed" without
-# assuming byte-reproducible Wasm builds — `opa build --target wasm` output
-# differs between darwin and linux at the same OPA version.
+# version. build-agent-wasm.sh writes the hash next to the Wasm file, so you can
+# tell whether a build is current without comparing the Wasm bytes:
+# `opa build --target wasm` output differs between darwin and linux at the
+# same OPA version. Neither file is in the repository.
 set -euo pipefail
 
 project_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

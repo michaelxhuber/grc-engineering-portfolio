@@ -9,6 +9,8 @@ ADMIN_POLICY_ARNS = {
     "arn:aws:iam::aws:policy/AdministratorAccess",
 }
 
+ALL_ACTIONS = {"*", "*:*"}  # IAM treats both as every action
+
 UNUSED_DAYS = 90
 KEY_MAX_AGE_DAYS = 90
 PASSWORD_MIN_LENGTH = 14
@@ -25,6 +27,7 @@ def evaluate(inventory: Inventory, as_of: datetime | None = None) -> list[Findin
     findings.extend(_root_account(inventory))
     findings.extend(_password_policy(inventory))
     findings.extend(_users(inventory, now))
+    findings.extend(_groups(inventory))
     findings.extend(_roles(inventory))
     findings.extend(_customer_policies(inventory))
     return sorted(
@@ -93,16 +96,16 @@ def _root_account(inventory: Inventory) -> list[Finding]:
         return []
     summary = inventory.account_summary
     findings: list[Finding] = []
-    keys_present = int(summary.get("AccountAccessKeysPresent") or 0)
+    keys_present = summary.get("AccountAccessKeysPresent")  # a missing value is unknown, not zero
     mfa_enabled = int(summary.get("AccountMFAEnabled") or 0)
     findings.append(
         _finding(
             "IAM-006",
             "Root access keys must not exist",
             "critical",
-            "FAIL" if keys_present else "PASS",
+            "PASS" if keys_present is not None and int(keys_present) == 0 else "FAIL",
             f"account/{inventory.account_id}/root",
-            f"AccountAccessKeysPresent={keys_present}",
+            f"AccountAccessKeysPresent={'not reported' if keys_present is None else keys_present}",
             "Delete every root access key. Use an IAM or Identity Center user for API work.",
             ("AC-6", "IA-5"),
             ("A.5.15", "A.5.17"),
@@ -270,7 +273,7 @@ def _users(inventory: Inventory, now: datetime) -> list[Finding]:
         )
         unused_user_days = (now - last_activity).days if last_activity else (now - user.create_date).days
         never_used = user.password_last_used is None and not any(key.last_used for key in user.access_keys)
-        stale = never_used and (now - user.create_date).days > UNUSED_DAYS
+        stale = unused_user_days > UNUSED_DAYS
         findings.append(
             _finding(
                 "IAM-010",
@@ -285,6 +288,28 @@ def _users(inventory: Inventory, now: datetime) -> list[Finding]:
                 "1.12",
             )
         )
+    return findings
+
+
+def _groups(inventory: Inventory) -> list[Finding]:
+    findings: list[Finding] = []
+    for group in inventory.groups:
+        for name, document in group.inline_policies.items():
+            if _allow_star_star(document):
+                findings.append(
+                    _finding(
+                        "IAM-005",
+                        "Identity allows Action=* on Resource=*",
+                        "critical",
+                        "FAIL",
+                        f"arn:aws:iam::{inventory.account_id}:group/{group.group_name}/inline/{name}",
+                        f"Inline policy {name} has Allow Action=* Resource=*.",
+                        "Replace the wildcard with the least set of actions and resources.",
+                        ("AC-6",),
+                        ("A.8.2", "A.8.3"),
+                        None,
+                    )
+                )
     return findings
 
 
@@ -401,7 +426,7 @@ def _allow_star_star(document: dict[str, Any]) -> bool:
             continue
         actions = _as_list(statement.get("Action"))
         resources = _as_list(statement.get("Resource"))
-        if "*" in actions and "*" in resources:
+        if ALL_ACTIONS & set(actions) and "*" in resources:
             return True
     return False
 
@@ -414,7 +439,7 @@ def _allow_service_star(document: dict[str, Any]) -> bool:
         if "*" not in resources:
             continue
         for action in _as_list(statement.get("Action")):
-            if action != "*" and action.endswith(":*"):
+            if action not in ALL_ACTIONS and action.endswith(":*"):
                 return True
     return False
 

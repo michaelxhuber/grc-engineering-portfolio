@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 from csv import DictReader
 from pathlib import Path
 from unittest.mock import patch
@@ -15,9 +17,18 @@ TOOLS = ROOT / "tools"
 if str(TOOLS) not in sys.path:
     sys.path.insert(0, str(TOOLS))
 
+import access_review_exception_reporter
+import configurable_control_test_runner
+import control_checklist_generator
+import evidence_freshness_checker
+import finding_aging_sla_tracker
+import hardened_grc_toolkit
+import supplier_risk_triage_tool
 from access_review_exception_reporter import REQUIRED as ACCESS_REVIEW_COLUMNS
 from access_review_pack_generator import build_pack
 from grc_common import markdown_table, parse_bool, parse_int, read_csv, write_csv
+
+AS_OF = "2026-06-05"  # the date of the committed demo reports
 
 # Build pattern at runtime so this test file does not match its own path check.
 MACHINE_HOME_RE = re.compile(
@@ -89,14 +100,13 @@ class GrcToolTests(unittest.TestCase):
             root = Path(directory)
             input_path = root / "access.csv"
             output_dir = root / "packets"
-            report_dir = root / "reports"
             write_csv(input_path, rows, ACCESS_REVIEW_COLUMNS)
             stale_packet = output_dir / "former-manager-access-review.csv"
             stale_packet.parent.mkdir(parents=True)
             stale_packet.write_text("stale data\n", encoding="utf-8")
 
-            with patch("access_review_pack_generator.REPORTS", report_dir):
-                result = build_pack(input_path, output_dir, as_of="2026-06-05")
+            result = build_pack(input_path, output_dir, as_of=AS_OF)
+            self.assertEqual(output_dir, Path(result["report"]).parent)  # not into the committed reports
 
             packet_paths = [Path(path) for path in result["packet_paths"]]
             self.assertEqual(len(packet_paths), 2)
@@ -146,6 +156,81 @@ class GrcToolTests(unittest.TestCase):
             report_text = output.read_text(encoding="utf-8")
             self.assertIn("Capstone GRC Assurance Report", report_text)
             self.assertIsNone(MACHINE_HOME_RE.search(report_text))
+
+    def run_tool(self, name: str, *args: str) -> subprocess.CompletedProcess:
+        return subprocess.run([sys.executable, "-B", str(ROOT / name), *args], text=True, capture_output=True, check=False)
+
+    def test_missing_and_future_dates_never_look_good(self) -> None:
+        base = {"max_age_days": "30", "sla_days": "30", "criticality": "low", "data_access": "public", "iso27001": "yes",
+                "soc2": "yes", "bia_dependency": "no", "status": "Open", "manager": "m", "reviewer": "r",
+                "reviewed_on": "2026-06-01", "account_status": "Enabled", "privileged": "no", "review_decision": "Approve",
+                "quality": "Strong"}
+        config = ROOT / "datasets" / "control_test_config.json"
+        cases = (
+            (evidence_freshness_checker, "collected_on", lambda m, p: m.evaluate_rows(p, AS_OF)[0]["freshness_status"],
+             {"2026-06-01": "Fresh", "": "Missing", "2026-06-06": "Invalid", "2026-01-01": "Stale"}),
+            (configurable_control_test_runner, "collected_on", lambda m, p: m.run_checks(p, config)[0]["result"],
+             {"2026-06-01": "Pass", "": "Fail", "2026-06-06": "Fail", "2026-01-01": "Fail"}),
+            (finding_aging_sla_tracker, "opened_on", lambda m, p: m.build_report(p, p.with_suffix(".md"), AS_OF)["overdue"],
+             {"2026-06-01": 0, "": 1, "2026-01-01": 1}),
+            (supplier_risk_triage_tool, "next_review", lambda m, p: m.triage_suppliers(p, AS_OF)[0]["review_status"],
+             {"2026-07-01": "Current", "": "Overdue (no review date)", "2026-06-04": "Overdue by 1 days"}),
+            (access_review_exception_reporter, "last_login", lambda m, p: len(m.find_exceptions(p, AS_OF)),
+             {"2026-06-01": 0, "": 1, "2026-01-01": 1}),
+            (control_checklist_generator, "review_due", lambda m, p: m.build_report(p, p.with_suffix(".md"), AS_OF)["actions"],
+             {"2026-12-01": 0, "": 1, "2026-06-04": 1}),
+        )
+        for module, column, result, expected in cases:
+            for value, want in expected.items():
+                with self.subTest(tool=module.__name__, value=value), tempfile.TemporaryDirectory() as directory:
+                    path = Path(directory) / "input.csv"
+                    row = {**dict.fromkeys(module.REQUIRED, "x"), **{k: v for k, v in base.items() if k in module.REQUIRED}}
+                    if module is control_checklist_generator:
+                        row["status"] = "Implemented"
+                    write_csv(path, [{**row, column: value}], module.REQUIRED)
+                    self.assertEqual(want, result(module, path))
+
+    def test_read_csv_accepts_the_byte_order_mark_that_excel_writes(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "excel.csv"
+            path.write_text("owner\nIAM\n", encoding="utf-8-sig")
+            self.assertEqual([{"owner": "IAM"}], read_csv(path, ["owner"]))
+
+    def test_toolkit_exit_code_reports_a_failed_tool(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "toolkit.md"
+            self.assertEqual(0, self.run_tool("tools/hardened_grc_toolkit.py", "--output", str(output)).returncode)
+            with patch("hardened_grc_toolkit.risk_report", side_effect=ValueError("bad")), \
+                    patch.object(sys, "argv", ["toolkit", "--output", str(output)]), patch("sys.stdout"):
+                self.assertEqual(1, hardened_grc_toolkit.main())
+
+    def test_demo_reports_match_the_tools(self) -> None:
+        """Every tool, run with its default input and the documented date, writes the committed reports."""
+        tools = ("control_checklist_generator", "evidence_freshness_checker", "finding_aging_sla_tracker",
+                 "audit_evidence_report_builder", "access_review_exception_reporter", "risk_register_scoring_tool",
+                 "requirement_control_mapper", "access_review_pack_generator", "configurable_control_test_runner",
+                 "supplier_risk_triage_tool", "hardened_grc_toolkit", "security_hub_compliance_reporter")
+        with tempfile.TemporaryDirectory() as directory:
+            copy = Path(directory) / "grc-automation"
+            shutil.copytree(ROOT, copy, ignore=shutil.ignore_patterns("reports", "__pycache__"))
+            commands = [[f"tools/{name}.py"] for name in tools] + [
+                ["capstone/grc_workbench.py", "assurance-report"],
+                ["tools/local_grc_workbench.py", "assurance-report", "--output", str(copy / "reports/week-12-local-workbench.md")]]
+            for command in commands:
+                accepts_date = "--as-of" in (copy / command[0]).read_text(encoding="utf-8") or "assurance-report" in command
+                subprocess.run([sys.executable, "-B", *command, *(["--as-of", AS_OF] if accepts_date else [])],
+                               cwd=copy, check=True, capture_output=True)
+            files = {}
+            for base in (ROOT, copy):
+                files[base] = {path.relative_to(base).as_posix(): path for path in (base / "reports").rglob("*") if path.is_file()}
+            self.assertEqual(set(files[ROOT]), set(files[copy]))
+            for name, path in files[copy].items():
+                with self.subTest(report=name):
+                    if name.endswith(".xlsx"):  # the archive also stores the time
+                        content = [{i.filename: z.read(i) for i in z.infolist()} for z in map(zipfile.ZipFile, (files[ROOT][name], path))]
+                        self.assertEqual(content[0], content[1])
+                    else:
+                        self.assertEqual(files[ROOT][name].read_text(encoding="utf-8"), path.read_text(encoding="utf-8"))
 
     def test_committed_reports_contain_no_machine_home_paths(self) -> None:
         hits = []

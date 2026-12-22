@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from grc_common import DATASETS, REPORTS, markdown_table, parse_bool, read_csv, today_from_arg, write_csv, write_markdown
+from grc_common import DATASETS, REPORTS, days_old, markdown_table, parse_bool, read_csv, today_from_arg, write_csv, write_markdown
 
 
 REQUIRED = [
@@ -41,9 +41,12 @@ def triage_suppliers(input_path: Path, as_of: str | None = None) -> list[dict]:
             score += 1
         if not parse_bool(row["soc2"]):
             score += 1
-        next_review = today_from_arg(row["next_review"])
-        overdue_days = (today - next_review).days
-        if overdue_days > 0:
+        overdue_days = days_old(today, row["next_review"])
+        if overdue_days is None:
+            review_status = "Overdue (no review date)"
+        else:
+            review_status = f"Overdue by {overdue_days} days" if overdue_days > 0 else "Current"
+        if review_status != "Current":
             score += 3
         tier = "Critical" if score >= 10 else "High" if score >= 7 else "Medium" if score >= 4 else "Low"
         triaged.append(
@@ -51,7 +54,7 @@ def triage_suppliers(input_path: Path, as_of: str | None = None) -> list[dict]:
                 **row,
                 "risk_score": score,
                 "risk_tier": tier,
-                "review_status": f"Overdue by {overdue_days} days" if overdue_days > 0 else "Current",
+                "review_status": review_status,
             }
         )
     return sorted(triaged, key=lambda item: int(item["risk_score"]), reverse=True)

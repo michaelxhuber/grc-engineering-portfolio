@@ -43,7 +43,7 @@ def annotate_report(
     for row in snapshot.get("controls") or []:
         item = dict(row)
         hours = age_hours(as_of, item.get("last_evidence_at"))
-        if hours is None or hours > sla_hours:
+        if hours is None or not 0 <= hours <= sla_hours:  # a time in the future is no fresh evidence
             item["freshness"] = "stale"
             stale_count += 1
         else:

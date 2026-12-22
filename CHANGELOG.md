@@ -2,6 +2,25 @@
 
 All notable changes to this portfolio are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.6.2] - 2026-12-22
+
+### Fixed
+- **IAM audit:** the live run waits for the AWS credential report. Before, the first run always reported an error. The audit also checks inline policies of groups and `Action: *:*`, fails users who stopped using their account more than 90 days ago, and fails when AWS doesn't report the number of root access keys.
+- **GRC automation:** a missing date, or one in the future, no longer counts as fresh, current or within the deadline. The tools read CSV files saved by Excel. The toolkit returns an error code when a tool fails. The access review pack writes its report next to the pack.
+- **MCP gate:** the proxy waits up to one second for OPA instead of 150 ms. A busy computer no longer turns an allowed call into a denial.
+- **Compliance reporter:** an IAM file without findings and a run without any input are errors. The newest CloudTrail event counts, in whatever order the events come.
+- **GitLab gate:** a tool that crashes no longer passes with the reports of an earlier run.
+- **Assurance dashboard:** `--host ::1` works, errors get a response, evidence from the future is stale, and values from a report can't add markup to the page.
+- **ITGC workbook:** the push to KaitoSec stops when a list is incomplete, so it can't create records twice.
+- **AWS pipeline:** the Terraform lock files work on Linux and macOS, and the teardown script uses its default region when none is configured.
+- **OSCAL lookup:** SC-42(2) shows its parameter text, and a damaged data file gives an error message.
+
+### Added
+- Tests that compare every demo report of the GRC automation lab with the output of the tools, and that read every JSON and CSV file.
+
+### Removed
+- An empty data file and the checksum of a Wasm file that isn't in the repository.
+
 ## [1.6.1] - 2026-12-22
 
 ### Fixed

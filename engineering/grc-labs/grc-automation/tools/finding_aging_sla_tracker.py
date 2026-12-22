@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from grc_common import DATASETS, REPORTS, markdown_table, parse_int, read_csv, today_from_arg, write_markdown
+from grc_common import DATASETS, REPORTS, days_old, markdown_table, parse_int, read_csv, today_from_arg, write_markdown
 
 
 REQUIRED = ["finding_id", "title", "severity", "status", "opened_on", "sla_days", "owner"]
@@ -16,9 +16,11 @@ def build_report(input_path: Path, output_path: Path, as_of: str | None = None) 
     for row in rows:
         if row["status"].lower() == "closed":
             continue
-        opened = today_from_arg(row["opened_on"])
-        age = (today - opened).days
         sla = parse_int(row["sla_days"])
+        age = days_old(today, row["opened_on"])
+        if age is None:  # without a date nobody can show that the finding is within its SLA
+            open_findings.append({**row, "age_days": "", "days_remaining": "", "sla_status": "Overdue (no opening date)"})
+            continue
         days_remaining = sla - age
         row_result = {
             **row,
@@ -28,7 +30,7 @@ def build_report(input_path: Path, output_path: Path, as_of: str | None = None) 
         }
         open_findings.append(row_result)
 
-    overdue = [row for row in open_findings if row["sla_status"] == "Overdue"]
+    overdue = [row for row in open_findings if row["sla_status"].startswith("Overdue")]
     content = f"""# Finding Aging and SLA Report
 
 ## Summary

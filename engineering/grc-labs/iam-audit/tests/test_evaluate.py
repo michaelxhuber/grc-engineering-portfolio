@@ -149,6 +149,34 @@ class EvaluateFixtureTests(unittest.TestCase):
         self.assertFalse(any(item.check_id in {"IAM-006", "IAM-007", "IAM-008"} for item in findings))
         self.assertEqual(fail_count(findings, "high"), 1)
 
+    def check(self, **parts) -> list:
+        return evaluate(Inventory.from_dict({"account_id": "1", "collected_at": "2026-08-18T00:00:00+00:00", **parts}))
+
+    def test_every_place_for_an_admin_policy_is_checked(self) -> None:
+        user = {"user_name": "u", "create_date": "2026-08-01"}
+        for action in ("*", "*:*", ["s3:GetObject", "*"]):
+            policy = {"Statement": {"Effect": "Allow", "Action": action, "Resource": "*"}}
+            inline = {"inline_policies": {"wide": policy}}
+            for place, parts in {
+                "user": {"users": [{**user, **inline}]},
+                "group": {"groups": [{"group_name": "g", **inline}]},
+                "role": {"roles": [{"role_name": "r", **inline}]},
+                "customer policy": {"customer_policies": [{"policy_name": "p", "document": policy}]},
+            }.items():
+                with self.subTest(action=action, place=place):
+                    self.assertEqual(1, len(fails(self.check(**parts), "IAM-005")))
+
+    def test_root_values_that_aws_did_not_report_fail(self) -> None:
+        for summary, expected in (({}, 1), ({"AccountAccessKeysPresent": 0}, 0), ({"AccountAccessKeysPresent": 1}, 1)):
+            with self.subTest(summary=summary):
+                self.assertEqual(expected, len(fails(self.check(account_summary=summary), "IAM-006")))
+
+    def test_user_unused_for_90_days_fails_even_if_used_before(self) -> None:
+        for last_used, expected in (("2026-08-01", 0), ("2026-01-01", 1), (None, 1)):
+            user = {"user_name": "u", "create_date": "2025-01-01", "password_last_used": last_used}
+            with self.subTest(last_used=last_used):
+                self.assertEqual(expected, len(fails(self.check(users=[user]), "IAM-010")))
+
 
 if __name__ == "__main__":
     unittest.main()

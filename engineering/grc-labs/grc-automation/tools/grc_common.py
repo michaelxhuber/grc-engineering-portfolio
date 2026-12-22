@@ -28,7 +28,7 @@ def display_path(value: str | Path) -> str:
 
 
 def read_csv(path: Path, required_columns: Sequence[str]) -> list[dict[str, str]]:
-    with path.open(newline="", encoding="utf-8") as handle:
+    with path.open(newline="", encoding="utf-8-sig") as handle:  # Excel starts its CSV files with a BOM
         reader = csv.DictReader(handle)
         fieldnames = reader.fieldnames or []
         duplicates = [name for name, count in Counter(fieldnames).items() if count > 1]

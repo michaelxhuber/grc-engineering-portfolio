@@ -338,8 +338,9 @@ class Client:
             out.extend(page.get("items", []))
             cursor = page.get("nextCursor")
             if not cursor:
-                break
-        return out
+                return out
+        # A cut-off list would hide existing records, and the push would then create them again.
+        raise ApiError(f"more than {max_pages} pages on GET {path}")
 
     def send_bytes(self, up: dict, data: bytes, media_type: str, file_name: str) -> None:
         """Send file bytes to the upload target. Auth headers only go to the API origin."""
@@ -657,7 +658,7 @@ def run_check(
     if not scope:
         out("scope     unknown: set --scope-id or KAITOSEC_SCOPE_ID to count requirements")
         return True
-    reqs = client.list_all("/requirements", {"scopeId": scope}, max_pages=20)
+    reqs = client.list_all("/requirements", {"scopeId": scope})
     annex = [
         r for r in reqs
         if is_iso27001(r) and re.fullmatch(r"(A\.)?\d+\.\d+", (r.get("code") or "").strip().upper())

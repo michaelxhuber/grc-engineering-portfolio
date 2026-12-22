@@ -18,6 +18,9 @@ from grc_common import (
 from access_review_exception_reporter import REQUIRED, find_exceptions
 
 
+DEFAULT_PACK_DIR = REPORTS / "access-review-packs"
+
+
 def build_pack(input_path: Path, output_dir: Path, as_of: str | None = None) -> dict:
     rows = read_csv(input_path, REQUIRED)
     exceptions = find_exceptions(input_path, as_of)
@@ -46,7 +49,8 @@ def build_pack(input_path: Path, output_dir: Path, as_of: str | None = None) -> 
     workbook_path = output_dir / "access-review-pack.xlsx"
     write_simple_xlsx(workbook_path, rows, REQUIRED, sheet_name="Access Review")
 
-    report_path = REPORTS / "week-08-access-review-pack.md"
+    report_dir = REPORTS if output_dir == DEFAULT_PACK_DIR else output_dir
+    report_path = report_dir / "week-08-access-review-pack.md"
     summary_rows = [{"manager": manager, "records": len(items)} for manager, items in sorted(by_manager.items())]
     content = f"""# Access Review Pack
 
@@ -78,7 +82,7 @@ def build_pack(input_path: Path, output_dir: Path, as_of: str | None = None) -> 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Create manager-ready access review packets and an XLSX workbook.")
     parser.add_argument("input", nargs="?", default=str(DATASETS / "access_review.csv"))
-    parser.add_argument("--output-dir", default=str(REPORTS / "access-review-packs"))
+    parser.add_argument("--output-dir", default=str(DEFAULT_PACK_DIR))
     parser.add_argument("--as-of", default=None)
     args = parser.parse_args()
     result = build_pack(Path(args.input), Path(args.output_dir), args.as_of)

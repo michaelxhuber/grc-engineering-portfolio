@@ -26,7 +26,7 @@ def run_checks(input_path: Path, config_path: Path) -> list[dict]:
                     collected = today_from_arg(row[check["date_column"]])
                     max_age = int(row[check["max_age_column"]] or 0)
                     age = (as_of - collected).days
-                    passed = age <= max_age
+                    passed = 0 <= age <= max_age
                     reason = f"age={age} max={max_age}"
             elif check_type == "required":
                 passed = bool(row[check["column"]])

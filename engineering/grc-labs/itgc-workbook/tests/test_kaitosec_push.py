@@ -145,6 +145,16 @@ class WorkbookTests(unittest.TestCase):
         self.assertNotIn(str(ROOT), text)
 
 
+class ListTests(unittest.TestCase):
+    def test_a_list_that_is_cut_off_is_an_error(self):
+        def pages(count):
+            left = iter(range(count, 0, -1))
+            return lambda *_: (200, json.dumps({"items": [{}], "nextCursor": "next" if next(left) > 1 else None}).encode())
+        self.assertEqual(3, len(make_client(pages(3)).list_all("/controls", max_pages=3)))
+        with self.assertRaisesRegex(kp.ApiError, "more than 3 pages"):
+            make_client(pages(4)).list_all("/controls", max_pages=3)
+
+
 class MatchTests(unittest.TestCase):
     def test_requirement_matching(self):
         reqs = annex_reqs()
