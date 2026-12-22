@@ -214,7 +214,7 @@ def write_simple_xlsx(
         return f"{result}{row_number}"
 
     sheet_rows = []
-    all_rows = [dict(zip(columns, columns))] + list(rows)
+    all_rows = [{column: column for column in columns}] + list(rows)
     for row_index, row in enumerate(all_rows, start=1):
         cells = []
         for column_index, column in enumerate(columns, start=1):

@@ -35,7 +35,7 @@ def assessment_results(out, start, expected, dispatched):
     passed = passed and len({row["evaluation_id"] for row in audit}) == len(audit)
     observations = []
     end = time()
-    for row, (human, label, wanted, reason, matched) in zip(audit, expected):
+    for row, (human, label, wanted, reason, matched) in zip(audit, expected, strict=False):  # passed already requires equal lengths
         ok = (matched and all(row[k] == v for k, v in wanted.items())
               and isinstance(row["reason_codes"], list)
               and (reason in row["reason_codes"] if reason else row["reason_codes"] == [])

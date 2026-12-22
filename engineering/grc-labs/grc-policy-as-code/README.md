@@ -28,11 +28,10 @@ OPA is the decision engine in this implementation. It is not synonymous with GRC
 |---|---:|---|
 | Terraform CLI | 1.15.8 | Pinned in `required_version` |
 | OPA CLI | 1.18.2 | Rego unit tests and Wasm compilation |
-| Conftest | 0.68.2 | Homebrew build reports `Conftest: dev` |
-| OPA embedded in Conftest | 1.15.2 | Disclosed because it differs from the standalone CLI |
+| Conftest | 0.69.0 | Homebrew build reports `Conftest: dev` |
+| OPA embedded in Conftest | 1.19.0 | Disclosed because it differs from the standalone CLI |
 | `@open-policy-agent/opa-wasm` | 1.10.0 | Browser and Node Wasm evaluation |
-| Node.js | 25.2.1 | JavaScript parity checks |
-| npm | 11.7.0 | Exact dependency lock generation |
+| Node.js | 22 | JavaScript parity checks |
 
 The AWS provider version is locked by `terraform/.terraform.lock.hcl` after initialization.
 
@@ -75,7 +74,7 @@ npm ci
 node scripts/check-agent-parity.mjs
 ```
 
-[GitHub Actions](../../../.github/workflows/checks.yml) runs the Rego tests of the agent policy. Run the Terraform checks and the Wasm parity check yourself with the commands above.
+[GitHub Actions](../../../.github/workflows/checks.yml) runs the foundation script, the Rego tests and the Wasm parity check on every pull request.
 
 The agent policy produces one decision contract with `allow`, `require_approval`, or `deny`. `deny` overrides approval. Approval never permits self-modification or an unapproved route for sensitive institutional judgment.
 

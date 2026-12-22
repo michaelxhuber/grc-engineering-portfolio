@@ -154,6 +154,14 @@ class ListTests(unittest.TestCase):
         with self.assertRaisesRegex(kp.ApiError, "more than 3 pages"):
             make_client(pages(4)).list_all("/controls", max_pages=3)
 
+    def test_a_bulk_answer_with_missing_results_is_an_error(self):
+        def answers(body):
+            return make_client(lambda *_: (200, json.dumps(body).encode()))
+        self.assertEqual(2, len(answers([{}, {}]).bulk_upsert("/controls", "controls", [{}, {}])))
+        for body in ([{}], [], {"items": [{}, {}]}):
+            with self.subTest(body=body), self.assertRaisesRegex(kp.ApiError, "incomplete answer"):
+                answers(body).bulk_upsert("/controls", "controls", [{}, {}])
+
 
 class MatchTests(unittest.TestCase):
     def test_requirement_matching(self):

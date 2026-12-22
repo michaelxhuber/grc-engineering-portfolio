@@ -34,7 +34,7 @@ class IamResultsTests(unittest.TestCase):
         self.assertIn(ar["import-ap"]["href"], resources)
         self.assertEqual(len(ar["results"]), 2)
         controls = {"A.5.15": "ART-931BFFED.iam-plan", "A.8.3": "ART-A8767683.iam-plan"}
-        for result, run in zip(ar["results"], self.runs):
+        for result, run in zip(ar["results"], self.runs, strict=True):
             obs, = result["observations"]
             links = [resources[e["href"]]["rlinks"][0] for e in obs["relevant-evidence"]]
             self.assertCountEqual([link["href"] for link in links],

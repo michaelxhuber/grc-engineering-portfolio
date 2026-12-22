@@ -1,0 +1,5 @@
+# Only rules that find bugs. Formatting is not checked.
+extend-exclude = ["site"]  # frozen
+
+[lint]
+select = ["E9", "F", "B"]

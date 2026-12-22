@@ -28,7 +28,7 @@ def audit(path, record):
             log.flush()
             os.fsync(log.fileno())
     except OSError:
-        raise RPCError(-32001, "audit unavailable")
+        raise RPCError(-32001, "audit unavailable") from None
 
 
 class Gate:
