@@ -14,7 +14,7 @@ if (( ${#missing[@]} )); then
   exit 127
 fi
 
-ruff check .
+ruff check . .agents/skills
 
 # site/ is frozen. The hook has no .sh suffix.
 scripts=()

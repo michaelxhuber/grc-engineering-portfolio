@@ -30,6 +30,7 @@ Risk → Requirement → Implementation → Test → Evidence → Assessment →
 - [Artefact library](portfolio/library.md) — 205 ISMS templates including 90 control templates.
 - [Statement of Applicability](portfolio/soa.md) — Target design for 93 Annex A controls.
 - [ISMS processes](portfolio/processes.md) — Owners, inputs, steps and outputs for 18 processes.
+- [Template adaptation skill](.agents/skills/adapt-isms-template/SKILL.md) — Adapt ISMS templates to a real organization or review adapted documents against upstream templates, with `check_adapted.py`.
 
 ## Reference material
 

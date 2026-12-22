@@ -42,7 +42,9 @@ FRAMEWORK_PATTERNS: dict[str, re.Pattern[str]] = {
         r"^(?:5\.(?:[1-9]|[12]\d|3[0-7])|6\.[1-8]|7\.(?:[1-9]|1[0-4])|8\.(?:[1-9]|[12]\d|3[0-4]))$"
     ),
     "ISO 22301": re.compile(r"^(?:[4-9]|10)(?:\.\d+)*$"),
-    "ISO 42001": re.compile(r"^(?:(?:[4-9]|10)(?:\.\d+)*|A\.(?:[2-9]|10)\b.+)$"),
+    "ISO 42001": re.compile(
+        r"^(?:(?:[4-9]|10)(?:\.\d+)*|A\.(?:[2-9]|10)(?:\.\d+)+|A\.(?:[2-9]|10)(?: (?!.*\b(?:shall|must|should)\b)[A-Za-z][A-Za-z0-9 /-]{1,42})?)$"
+    ),
     "NIS2": re.compile(r"^Article \d+(?:\(\d+\))?(?:\([a-z]\))?$"),
     "PCI DSS": re.compile(r"^(?:[1-9]|1[0-2])(?:\.\d+)*$"),
     "NIST CSF": re.compile(r"^(?:GV|ID|PR|DE|RS|RC)(?:\.[A-Z]{2}(?:-\d{2})?)?$"),
@@ -50,7 +52,7 @@ FRAMEWORK_PATTERNS: dict[str, re.Pattern[str]] = {
     "GDPR": re.compile(r"^Article (?:[1-9]|[1-9]\d)(?:\(\d+\))?(?:\([a-z]\))?$"),
     "CIS Controls v8": re.compile(r"^(?:[1-9]|1[0-8])(?:\.\d{1,2})?$"),
     "SOC 2": re.compile(
-        r"^(?:Security \(CC\)|Availability \(A1\)|Confidentiality \(C1\)|Processing Integrity \(PI1\)|Privacy \(P[1-8]\)|CC\d+\.\d+|A1\.\d+|C1\.\d+)$"
+        r"^(?:Security \(CC\)|Availability \(A1\)|Confidentiality \(C1\)|Processing Integrity \(PI1\)|Privacy \(P[1-8]\)|CC[1-9]\.[1-9]|A1\.[1-3]|C1\.[1-2]|PI1\.[1-5]|P[1-8]\.[1-9])$"
     ),
 }
 

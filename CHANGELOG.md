@@ -2,6 +2,21 @@
 
 All notable changes to this portfolio are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.10.0] - 2026-12-22
+
+### Added
+- `adapt-isms-template` (`SKILL.md`): explicit review-against-original workflow (audit-readiness diffing, `"shall"` weakening checks, cross-section contradiction checks and Segregation of Duties review), standalone workspace pre-flight check, small-team governance/risk-acceptance fallbacks, Clause 7.5.2 document-control guidance, and `ISO 27002` to `ISO 27001: A.*` mapping guidance.
+- `README.md` and `portfolio/library.md`: added an "Adapt or review the templates" quickstart showing how to run the skill inside a clone (including the Windows symlink note for Claude Code) or invoke `check_adapted.py` standalone.
+- `check_adapted.py`: single-file `.md` target support, `--roles -` stdin support, `--keep-german` for organizations governed by German law, `--allow-framework NAME` for extra frameworks, `--allow-open` to separate `[ERROR]` defects from `[OPEN]` handover items, and Segregation of Duties collision checks on `role-map.json` (ISO/IEC 27001 9.2.2 auditor independence and `ISMS Manager`/`CISO` merge review).
+- CI: `scripts/lint.sh` now explicitly includes `.agents/skills` in Ruff checks, and the Python 3.10 job runs the `adapt-isms-template` unit tests.
+
+### Fixed
+- `check_adapted.py` no longer silently skips framework validation when executed outside the repository; it bundles the 11 framework regexes with unit-tested parity against `tools/validate_templates.py`.
+- `check_adapted.py` now catches spelled-out executive titles (`Chief Information Security Officer`, `Data Protection Officer`, etc.), lowercase/hyphenated canonical roles (`Control owner`, `line-manager`), table-copied role keys (`COO (Chief Operating Officer)`), chained role-map targets, square-bracket placeholders and extended template markers (`[EXAMPLE …]`, `[TEMPLATE …]`, `[Fictional …]`, `[website removed]`, `+XX…`, unfilled-template notices), multiline curly placeholders, title/space/angle-bracket/reference Markdown links, links escaping the adapted directory back into `isms-templates/`, case-insensitive `## Framework mapping` headings and `* ` bullets, empty mapping sections, German legal references (`AGG`, `BSI TR-*`, inflected terms), unclosed or nested CommonMark code fences, canonical roles inside unlabelled form blocks, and CC BY 4.0 attribution missing creator credit or negated.
+- `check_adapted.py` no longer false-positives on NIST RMF `AO` (Authorizing Official), SPDX `CC-BY-4.0`, or inline code braces (URL templates, `${VAR}`, JSON), and handles broken symlinks, `.md` directories, non-UTF-8 files and empty/prose role-map values cleanly without tracebacks.
+- `tools/validate_templates.py`: `SOC 2` now accepts `PI1.1`–`PI1.5` and `P1.1`–`P8.9` while rejecting out-of-range IDs; `ISO 42001` rejects copied normative prose while preserving official Annex A domain titles and sub-control IDs.
+- `SKILL.md`: corrected factual mismatches about `portfolio/library.md` (titles/types/descriptions only), native `SOC 2` template coverage, mixed UK/US template spelling, quick-draft vs. role-map ordering, and gitignored `role-map.json` placement inside `adapted/<org-slug>/`.
+
 ## [1.9.1] - 2026-12-22
 
 ### Fixed

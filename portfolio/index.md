@@ -31,6 +31,7 @@ The [Change Control Procedure](../isms-templates/change-control-procedure.md) ra
 - The [Statement of Applicability](soa.md) records decisions for **93 ISO/IEC 27001:2022 Annex A controls**. These entries describe the intended design. One template can address several controls, and one control can lead to several tests.
 - The [18 ISMS processes](processes.md) describe owners, inputs, steps and outputs.
 - The [CIS Ubuntu 26.04 L1 crosswalk](cis-crosswalk.md) relates 274 recommendation IDs to six frameworks. Use it to find relevant requirements. Assess implementation separately.
+- The [`adapt-isms-template` agent skill](../.agents/skills/adapt-isms-template/SKILL.md) tailors these templates to an organization's roles, governance, jurisdiction and scope, or reviews adapted documents against the originals with `check_adapted.py`.
 
 ## Certifications
 

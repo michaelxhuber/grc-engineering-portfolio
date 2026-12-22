@@ -73,6 +73,51 @@ class TraceabilityValidationTests(unittest.TestCase):
             self.assertTrue(any("test_does_not_exist" in p for p in problems), problems)
             self.assertTrue(any("unmapped evidence-collector check A.8.15" in p for p in problems), problems)
 
+    def test_framework_patterns_accept_valid_soc2_and_iso42001_and_reject_normative_prose(self) -> None:
+        soc2 = vt.FRAMEWORK_PATTERNS["SOC 2"]
+        for valid in (
+            "Security (CC)",
+            "Availability (A1)",
+            "Confidentiality (C1)",
+            "Processing Integrity (PI1)",
+            "Privacy (P1)",
+            "CC1.1",
+            "CC6.8",
+            "A1.3",
+            "C1.2",
+            "PI1.1",
+            "PI1.5",
+            "P1.1",
+            "P6.7",
+            "P8.1",
+        ):
+            self.assertIsNotNone(soc2.match(valid), f"SOC 2 should accept {valid!r}")
+        for invalid in ("CC0.1", "CC99.99", "A1.9", "C1.5", "PI1.9", "P9.1", "CC6.1 copied prose"):
+            self.assertIsNone(soc2.match(invalid), f"SOC 2 should reject {invalid!r}")
+
+        iso42001 = vt.FRAMEWORK_PATTERNS["ISO 42001"]
+        for valid in (
+            "4.1",
+            "6.1.2",
+            "10.2",
+            "A.2",
+            "A.6.1.2",
+            "A.6 AI system life cycle",
+            "A.7 Data for AI systems",
+            "A.9 Use of AI systems",
+            "A.10 Third-party/customer relationships",
+        ):
+            self.assertIsNotNone(iso42001.match(valid), f"ISO 42001 should accept {valid!r}")
+        for invalid in (
+            "A.1",
+            "A.11",
+            "A.2 The organization shall document AI policies",
+            "A.6.1.2 trailing prose",
+            "A.2 " + "x" * 50,
+            "A.2 Sentence with period.",
+        ):
+            self.assertIsNone(iso42001.match(invalid), f"ISO 42001 should reject {invalid!r}")
+
 
 if __name__ == "__main__":
     unittest.main()
