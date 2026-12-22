@@ -29,13 +29,15 @@ It runs:
 - `tools/check_commits.py`: addresses, AI lines, session links and task IDs in commits you have not merged yet.
 - All the Python unit test suites.
 - OPA/Conftest checks, if `opa` is installed.
+- `scripts/lint.sh`: static checks for Python, shell scripts and workflows, if the tools in `tools/requirements-dev.txt` are installed.
 - gitleaks, if it is installed.
 
-CI (`.github/workflows/checks.yml`) runs the same checks, plus NIST OSCAL JSON Schema validation, on every pull request.
+CI (`.github/workflows/checks.yml`) runs the same checks on every pull request, plus NIST OSCAL JSON Schema validation, a coverage limit for the collector, the Terraform checks and the Wasm comparison. [QA.md](QA.md) explains the test levels, the bug severities and the release checklist.
 
 ## Rules
 
 - **Stay fail-closed.** In `evidence-collector/` and the policy code, a missing configuration, file or permission must produce `fail` or `error`, never `pass`. Add a test for every new check, covering both the passing and the failing case.
+- **New test folders and tools.** Add a new test folder to `checks.yml` and `verify-all.sh`, and pin every new tool. `tools/test_qa_gates.py` fails otherwise.
 - **Standard library only** for the Python in `evidence-collector/`, `engineering/oscal-control-lookup/`, `tools/` and `.agents/skills/`. Don't add dependencies without asking.
 - **No private data.** Don't commit:
   - real hostnames or tailnet names;

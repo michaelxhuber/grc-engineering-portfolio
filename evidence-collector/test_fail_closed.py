@@ -95,7 +95,7 @@ class FailClosedTests(unittest.TestCase):
         self.assertIn("not configured", detail)
 
     def test_age_archives_must_be_age_files(self):
-        with SyntheticHost() as host, tempfile.TemporaryDirectory() as tmp:
+        with SyntheticHost(), tempfile.TemporaryDirectory() as tmp:
             archive = Path(tmp) / "example.tar.age"
             with patch.multiple(collect, BACKUP_DIR=tmp, BACKUP_GLOB="*.age", BACKUP_MIN_BYTES=10,
                                 BACKUP_UNIT="", BACKUP_MAX_HOURS=1e9):

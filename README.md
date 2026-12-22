@@ -75,7 +75,7 @@ cd grc-engineering-portfolio
 ./scripts/verify-all.sh
 ```
 
-The [runner](scripts/verify-all.sh) lists each group that passed or was skipped. `OK` means every group passed. `PARTIAL` exits successfully when optional checks were skipped. A failed check stops the run with a nonzero exit. [GitHub Actions](.github/workflows/checks.yml) installs the required tools and validates the collector, published sample, MCP and IAM results against the pinned NIST schema.
+The [runner](scripts/verify-all.sh) lists each group that passed or was skipped. `OK` means every group passed. `PARTIAL` exits successfully when optional checks were skipped. A failed check stops the run with a nonzero exit. [GitHub Actions](.github/workflows/checks.yml) installs the required tools and validates the collector, published sample, MCP and IAM results against the pinned NIST schema. The [QA plan](QA.md) explains the test levels, how bugs are handled and what must be true before a release.
 
 <details>
 <summary>Explore the offline site</summary>

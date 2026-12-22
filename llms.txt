@@ -39,6 +39,7 @@ Risk → Requirement → Implementation → Test → Evidence → Assessment →
 
 ## Optional
 
+- [Quality assurance](QA.md) — Test levels, bug severities, release checklist and known limits.
 - [Repository checks](.github/workflows/checks.yml) — Test suites, OSCAL schema validation, policy and privacy checks.
 - [Changelog](CHANGELOG.md) — Version history.
 - [Offline site](site/index.html) — The site and ISMS templates are frozen.

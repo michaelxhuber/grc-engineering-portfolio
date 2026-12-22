@@ -1039,7 +1039,7 @@ def osv_vulnerable(packages, ecosystem="npm"):
             results = json.load(resp)["results"]
         if len(results) != len(chunk):
             raise ValueError("incomplete OSV answer")
-        for pkg, res in zip(chunk, results):
+        for pkg, res in zip(chunk, results, strict=True):
             ids = [v["id"] for v in res.get("vulns", []) if v["id"] not in VULN_IGNORE]
             if ids:
                 hits[pkg] = ids

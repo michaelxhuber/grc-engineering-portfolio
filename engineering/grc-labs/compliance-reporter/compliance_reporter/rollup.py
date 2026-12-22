@@ -86,7 +86,6 @@ def rollup(rows: list[dict[str, Any]]) -> pd.DataFrame:
                 _clean_text(row.get("evidence")),
             ),
         )
-        worst_row = ranked_rows[0]
         owner = next((_clean_text(r.get("owner")) for r in ranked_rows if _clean_text(r.get("owner"))), "")
         title = next((_clean_text(r.get("title")) for r in ranked_rows if _clean_text(r.get("title"))), "")
         sources = sorted({_clean_text(r.get("source")) for r in records if _clean_text(r.get("source"))})

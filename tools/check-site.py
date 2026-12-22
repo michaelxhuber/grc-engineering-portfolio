@@ -20,7 +20,6 @@ from __future__ import annotations
 
 import pathlib
 import re
-import sys
 import urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]

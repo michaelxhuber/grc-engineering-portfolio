@@ -4,6 +4,8 @@ on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: "17 5 * * 1"  # weekly: finds checks that break without a change here
   workflow_dispatch:
 
 permissions:
@@ -17,6 +19,8 @@ env:
   OPA_VERSION: "1.18.2"
   CONFTEST_VERSION: "0.69.0"
   GITLEAKS_VERSION: "8.30.1"
+  TERRAFORM_VERSION: "1.15.8"
+  TERRAFORM_SHA256: "d25ce7b6902013ad905db3d2eab0be4cd905887fe88b81a6171b8d5503c31f3d"
   OSCAL_SCHEMA_SHA256: "d4e1e7e17c6662814882810ad64075266964ee1a575759ce3955302fd74edcd9"
 
 jobs:
@@ -102,7 +106,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m venv "$RUNNER_TEMP/oscal-schema-venv"
-          "$RUNNER_TEMP/oscal-schema-venv/bin/pip" install --quiet jsonschema regex
+          "$RUNNER_TEMP/oscal-schema-venv/bin/pip" install --quiet -r tools/requirements-dev.txt
           schema="$RUNNER_TEMP/oscal_assessment-results_schema.json"
           curl --fail --silent --show-error --location \
             "https://github.com/usnistgov/OSCAL/releases/download/v1.2.2/oscal_assessment-results_schema.json" \
@@ -113,6 +117,31 @@ jobs:
             -m unittest discover -s evidence-collector -p 'test_oscal.py' -v
           "$RUNNER_TEMP/oscal-schema-venv/bin/python" -B engineering/compliance-pipeline/oscal/assess_iam.py \
             --schema "$schema" --out "$RUNNER_TEMP/iam"
+
+  static-and-coverage:
+    name: Static checks and collector coverage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install the pinned tools
+        run: |
+          python3 -m venv "$RUNNER_TEMP/dev-venv"
+          "$RUNNER_TEMP/dev-venv/bin/pip" install --quiet -r tools/requirements-dev.txt
+          echo "$RUNNER_TEMP/dev-venv/bin" >> "$GITHUB_PATH"
+
+      - name: Check Python, shell scripts and workflows
+        run: scripts/lint.sh
+
+      - name: Measure which collector branches the tests reach
+        run: |
+          coverage run --branch --source=evidence-collector --omit='*/test_*' \
+            -m unittest discover -s evidence-collector -p 'test_*.py'
+          coverage report --show-missing --fail-under=88
 
   oldest-python:
     name: Collector tests on the oldest supported Python
@@ -194,6 +223,58 @@ jobs:
 
       - name: Verify MCP stdio authorization and upstream dispatch counts
         run: python3 -B -m unittest discover -s engineering/mcp-policy-gate/tests -p 'test_*.py' -v
+
+  terraform-and-wasm:
+    name: Terraform, Rego and Wasm parity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - *install-opa
+
+      - *install-conftest
+
+      - name: Install pinned Terraform (checksum-verified)
+        shell: bash
+        run: |
+          set -euo pipefail
+          dl=$(mktemp -d "$RUNNER_TEMP/terraform.XXXXXX")
+          trap 'rm -rf "$dl"' EXIT
+          cd "$dl"
+          asset="terraform_${TERRAFORM_VERSION}_linux_amd64.zip"
+          curl -L --fail --silent --show-error \
+            "https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/${asset}" -o "$asset"
+          printf '%s  %s\n' "$TERRAFORM_SHA256" "$asset" | sha256sum --check --strict
+          unzip -q "$asset" terraform
+          sudo mv terraform /usr/local/bin/terraform
+          terraform version
+
+      - name: Install Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+
+      - name: Check the Terraform code of the AWS pipeline
+        run: |
+          for dir in terraform monitoring; do
+            terraform -chdir="engineering/compliance-pipeline/$dir" fmt -check -recursive
+            terraform -chdir="engineering/compliance-pipeline/$dir" init -backend=false -input=false -lockfile=readonly
+            terraform -chdir="engineering/compliance-pipeline/$dir" validate
+          done
+
+      - name: Plan the policy lab, test its rules and break the plan in four ways
+        run: engineering/grc-labs/grc-policy-as-code/scripts/run-foundation-checks.sh
+
+      - name: Compare the agent policy in OPA and in Wasm
+        working-directory: engineering/grc-labs/grc-policy-as-code
+        run: |
+          npm ci --ignore-scripts
+          ./scripts/build-agent-wasm.sh
+          node scripts/check-agent-parity.mjs
 
   secret-and-privacy-scan:
     name: Gitleaks 8.30.1 and byte-level privacy scan

@@ -342,6 +342,13 @@ class Client:
         # A cut-off list would hide existing records, and the push would then create them again.
         raise ApiError(f"more than {max_pages} pages on GET {path}")
 
+    def bulk_upsert(self, path: str, key: str, items: list[dict]) -> list[dict]:
+        """Create or update records. The answer must contain one result for each item, in order."""
+        res = self.call("POST", path + "/bulk-upsert", body={key: items})
+        if not isinstance(res, list) or len(res) != len(items):
+            raise ApiError(f"incomplete answer to POST {path}/bulk-upsert; check the records before you retry")
+        return res
+
     def send_bytes(self, up: dict, data: bytes, media_type: str, file_name: str) -> None:
         """Send file bytes to the upload target. Auth headers only go to the API origin."""
         url = up["url"]
@@ -503,10 +510,10 @@ def apply_push(
             item["id"] = rec["id"]
             item["version"] = rec["version"]
         items.append(item)
-    res = client.call("POST", "/controls/bulk-upsert", body={"controls": items})
+    res = client.bulk_upsert("/controls", "controls", items)
     ids: dict[str, str] = {}
     scope = scope_id
-    for c, r in zip(controls, res):
+    for c, r in zip(controls, res, strict=True):
         rec = r["record"]
         ids[c.control_id] = rec["id"]
         n.bump(r["outcome"] + " controls")
@@ -641,8 +648,8 @@ def apply_push(
         entries.append(e)
         labels.append(f.finding_id)
     if entries:
-        res = client.call("POST", "/plan-entries/bulk-upsert", body={"entries": entries})
-        for lab, r in zip(labels, res):
+        res = client.bulk_upsert("/plan-entries", "entries", entries)
+        for lab, r in zip(labels, res, strict=True):
             n.bump(r["outcome"] + " tasks")
             out(f"task      {r['outcome']:9} {lab}")
     return n, unmatched

@@ -1,0 +1,7 @@
+# Tools for the checks in QA.md. The code in this repository doesn't need them to run.
+actionlint-py==1.7.12.25
+coverage==7.18.0
+jsonschema==4.26.0
+regex==2026.12.19
+ruff==0.17.8
+shellcheck-py==0.12.0.1

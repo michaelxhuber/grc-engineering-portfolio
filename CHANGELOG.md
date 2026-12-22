@@ -2,6 +2,16 @@
 
 All notable changes to this portfolio are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.7.0] - 2026-12-22
+
+### Added
+- [QA.md](QA.md): the test plan with test levels, bug severities, a definition of done, a release checklist and known limits. A bug report form asks for the same information.
+- CI also runs static checks for Python, shell scripts and workflows, a coverage limit for the collector, the Terraform checks and the comparison of the agent policy in OPA and Wasm. All checks run once a week.
+- Tests that fail if a test folder doesn't run in CI, a tool has no fixed version, a documented test count is wrong or a link points to a missing heading.
+
+### Fixed
+- The ITGC push to KaitoSec stops with an error when the answer to a bulk update misses results.
+
 ## [1.6.2] - 2026-12-22
 
 ### Fixed

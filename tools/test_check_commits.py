@@ -35,7 +35,7 @@ class MessageTests(unittest.TestCase):
     def test_agent_lines_and_session_links_fail_in_every_spelling(self):
         for text in (f"Fix\n\nCo-Authored-By: {AGENT} Opus <noreply@anthropic.com>",
                      f"Fix\n\nco-authored-by:{AGENT.lower()} <x@users.noreply.github.com>",
-                     f"Fix\r\n\r\n  CO-AUTHORED-BY: Bot <noreply@anthropic.com>\r\n",
+                     "Fix\r\n\r\n  CO-AUTHORED-BY: Bot <noreply@anthropic.com>\r\n",
                      f"Fix\n\n{AGENT}-Session: {SESSION}", f"Fix\n\n{AGENT.lower()}-session : abc",
                      f"Fix, see {SESSION}", f"Fix [thread]({SESSION.replace('session_', 'project/chan_')}#x)",
                      "Fix\n\nwww.CLAUDE.AI/share/abc"):
