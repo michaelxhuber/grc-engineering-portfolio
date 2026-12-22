@@ -814,6 +814,8 @@ class SyncEraChangeAndTestingTests(unittest.TestCase):
         self.base = self.mk_commit("base", [], 31 * 24, "Earlier change")
         self.pulls = {}
         self.reviews = {}
+        self.pr_details = {}
+        self.check_runs = {}
         self.runs = []
         self.patches = [
             patch.object(collect, "NOW", self.now),
@@ -835,6 +837,11 @@ class SyncEraChangeAndTestingTests(unittest.TestCase):
     def fake_gh(self, args):
         if args == ["api", "repos/example-org/config-repo/commits/base"]:
             return self.base
+        if args[0] == "api" and len(args) == 2 and "/pulls/" in args[1]:
+            return self.pr_details[int(args[1].rsplit("/", 1)[1])]
+        if args[0] == "api" and len(args) == 2 and args[1].endswith("/check-runs?per_page=100"):
+            runs = self.check_runs[args[1].split("/")[4]]
+            return {"total_count": len(runs), "check_runs": runs}
         if args[0] == "api":
             self.assertEqual(args[2:], ["--paginate", "--slurp"])
             self.assertTrue(args[1].startswith("repos/example-org/config-repo/"))
@@ -891,6 +898,71 @@ class SyncEraChangeAndTestingTests(unittest.TestCase):
                 ok, detail, _ = collect.change_management()
                 self.assertFalse(ok)
                 self.assertIn("1 via merged PR, 0 without verified PR, PRs without verified approval: 1 (#101)", detail)
+
+    def owner_merged(self, sha, number, merger="owner", runs=None):
+        pr = self.merged_pr(sha, number)
+        self.reviews[number] = []
+        self.pr_details[number] = dict(pr, merged_by={"login": merger, "type": "User"})
+        before = (self.now - collect.dt.timedelta(minutes=5)).isoformat()
+        self.check_runs[pr["head"]["sha"]] = runs if runs is not None else [
+            {"name": "tests", "status": "completed", "conclusion": "success", "completed_at": before}]
+        return pr
+
+    def test_owner_merge_after_green_checks_is_the_compensating_control(self):
+        self.commits = [self.mk_commit("s1", ["base"], 1, "Fix test (#101)")]
+        self.owner_merged("s1", 101)
+        ok, detail, _ = collect.change_management()
+        self.assertFalse(ok, "without ISMS_CHANGE_OWNER_MERGE an owner merge is not a review")
+        with patch.object(collect, "OWNER_MERGE", "Owner"):
+            ok, detail, _ = collect.change_management()
+            self.assertTrue(ok, detail)
+            self.assertIn("merged by the owner after passing checks (compensating control): 1, "
+                          "PRs without verified approval: 0", detail)
+
+    def test_owner_merge_without_passing_checks_fails(self):
+        self.commits = [self.mk_commit("s1", ["base"], 1, "Fix test (#101)")]
+        before = (self.now - collect.dt.timedelta(minutes=5)).isoformat()
+        earlier = (self.now - collect.dt.timedelta(minutes=9)).isoformat()
+        after = (self.now + collect.dt.timedelta(minutes=5)).isoformat()
+        ok_run = {"name": "tests", "status": "completed", "conclusion": "success", "completed_at": before}
+        for label, merger, runs in (
+            ("other merger", "someone-else", None),
+            ("no checks", "owner", []),
+            ("failed check", "owner", [ok_run, dict(ok_run, name="lint", conclusion="failure")]),
+            ("still running", "owner", [dict(ok_run, status="in_progress", completed_at=None)]),
+            ("green only after merge", "owner", [dict(ok_run, completed_at=after)]),
+            ("last run before merge failed", "owner", [dict(ok_run, completed_at=earlier),
+                                                       dict(ok_run, conclusion="failure")]),
+            ("only skipped", "owner", [dict(ok_run, conclusion="skipped")]),
+        ):
+            with self.subTest(case=label), patch.object(collect, "OWNER_MERGE", "owner"):
+                self.owner_merged("s1", 101, merger=merger, runs=runs)
+                ok, detail, _ = collect.change_management()
+                self.assertFalse(ok, label)
+                self.assertIn("PRs without verified approval: 1 (#101)", detail)
+
+    def test_owner_merge_accepts_a_cancelled_run_superseded_by_a_pass(self):
+        self.commits = [self.mk_commit("s1", ["base"], 1, "Fix test (#101)")]
+        earlier = (self.now - collect.dt.timedelta(minutes=9)).isoformat()
+        before = (self.now - collect.dt.timedelta(minutes=5)).isoformat()
+        self.owner_merged("s1", 101, runs=[
+            {"name": "contract", "status": "completed", "conclusion": "cancelled", "completed_at": earlier},
+            {"name": "contract", "status": "completed", "conclusion": "success", "completed_at": before}])
+        with patch.object(collect, "OWNER_MERGE", "owner"):
+            self.assertTrue(collect.change_management()[0])
+
+    def test_owner_merge_with_truncated_check_runs_fails_closed(self):
+        self.commits = [self.mk_commit("s1", ["base"], 1, "Fix test (#101)")]
+        self.owner_merged("s1", 101)
+        real = self.fake_gh
+        def truncated(args):
+            out = real(args)
+            if isinstance(out, dict) and "total_count" in out:
+                out = dict(out, total_count=out["total_count"] + 100)
+            return out
+        with patch.object(collect, "OWNER_MERGE", "owner"), patch.object(collect, "gh_json", truncated):
+            with self.assertRaisesRegex(ValueError, "incomplete check-run evidence"):
+                collect.change_management()
 
     def test_first_parent_merges_pass_ignoring_branch_commits(self):
         self.commits = [

@@ -39,6 +39,9 @@ TEST_REPO = ENV("ISMS_TEST_REPO", "")        # GitHub owner/name checked by A.8.
 TEST_WORKFLOW = ENV("ISMS_TEST_WORKFLOW", "")  # CI workflow checked by A.8.29 (defaults to ISMS_CI_WORKFLOW)
 TEST_JOB = ENV("ISMS_TEST_JOB", "tests")
 MERGE_AUDIT_JOB = ENV("ISMS_MERGE_AUDIT_JOB", "merge-audit")
+# GitHub login of a solo owner. When set, a PR without an independent approval still counts if this
+# owner merged it after every check on its final commit had passed (a documented compensating control).
+OWNER_MERGE = ENV("ISMS_CHANGE_OWNER_MERGE", "")
 CONFIG_REPO = ENV("ISMS_CONFIG_REPO", "")       # GitHub owner/name of the server configuration repository
 BRIDGE_LOG = Path(ENV("ISMS_BRIDGE_LOG", str(Path.home() / ".sync-bridge.log")))
 BRIDGE_UNIT = ENV("ISMS_BRIDGE_UNIT", "sync-bridge.service")
@@ -220,6 +223,41 @@ def _approved(pr):
     return bool(approvals)
 
 
+def _owner_merged_after_green_checks(pr):
+    """Compensating control for a solo owner: the owner merged the PR after its checks passed.
+
+    It proves less than an independent approval. It shows that a named owner account merged the final
+    commit and that every check on that commit had passed before the merge; it cannot show who wrote it.
+    """
+    if not OWNER_MERGE:
+        return False
+    full = gh_json(["api", f"repos/{CHANGE_REPO}/pulls/{pr['number']}"])
+    merged_by = full.get("merged_by") or {}
+    head = pr["head"]["sha"]
+    if (full.get("number") != pr["number"] or full.get("head", {}).get("sha") != head
+            or not full.get("merged_at") or merged_by.get("type") != "User"
+            or str(merged_by.get("login", "")).casefold() != OWNER_MERGE.casefold()):
+        return False
+    merged = ts(full["merged_at"])
+    data = gh_json(["api", f"repos/{CHANGE_REPO}/commits/{head}/check-runs?per_page=100"])
+    runs = data["check_runs"]
+    if data["total_count"] != len(runs):
+        raise ValueError("incomplete check-run evidence")
+    latest = {}
+    for run in runs:
+        if run.get("status") != "completed" or not run.get("completed_at"):
+            continue
+        done = ts(run["completed_at"])
+        if done > merged:
+            continue  # a run that finished after the merge cannot have informed it
+        name = run["name"]
+        if name not in latest or done >= latest[name][0]:
+            latest[name] = (done, run["conclusion"])
+    conclusions = [c for _, c in latest.values()]
+    return ("success" in conclusions
+            and all(c in ("success", "neutral", "skipped") for c in conclusions))
+
+
 # Each check returns (ok: bool, detail: str, evidence_time: datetime|None).
 # True without a time means that nothing happened that could be judged: collect() reports "stale".
 
@@ -230,11 +268,16 @@ def change_management():
     rows = _first_parent_commits_api(30)
     unmatched = 0
     unapproved = []
+    owner_merged = 0
     for sha, _ in rows:
         pr = _merged_pull_request(sha)
         if not pr:
             unmatched += 1
-        elif not _approved(pr):
+        elif _approved(pr):
+            continue
+        elif _owner_merged_after_green_checks(pr):
+            owner_merged += 1
+        else:
             unapproved.append(f"#{pr['number']}")
     audit_failures = []
     if MERGE_AUDIT_JOB:
@@ -244,6 +287,9 @@ def change_management():
                 audit_failures.append(str(run_info["databaseId"]))
     detail = (f"{len(rows)} first-parent changes to main in 30 days: {len(rows) - unmatched} via merged PR, "
               f"{unmatched} without verified PR, PRs without verified approval: {len(unapproved)}")
+    if OWNER_MERGE:
+        detail = detail.replace(", PRs without",
+                                f", merged by the owner after passing checks (compensating control): {owner_merged}, PRs without")
     if unapproved:
         detail += " (" + ", ".join(unapproved) + ")"
     if audit_failures:
