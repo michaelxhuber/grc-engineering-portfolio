@@ -13,6 +13,7 @@ This procedure implements ISO/IEC 27002 7.14 (secure disposal or re-use of equip
 - CIS Controls v8: 3.5
 - NIS2: Article 21(2)(i)
 - NIST CSF: PR.DS
+- SOC 2: CC6.5, C1.2
 
 ## Template
 

@@ -15,6 +15,7 @@ This register records the nature of each nonconformity in the Information Securi
 - NIST CSF: RS.AN, ID.IM
 - NIST RMF: Monitor
 - ISO 22301: 10.1
+- SOC 2: CC4.2
 
 ## Template
 

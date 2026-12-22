@@ -14,6 +14,7 @@ Ensure that authentication and account recovery provide assurance proportionate 
 - CIS Controls v8: 6
 - PCI DSS: 8.3, 8.4, 8.5
 - GDPR: Article 32
+- SOC 2: CC6.1, CC6.6
 
 ## Template
 

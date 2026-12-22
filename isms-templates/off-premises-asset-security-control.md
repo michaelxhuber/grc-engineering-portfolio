@@ -11,6 +11,7 @@ Protect assets used or stored outside the organization premises — laptops, mob
 
 - ISO 27002: 7.9
 - NIS2: Article 21(2)(i)
+- SOC 2: CC6.7
 
 ## Template
 

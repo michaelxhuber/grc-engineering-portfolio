@@ -13,6 +13,7 @@ Ensure networks and network devices are securely configured, managed, and monito
 - PCI DSS: 1.2.2, 1.2.7
 - NIST CSF: PR.IR-01
 - GDPR: Article 32
+- SOC 2: CC6.1, CC6.6
 
 ## Template
 

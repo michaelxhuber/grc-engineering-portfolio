@@ -11,6 +11,7 @@ Protect source code, build definitions, libraries, signing assets, and repositor
 
 - ISO 27002: 8.4
 - NIS2: Article 21(2)(i)
+- SOC 2: CC6.1, CC8.1
 
 ## Template
 

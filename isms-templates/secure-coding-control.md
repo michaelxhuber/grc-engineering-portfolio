@@ -11,6 +11,7 @@ Ensure secure coding practices are consistently applied so that common, preventa
 
 - ISO 27002: 8.28
 - NIS2: Article 21(3)
+- SOC 2: CC8.1
 
 ## Template
 

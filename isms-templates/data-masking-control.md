@@ -10,6 +10,7 @@ Ensure sensitive data — especially PII — is masked, pseudonymized, or anonym
 ## Framework mapping
 
 - ISO 27002: 8.11
+- SOC 2: C1.1
 
 ## Template
 

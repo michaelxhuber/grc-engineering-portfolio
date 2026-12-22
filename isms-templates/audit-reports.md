@@ -12,6 +12,7 @@ This record holds the internal ISMS audit reports of the organization and the re
 - ISO 27001: 9.2.1, 9.2.2, 7.5, 9.3.2, 10.2
 - NIS2: Article 21(4)
 - NIST RMF: Assess
+- SOC 2: CC1.2, CC4.1, CC4.2
 
 ## Template
 

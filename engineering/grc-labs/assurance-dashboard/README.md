@@ -2,7 +2,7 @@
 
 17-week GRC Engineering week 9 snapshot HTML, plus week 12 refresh.
 
-This dashboard runs as an independent lab. It is not part of the [offline site](../../../site/index.html).
+This dashboard runs as an independent lab.
 
 ## Run
 

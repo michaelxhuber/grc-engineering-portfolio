@@ -12,6 +12,7 @@ This policy sets how the organization protects its sites, facilities, equipment,
 - ISO 27002: 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.8, 7.9, 7.10, 7.12
 - NIS2: Article 21(2)(i)
 - PCI DSS: 9.1
+- SOC 2: CC6.4, CC6.5, CC6.7, A1.2
 
 ## Template
 

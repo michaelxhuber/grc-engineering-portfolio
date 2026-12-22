@@ -11,6 +11,7 @@ Ensure threat intelligence is collected, analyzed, and used at strategic, tactic
 
 - ISO 27002: 5.7
 - NIS2: Article 21(2)(a)
+- SOC 2: CC3.2, CC3.4, CC7.1
 
 ## Template
 

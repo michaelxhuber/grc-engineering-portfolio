@@ -11,6 +11,7 @@ This record logs each deletion of information from the organization systems and 
 
 - ISO 27002: 8.10, 7.14
 - GDPR: Article 17
+- SOC 2: CC6.5, C1.2
 
 ## Template
 

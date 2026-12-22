@@ -15,6 +15,7 @@ This policy sets one consistent, decision-oriented method for managing informati
 - NIST RMF: Prepare
 - NIST CSF: GV.RM
 - PCI DSS: 12.3
+- SOC 2: CC3.1, CC3.2, CC3.3, CC3.4, CC5.1
 
 ## Template
 

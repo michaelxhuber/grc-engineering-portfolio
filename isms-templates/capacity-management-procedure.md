@@ -12,6 +12,7 @@ This procedure implements Cloud Services Policy for the organization.
 - ISO 27002: 8.6, 8.16, 5.30, 5.29, 5.37
 - NIS2: Article 21(2)(e)
 - NIST CSF: DE.CM-01
+- SOC 2: A1.1
 
 ## Template
 

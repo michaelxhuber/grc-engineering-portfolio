@@ -11,6 +11,7 @@ This record is the visitor log of the organization.
 
 - ISO 27002: 7.2, 7.4, 6.6
 - NIST CSF: PR.AA-06
+- SOC 2: CC6.4
 
 ## Template
 

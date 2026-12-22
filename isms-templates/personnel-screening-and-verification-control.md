@@ -11,6 +11,7 @@ Ensure background verification of personnel is performed before employment or en
 
 - ISO 27002: 6.1
 - NIS2: Article 21(2)(i)
+- SOC 2: CC1.4
 
 ## Template
 

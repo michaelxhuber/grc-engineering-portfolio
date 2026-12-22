@@ -13,6 +13,7 @@ This record logs the results of all backup and restore tests on the organization
 - ISO 27001: 8.1
 - NIST CSF: PR.DS-11
 - ISO 22301: 8.5, 9.1
+- SOC 2: CC7.5, A1.3
 
 ## Template
 

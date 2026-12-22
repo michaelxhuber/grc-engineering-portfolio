@@ -12,6 +12,7 @@ This procedure defines how the organization reacts to a nonconformity in the Inf
 - ISO 27001: 10.1, 10.2
 - ISO 22301: 10.1, 10.2
 - NIS2: Article 21(2)(f)
+- SOC 2: CC4.2
 
 ## Template
 

@@ -10,6 +10,7 @@ Ensure the organization maintains and uses appropriate contacts with relevant au
 ## Framework mapping
 
 - ISO 27002: 5.5
+- SOC 2: CC2.3, CC7.4
 
 ## Template
 

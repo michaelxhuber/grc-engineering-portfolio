@@ -12,6 +12,7 @@ This procedure implements ISO/IEC 27002 8.9 (configuration management) for the o
 - ISO 27002: 8.9, 5.9, 8.32, 8.8, 5.37
 - NIS2: Article 21(2)(e)
 - NIST CSF: PR.PS-01
+- SOC 2: CC5.2, CC7.1, CC8.1
 
 ## Template
 

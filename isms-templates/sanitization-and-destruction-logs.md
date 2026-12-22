@@ -10,6 +10,7 @@ This record logs each sanitisation and destruction of the organization storage m
 ## Framework mapping
 
 - ISO 27002: 7.14, 8.10
+- SOC 2: CC6.5, C1.2
 
 ## Template
 

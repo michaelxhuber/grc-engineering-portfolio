@@ -11,6 +11,7 @@ This procedure implements ISO/IEC 27002 5.12 (classification of information) and
 
 - ISO 27002: 5.13, 5.9, 5.10, 5.12
 - GDPR: Article 25
+- SOC 2: C1.1
 
 ## Template
 

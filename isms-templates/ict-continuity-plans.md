@@ -13,6 +13,7 @@ This record holds the ICT continuity plans of the organization.
 - CIS Controls v8: 17.1
 - NIST CSF: RC.RP-01, ID.IM-01
 - ISO 22301: 8.4.5, 8.5
+- SOC 2: CC7.5, CC9.1, A1.2
 
 ## Template
 

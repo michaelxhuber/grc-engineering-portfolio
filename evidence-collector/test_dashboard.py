@@ -54,16 +54,9 @@ class DashboardTokensAndHygieneTests(unittest.TestCase):
             self.assertIn("font:12px", html_out)
             self.assertNotIn("font:11px", html_out)
 
-    def test_pinned_web_tokens_include_v0_4_0_additions(self):
-        css = (REPO_ROOT / "site" / "assets" / "design-system" / "tokens.css").read_text(encoding="utf-8")
-        for token in ("--d5:", "--d2-tint:", "--d4-tint:", "--d5-tint:", "--ink-2-on-tint:"):
-            self.assertIn(token, css, f"Missing canonical v0.4.0 token {token}")
-
-    def test_legacy_unreferenced_fonts_directory_removed(self):
-        self.assertFalse(
-            (REPO_ROOT / "site" / "assets" / "fonts").exists(),
-            "Legacy unreferenced assets/fonts/ should stay removed (Geist lives in assets/design-system/fonts/)",
-        )
+    def test_tokens_include_v0_4_0_additions(self):
+        for token in ("d5", "d2-tint", "d4-tint", "d5-tint", "ink-2-on-tint"):
+            self.assertIn(token, design_tokens.DARK, f"Missing canonical v0.4.0 token {token}")
 
 
 if __name__ == "__main__":

@@ -15,6 +15,7 @@ Ensure activities, exceptions, faults, and security-relevant events are logged w
 - CIS Controls v8: 8
 - PCI DSS: 10.1, 10.2
 - GDPR: Article 32
+- SOC 2: CC2.1, CC7.2
 
 ## Template
 

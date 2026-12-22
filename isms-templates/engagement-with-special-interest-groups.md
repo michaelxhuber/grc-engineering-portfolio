@@ -10,6 +10,7 @@ Ensure the organization maintains membership in and benefit from relevant securi
 ## Framework mapping
 
 - ISO 27002: 5.6
+- SOC 2: CC2.3, CC3.2
 
 ## Template
 

@@ -11,6 +11,7 @@ Ensure a formal, communicated, and consistently applied disciplinary process exi
 
 - ISO 27002: 6.4
 - NIS2: Article 21(2)(i)
+- SOC 2: CC1.1, CC1.5
 
 ## Template
 

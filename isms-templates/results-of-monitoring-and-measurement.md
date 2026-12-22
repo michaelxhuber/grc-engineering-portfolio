@@ -13,6 +13,7 @@ This record holds the results of monitoring and measurement of the information s
 - NIS2: Article 21(4), Article 21(2)(f)
 - NIST CSF: ID.IM
 - NIST RMF: Monitor
+- SOC 2: CC2.1, CC4.1
 
 ## Template
 

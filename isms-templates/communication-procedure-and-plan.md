@@ -11,6 +11,7 @@ This procedure implements Business Continuity Policy for the organization.
 
 - ISO 27001: 7.4
 - ISO 22301: 7.4, 8.4.2.1, 8.4.2.2, 8.4.2.3, 8.4.2.4, 8.4.3, 8.4.3.1, 8.4.3.2
+- SOC 2: CC2.2, CC2.3, CC7.4
 
 ## Template
 

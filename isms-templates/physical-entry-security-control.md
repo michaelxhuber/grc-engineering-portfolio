@@ -10,6 +10,7 @@ Ensure only authorized people enter secure areas, and that entry through all acc
 ## Framework mapping
 
 - ISO 27002: 7.2
+- SOC 2: CC6.4
 
 ## Template
 

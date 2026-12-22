@@ -10,6 +10,7 @@ Ensure information security is integrated into project management for all projec
 ## Framework mapping
 
 - ISO 27002: 5.8
+- SOC 2: CC3.4, CC8.1
 
 ## Template
 

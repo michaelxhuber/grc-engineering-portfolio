@@ -11,6 +11,7 @@ Ensure the Information Security Policy and its topic-specific policies are curre
 
 - ISO 27002: 5.1, 5.2, 5.35
 - NIS2: Article 21(2)(a), Article 21(2)(d), Article 21(2)(f), Article 21(2)(i)
+- SOC 2: CC2.2, CC5.3
 
 ## Template
 

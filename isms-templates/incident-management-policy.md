@@ -15,6 +15,7 @@ This policy sets how the organization prepares for, reports, assesses, responds 
 - NIS2: Article 21(2)(b), Article 23
 - PCI DSS: 12.10
 - GDPR: Article 32
+- SOC 2: CC7.3, CC7.4, CC7.5
 
 ## Template
 

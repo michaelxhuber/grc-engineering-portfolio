@@ -11,6 +11,7 @@ Ensure every user endpoint device (laptop, desktop, smartphone, tablet) that sto
 
 - ISO 27002: 7.13, 8.1
 - NIS2: Article 21(2)(i)
+- SOC 2: CC6.6, CC6.7, CC6.8
 
 ## Template
 

@@ -12,6 +12,7 @@ This policy sets how the organization records events in logs, protects the logs,
 - ISO 27002: 8.15, 8.16
 - NIS2: Article 21(2)(b)
 - PCI DSS: 10.2, 10.4
+- SOC 2: CC2.1, CC7.2
 
 ## Template
 

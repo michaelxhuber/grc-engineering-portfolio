@@ -13,6 +13,7 @@ This record captures the organization's threat intelligence sources, landscape a
 - ISO 27001: 6.1.2, 9.1
 - NIST CSF: ID.RA-03
 - NIST RMF: Monitor
+- SOC 2: CC3.2, CC3.4
 
 ## Template
 

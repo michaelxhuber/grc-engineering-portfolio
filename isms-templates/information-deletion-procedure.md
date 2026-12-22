@@ -12,6 +12,7 @@ This procedure implements Asset Management Policy for the organization.
 - ISO 27002: 5.12, 7.14, 8.10, 5.33, 5.34
 - NIST CSF: PR.DS, ID.AM-08
 - GDPR: Article 5(1)(e), Article 17
+- SOC 2: CC6.5, C1.2
 
 ## Template
 

@@ -16,11 +16,11 @@ fi
 
 ruff check . .agents/skills
 
-# site/ is frozen. The hook has no .sh suffix.
+# The hook has no .sh suffix.
 scripts=()
 while IFS= read -r file; do
   scripts+=("$file")
-done < <(git ls-files '*.sh' '.githooks/*' | grep -v '^site/')
+done < <(git ls-files '*.sh' '.githooks/*')
 if (( ${#scripts[@]} == 0 )); then
   echo "No shell scripts found. Run this inside the git repository." >&2
   exit 1

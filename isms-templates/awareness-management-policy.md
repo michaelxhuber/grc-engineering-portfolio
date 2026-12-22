@@ -14,6 +14,7 @@ This policy sets how the organization makes all personnel aware of information s
 - NIS2: Article 21(2)(g), Article 21(2)(i)
 - NIST CSF: PR.AT
 - PCI DSS: 12.6
+- SOC 2: CC1.4, CC1.5, CC2.2
 
 ## Template
 

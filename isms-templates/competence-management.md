@@ -10,6 +10,7 @@ Ensure personnel with business continuity responsibilities have, and maintain, t
 ## Framework mapping
 
 - ISO 22301: 7.2
+- SOC 2: CC1.4
 
 ## Template
 

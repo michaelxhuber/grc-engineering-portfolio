@@ -10,6 +10,7 @@ Ensure that work within secure areas is controlled — access limited to those w
 ## Framework mapping
 
 - ISO 27002: 7.6
+- SOC 2: CC6.4
 
 ## Template
 

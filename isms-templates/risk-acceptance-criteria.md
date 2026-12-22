@@ -11,6 +11,7 @@ This record defines when the organization can accept information security risk, 
 
 - ISO 27001: 6.1.3, 8.3
 - NIST RMF: Prepare, Authorize
+- SOC 2: CC3.1, CC5.1
 
 ## Template
 

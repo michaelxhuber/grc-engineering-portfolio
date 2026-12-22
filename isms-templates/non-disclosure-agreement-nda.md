@@ -10,6 +10,7 @@ This record maintains the organization's register of executed confidentiality an
 ## Framework mapping
 
 - ISO 27002: 6.6, 5.19, 6.2
+- SOC 2: CC2.3, CC9.2, C1.1
 
 ## Template
 

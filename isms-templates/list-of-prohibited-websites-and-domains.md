@@ -12,6 +12,7 @@ This record is the authorised register of website categories and specific domain
 - ISO 27002: 8.23, 5.10
 - CIS Controls v8: 9.2
 - NIST CSF: PR.AA-05
+- SOC 2: CC6.6
 
 ## Template
 

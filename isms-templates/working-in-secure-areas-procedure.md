@@ -10,6 +10,7 @@ This procedure implements Physical Security Policy for the organization.
 ## Framework mapping
 
 - ISO 27002: 7.6, 7.2, 7.7, 7.1
+- SOC 2: CC6.4
 
 ## Template
 

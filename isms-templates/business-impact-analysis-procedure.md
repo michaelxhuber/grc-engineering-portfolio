@@ -10,6 +10,7 @@ This procedure implements Business Continuity Policy for the organization.
 ## Framework mapping
 
 - ISO 22301: 8.2, 8.2.1, 8.2.2
+- SOC 2: CC3.2, CC9.1
 
 ## Template
 

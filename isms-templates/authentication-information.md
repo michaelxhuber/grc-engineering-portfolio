@@ -10,6 +10,7 @@ This record inventories approved authentication implementations and authenticato
 ## Framework mapping
 
 - ISO 27002: 5.17, 8.5
+- SOC 2: CC6.1, CC6.2
 
 ## Template
 

@@ -31,7 +31,7 @@ The functional tests use synthetic data and need no cloud account. CI downloads 
 
 | Job | What it protects against |
 |---|---|
-| Site, Python tests, and OSCAL 1.2.2 schema | Bugs in the tools, broken links, invalid OSCAL files |
+| Repository, Python tests, and OSCAL 1.2.2 schema | Bugs in the tools, broken links, invalid OSCAL files |
 | Static checks and collector coverage | Typical code mistakes, collector code without tests (at least 88% combined statement and branch coverage) |
 | Collector tests on the oldest supported Python | Code that needs a newer Python than the documentation says |
 | OPA / Rego and Conftest fail-closed checks | Policies that let a broken configuration pass |

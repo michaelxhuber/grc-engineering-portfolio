@@ -14,6 +14,7 @@ This record is the documented information that ISO/IEC 27001:2022 7.2 d) require
 - NIS2: Article 20(2), Article 21(2)(g)
 - CIS Controls v8: 14
 - NIST CSF: PR.AT-01, PR.AT-02
+- SOC 2: CC1.4
 
 ## Template
 

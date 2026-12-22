@@ -10,6 +10,7 @@ Ensure the Business Continuity Management System as a whole operates, is governe
 ## Framework mapping
 
 - ISO 22301: 4.1, 4.2, 4.2.1, 4.2.2, 4.3, 4.3.2, 4.4, 5.1, 5.2, 5.2.1, 5.2.2, 5.3, 6.1, 6.1.1, 6.1.2, 6.2, 6.2.1, 6.2.2, 6.3, 7.1, 7.4, 7.5, 7.5.1, 7.5.2, 7.5.3, 8.1, 8.2, 8.2.1, 9.1, 9.2, 9.2.1, 9.2.2, 9.3, 9.3.1, 9.3.2, 9.3.3, 10.1, 10.2
+- SOC 2: CC4.1, CC9.1
 
 ## Template
 

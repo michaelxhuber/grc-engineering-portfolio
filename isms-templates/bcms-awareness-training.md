@@ -10,6 +10,7 @@ Ensure personnel are aware of the business continuity policy, their role in it, 
 ## Framework mapping
 
 - ISO 22301: 7.3
+- SOC 2: CC1.4, CC2.2
 
 ## Template
 

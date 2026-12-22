@@ -12,6 +12,7 @@ Ensure audit and assessment testing of operational information systems is planne
 - ISO 27002: 8.34
 - NIST RMF: Assess
 - ISO 27001: 9.2
+- SOC 2: CC4.1
 
 ## Template
 

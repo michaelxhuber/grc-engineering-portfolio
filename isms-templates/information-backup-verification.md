@@ -14,6 +14,7 @@ Ensure backups of information, software, and systems are taken on schedule, prot
 - NIST CSF: PR.DS-11
 - CIS Controls v8: 11
 - GDPR: Article 32
+- SOC 2: CC7.5, A1.2, A1.3
 
 ## Template
 

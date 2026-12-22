@@ -14,6 +14,7 @@ This policy is the business continuity policy of the organization (ISO 22301 cla
 - NIS2: Article 21(2)(c)
 - NIST CSF: RC.RP
 - GDPR: Article 32
+- SOC 2: CC7.5, CC9.1, A1.2, A1.3
 
 ## Template
 

@@ -16,6 +16,7 @@ This policy sets how the organization manages information security and continuit
 - CIS Controls v8: 15
 - PCI DSS: 12.8, 12.9
 - GDPR: Article 32
+- SOC 2: CC2.3, CC9.2
 
 ## Template
 

@@ -13,6 +13,7 @@ This record is the approved communication matrix for the organization's ISMS.
 - ISO 27002: 5.5, 5.26, 6.8
 - NIS2: Article 23
 - NIST CSF: GV.RR-02, RS.CO
+- SOC 2: CC2.2, CC2.3, CC7.4
 
 ## Template
 

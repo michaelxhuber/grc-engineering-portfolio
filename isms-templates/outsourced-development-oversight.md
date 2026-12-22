@@ -10,6 +10,7 @@ Ensure outsourced and externally contracted system development meets the organiz
 ## Framework mapping
 
 - ISO 27002: 8.30
+- SOC 2: CC8.1, CC9.2
 
 ## Template
 

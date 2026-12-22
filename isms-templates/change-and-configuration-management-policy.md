@@ -13,6 +13,7 @@ This policy sets how the organization plans, approves, tests, implements, and re
 - ISO 22301: 6.3
 - NIS2: Article 21(2)(e), Article 21(3)
 - PCI DSS: 2.2, 6.5.1
+- SOC 2: CC5.2, CC7.1, CC8.1
 
 ## Template
 

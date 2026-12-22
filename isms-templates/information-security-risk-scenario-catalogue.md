@@ -12,6 +12,7 @@ This record lists the information security risk scenarios that the organization 
 - ISO 27001: 6.1.2, 6.1.3, 8.2
 - NIST CSF: ID.RA
 - NIST RMF: Select
+- SOC 2: CC3.2, CC3.3
 
 ## Template
 

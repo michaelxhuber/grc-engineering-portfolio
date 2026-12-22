@@ -12,6 +12,7 @@ This record documents the collection, preservation, and chain of custody of evid
 - ISO 27002: 5.28, 8.15, 5.33
 - CIS Controls v8: 17.6
 - NIST CSF: RS.AN-03
+- SOC 2: CC7.4
 
 ## Template
 

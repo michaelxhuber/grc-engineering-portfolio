@@ -15,6 +15,7 @@ This procedure implements Logging and Monitoring Policy for the organization.
 - NIST CSF: DE.CM-01, DE.CM, DE.AE-02
 - NIST RMF: Monitor
 - ISO 27001: 9.1
+- SOC 2: CC7.2, CC7.3
 
 ## Template
 

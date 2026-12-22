@@ -11,6 +11,7 @@ Ensure information security responsibilities that remain valid after termination
 
 - ISO 27002: 6.5
 - NIS2: Article 21(2)(i)
+- SOC 2: CC1.1, C1.1
 
 ## Template
 

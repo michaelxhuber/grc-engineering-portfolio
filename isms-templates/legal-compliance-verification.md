@@ -10,6 +10,7 @@ Ensure legal, statutory, regulatory, and contractual requirements relevant to in
 ## Framework mapping
 
 - ISO 27002: 5.31
+- SOC 2: CC3.1
 
 ## Template
 

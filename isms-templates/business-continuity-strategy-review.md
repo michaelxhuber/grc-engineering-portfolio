@@ -10,6 +10,7 @@ Ensure business continuity strategies and solutions remain adequate to continue 
 ## Framework mapping
 
 - ISO 22301: 8.3, 8.3.1, 8.3.2, 8.3.3, 8.3.4
+- SOC 2: CC9.1, A1.2
 
 ## Template
 

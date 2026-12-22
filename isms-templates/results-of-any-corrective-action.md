@@ -13,6 +13,7 @@ This record gives the results of each corrective action in the Information Secur
 - NIS2: Article 21(4), Article 20, Article 20(1), Article 23
 - NIST CSF: DE.AE, GV.PO, ID.IM, ID.IM-01
 - ISO 22301: 10.1
+- SOC 2: CC4.2
 
 ## Template
 

@@ -14,6 +14,7 @@ This procedure implements Human Resources Security Policy for the organization.
 - GDPR: Article 13, Article 14, Article 10
 - NIST CSF: PR.AA-01, PR.AA-02
 - PCI DSS: 12.7
+- SOC 2: CC1.4
 
 ## Template
 

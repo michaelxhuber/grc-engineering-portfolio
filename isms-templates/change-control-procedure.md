@@ -14,6 +14,7 @@ This procedure implements Change and Configuration Management Policy for the org
 - NIS2: Article 21(2)(e)
 - NIST CSF: PR.PS-01
 - ISO 27001: 6.3, 8.1
+- SOC 2: CC3.4, CC8.1
 
 ## Template
 

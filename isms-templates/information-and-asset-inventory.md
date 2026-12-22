@@ -12,6 +12,7 @@ This record is the authoritative inventory of the organization's information and
 - ISO 27002: 5.9
 - NIST RMF: Categorize
 - PCI DSS: 12.5
+- SOC 2: CC2.1, CC3.2, CC6.1
 
 ## Template
 

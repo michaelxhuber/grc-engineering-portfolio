@@ -6,12 +6,11 @@ Notes for AI coding agents (Claude Code, Codex, Cursor, Copilot and others) and 
 
 A public GRC engineering portfolio:
 - `isms-templates/`: 205 ISO/IEC 27001:2022 templates.
-- `portfolio/`: the library, Statement of Applicability, processes and CIS crosswalk.
+- `portfolio/`: the library, Statement of Applicability and processes.
 - `evidence-collector/`: the Annex A evidence collector with NIST OSCAL 1.2.2 output.
 - `engineering/`: an AWS compliance-as-code pipeline, GRC labs and an OSCAL lookup CLI.
-- `site/`: an offline site.
 
-Change everything here, through pull requests, with one exception: `site/` and `isms-templates/` are frozen. `traceability.json` pins their content, and `tools/check_frozen.py` fails in CI on any change to them.
+Change everything here, through pull requests, with one exception: `isms-templates/` is frozen. `traceability.json` pins its content, and `tools/check_frozen.py` fails in CI on any change to it.
 
 `evidence-collector/` reads all host-specific values from `ISMS_*` environment variables. Keep host names, unit names and metric prefixes out of the code and in those variables.
 
@@ -24,7 +23,7 @@ Run everything with one command before you open a pull request:
 ```
 
 It runs:
-- `tools/check-site.py`: links, privacy and binary checks.
+- `tools/check_repo.py`: links, privacy and binary checks.
 - `tools/validate_templates.py`: template structure and framework clause IDs.
 - `tools/check_commits.py`: addresses, AI lines, session links and task IDs in commits you have not merged yet.
 - All the Python unit test suites.

@@ -13,6 +13,7 @@ This record is the quarterly ISMS management report of the organization.
 - ISO 27002: 5.36
 - NIST RMF: Authorize
 - NIST CSF: GV.RM-01
+- SOC 2: CC2.1, CC4.1, CC4.2
 
 ## Template
 

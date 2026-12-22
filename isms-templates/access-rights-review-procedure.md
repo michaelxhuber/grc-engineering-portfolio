@@ -12,6 +12,7 @@ This procedure implements Access Management Policy for the organization.
 - ISO 27002: 5.15, 5.16, 5.18, 8.2
 - CIS Controls v8: 6
 - PCI DSS: 7.2, 8.2
+- SOC 2: CC6.2, CC6.3
 
 ## Template
 

@@ -11,6 +11,7 @@ This policy sets how the organization acquires, uses, manages, and exits cloud s
 
 - ISO 27002: 5.23, 8.6, 8.10
 - NIS2: Article 21(2)(d)
+- SOC 2: CC9.2, A1.1
 
 ## Template
 

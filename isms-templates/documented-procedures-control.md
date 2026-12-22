@@ -12,6 +12,7 @@ Ensure information processing activities are governed by documented operating pr
 - ISO 27002: 5.37
 - NIS2: Article 21(2)(a), Article 21(2)(c), Article 21(2)(e)
 - ISO 27001: 7.5
+- SOC 2: CC5.3
 
 ## Template
 

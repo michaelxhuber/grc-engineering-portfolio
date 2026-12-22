@@ -10,6 +10,7 @@ Prevent unauthorised use of utility programs and diagnostic tools that can bypas
 ## Framework mapping
 
 - ISO 27002: 8.18
+- SOC 2: CC6.1, CC6.8
 
 ## Template
 

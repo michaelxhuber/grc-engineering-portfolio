@@ -11,6 +11,7 @@ Ensure cloud services are acquired, used, managed, and exited in line with the o
 
 - ISO 27002: 5.23
 - NIS2: Article 21(2)(d)
+- SOC 2: CC9.2
 
 ## Template
 

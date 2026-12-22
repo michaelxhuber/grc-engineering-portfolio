@@ -14,6 +14,7 @@ This policy sets the security requirements for the development of software and w
 - NIST CSF: PR.PS-06
 - CIS Controls v8: 16
 - PCI DSS: 6.1, 6.2, 6.5
+- SOC 2: CC5.2, CC8.1
 
 ## Template
 

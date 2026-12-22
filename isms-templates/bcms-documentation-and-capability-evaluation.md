@@ -10,6 +10,7 @@ Ensure business continuity documentation and capabilities are evaluated at plann
 ## Framework mapping
 
 - ISO 22301: 8.6
+- SOC 2: CC4.1, A1.3
 
 ## Template
 

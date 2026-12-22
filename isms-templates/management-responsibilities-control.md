@@ -11,6 +11,7 @@ Ensure management actively requires and enables all personnel to apply informati
 
 - ISO 27002: 5.4
 - ISO 27001: 5.3
+- SOC 2: CC1.1, CC1.3, CC1.5, CC2.2
 
 ## Template
 

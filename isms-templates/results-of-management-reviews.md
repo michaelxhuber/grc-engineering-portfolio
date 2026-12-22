@@ -13,6 +13,7 @@ This record contains the results of one management review of the organization un
 - ISO 22301: 9.3.3
 - NIS2: Article 20(1)
 - NIST CSF: GV.RR
+- SOC 2: CC1.2, CC4.1, CC4.2
 
 ## Template
 

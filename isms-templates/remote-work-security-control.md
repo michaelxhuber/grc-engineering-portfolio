@@ -11,6 +11,7 @@ Ensure that working outside the organization premises — home office, mobile, t
 
 - ISO 27002: 6.7
 - NIS2: Article 21(2)(i)
+- SOC 2: CC6.6, CC6.7
 
 ## Template
 

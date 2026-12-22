@@ -10,6 +10,7 @@ Ensure communication and warning during a disruption is structured, timely, and 
 ## Framework mapping
 
 - ISO 22301: 8.4.3, 8.4.3.1, 8.4.3.2
+- SOC 2: CC2.2, CC2.3, CC7.4
 
 ## Template
 

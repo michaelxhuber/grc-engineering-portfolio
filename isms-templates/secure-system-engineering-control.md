@@ -11,6 +11,7 @@ Ensure systems are designed and built on established secure engineering principl
 
 - ISO 27002: 8.27
 - NIS2: Article 21(3)
+- SOC 2: CC8.1
 
 ## Template
 

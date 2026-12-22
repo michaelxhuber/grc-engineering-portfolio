@@ -10,6 +10,7 @@ Ensure business continuity plans are documented to a usable standard, kept curre
 ## Framework mapping
 
 - ISO 22301: 8.4.4, 8.4.4.1, 8.4.4.2, 8.4.4.3
+- SOC 2: CC7.5, CC9.1
 
 ## Template
 

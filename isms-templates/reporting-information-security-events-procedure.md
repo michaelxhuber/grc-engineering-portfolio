@@ -12,6 +12,7 @@ This procedure implements Incident Management Policy for the organization.
 - ISO 27002: 6.8, 5.24, 5.26
 - GDPR: Article 33, Article 34
 - NIS2: Article 23
+- SOC 2: CC2.2, CC2.3, CC7.3
 
 ## Template
 

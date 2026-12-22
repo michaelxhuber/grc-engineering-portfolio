@@ -13,6 +13,7 @@ This procedure implements IT Security Policy for the organization.
 - NIS2: Article 21(2)(h)
 - CIS Controls v8: 3.11
 - NIST CSF: PR.DS-01, PR.DS-02
+- SOC 2: CC6.1, CC6.7
 
 ## Template
 

@@ -10,6 +10,7 @@ This procedure implements ISO/IEC 27002 5.37 (documented operating procedures) f
 ## Framework mapping
 
 - ISO 27002: 5.37, 8.32, 8.9, 5.9
+- SOC 2: CC5.3, CC8.1
 
 ## Template
 

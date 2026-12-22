@@ -12,6 +12,7 @@ This register identifies the interested parties that are relevant to the ISMS of
 - ISO 27001: 4.2, 4.1, 9.3
 - ISO 27002: 5.31
 - NIST RMF: Prepare
+- SOC 2: CC2.3, CC3.1
 
 ## Template
 

@@ -11,6 +11,7 @@ Ensure that security mechanisms, service levels, and security requirements of ne
 
 - ISO 27002: 8.21
 - NIS2: Article 21(2)(e)
+- SOC 2: CC6.6, CC9.2
 
 ## Template
 

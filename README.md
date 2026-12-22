@@ -51,7 +51,7 @@ A reporting job needs one CSV file. In the [IAM access review](engineering/compl
 
 I set a renewal threshold of 14 days for HTTPS certificates. In the [offline test](evidence-collector/test_collect.py#L704-L724 "test_cryptography_tls_trust_and_expiry"), a trusted certificate with exactly 14 days left passes. Move its expiry one second earlier and it fails. Even during the 24-hour evidence window, a certificate can cross that threshold.
 
-The [collector](evidence-collector/README.md) checks 14 Annex A controls using Linux and GitHub data, including approval of merged changes. [Configure it](evidence-collector/CONFIGURATION.md) for your own host. It writes NIST OSCAL 1.2.2 Assessment Results and a CycloneDX 1.6 SBOM. All 168 collector tests run offline. [Run the certificate and approval tests](evidence-collector/CASE-STUDY.md#reproduce-the-boundary-offline) with Python 3.
+The [collector](evidence-collector/README.md) checks 14 Annex A controls using Linux and GitHub data, including approval of merged changes. [Configure it](evidence-collector/CONFIGURATION.md) for your own host. It writes NIST OSCAL 1.2.2 Assessment Results and a CycloneDX 1.6 SBOM. All 167 collector tests run offline. [Run the certificate and approval tests](evidence-collector/CASE-STUDY.md#reproduce-the-boundary-offline) with Python 3.
 
 ### [AI agent authorization](engineering/mcp-policy-gate/CASE-STUDY.md) · A.8.2
 
@@ -65,7 +65,7 @@ The [Statement of Applicability](portfolio/soa.md) records design decisions for 
 
 The [traceability records](traceability.json) show which parts I've tested. Each entry links a requirement to its implementation, test, evidence ID and coverage. No entry claims full coverage: each check tests a part of its control. For example, A.8.2 has separate entries for the agent's policy and the runtime test that checks whether the tool received a call. [CI checks these links](tools/validate_templates.py).
 
-The [seven engineering labs](engineering/grc-labs/README.md) include IAM auditing and an IT general controls workbook. I use the [offline NIST lookup](engineering/oscal-control-lookup/README.md) and [CIS Ubuntu crosswalk](portfolio/cis-crosswalk.md) to find related requirements.
+The [seven engineering labs](engineering/grc-labs/README.md) include IAM auditing and an IT general controls workbook. I use the [offline NIST lookup](engineering/oscal-control-lookup/README.md) to find related requirements.
 
 ## Adapt or review the templates
 
@@ -96,17 +96,6 @@ cd grc-engineering-portfolio
 
 The [runner](scripts/verify-all.sh) lists each group that passed or was skipped. `OK` means every group passed. `PARTIAL` exits successfully when optional checks were skipped. A failed check stops the run with a nonzero exit. [GitHub Actions](.github/workflows/checks.yml) runs on pull requests and every Monday. Its `QA gate` summarizes the tests, dependency audits, policy checks, privacy scans and NIST OSCAL schema validation. The [QA plan](QA.md) explains the test levels, how bugs are handled and what must be true before a release.
 
-<details>
-<summary>Explore the offline site</summary>
-
-The [site](site/index.html) and [templates](isms-templates/) are frozen since v1.1.0. Later releases change only wording and the sample report ([changelog](CHANGELOG.md)). From the repository root, run the following command and open <http://localhost:8000>.
-
-```bash
-python3 -m http.server 8000 --bind localhost --directory site
-```
-
-</details>
-
 [Changelog](CHANGELOG.md) · [Plain-text index](llms.txt)
 
 ## Terms and credits
@@ -116,5 +105,3 @@ This independent personal project represents my own work and opinions. It carrie
 Content is licensed under [CC BY 4.0](LICENSE) with credit to Michael Huber. Code is licensed under [MIT](LICENSE-CODE). The [NIST data sources](engineering/oscal-control-lookup/README.md#data-provenance-and-licensing) include provenance, licences and SHA-256 digests.
 
 The [GRC Engineering Club](https://www.grcengclub.com) provided the six-week AWS project structure and the [ITGC workbook](engineering/grc-labs/itgc-workbook/README.md) brief. I developed the implementations, tests and extensions. Standards are referenced by ID and short title. Trademarks belong to their owners.
-
-The site uses Geist and Geist Mono under the [SIL Open Font License](site/assets/design-system/fonts/OFL.txt) and icons from [Lucide](https://lucide.dev).

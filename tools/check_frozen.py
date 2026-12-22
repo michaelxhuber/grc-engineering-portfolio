@@ -13,7 +13,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-FOLDERS = {"site", "isms-templates"}
+FOLDERS = {"isms-templates"}
 
 
 def git(root: Path, *args: str) -> str:

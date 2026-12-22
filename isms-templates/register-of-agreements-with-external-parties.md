@@ -13,6 +13,7 @@ This register records all agreements between the organization and suppliers or o
 - GDPR: Article 28
 - PCI DSS: 12.8, 12.9
 - CIS Controls v8: 15
+- SOC 2: CC2.3, CC9.2
 
 ## Template
 

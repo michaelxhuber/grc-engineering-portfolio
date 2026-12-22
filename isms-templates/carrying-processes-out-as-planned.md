@@ -12,6 +12,7 @@ This record shows that the ISMS processes of the organization are carried out as
 - ISO 27001: 8.1, 6.1, 6.2, 7.5, 9.1
 - NIS2: Article 21(1)
 - NIST RMF: Implement
+- SOC 2: CC4.1, CC5.3
 
 ## Template
 

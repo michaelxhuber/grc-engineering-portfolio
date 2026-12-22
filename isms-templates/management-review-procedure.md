@@ -12,6 +12,7 @@ This procedure defines how Top Management reviews the Information Security Manag
 - ISO 27001: 9.3, 9.3.1, 9.3.2, 9.3.3
 - ISO 22301: 9.3, 9.3.1, 9.3.2, 9.3.3
 - NIS2: Article 21(2)(f)
+- SOC 2: CC1.2, CC4.1, CC4.2
 
 ## Template
 

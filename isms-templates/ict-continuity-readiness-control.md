@@ -11,6 +11,7 @@ Ensure ICT services can be recovered within the recovery time and recovery point
 
 - ISO 27002: 5.30
 - NIS2: Article 21(2)(c)
+- SOC 2: CC9.1, A1.2, A1.3
 
 ## Template
 

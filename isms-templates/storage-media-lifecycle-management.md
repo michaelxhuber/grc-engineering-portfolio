@@ -10,6 +10,7 @@ Ensure storage media are managed securely across their whole lifecycle — acqui
 ## Framework mapping
 
 - ISO 27002: 7.10
+- SOC 2: CC6.5, CC6.7
 
 ## Template
 

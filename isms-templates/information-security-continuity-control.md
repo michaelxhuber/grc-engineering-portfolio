@@ -11,6 +11,7 @@ Maintain information security at an appropriate level during disruptions — so 
 
 - ISO 27002: 5.29
 - NIS2: Article 21(2)(c)
+- SOC 2: CC7.5, CC9.1
 
 ## Template
 

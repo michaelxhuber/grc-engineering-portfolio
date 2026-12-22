@@ -10,6 +10,7 @@ This record provides evidence that background verification of personnel was perf
 ## Framework mapping
 
 - ISO 27002: 6.1, 5.34
+- SOC 2: CC1.4
 
 ## Template
 

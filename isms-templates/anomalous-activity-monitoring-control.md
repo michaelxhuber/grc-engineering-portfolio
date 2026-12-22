@@ -12,6 +12,7 @@ Detect anomalous behaviour across networks, systems, applications, and identitie
 - ISO 27002: 8.16
 - NIS2: Article 21(2)(b)
 - PCI DSS: 10.4.1, 11.5.1
+- SOC 2: CC7.2
 
 ## Template
 

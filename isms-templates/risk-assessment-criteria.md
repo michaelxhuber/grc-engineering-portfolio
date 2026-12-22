@@ -11,6 +11,7 @@ This record defines the approved method to identify, analyse, and evaluate infor
 
 - ISO 27001: 6.1.2, 8.2
 - NIST RMF: Prepare
+- SOC 2: CC3.1, CC3.2, CC3.3
 
 ## Template
 

@@ -13,7 +13,7 @@ passed=()
 skipped=()
 
 echo "==> 1/6 Repository, ISMS template/clause/traceability, freeze, privacy, and binary Wasm gates"
-"$PYTHON" -B tools/check-site.py
+"$PYTHON" -B tools/check_repo.py
 "$PYTHON" -B tools/validate_templates.py
 "$PYTHON" -B tools/check_commits.py
 "$PYTHON" -B tools/check_frozen.py

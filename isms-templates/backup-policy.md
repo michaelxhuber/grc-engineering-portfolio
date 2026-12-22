@@ -11,6 +11,7 @@ This policy sets how the organization backs up information, software, and system
 
 - ISO 27002: 8.13
 - ISO 22301: 8.1, 8.4.5, 8.5
+- SOC 2: CC7.5, CC9.1, A1.2, A1.3
 
 ## Template
 

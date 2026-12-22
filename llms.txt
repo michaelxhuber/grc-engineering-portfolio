@@ -20,7 +20,7 @@ Risk → Requirement → Implementation → Test → Evidence → Assessment →
 ## Reproduction
 
 - [Plan checks](engineering/compliance-pipeline/README.md#run-the-checks) — Run Conftest against committed configuration.
-- [Evidence collector](evidence-collector/README.md) — Review 14 Annex A checks, 168 collector tests, NIST OSCAL 1.2.2 output and CycloneDX 1.6 SBOM output.
+- [Evidence collector](evidence-collector/README.md) — Review 14 Annex A checks, 167 collector tests, NIST OSCAL 1.2.2 output and CycloneDX 1.6 SBOM output.
 - [Collector settings](evidence-collector/CONFIGURATION.md) — Every `ISMS_*` setting, its default and what each check needs.
 - [MCP simulation](engineering/mcp-policy-gate/README.md#run-the-demo) — Run `make -C engineering/mcp-policy-gate demo` from the repository root.
 
@@ -34,7 +34,6 @@ Risk → Requirement → Implementation → Test → Evidence → Assessment →
 
 ## Reference material
 
-- [CIS Ubuntu crosswalk](portfolio/cis-crosswalk.md) — Related control IDs for 274 Level 1 recommendations.
 - [Offline NIST SP 800-53 lookup](engineering/oscal-control-lookup/README.md) — Reference mappings to six target frameworks.
 - [Engineering labs](engineering/grc-labs/README.md) — Seven projects including the agent policy reused by the proxy.
 
@@ -43,6 +42,5 @@ Risk → Requirement → Implementation → Test → Evidence → Assessment →
 - [Quality assurance](QA.md) — Test levels, bug severities, release checklist and known limits.
 - [Repository checks](.github/workflows/checks.yml) — Pull request and Monday QA gate for test suites, dependency advisories, OSCAL schema validation, policy and privacy checks.
 - [Changelog](CHANGELOG.md) — Version history.
-- [Offline site](site/index.html) — The site and ISMS templates are frozen.
 - [Content licence](LICENSE) — CC BY 4.0.
 - [Code licence](LICENSE-CODE) — MIT.

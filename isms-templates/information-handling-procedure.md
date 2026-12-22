@@ -13,6 +13,7 @@ This procedure implements ISO/IEC 27002 5.10 (acceptable use of information) and
 - NIS2: Article 21(2)(h)
 - CIS Controls v8: 3.10, 3.11
 - NIST CSF: PR.DS-01, PR.DS-02
+- SOC 2: CC6.7, C1.1
 
 ## Template
 
