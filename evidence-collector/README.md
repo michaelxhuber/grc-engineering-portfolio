@@ -2,7 +2,7 @@
 
 A standard-library Python collector that checks 14 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
 
-The 164 collector tests use fixtures. Running them requires no access to the systems being assessed.
+The 168 collector tests use fixtures. Running them requires no access to the systems being assessed.
 
 The collector needs Linux and the Python version named in the [configuration guide](CONFIGURATION.md), which lists every setting and what each check needs. The [sample](sample/) shows its output for an invented host.
 
@@ -41,7 +41,7 @@ For each matched PR, a GitHub user other than the PR author must have approved t
 
 The optional merge audit checks for failures of `ISMS_MERGE_AUDIT_JOB` (default `merge-audit`) in the runs of `ISMS_CI_WORKFLOW` (default `ci.yml`) on `main` within the same window. It requires Actions read access. Set `ISMS_MERGE_AUDIT_JOB` to an empty string to disable this additional check. Approval evidence remains required.
 
-A project with one maintainer can't get an independent approval on GitHub. With `ISMS_CHANGE_OWNER_MERGE` set to the maintainer's login, a pull request without one still counts if that account merged it and the latest run of every check on its final commit had passed before the merge. A check already running at merge time must have finished successfully by then. Checks started afterward are excluded. At least one check must succeed. Neutral or skipped checks cannot establish success on their own. The detail line reports these pull requests separately, because a merge after green checks proves less than a second reviewer: it can't show who wrote the change.
+A project with one maintainer can't get an independent approval on GitHub. With `ISMS_CHANGE_OWNER_MERGE` set to the maintainer's login, a pull request without one still counts if that account merged it and the latest run of every check on its final commit had passed before the merge. A check already running at merge time must have finished successfully by then. Checks started afterward are excluded. At least one check must succeed. Neutral or skipped checks cannot establish success on their own. The detail line reports these pull requests separately, because a merge after green checks proves less than a second reviewer: it can't show who wrote the change. GitHub fine-grained personal access tokens cannot grant Checks read access and fail the check-runs endpoint with HTTP 403. When that happens, the collector falls back to GitHub Actions workflow runs and commit statuses for the final commit and notes this in the detail line; standalone third-party GitHub App check runs that do not publish via Actions or commit statuses cannot be verified through that fallback.
 
 **CI runs (A.8.29 and A.8.9).** With a named test job, the collector asks GitHub for the jobs of each qualifying run, even if the workflow is green. For the configuration repository it reads the current `main` SHA first and checks that revision’s tree and latest run per workflow ID. An absent run list, an unfinished workflow or a potentially truncated list fails. GitHub’s list cannot show that a workflow which never started was expected to run.
 

@@ -245,7 +245,74 @@ def _approved(pr):
     return bool(approvals)
 
 
-def _owner_merged_after_green_checks(pr):
+def _is_pat_checks_forbidden(exc):
+    """GitHub fine-grained PATs cannot grant Checks read access and fail /check-runs with HTTP 403."""
+    msg = str(exc).casefold()
+    return "resource not accessible by personal access token" in msg and "403" in msg
+
+
+def _record_latest(latest, key, when, value):
+    """Keep the newest pre-merge result per key and flag conflicting ties regardless of order."""
+    if key not in latest or when > latest[key][0]:
+        latest[key] = (when, value, False)
+    elif when == latest[key][0] and value != latest[key][1]:
+        latest[key] = (when, value, True)
+
+
+def _owner_merged_after_green_actions_and_statuses(head, merged):
+    """Fallback for fine-grained PATs: check Actions workflow runs and commit statuses on head.
+
+    This covers GitHub Actions workflows and Commit Statuses, but cannot see third-party GitHub App
+    check runs published only through the Checks API.
+    """
+    runs_data = gh_json(["api", f"repos/{CHANGE_REPO}/actions/runs?head_sha={head}&per_page=100"])
+    if (not isinstance(runs_data, dict) or not isinstance(runs_data.get("workflow_runs"), list)
+            or type(runs_data.get("total_count")) is not int
+            or runs_data["total_count"] != len(runs_data["workflow_runs"])):
+        raise ValueError("incomplete workflow-run evidence")
+    latest_workflows = {}
+    for run in runs_data["workflow_runs"]:
+        if not isinstance(run, dict) or not isinstance(run.get("created_at"), str) or not run["created_at"]:
+            return False
+        if "head_sha" in run and run["head_sha"] != head:
+            return False
+        if ts(run["created_at"]) > merged:
+            continue
+        if run.get("status") != "completed" or not isinstance(run.get("updated_at"), str) or not run["updated_at"]:
+            return False
+        run_started = run.get("run_started_at")
+        if run_started and (not isinstance(run_started, str) or ts(run_started) > merged):
+            return False
+        done = ts(run["updated_at"])
+        if done > merged:
+            return False
+        wf_id, name, event = run.get("workflow_id"), run.get("name"), run.get("event")
+        if wf_id is None and not name:
+            return False
+        _record_latest(latest_workflows, (wf_id, name, event), done, run.get("conclusion"))
+
+    latest_statuses = {}
+    for st in _github_rows(f"commits/{head}/statuses"):
+        if (not isinstance(st, dict) or not isinstance(st.get("created_at"), str) or not st["created_at"]
+                or not isinstance(st.get("context"), str) or not st["context"]):
+            return False
+        created = ts(st["created_at"])
+        if created > merged:
+            continue
+        _record_latest(latest_statuses, st["context"], created, st.get("state"))
+
+    if any(conflict for _, _, conflict in latest_workflows.values()):
+        return False
+    if any(conflict for _, _, conflict in latest_statuses.values()):
+        return False
+    workflow_conclusions = [c for _, c, _ in latest_workflows.values()]
+    status_states = [s for _, s, _ in latest_statuses.values()]
+    return (("success" in workflow_conclusions or "success" in status_states)
+            and all(c in ("success", "neutral", "skipped") for c in workflow_conclusions)
+            and all(s == "success" for s in status_states))
+
+
+def _owner_merged_after_green_checks(pr, fallback_state=None):
     """Compensating control for a solo owner: the owner merged the PR after its checks passed.
 
     It proves less than an independent approval. It shows that a named owner account merged the final
@@ -263,7 +330,16 @@ def _owner_merged_after_green_checks(pr):
     merged = ts(full["merged_at"])
     if merged > NOW:
         return False
-    data = gh_json(["api", f"repos/{CHANGE_REPO}/commits/{head}/check-runs?per_page=100"])
+    if fallback_state and fallback_state.get("actions_fallback"):
+        return _owner_merged_after_green_actions_and_statuses(head, merged)
+    try:
+        data = gh_json(["api", f"repos/{CHANGE_REPO}/commits/{head}/check-runs?per_page=100"])
+    except RuntimeError as exc:
+        if _is_pat_checks_forbidden(exc):
+            if fallback_state is not None:
+                fallback_state["actions_fallback"] = True
+            return _owner_merged_after_green_actions_and_statuses(head, merged)
+        raise
     runs = data["check_runs"]
     if data["total_count"] != len(runs):
         raise ValueError("incomplete check-run evidence")
@@ -319,13 +395,14 @@ def change_management():
     unmatched = 0
     unapproved = []
     owner_merged = 0
+    fallback_state = {"actions_fallback": False}
     for sha, _ in rows:
         pr = _merged_pull_request(sha)
         if not pr:
             unmatched += 1
         elif _approved(pr):
             continue
-        elif _owner_merged_after_green_checks(pr):
+        elif _owner_merged_after_green_checks(pr, fallback_state):
             owner_merged += 1
         else:
             unapproved.append(f"#{pr['number']}")
@@ -342,6 +419,8 @@ def change_management():
                                 f", merged by the owner after passing checks (compensating control): {owner_merged}, PRs without")
     if unapproved:
         detail += " (" + ", ".join(unapproved) + ")"
+    if fallback_state["actions_fallback"]:
+        detail += "; checks via Actions and commit statuses (token lacks Checks API)"
     if audit_failures:
         detail += "; failed merge-audit runs: " + ", ".join(audit_failures)
     if not rows:
