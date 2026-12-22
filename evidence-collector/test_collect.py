@@ -1190,3 +1190,142 @@ class SshdStampTests(unittest.TestCase):
             ok, detail, _ = collect.secure_authentication()
         self.assertTrue(ok, detail)
         self.assertIn("0 unreadable config file(s)", detail)
+
+
+class VulnIgnoreTests(unittest.TestCase):
+    """A.8.8 expiring ISMS_VULN_IGNORE handling (bare IDs and ID@YYYY-MM-DD)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        self.now = collect.dt.datetime(2026, 11, 26, 12, 0, tzinfo=collect.dt.timezone.utc)
+        self.stamp = self.dir / "stamp"
+        self.stamp.write_text("", encoding="utf-8")
+        t = (self.now - collect.dt.timedelta(hours=4)).timestamp()
+        os.utime(self.stamp, (t, t))
+        self.npm_tree = {"name": "lib", "dependencies": {"example-pkg": {"version": "1.0.0"}}}
+        self.osv_vulns = [{"id": "GHSA-0001-0001-0001"}, {"id": "GHSA-0002-0002-0002"}, {"id": "GHSA-0003-0003-0003"}]
+        self.patches = [
+            patch.object(collect, "STATE", self.dir / "state"),
+            patch.object(collect, "APT_STAMP", self.stamp),
+            patch.object(collect, "REBOOT_FLAG", self.dir / "reboot-required"),
+            patch.object(collect, "NPM_GLOBAL", True),
+            patch.object(collect, "SAVE_STATE", False),
+            patch.object(collect, "NOW", self.now),
+            patch.object(collect, "apt_auto_upgrades", lambda: True),
+            patch.object(collect, "run", self.fake_run),
+        ]
+        for p in self.patches:
+            p.start()
+
+    def tearDown(self):
+        for p in self.patches:
+            p.stop()
+        self.tmp.cleanup()
+
+    def fake_run(self, cmd, **kw):
+        if cmd == ["apt", "list", "--upgradable"]:
+            return done(0, "Listing...\n")
+        if cmd == ["npm", "ls", "-g", "--all", "--json"]:
+            return done(0, collect.json.dumps(self.npm_tree))
+        raise AssertionError(f"unexpected command {cmd}")
+
+    def _osv_response(self):
+        import io
+        payload = {"results": [{"vulns": list(self.osv_vulns)} if self.osv_vulns else {}]}
+        return io.BytesIO(collect.json.dumps(payload).encode("utf-8"))
+
+    def test_bare_and_active_expiring_ignores_suppress_known_advisories(self):
+        import urllib.request
+        ignores = (
+            "GHSA-0001-0001-0001",
+            "GHSA-0002-0002-0002@2026-11-26",  # inclusive on exact review date
+            "GHSA-0003-0003-0003@2027-03-16",
+        )
+        with patch.object(collect, "VULN_IGNORE", ignores), \
+                patch.object(urllib.request, "urlopen", return_value=self._osv_response()):
+            ok, detail, _ = collect.vulnerabilities()
+        self.assertTrue(ok, detail)
+        self.assertIn("0 with known vulnerabilities", detail)
+        self.assertIn("3 accepted ID(s) ignored", detail)
+        self.assertNotIn("expired acceptance", detail)
+
+    def test_expired_acceptance_stops_suppressing_and_fails_check(self):
+        import urllib.request
+        ignores = (
+            "GHSA-0001-0001-0001@2026-11-25",  # expired yesterday
+            "GHSA-0002-0002-0002@2027-03-16",
+            "GHSA-0003-0003-0003@2027-03-16",
+        )
+        with patch.object(collect, "VULN_IGNORE", ignores), \
+                patch.object(urllib.request, "urlopen", return_value=self._osv_response()):
+            ok, detail, _ = collect.vulnerabilities()
+        self.assertFalse(ok, detail)
+        self.assertIn("1 with known vulnerabilities: example-pkg@1.0.0 (GHSA-0001-0001-0001)", detail)
+        self.assertIn("2 accepted ID(s) ignored", detail)
+        self.assertIn("1 expired acceptance(s): GHSA-0001-0001-0001 (2026-11-25)", detail)
+
+    def test_expired_acceptance_still_fails_even_when_package_is_clean(self):
+        import urllib.request
+        self.osv_vulns = []
+        with patch.object(collect, "VULN_IGNORE", ("GHSA-0001-0001-0001@2026-11-25",)), \
+                patch.object(urllib.request, "urlopen", return_value=self._osv_response()):
+            ok, detail, _ = collect.vulnerabilities()
+        self.assertFalse(ok, detail)
+        self.assertIn("0 with known vulnerabilities", detail)
+        self.assertIn("1 expired acceptance(s): GHSA-0001-0001-0001 (2026-11-25)", detail)
+
+    def test_expired_acceptance_fails_even_when_npm_is_absent(self):
+        def no_npm(cmd, **kw):
+            if cmd == ["apt", "list", "--upgradable"]:
+                return done(0, "Listing...\n")
+            raise FileNotFoundError("npm")
+        with patch.object(collect, "run", no_npm), \
+                patch.object(collect, "VULN_IGNORE", ("GHSA-0001-0001-0001@2026-11-25",)):
+            ok, detail, _ = collect.vulnerabilities()
+        self.assertFalse(ok, detail)
+        self.assertIn("npm not installed", detail)
+        self.assertIn("1 expired acceptance(s): GHSA-0001-0001-0001 (2026-11-25)", detail)
+
+    def test_malformed_and_duplicate_ignore_entries_fail_closed(self):
+        bad_cases = (
+            ("@2027-03-16",),
+            ("GHSA-0001-0001-0001@",),
+            ("GHSA-0001-0001-0001@2027-03-16@extra",),
+            ("GHSA-0001-0001-0001@2027-3-16",),
+            ("GHSA-0001-0001-0001@2027-02-29",),
+            ("GHSA-0001-0001-0001@2027-13-01",),
+            ("GHSA-0001-0001-0001@2027-03-16T00:00:00Z",),
+            ("GHSA-0001-0001-0001@\u0662\u0660\u0662\u0667-\u0660\u0663-\u0661\u0666",),
+            ("GHSA-0001-0001-0001 GHSA-0002-0002-0002",),
+            ("GHSA-0001-0001-0001 @2027-03-16",),
+            ("GHSA-0001-0001-0001@2026-01-01", "GHSA-0001-0001-0001@2028-01-01"),
+            ("GHSA-0001-0001-0001@2026-01-01", "GHSA-0001-0001-0001"),
+        )
+        for entries in bad_cases:
+            with self.subTest(entries=entries), patch.object(collect, "VULN_IGNORE", entries):
+                ok, detail, _ = collect.vulnerabilities()
+                self.assertFalse(ok, detail)
+                self.assertIn("invalid ISMS_VULN_IGNORE", detail)
+
+    def test_osv_vulnerable_respects_expiry_when_called_directly(self):
+        import urllib.request
+        self.osv_vulns = [{"id": "GHSA-0001-0001-0001"}, {"id": "GHSA-0002-0002-0002"}]
+        ignores = ("GHSA-0001-0001-0001@2026-11-25", "GHSA-0002-0002-0002@2026-11-26")
+        with patch.object(collect, "VULN_IGNORE", ignores), \
+                patch.object(urllib.request, "urlopen", return_value=self._osv_response()):
+            hits = collect.osv_vulnerable({("example-pkg", "1.0.0")})
+        self.assertEqual(hits, {("example-pkg", "1.0.0"): ["GHSA-0001-0001-0001"]})
+
+    def test_parse_vuln_ignore_rejects_non_string_and_accepts_leap_day(self):
+        active, expired = collect.parse_vuln_ignore(
+            [" GHSA-leap@2028-02-29 ", "GHSA-b@2026-01-02", "GHSA-a@2026-01-01", ""],
+            today=collect.dt.date(2026, 11, 26),
+        )
+        self.assertEqual(active, {"GHSA-leap"})
+        self.assertEqual(
+            expired,
+            [("GHSA-a", collect.dt.date(2026, 1, 1)), ("GHSA-b", collect.dt.date(2026, 1, 2))],
+        )
+        with self.assertRaises(ValueError):
+            collect.parse_vuln_ignore([123], today=collect.dt.date(2026, 11, 26))
