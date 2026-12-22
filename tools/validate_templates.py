@@ -20,7 +20,8 @@ PORTFOLIO_DIR = ROOT / "portfolio"
 VALID_TYPES = {"policy", "procedure", "control", "record"}
 VALID_REQUIREMENTS = {"required", "supporting"}
 VALID_PDCA = {"plan", "do", "check", "act"}
-VALID_COVERAGE = {"automated", "partial", "historical-demo", "policy-only"}
+# No check here covers a whole control, so there is no value for full coverage.
+VALID_COVERAGE = {"partial", "historical-demo", "policy-only"}
 ARTEFACT_ID_RE = re.compile(r"^ART-[0-9A-F]{8}$")
 REQUIRED_TRACE_KEYS = (
     "artefact_id",

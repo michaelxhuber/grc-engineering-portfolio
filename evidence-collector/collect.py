@@ -2,14 +2,14 @@
 """Collect machine evidence for ISO 27001 Annex A controls of the applied ISMS.
 
 Writes evidence-register.json, oscal-assessment-results.json, "Evidence register.md" and dashboard.html to ISMS_OUT (default: this folder).
-Every system-specific value comes from an environment variable; see README.md. Each control gets a
+Every system-specific value comes from an environment variable; see CONFIGURATION.md. Each control gets a
 status (pass, fail or stale), a detail line, the time of the newest underlying evidence and a
 freshness window: evidence older than its window is "stale", even if it once passed.
 Hostnames, IP addresses and secrets are never written: hosts are looked up at run time only.
 
-  python3 evidence/collect.py                  # collect and write the register + OSCAL AR
-  python3 evidence/collect.py --check          # collect and print register JSON, write nothing
-  python3 evidence/collect.py --check --oscal  # collect and print OSCAL 1.2.2 JSON, write nothing
+  python3 collect.py                  # collect and write the register + OSCAL AR
+  python3 collect.py --check          # collect and print register JSON, write nothing
+  python3 collect.py --check --oscal  # collect and print OSCAL 1.2.2 JSON, write nothing
 """
 import argparse
 import datetime as dt
@@ -221,6 +221,7 @@ def _approved(pr):
 
 
 # Each check returns (ok: bool, detail: str, evidence_time: datetime|None).
+# True without a time means that nothing happened that could be judged: collect() reports "stale".
 
 def change_management():
     # A local checkout cannot attest to PR associations or review decisions.
@@ -247,7 +248,11 @@ def change_management():
         detail += " (" + ", ".join(unapproved) + ")"
     if audit_failures:
         detail += "; failed merge-audit runs: " + ", ".join(audit_failures)
-    return bool(rows) and not (unmatched or unapproved or audit_failures), detail, rows[0][1] if rows else None
+    if not rows:
+        detail = "no changes to main in 30 days, so nothing to assess"
+        if audit_failures:
+            detail += "; failed merge-audit runs: " + ", ".join(audit_failures)
+    return not (unmatched or unapproved or audit_failures), detail, rows[0][1] if rows else None
 
 
 def failed_jobs(run_id, repo=None):
@@ -272,19 +277,21 @@ def security_testing():
         return False, "ISMS_TEST_REPO / ISMS_CHANGE_REPO not configured", None
     week = main_runs(7, repo=repo, workflow=workflow)
     decided = [x for x in week if x["conclusion"] in ("success", "failure", "timed_out")]
+    superseded = len(week) - len(decided)
+    if not decided:
+        return True, f"no completed CI run on main in 7 days ({superseded} cancelled), so nothing to assess", None
     if TEST_JOB:
         failed = [x for x in decided if x["conclusion"] != "success" and failed_jobs(x["databaseId"], repo=repo).get(TEST_JOB) != "success"]
     else:
         failed = [x for x in decided if x["conclusion"] != "success"]
     # A run can be green because the test job was skipped or renamed.
     job_ran = True
-    if TEST_JOB and decided:
+    if TEST_JOB:
         latest = max(decided, key=lambda x: ts(x["createdAt"]))
         job_ran = failed_jobs(latest["databaseId"], repo=repo).get(TEST_JOB) == "success"
-    superseded = len(week) - len(decided)
-    newest = max((ts(x["createdAt"]) for x in decided), default=None)
+    newest = max(ts(x["createdAt"]) for x in decided)
     label = f"CI test job on main ({repo.split('/', 1)[-1]})" if TEST_REPO else "vault test job on main"
-    return (bool(decided) and not failed and job_ran,
+    return (not failed and job_ran,
             f"{label}, last 7 days: {len(decided) - len(failed)} of {len(decided)} completed runs passed; {superseded} cancelled by a newer run"
             + ("" if job_ran else f"; no successful job '{TEST_JOB}' in the newest run"),
             newest)
@@ -1048,8 +1055,9 @@ def dpkg_verify_cached():
     parsed = parse_dpkg_verify(result.stdout)
     if result.returncode and not any(parsed.values()):
         raise RuntimeError("dpkg verification returned no usable evidence")
-    STATE.mkdir(parents=True, exist_ok=True)
-    cache.write_text(json.dumps({"checked_at": NOW.isoformat(timespec="seconds"), "result": parsed}) + "\n")
+    if SAVE_STATE:
+        STATE.mkdir(parents=True, exist_ok=True)
+        cache.write_text(json.dumps({"checked_at": NOW.isoformat(timespec="seconds"), "result": parsed}) + "\n")
     return parsed, NOW
 
 
@@ -1168,7 +1176,7 @@ def trend(runs, controls, days=TREND_DAYS):
     passed = sum(1 for _, st in recent for c in controls if st.get(c) == "pass")
     rate = f"{100 * passed / checked:.0f} %" if checked else "—"
     uneven = [c for c in controls if any(st.get(c, "pass") != "pass" for _, st in recent)]
-    lines.append(f"Last {days} days (UTC): {len(recent)} run{"s" if len(recent) != 1 else ""}, {rate} of checks passed. "
+    lines.append(f"Last {days} days (UTC): {len(recent)} run{'s' if len(recent) != 1 else ''}, {rate} of checks passed. "
                  f"{len(controls) - len(uneven)} of {len(controls)} controls passed in every run.")
     lines.append("")
     if uneven:

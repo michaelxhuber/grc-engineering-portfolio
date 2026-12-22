@@ -35,7 +35,7 @@ I start with what could go wrong and write down what the control needs to do. On
 
 I keep the evidence with the decision and spell out what I couldn't verify. For example, I can automate the check that someone other than the author approved the final revision of a pull request. Judging whether the review addressed the risk still takes a person.
 
-You can [compare the three projects at each stage](engineering/README.md#how-the-three-reviews-work). The [reviewer guide](REVIEWER-GUIDE.md) works through one example, A.8.24, using saved Terraform plans and a separate certificate report.
+You can [compare the three projects at each stage](engineering/README.md#how-the-three-reviews-work). The [reviewer guide](REVIEWER-GUIDE.md) works through one example, A.8.24, using saved Terraform plans and a sample certificate report.
 
 ## Three case studies
 
@@ -49,9 +49,9 @@ A reporting job needs one CSV file. In the [IAM access review](engineering/compl
 
 ### [Evidence collection](evidence-collector/CASE-STUDY.md) · A.8.24 and A.8.32
 
-I set a renewal threshold of 14 days for HTTPS certificates. In the [offline test](evidence-collector/test_collect.py#L713-L727), a trusted certificate with exactly 14 days left passes. Move its expiry one second earlier and it fails. Even during the report's 24-hour evidence window, a certificate can cross that threshold.
+I set a renewal threshold of 14 days for HTTPS certificates. In the [offline test](evidence-collector/test_collect.py#L687-L707 "test_cryptography_tls_trust_and_expiry"), a trusted certificate with exactly 14 days left passes. Move its expiry one second earlier and it fails. Even during the 24-hour evidence window, a certificate can cross that threshold.
 
-The [collector](evidence-collector/README.md) checks 14 Annex A controls using Linux and GitHub data, including approval of merged changes. It writes NIST OSCAL 1.2.2 Assessment Results. All 108 collector tests run offline. [Run the certificate and approval tests](evidence-collector/CASE-STUDY.md#reproduce-the-boundary-offline) with Python 3.
+The [collector](evidence-collector/README.md) checks 14 Annex A controls using Linux and GitHub data, including approval of merged changes. [Configure it](evidence-collector/CONFIGURATION.md) for your own host. It writes NIST OSCAL 1.2.2 Assessment Results. All 114 collector tests run offline. [Run the certificate and approval tests](evidence-collector/CASE-STUDY.md#reproduce-the-boundary-offline) with Python 3.
 
 ### [AI agent authorization](engineering/mcp-policy-gate/CASE-STUDY.md) · A.8.2
 
@@ -63,7 +63,7 @@ An analyst asks a release agent to deploy a change. The agent has deployment rig
 
 The [Statement of Applicability](portfolio/soa.md) records design decisions for all 93 Annex A controls in ISO/IEC 27001:2022. The [ISMS library](portfolio/library.md) contains 205 templates, and [18 processes](portfolio/processes.md) describe who performs the work.
 
-The [traceability records](traceability.json) show which parts I've tested. Each entry links a requirement to its implementation, test, evidence ID and coverage. For example, A.8.2 has separate entries for the agent's policy and the runtime test that checks whether the tool received a call. [CI checks these links](tools/validate_templates.py).
+The [traceability records](traceability.json) show which parts I've tested. Each entry links a requirement to its implementation, test, evidence ID and coverage. No entry claims full coverage: each check tests a part of its control. For example, A.8.2 has separate entries for the agent's policy and the runtime test that checks whether the tool received a call. [CI checks these links](tools/validate_templates.py).
 
 The [seven engineering labs](engineering/grc-labs/README.md) include IAM auditing and an IT general controls workbook. I use the [offline NIST lookup](engineering/oscal-control-lookup/README.md) and [CIS Ubuntu crosswalk](portfolio/cis-crosswalk.md) to find related requirements.
 

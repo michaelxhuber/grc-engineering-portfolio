@@ -8,16 +8,18 @@ This is not the club GitHub Actions gate. That pipeline is in [`../../compliance
 
 ## Local run (no GitLab needed)
 
+From the repository root:
+
 ```bash
-gitlab-ci-gate/scripts/run-ci.sh
+engineering/grc-labs/gitlab-ci-gate/scripts/run-ci.sh
 ```
 
 ## GitLab
 
-There is no GitLab runner on this Mac. To run it on GitLab.com:
+I have not run this pipeline on GitLab. GitHub Actions runs the same steps through `run-ci.sh`, and a [test](../../../tools/test_gitlab_paths.py) checks the paths in the pipeline. To try it on GitLab.com:
 
-1. Create a GitLab project from this repository. Keep `iam-audit`, `compliance-reporter`, and `gitlab-ci-gate` as sibling folders.
-2. Settings → CI/CD → General pipelines → **CI/CD configuration file**: `gitlab-ci-gate/.gitlab-ci.yml`
+1. Import this repository as a GitLab project.
+2. Settings → CI/CD → General pipelines → **CI/CD configuration file**: `engineering/grc-labs/gitlab-ci-gate/.gitlab-ci.yml`
 3. Push. Open the pipeline. Download the `reports/ci` artifact.
 
 Do not put live AWS credentials in GitLab CI variables for this gate. Fixture path only.

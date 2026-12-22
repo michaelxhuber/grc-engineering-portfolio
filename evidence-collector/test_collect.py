@@ -946,10 +946,11 @@ class SyncEraChangeAndTestingTests(unittest.TestCase):
              patch.object(collect, "failed_jobs", return_value={"audit": "failure"}):
             self.assertFalse(collect.change_management()[0])
 
-    def test_empty_commit_history_fails(self):
+    def test_empty_commit_history_has_no_evidence_time(self):
         self.commits = []
-        ok, _, when = collect.change_management()
-        self.assertFalse(ok)
+        ok, detail, when = collect.change_management()
+        self.assertTrue(ok)  # collect() turns a result without an evidence time into "stale"
+        self.assertIn("nothing to assess", detail)
         self.assertIsNone(when)
 
     def test_security_testing_uses_test_repo_and_judges_runs(self):

@@ -2,7 +2,9 @@
 
 A standard-library Python collector that checks 14 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
 
-The 108 collector tests use fixtures. Running them requires no access to the systems being assessed.
+The 114 collector tests use fixtures. Running them requires no access to the systems being assessed.
+
+The collector needs Linux and the Python version named in the [configuration guide](CONFIGURATION.md), which lists every setting and what each check needs. The [sample](sample/) shows its output for an invented host.
 
 ## How it works
 
@@ -34,7 +36,7 @@ The 108 collector tests use fixtures. Running them requires no access to the sys
 
 **Change management (A.8.32).** Set `ISMS_CHANGE_REPO=owner/repository` and authenticate the GitHub CLI (`gh`) with read access to commits, pull requests and reviews. The collector walks the last 30 days of first-parent history on `main`. Each commit must match exactly one merged PR by repository, base branch and merge SHA. This includes squash merges. A commit title or local checkout alone cannot verify a PR. Commits without a unique match fail, including intermediate commits from a multi-commit rebase that GitHub cannot match by merge SHA.
 
-For each matched PR, a GitHub user other than the PR author must have approved the final head SHA by merge time. A dismissed approval or a later request for changes from that reviewer invalidates their approval. The result distinguishes unmatched commits from PRs lacking approval evidence. This verifies a recorded decision, without assessing review quality. Empty history and unavailable API data fail closed.
+For each matched PR, a GitHub user other than the PR author must have approved the final head SHA by merge time. A dismissed approval or a later request for changes from that reviewer invalidates their approval. The result distinguishes unmatched commits from PRs lacking approval evidence. This verifies a recorded decision, without assessing review quality. Unavailable API data fails. With no change in 30 days there is nothing to assess, so the result is `stale`. A project with one maintainer cannot pass this check, because GitHub does not let authors approve their own pull requests.
 
 The optional merge audit checks for failures of `ISMS_MERGE_AUDIT_JOB` (default `merge-audit`) in the latest 100 runs of `ISMS_CI_WORKFLOW` (default `ci.yml`) on `main` within the same window. It requires Actions read access. Set `ISMS_MERGE_AUDIT_JOB` to an empty string to disable this additional check. Approval evidence remains required.
 
@@ -48,7 +50,7 @@ The optional merge audit checks for failures of `ISMS_MERGE_AUDIT_JOB` (default 
 
 ## Design choices
 
-- **Fail closed.** Collection errors and missing evidence return `fail`. A successful check with expired evidence returns `stale`. [One test](test_fail_closed.py) starts from a synthetic host on which all 14 checks pass, then breaks each command and removes each evidence file in turn. A host without `npm` may pass A.8.8, because it has no global npm packages to check.
+- **Fail closed.** Collection errors and missing evidence return `fail`. A successful check with expired evidence returns `stale`, and so do A.8.32 and A.8.29 when nothing happened in their period. [One test](test_fail_closed.py) starts from a synthetic host on which all 14 checks pass, then breaks each command and removes each evidence file in turn. A host without `npm` may pass A.8.8, because it has no global npm packages to check.
 - **Freshness over presence.** A pass expires automatically when its evidence ages past its freshness window.
 - **Least privilege.** Runs as an unprivileged user reading explicit stamps and metrics, noting visibility limits in the detail line.
 - **Configuration by environment.** Every path, repository, unit, and threshold uses an `ISMS_*` environment variable with generic defaults.
@@ -58,9 +60,10 @@ The optional merge audit checks for failures of `ISMS_MERGE_AUDIT_JOB` (default 
 
 ```bash
 python3 -B -m unittest discover -s . -p 'test_*.py' -v
-python3 collect.py --check
+python3 collect.py --check            # prints the result and writes nothing
 python3 collect.py --check --oscal
-python3 oscal.py --validate ../site/assets/learning-artifacts/applied-oscal/assessment-results-sample.json
+python3 build_sample.py               # rebuilds sample/ after a change to the collector
+python3 oscal.py --validate sample/oscal-assessment-results.json
 ```
 
-[GitHub Actions](../.github/workflows/checks.yml) downloads the NIST OSCAL 1.2.2 Assessment Results JSON Schema and checks its SHA-256 digest. `test_oscal.py` validates the synthetic collector results, the published sample and the [MCP demo output](../engineering/mcp-policy-gate/README.md). Local schema validation requires `jsonschema`, `regex` and `OSCAL_SCHEMA_PATH`. Set `MCP_OSCAL_PATH` to include the demo output.
+[GitHub Actions](../.github/workflows/checks.yml) downloads the NIST OSCAL 1.2.2 Assessment Results JSON Schema and checks its SHA-256 digest. `test_oscal.py` validates the synthetic collector results, the [sample](sample/) and the [MCP demo output](../engineering/mcp-policy-gate/README.md). Local schema validation requires `jsonschema`, `regex` and `OSCAL_SCHEMA_PATH`. Set `MCP_OSCAL_PATH` to include the demo output.
