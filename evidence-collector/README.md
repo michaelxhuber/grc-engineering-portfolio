@@ -2,7 +2,7 @@
 
 A standard-library Python collector that checks 14 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
 
-The 92 collector tests use fixtures. Running them requires no access to the systems being assessed.
+The 97 collector tests use fixtures. Running them requires no access to the systems being assessed.
 
 ## How it works
 
@@ -28,7 +28,7 @@ The 92 collector tests use fixtures. Running them requires no access to the syst
 | `A.8.5` Secure authentication | Does effective `sshd` configuration prohibit password login? |
 | `A.8.8` Technical vulnerabilities | Are unattended security updates current, and are global tooling packages checked against OSV? |
 | `A.8.17` Clock synchronisation | Is NTP enabled and synchronized? |
-| `A.8.7` Protection against malware | Does `dpkg --verify` report changed programs, missing or unreadable files, or does the root filesystem contain unowned set-ID files? |
+| `A.8.7` Protection against malware | Do the files that the collector may read match their packages, and does a package own each set-ID file it can find? |
 
 ## What counts as evidence
 
@@ -40,7 +40,9 @@ The optional merge audit checks for failures of `ISMS_MERGE_AUDIT_JOB` (default 
 
 **Sync client metrics (A.8.15, A.8.16).** Set `ISMS_SYNC_METRICS` to a Prometheus textfile with `sync_client_up`, `sync_client_restarts`, `sync_client_last_synced_timestamp_seconds` and `sync_client_metrics_last_run_timestamp_seconds`. If your exporter uses another prefix, set `ISMS_SYNC_METRIC_PREFIX` (default `sync_client_`). A missing metric under the configured prefix fails both checks.
 
-**Host checks.** A.8.20 reads UFW configuration files and inspects listening sockets. Live firewall rules remain outside this check. A.8.2 observes one process and command, so it cannot establish every sudoers permission. A.8.7 requires a complete root-filesystem search and fails if permissions prevent it. Changes to package configuration files are reported separately.
+**Host checks.** A.8.20 reads UFW configuration files and inspects listening sockets. Live firewall rules remain outside this check. A.8.2 observes one process and command, so it cannot establish every sudoers permission. A.8.7 compares installed files with their packages and searches the root filesystem for set-ID files that no package owns. An unprivileged user cannot open every file and folder, so the detail line counts what was not checked because permission was denied. A pass says nothing about those files and folders. Missing files, files that are unreadable for another reason, other search errors and an empty search result fail the check. Changes to package configuration files are reported separately.
+
+**No malware scanner, by design.** For a small, single-purpose Linux server, I judged that a signature scanner adds too little detection to justify running it. A.8.7 therefore checks program integrity and unexpected privileged files. This detects signs of tampering, not malware itself, and covers the control only in part. If you run a scanner or EDR, use its coverage and alert reports as your main evidence for A.8.7.
 
 ## Design choices
 

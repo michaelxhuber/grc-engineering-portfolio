@@ -15,8 +15,8 @@ import collect
 CI_OK = [{"status": "completed", "conclusion": "success", "createdAt": "2026-11-25T03:00:00Z", "name": "Config CI"}]
 
 
-def done(code=0, out=""):
-    return subprocess.CompletedProcess([], code, out, "")
+def done(code=0, out="", err=""):
+    return subprocess.CompletedProcess([], code, out, err)
 
 
 class UnitCoverageTests(unittest.TestCase):
@@ -791,7 +791,7 @@ class HostControlTests(unittest.TestCase):
             ("clean", [done(), found, done()], "pass", "0 changed program files"),
             ("changed", [changed, found, done()], "fail", "1 changed program files"),
             ("missing", [done(out="missing /usr/bin/demo"), found, done()], "fail", "1 missing"),
-            ("unreadable", [done(out="????????? /usr/bin/demo"), found, done()], "fail", "1 not readable"),
+            ("unreadable", [done(out="????????? /no-such-file"), found, done()], "fail", "1 unreadable"),
             ("invalid flags", [done(out="invalid output")], "fail", "collection failed: ValueError"),
             ("unowned", [done(), found, done(1)], "fail", "1 from no package"),
             ("no files", [done(), done()], "fail", "collection failed"),
@@ -802,6 +802,64 @@ class HostControlTests(unittest.TestCase):
             with self.subTest(case=label), tempfile.TemporaryDirectory() as tmp, \
                  patch.object(collect, "STATE", Path(tmp)), patch.object(collect, "run", side_effect=results):
                 self.check("A.8.7", expected, detail)
+    def test_malware_protection_reports_denied_paths_and_fails_other_search_errors(self):
+        out = "/usr/bin/demo\n"
+        denied = "find: '/root': Permission denied\nfind: '/etc/app keys': Permission denied\n"
+        for label, results, expected, detail in (
+            ("denied paths", [done(), done(1, out, denied), done()], "pass",
+             "0 from no package; 2 paths not searched (permission denied)"),
+            ("denied paths and unowned file", [done(), done(1, out, denied), done(1)], "fail",
+             "1 from no package (/usr/bin/demo); 2 paths not searched"),
+            ("denied paths and no files", [done(), done(1, "", denied)], "fail", "collection failed: RuntimeError"),
+            ("other error", [done(), done(1, out, "find: '/data': Input/output error\n")], "fail",
+             "collection failed: RuntimeError"),
+            ("denied path and other error", [done(), done(1, out, denied + "find: '/data': Input/output error\n")],
+             "fail", "collection failed: RuntimeError"),
+            ("killed search", [done(), done(-9, out, denied)], "fail", "collection failed: RuntimeError"),
+            ("error with exit 0", [done(), done(0, out, "find: warning\n")], "fail", "collection failed: RuntimeError"),
+        ):
+            with self.subTest(case=label), tempfile.TemporaryDirectory() as tmp, \
+                 patch.object(collect, "STATE", Path(tmp)), \
+                 patch.object(collect, "run", side_effect=results) as run:
+                self.check("A.8.7", expected, detail)
+                self.assertEqual(run.call_args_list[1].kwargs["env"]["LC_ALL"], "C")
+
+    def test_dpkg_verify_reports_denied_files_and_fails_missing_ones(self):
+        found = done(out="/usr/bin/demo\n")
+        denied = ("??5?????? c /etc/demo.conf\n????????? c /etc/sudoers\n"
+                  "missing   c /etc/sudoers.d/README (Permission denied)\n")
+        for label, lines, may_not_open, expected, detail in (
+            ("denied", denied, True, "pass", "1 changed config files, 0 missing, 0 unreadable, 2 not checked"),
+            ("unreadable for another reason", denied, False, "fail", "0 missing, 1 unreadable, 1 not checked"),
+            ("denied and missing", denied + "missing     /etc/demo.d\n", True, "fail", "1 missing, 0 unreadable, 2 not"),
+            ("denied and changed", denied + "??5??????   /usr/bin/demo\n", True, "fail", "1 changed program files"),
+        ):
+            with self.subTest(case=label), tempfile.TemporaryDirectory() as tmp, \
+                 patch.object(collect, "STATE", Path(tmp)), \
+                 patch.object(collect, "permission_denied", return_value=may_not_open), \
+                 patch.object(collect, "run", side_effect=[done(0, lines), found, done()]) as run:
+                self.check("A.8.7", expected, detail)
+                self.assertEqual(run.call_args_list[0].kwargs["env"]["LC_ALL"], "C")
+
+    def test_permission_denied_excludes_other_open_errors(self):
+        with patch.object(collect.os, "open", side_effect=PermissionError):
+            self.assertTrue(collect.permission_denied("/etc/demo"))
+        for error in (FileNotFoundError, OSError):
+            with self.subTest(error=error.__name__), patch.object(collect.os, "open", side_effect=error):
+                self.assertFalse(collect.permission_denied("/etc/demo"))
+        self.assertFalse(collect.permission_denied(__file__))
+
+    def test_dpkg_verify_repeats_when_the_cache_has_an_older_format(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(collect, "STATE", Path(tmp)), \
+             patch.object(collect, "run", side_effect=[done(), done(out="/usr/bin/demo\n"), done()]):
+            old = {"changed_programs": [], "changed_config": 0, "missing": 2, "unreadable": 6}
+            (Path(tmp) / "integrity-cache.json").write_text(
+                collect.json.dumps({"checked_at": collect.NOW.isoformat(), "result": old}))
+            self.check("A.8.7", "pass", "0 missing, 0 unreadable")
+
+    def test_malware_protection_ignores_a_future_dated_cache(self):
+        found = done(out="/usr/bin/demo\n")
+        changed = done(1, "??5?????? /usr/bin/demo\n")
         with tempfile.TemporaryDirectory() as tmp, patch.object(collect, "STATE", Path(tmp)), \
              patch.object(collect, "run", side_effect=[done(), found, done(), changed, found, done()]):
             with patch.object(collect, "NOW", collect.NOW + collect.dt.timedelta(hours=1)):
