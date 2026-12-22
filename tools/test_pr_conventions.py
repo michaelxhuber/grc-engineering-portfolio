@@ -103,6 +103,11 @@ class ConventionTests(unittest.TestCase):
                 self.assertEqual(errors, len(result.stderr.splitlines()), result.stderr)
                 self.assertNotIn(marker, result.stdout + result.stderr)
 
+    def test_workflow_does_not_cancel_in_progress_required_checks(self):
+        workflow = (ROOT / ".github" / "workflows" / "pr-conventions.yml").read_text(encoding="utf-8")
+        self.assertIn("cancel-in-progress: false", workflow)
+        self.assertNotIn("cancel-in-progress: true", workflow)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -9,7 +9,8 @@ permissions:
 
 concurrency:
   group: pr-conventions-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  # Keep false: rapid push + edit/label events can otherwise cancel a required check run and block merges.
+  cancel-in-progress: false
 
 jobs:
   conventions:
