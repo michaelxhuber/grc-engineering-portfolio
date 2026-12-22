@@ -24,7 +24,7 @@ def files(root):
 
 class CheckModeTests(unittest.TestCase):
     def test_check_mode_writes_no_file(self):
-        for arguments in (["--check"], ["--check", "--oscal"]):
+        for arguments in (["--check"], ["--check", "--oscal"], ["--check", "--sbom"]):
             with self.subTest(arguments=arguments), SyntheticHost() as host, patch("sys.stdout", io.StringIO()):
                 before = files(host.dir)
                 self.assertEqual(0, collect.main(arguments))
@@ -78,10 +78,14 @@ class PublishedSampleTests(unittest.TestCase):
                                  "run python3 build_sample.py after changing the collector")
 
     def test_sample_says_that_it_is_synthetic(self):
-        document = json.loads(build_sample.build()["oscal-assessment-results.json"])["assessment-results"]
+        built = build_sample.build()
+        document = json.loads(built["oscal-assessment-results.json"])["assessment-results"]
         self.assertIn("synthetic", document["metadata"]["title"].lower())
         self.assertEqual({"pass", "fail"}, {p["value"] for f in document["results"][0]["findings"]
                                             for p in f["props"] if p["name"] == "collector-status"})
+        bom = json.loads(built["sbom.cdx.json"])
+        self.assertIn("synthetic", bom["metadata"]["component"]["name"].lower())
+        self.assertEqual("1.6", bom["specVersion"])
 
 
 if __name__ == "__main__":

@@ -59,6 +59,11 @@ if [[ -n "${OSCAL_MODEL_SCHEMA_DIR:-}" ]]; then
 else
   skipped+=("OSCAL component and profile schemas (OSCAL_MODEL_SCHEMA_DIR unset)")
 fi
+if [[ -n "${CYCLONEDX_SCHEMA_DIR:-}" ]]; then
+  passed+=("CycloneDX 1.6 SBOM schema validation (collector and published sample)")
+else
+  skipped+=("CycloneDX 1.6 SBOM schema validation (CYCLONEDX_SCHEMA_DIR unset)")
+fi
 
 echo "==> 3/6 Compliance reporter & GitLab CI gate (optional pandas dependency)"
 if "$PYTHON" -c "import pandas" 2>/dev/null; then

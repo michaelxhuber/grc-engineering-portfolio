@@ -2,6 +2,12 @@
 
 All notable changes to this portfolio are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.9.0] - 2026-12-22
+
+### Added
+- `ISMS_NPM_PREFIXES` lets A.8.8 scan additional global npm prefixes alongside the default prefix, failing closed when a configured prefix is invalid, missing or cannot be scanned because `npm` is absent.
+- Standard-library CycloneDX 1.6 JSON SBOM output (`evidence-collector/sbom.py`, `ISMS_SBOM=1`, `--check --sbom`, `sample/sbom.cdx.json`) inventorying installed Debian packages (`dpkg-query`) and global npm packages across all scanned prefixes, bound by SHA-256 to `evidence-register.json` and validated in CI against the checksum-pinned CycloneDX 1.6.2 JSON Schema.
+
 ## [1.8.0] - 2026-12-22
 
 ### Added

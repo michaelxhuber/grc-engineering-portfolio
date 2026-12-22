@@ -66,7 +66,7 @@ class SyntheticHost:
                 UFW_CONF=self.dir / "ufw.conf", UFW_DEFAULT=self.dir / "ufw-default",
                 APT_CONF_DIR=self.dir / "apt.conf.d", APT_STAMP=self.dir / "apt-stamp",
                 REBOOT_FLAG=self.dir / "reboot-required", PROC_STATUS=self.dir / "status",
-                NPM_GLOBAL=True, VULN_IGNORE=set(), ssl=tls, socket=MagicMock()),
+                NPM_GLOBAL=True, NPM_PREFIXES=(), VULN_IGNORE=(), SBOM=True, ssl=tls, socket=MagicMock()),
             patch.object(urllib.request, "urlopen", self.urlopen),
         ]
         for p in self.patches:
@@ -135,6 +135,7 @@ class SyntheticHost:
             "tailscale": {"Web": {"service.example.org:443": {}}},
             "ss": "LISTEN 0 128 0.0.0.0:22 0.0.0.0:*\nLISTEN 0 128 127.0.0.1:8080 0.0.0.0:*\n",
             "apt": "Listing...\n",
+            "dpkg-query": "example-pkg\t1.0.0-1\tamd64\tinstall ok installed\n",
             "npm": {"dependencies": {"example-tool": {"version": "1.0.0"}}},
             "timedatectl": "NTP=yes\nNTPSynchronized=yes\n",
             "find": "/usr/bin/example\n",

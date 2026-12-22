@@ -9,6 +9,7 @@ from pathlib import Path
 
 import collect
 import oscal
+import sbom
 from synthetic_host import SyntheticHost
 
 SAMPLE = Path(__file__).resolve().parent / "sample"
@@ -21,10 +22,26 @@ def build():
         stamp["settings"]["passwordauthentication"] = "yes"  # one finding, so the sample shows both results
         host.write("sshd.json", json.dumps(stamp))
         register = collect.collect()
+        deb_pkgs, npm_pkgs, incomplete, prefix_count = collect.collect_sbom_inventory(strict=True)
     text = json.dumps(register, indent=2) + "\n"
+    reg_sha = hashlib.sha256(text.encode("utf-8")).hexdigest()
     document = oscal.build_assessment_results(
-        register, register_sha256=hashlib.sha256(text.encode("utf-8")).hexdigest(), system_name=SYSTEM_NAME)
-    return {"evidence-register.json": text, "oscal-assessment-results.json": json.dumps(document, indent=2) + "\n"}
+        register, register_sha256=reg_sha, system_name=SYSTEM_NAME)
+    bom = sbom.build_sbom(
+        register["collected_at"],
+        deb_pkgs,
+        npm_pkgs,
+        distro="debian",
+        system_name=SYSTEM_NAME,
+        npm_prefixes_scanned=prefix_count,
+        register_sha256=reg_sha,
+        incomplete_sources=incomplete,
+    )
+    return {
+        "evidence-register.json": text,
+        "oscal-assessment-results.json": json.dumps(document, indent=2) + "\n",
+        "sbom.cdx.json": json.dumps(bom, indent=2) + "\n",
+    }
 
 
 if __name__ == "__main__":
