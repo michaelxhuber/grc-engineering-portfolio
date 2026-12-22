@@ -5,8 +5,9 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 ## [1.10.0] - 2026-12-22
 
 ### Added
-- `adapt-isms-template` (`SKILL.md`): explicit review-against-original workflow (audit-readiness diffing, `"shall"` weakening checks, cross-section contradiction checks and Segregation of Duties review), small-team governance/risk-acceptance fallbacks, Clause 7.5.2 document-control guidance, and `ISO 27002` to `ISO 27001: A.*` mapping guidance.
-- `check_adapted.py`: single-file `.md` target support, `--keep-german` for organizations governed by German law, `--allow-framework NAME` for extra frameworks, `--allow-open` to separate `[ERROR]` defects from `[OPEN]` handover items, and Segregation of Duties collision checks on `role-map.json` (ISO/IEC 27001 9.2.2 auditor independence and `ISMS Manager`/`CISO` merge review).
+- `adapt-isms-template` (`SKILL.md`): explicit review-against-original workflow (audit-readiness diffing, `"shall"` weakening checks, cross-section contradiction checks and Segregation of Duties review), standalone workspace pre-flight check, small-team governance/risk-acceptance fallbacks, Clause 7.5.2 document-control guidance, and `ISO 27002` to `ISO 27001: A.*` mapping guidance.
+- `README.md` and `portfolio/library.md`: added an "Adapt or review the templates" quickstart showing how to run the skill inside a clone (including the Windows symlink note for Claude Code) or invoke `check_adapted.py` standalone.
+- `check_adapted.py`: single-file `.md` target support, `--roles -` stdin support, `--keep-german` for organizations governed by German law, `--allow-framework NAME` for extra frameworks, `--allow-open` to separate `[ERROR]` defects from `[OPEN]` handover items, and Segregation of Duties collision checks on `role-map.json` (ISO/IEC 27001 9.2.2 auditor independence and `ISMS Manager`/`CISO` merge review).
 - CI: `scripts/lint.sh` now explicitly includes `.agents/skills` in Ruff checks, and the Python 3.10 job runs the `adapt-isms-template` unit tests.
 
 ### Fixed

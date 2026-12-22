@@ -428,6 +428,16 @@ class CheckAdaptedTests(unittest.TestCase):
         self.assertEqual(rc3, 1, out3)
         self.assertIn("1 error(s), 1 open", out3)
 
+        # --roles - reads role map JSON from stdin.
+        proc = subprocess.run(
+            [sys.executable, str(SCRIPTS_DIR / "check_adapted.py"), str(p), "--roles", "-", "--allow-open"],
+            input=json.dumps({"CISO": "Head of Security"}),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
     def test_exclude_skips_companion_docs(self) -> None:
         self._write("policy.md", CLEAN_DOC)
         self._write("change-log.md", "# Change log\nReplaced CISO and removed GmbH.\n")

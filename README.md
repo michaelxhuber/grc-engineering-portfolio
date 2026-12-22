@@ -8,7 +8,7 @@ In this portfolio I test proposed changes to cloud infrastructure, collect evide
 
 **Michael Huber** · [CGRC, SSCP and Security+](portfolio/index.md#certifications)
 
-[Governance documents](portfolio/index.md) · [Engineering projects](engineering/README.md) · [Five-minute reviewer guide](REVIEWER-GUIDE.md) · [Verify the repository](#verify-the-repository)
+[Governance documents](portfolio/index.md) · [Engineering projects](engineering/README.md) · [Adapt the templates](#adapt-or-review-the-templates) · [Five-minute reviewer guide](REVIEWER-GUIDE.md) · [Verify the repository](#verify-the-repository)
 
 ## Five-minute walkthrough
 
@@ -65,7 +65,26 @@ The [Statement of Applicability](portfolio/soa.md) records design decisions for 
 
 The [traceability records](traceability.json) show which parts I've tested. Each entry links a requirement to its implementation, test, evidence ID and coverage. No entry claims full coverage: each check tests a part of its control. For example, A.8.2 has separate entries for the agent's policy and the runtime test that checks whether the tool received a call. [CI checks these links](tools/validate_templates.py).
 
-The [seven engineering labs](engineering/grc-labs/README.md) include IAM auditing and an IT general controls workbook. I use the [offline NIST lookup](engineering/oscal-control-lookup/README.md) and [CIS Ubuntu crosswalk](portfolio/cis-crosswalk.md) to find related requirements. The [`adapt-isms-template` skill](.agents/skills/adapt-isms-template/SKILL.md) helps tailor these templates to a real organization or review adapted documents against the originals.
+The [seven engineering labs](engineering/grc-labs/README.md) include IAM auditing and an IT general controls workbook. I use the [offline NIST lookup](engineering/oscal-control-lookup/README.md) and [CIS Ubuntu crosswalk](portfolio/cis-crosswalk.md) to find related requirements.
+
+## Adapt or review the templates
+
+The 205 templates in [`isms-templates/`](isms-templates/) are written for a fictional German GmbH. This repository includes the [`adapt-isms-template`](.agents/skills/adapt-isms-template/SKILL.md) agent skill (`.agents/skills/adapt-isms-template/`, linked from `.claude/skills/adapt-isms-template`) and a standalone Python checker so you can tailor them to your own organization or review an already-adapted policy against the original.
+
+1. **Clone this repository** so the agent can read `isms-templates/` and `portfolio/` (on Windows with Claude Code, clone with `git clone -c core.symlinks=true ...` or point the agent directly at `.agents/skills/adapt-isms-template/SKILL.md`).
+2. **Open the clone in a coding agent that reads Agent Skills** (Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI or Antigravity) and ask in plain English:
+   - Adapt: *"Adapt `access-management-policy.md` for our 40-person UK SaaS company (ISO 27001 only, remote on AWS)."*
+   - Review: *"Review our adapted Access Management Policy against the upstream template and check audit readiness."*
+3. **Verify adapted files with Python 3** (works with or without an AI agent; writes nothing to `isms-templates/`, and `adapted/` is gitignored):
+
+```bash
+python3 .agents/skills/adapt-isms-template/scripts/check_adapted.py \
+  adapted/<org-slug> \
+  --roles adapted/<org-slug>/role-map.json \
+  --exclude change-log.md
+```
+
+Pass a single `.md` file for quick checks, `--keep-german` for organizations governed by German law, `--allow-framework NAME` for extra frameworks (such as `HIPAA` or `DORA`), or `--allow-open` to separate hard `[ERROR]` defects from intentional `[OPEN]` handover items.
 
 ## Verify the repository
 

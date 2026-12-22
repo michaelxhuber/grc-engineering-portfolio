@@ -2,6 +2,8 @@
 
 205 ISO/IEC 27001:2022 templates: policies, procedures, controls and records, mapped across 11 frameworks. Each links to its full Markdown template.
 
+To tailor these templates to your own organization or review adapted documents against the originals, see [Adapt or review the templates](../README.md#adapt-or-review-the-templates) and the [`adapt-isms-template` skill](../.agents/skills/adapt-isms-template/SKILL.md).
+
 ## Control (90)
 
 - [Access and Identity Security Management](../isms-templates/access-and-identity-security-management.md): Ensure that every human and non-person identity is authorised, attributable, lifecycle-managed, reconciled, and removed when no longer valid, so that orphaned or unauthorised access does not persist.

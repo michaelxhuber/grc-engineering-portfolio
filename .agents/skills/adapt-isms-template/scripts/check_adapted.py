@@ -386,30 +386,42 @@ def _mask_target_titles(text: str, roles: dict[str, str | None]) -> str:
 
 
 def _load_roles(path: pathlib.Path) -> dict[str, str | None]:
-    if not path.is_file():
-        raise ValueError(f"role map file not found: {path}")
+    if str(path) == "-":
+        try:
+            raw_text = sys.stdin.read()
+        except OSError as exc:
+            raise ValueError(f"cannot read role map from stdin: {exc}") from exc
+        source_label = "<stdin>"
+    else:
+        if not path.is_file():
+            raise ValueError(f"role map file not found: {path}")
+        try:
+            raw_text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as exc:
+            raise ValueError(f"cannot read role map {path}: {exc}") from exc
+        source_label = str(path)
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise ValueError(f"cannot read role map {path}: {exc}") from exc
+        data = json.loads(raw_text)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"cannot read role map {source_label}: {exc}") from exc
     if not isinstance(data, dict):
-        raise ValueError(f"role map {path} must be a JSON object mapping role names to titles or null")
+        raise ValueError(f"role map {source_label} must be a JSON object mapping role names to titles or null")
 
     cleaned: dict[str, str | None] = {}
     for k, v in data.items():
         if not isinstance(k, str) or not k.strip():
-            raise ValueError(f"role map {path} contains an empty or non-string role key {k!r}")
+            raise ValueError(f"role map {source_label} contains an empty or non-string role key {k!r}")
         if v is not None and not isinstance(v, str):
-            raise ValueError(f"role map {path} entry {k!r} must map a string to a string or null")
+            raise ValueError(f"role map {source_label} entry {k!r} must map a string to a string or null")
         if isinstance(v, str):
             sv = v.strip()
             if not sv:
                 raise ValueError(
-                    f"role map {path} entry {k!r} maps to an empty string; use null when a role is not used"
+                    f"role map {source_label} entry {k!r} maps to an empty string; use null when a role is not used"
                 )
             if PROSE_ROLE_VALUE_RE.match(sv):
                 raise ValueError(
-                    f"role map {path} entry {k!r} uses prose {sv!r}; map directly to the target title or null"
+                    f"role map {source_label} entry {k!r} uses prose {sv!r}; map directly to the target title or null"
                 )
             cleaned[k.strip()] = sv
         else:
@@ -428,7 +440,7 @@ def _load_roles(path: pathlib.Path) -> dict[str, str | None]:
             if chained_key.lower() != k.lower():
                 dest = "null" if chained_val is None else repr(chained_val)
                 raise ValueError(
-                    f"role map {path} chains {k!r} -> {v!r}, but {chained_key!r} is itself mapped to {dest}; "
+                    f"role map {source_label} chains {k!r} -> {v!r}, but {chained_key!r} is itself mapped to {dest}; "
                     f"map {k!r} directly to {dest}"
                 )
     return cleaned
@@ -636,7 +648,7 @@ def check_file(
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("target", type=pathlib.Path, help="Adapted folder or single Markdown (.md) file")
-    ap.add_argument("--roles", type=pathlib.Path, help="JSON role map: canonical role -> new title or null")
+    ap.add_argument("--roles", type=pathlib.Path, help="JSON role map file (or '-' for stdin): canonical role -> new title or null")
     ap.add_argument(
         "--exclude",
         action="append",
