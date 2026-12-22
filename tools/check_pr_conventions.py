@@ -7,6 +7,9 @@ from pathlib import Path
 import re
 import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # python3 -I leaves this folder out
+import check_commits  # noqa: E402
+
 LABELS = {"documentation", "bug", "enhancement", "evidence-collector", "accessibility"}
 BRANCH = re.compile(r"(?:feat|fix|docs|test|chore)/[A-Za-z0-9][A-Za-z0-9._/-]*")
 NUMBER = r"(?:0|[1-9][0-9]*)"
@@ -86,12 +89,21 @@ def problems(pr: dict, changelog: str) -> list[str]:
 
     if not has_verification(pr["body"] or ""):
         errors.append("Add a ## Verification section with the checks you ran and their results.")
+    errors += (check_commits.branch_problems(pr["head"]["ref"]) + check_commits.title_problems(title)
+               + check_commits.body_problems(pr["body"] or ""))
     if LABELS.isdisjoint(label["name"] for label in pr["labels"]):
         errors.append("Add at least one supported label (" + ", ".join(sorted(LABELS)) + ").")
     return errors
 
 
-def main() -> int:
+def commits(pr: dict, repo: Path) -> list[str]:
+    base, head = pr["base"]["sha"], pr["head"]["sha"]
+    if not all(re.fullmatch(r"[0-9a-f]{40}", sha) for sha in (base, head)):
+        raise ValueError("invalid SHA")
+    return check_commits.commit_problems([f"{base}..{head}"], repo)
+
+
+def main(repo: Path = check_commits.ROOT) -> int:
     # Never echo event fields or file contents into the workflow log.
     try:
         event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_bytes())
@@ -99,6 +111,10 @@ def main() -> int:
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         print("Could not read the pull request event or CHANGELOG.md.", file=sys.stderr)
         return 1
+    try:
+        errors += commits(event["pull_request"], repo)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        errors.append("Could not read the commits of the pull request.")
     for error in errors:
         print(error, file=sys.stderr)
     if errors:

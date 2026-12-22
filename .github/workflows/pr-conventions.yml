@@ -21,7 +21,8 @@ jobs:
       - name: Check out the proposed changes
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0  # the check reads every commit in the pull request
           persist-credentials: false
 
-      - name: Check branch, title, version, verification and labels
+      - name: Check branch, title, description, labels and commits
         run: python3 -I -B tools/check_pr_conventions.py

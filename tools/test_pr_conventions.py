@@ -92,16 +92,16 @@ class ConventionTests(unittest.TestCase):
         invalid = dict(PR, head={"ref": marker}, title=marker, body=marker, labels=[{"name": marker}])
         with tempfile.TemporaryDirectory() as tmp:
             event = Path(tmp) / "event.json"
-            for payload, expected in (({"pull_request": PR}, 0), ({"pull_request": invalid}, 1), ({}, 1)):
+            for payload, errors in (({"pull_request": PR}, 1), ({"pull_request": invalid}, 5), ({}, 1)):
                 event.write_text(json.dumps(payload), encoding="utf-8")
                 result = subprocess.run(
                     [sys.executable, "-I", "-B", str(ROOT / "tools" / "check_pr_conventions.py")],
                     env=dict(os.environ, GITHUB_EVENT_PATH=str(event)), capture_output=True, text=True, timeout=10,
                 )
-                self.assertEqual(expected, result.returncode, result.stderr)
+                # These events name no commits, which is an error of its own. test_check_commits.py covers real ones.
+                self.assertEqual(1, result.returncode, result.stderr)
+                self.assertEqual(errors, len(result.stderr.splitlines()), result.stderr)
                 self.assertNotIn(marker, result.stdout + result.stderr)
-                if payload.get("pull_request") == invalid:
-                    self.assertEqual(4, len(result.stderr.splitlines()))
 
 
 if __name__ == "__main__":
