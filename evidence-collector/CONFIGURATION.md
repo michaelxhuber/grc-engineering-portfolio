@@ -114,5 +114,5 @@ As a systemd service, set `NoNewPrivileges=yes` and `User=`, and pass the settin
 | `ISMS_REBOOT_FLAG` | `/var/run/reboot-required` | File that marks a pending restart |
 | `ISMS_NPM_GLOBAL` | `1` | `1` checks global npm packages against OSV |
 | `ISMS_OSV_URL` | `https://api.osv.dev/v1/querybatch` | OSV service. It receives package names and versions. |
-| `ISMS_VULN_IGNORE` | not set | Comma-separated vulnerability IDs that you accept |
+| `ISMS_VULN_IGNORE` | not set | Comma-separated vulnerability IDs that you accept. Append `@YYYY-MM-DD` (inclusive UTC date) to expire an acceptance automatically; expired, duplicate or malformed entries fail A.8.8. |
 | `ISMS_DPKG_VERIFY_HOURS` | `24` | Hours before the package check runs again |

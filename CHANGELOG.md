@@ -2,6 +2,11 @@
 
 All notable changes to this portfolio are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.8.0] - 2026-12-22
+
+### Added
+- `ISMS_VULN_IGNORE` accepts optional `@YYYY-MM-DD` expiry dates (inclusive UTC date). Expired acceptances stop suppressing OSV findings and fail A.8.8 even when no matching advisory remains; malformed or duplicate entries fail A.8.8 closed. Bare vulnerability IDs remain supported.
+
 ## [1.7.1] - 2026-12-22
 
 ### Fixed

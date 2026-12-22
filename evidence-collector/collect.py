@@ -84,7 +84,7 @@ SAVE_STATE = True  # False with --check: collect and print, write no state file
 DPKG_VERIFY_HOURS = float(ENV("ISMS_DPKG_VERIFY_HOURS", "24"))  # rerun dpkg --verify at most this often
 NPM_GLOBAL = ENV("ISMS_NPM_GLOBAL", "1") == "1"   # also check globally installed npm packages against OSV
 OSV_URL = ENV("ISMS_OSV_URL", "https://api.osv.dev/v1/querybatch")
-VULN_IGNORE = {v.strip() for v in ENV("ISMS_VULN_IGNORE", "").split(",") if v.strip()}  # accepted vulnerability IDs
+VULN_IGNORE = tuple(v.strip() for v in ENV("ISMS_VULN_IGNORE", "").split(",") if v.strip())  # accepted IDs or ID@YYYY-MM-DD
 NOW = dt.datetime.now(dt.timezone.utc)
 FUTURE_TOLERANCE_HOURS = 0.25  # a collector run takes a few minutes, so a source may be updated after NOW
 # Every other conclusion (cancelled, skipped, neutral) says nothing about the tested content.
@@ -1077,9 +1077,51 @@ def npm_global_packages():
     return found
 
 
-def osv_vulnerable(packages, ecosystem="npm"):
+def parse_vuln_ignore(entries, today=None):
+    """Parse accepted vulnerability IDs (bare ID or ID@YYYY-MM-DD, inclusive UTC date).
+
+    Returns (active_ids, expired) where expired is a sorted list of (vuln_id, expiry_date).
+    Raises ValueError on malformed or duplicate entries so misconfigured ignores fail closed.
+    """
+    ref_day = NOW.date() if today is None else today
+    active = set()
+    expired = []
+    seen = set()
+    for raw in entries:
+        if not isinstance(raw, str):
+            raise ValueError("ignore entry must be text")
+        entry = raw.strip()
+        if not entry:
+            continue
+        if "@" in entry:
+            vuln_id, raw_date = entry.split("@", 1)
+            if "@" in raw_date or not vuln_id or not raw_date:
+                raise ValueError(f"invalid ignore entry: {entry}")
+            if any(ch.isspace() for ch in vuln_id) or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", raw_date):
+                raise ValueError(f"invalid ignore entry: {entry}")
+            try:
+                expiry = dt.date.fromisoformat(raw_date)
+            except ValueError as exc:
+                raise ValueError(f"invalid expiry date: {entry}") from exc
+        else:
+            vuln_id, expiry = entry, None
+            if any(ch.isspace() for ch in vuln_id):
+                raise ValueError(f"invalid ignore entry: {entry}")
+        if vuln_id in seen:
+            raise ValueError(f"duplicate ignore entry: {vuln_id}")
+        seen.add(vuln_id)
+        if expiry is not None and ref_day > expiry:
+            expired.append((vuln_id, expiry))
+        else:
+            active.add(vuln_id)
+    expired.sort(key=lambda item: (item[1], item[0]))
+    return active, expired
+
+
+def osv_vulnerable(packages, ecosystem="npm", ignore=None):
     """Return {(name, version): [vulnerability IDs]} from the OSV batch API. Raises on network errors."""
     import urllib.request
+    active_ignore = parse_vuln_ignore(VULN_IGNORE, NOW.date())[0] if ignore is None else ignore
     pkgs = sorted(packages)
     hits = {}
     for start in range(0, len(pkgs), 500):
@@ -1098,7 +1140,7 @@ def osv_vulnerable(packages, ecosystem="npm"):
             vulns = res.get("vulns", [])
             if any(not isinstance(v, dict) or not isinstance(v.get("id"), str) or not v["id"].strip() for v in vulns):
                 raise ValueError("incomplete OSV answer")
-            ids = [v["id"] for v in vulns if v["id"] not in VULN_IGNORE]
+            ids = [v["id"] for v in vulns if v["id"] not in active_ignore]
             if ids:
                 hits[pkg] = ids
     return hits
@@ -1161,19 +1203,29 @@ def vulnerabilities():
               f"reboot {'REQUIRED' if reboot else 'not required'}")
     if NPM_GLOBAL:
         try:
+            active_ignore, expired_ignore = parse_vuln_ignore(VULN_IGNORE, NOW.date())
+        except ValueError as exc:
+            return False, detail + f"; npm tooling: invalid ISMS_VULN_IGNORE ({exc})", last
+        try:
             packages = npm_global_packages()
         except FileNotFoundError:
+            if expired_ignore:
+                exp_text = ", ".join(f"{vid} ({exp.isoformat()})" for vid, exp in expired_ignore[:5])
+                return False, detail + f"; npm not installed; {len(expired_ignore)} expired acceptance(s): {exp_text}", last
             return ok, detail + "; npm not installed, no npm packages to check", last
         except (OSError, RuntimeError, ValueError, AttributeError, subprocess.SubprocessError) as exc:
             return False, detail + f"; npm tooling: package list failed ({type(exc).__name__})", last
         try:
-            hits = osv_vulnerable(packages)
+            hits = osv_vulnerable(packages, ignore=active_ignore)
         except (OSError, ValueError, KeyError) as exc:
             return False, detail + f"; npm tooling: OSV query failed ({type(exc).__name__})", last
-        ok = ok and not hits
+        ok = ok and not hits and not expired_ignore
         named = ", ".join(f"{n}@{v} ({', '.join(ids[:3])})" for (n, v), ids in sorted(hits.items())[:5])
+        exp_text = ", ".join(f"{vid} ({exp.isoformat()})" for vid, exp in expired_ignore[:5])
         detail += (f"; npm tooling: {len(packages)} packages, {len(hits)} with known vulnerabilities"
-                   + (f": {named}" if hits else "") + (f"; {len(VULN_IGNORE)} accepted ID(s) ignored" if VULN_IGNORE else ""))
+                   + (f": {named}" if hits else "")
+                   + (f"; {len(active_ignore)} accepted ID(s) ignored" if active_ignore else "")
+                   + (f"; {len(expired_ignore)} expired acceptance(s): {exp_text}" if expired_ignore else ""))
     return ok, detail, last
 
 
