@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import errno
+import io
 import json
 import sys
 import tempfile
@@ -8,12 +10,13 @@ import unittest
 from http.client import HTTPConnection
 from pathlib import Path
 from shutil import copy2
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from serve import assert_loopback, build_server, health_payload
+from serve import LOOPBACK_HOSTS, assert_loopback, build_server, health_payload
 
 
 class ServeTests(unittest.TestCase):
@@ -77,6 +80,37 @@ class ServeTests(unittest.TestCase):
                 server.shutdown()
                 server.server_close()
                 thread.join(timeout=2)
+
+    def test_every_documented_host_can_be_served(self) -> None:
+        for host in sorted(LOOPBACK_HOSTS):
+            with self.subTest(host=host):
+                try:
+                    server = build_server(host, 0, ROOT, ROOT, [])
+                except OSError as error:
+                    if host == "::1" and error.errno in (errno.EADDRNOTAVAIL, errno.EAFNOSUPPORT):
+                        self.skipTest("this computer has no IPv6 loopback address")
+                    raise
+                server.server_close()
+
+    def test_errors_get_a_response(self) -> None:
+        with tempfile.TemporaryDirectory() as directory, patch("sys.stderr", io.StringIO()):
+            empty = Path(directory)
+            for argv in (["--report", str(empty / "missing.json")], ["--unknown"]):
+                server = build_server("127.0.0.1", 0, empty, empty, argv)
+                thread = threading.Thread(target=server.serve_forever, daemon=True)
+                thread.start()
+                try:
+                    for method, path, expected in (("GET", "/", 404), ("GET", "/health", 500),
+                                                   ("POST", "/refresh", 500), ("GET", "/other", 404)):
+                        with self.subTest(path=path, argv=argv):
+                            conn = HTTPConnection(*server.server_address[:2], timeout=5)
+                            conn.request(method, path)
+                            self.assertEqual(expected, conn.getresponse().status)
+                            conn.close()
+                finally:
+                    server.shutdown()
+                    server.server_close()
+                    thread.join(timeout=2)
 
 
 if __name__ == "__main__":

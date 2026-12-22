@@ -7,6 +7,9 @@ from typing import Any
 
 from iam_audit.models import Inventory, parse_dt
 
+REPORT_ATTEMPTS = 15
+REPORT_WAIT_SECONDS = 2.0
+
 
 def load_fixture(path: Path) -> Inventory:
     data = json.loads(path.read_text(encoding="utf-8"))
@@ -173,7 +176,7 @@ def _client_error_code(exc: Exception) -> str:
 
 
 def _authorization_details(iam: Any, errors: list[str]) -> dict[str, list[dict[str, Any]]] | None:
-    from botocore.exceptions import BotoCoreError, ClientError
+    BotoCoreError, ClientError = _aws_errors()
 
     try:
         pages = iam.get_paginator("get_account_authorization_details").paginate(
@@ -271,7 +274,7 @@ def _inline_map(entries: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def _list_users(iam: Any, errors: list[str]) -> list[dict[str, Any]]:
-    from botocore.exceptions import BotoCoreError, ClientError
+    BotoCoreError, ClientError = _aws_errors()
 
     users: list[dict[str, Any]] = []
     try:
@@ -340,7 +343,7 @@ def _list_users(iam: Any, errors: list[str]) -> list[dict[str, Any]]:
 
 
 def _list_roles(iam: Any, errors: list[str]) -> list[dict[str, Any]]:
-    from botocore.exceptions import BotoCoreError, ClientError
+    BotoCoreError, ClientError = _aws_errors()
 
     roles: list[dict[str, Any]] = []
     try:
@@ -376,7 +379,7 @@ def _list_roles(iam: Any, errors: list[str]) -> list[dict[str, Any]]:
 
 
 def _list_groups(iam: Any, errors: list[str]) -> list[dict[str, Any]]:
-    from botocore.exceptions import BotoCoreError, ClientError
+    BotoCoreError, ClientError = _aws_errors()
 
     groups: list[dict[str, Any]] = []
     try:
@@ -395,6 +398,14 @@ def _list_groups(iam: Any, errors: list[str]) -> list[dict[str, Any]]:
                     ]
                 except (BotoCoreError, ClientError) as exc:
                     errors.append(f"iam:ListAttachedGroupPolicies denied for {name}: {exc}")
+                try:
+                    inline: dict[str, Any] = {}
+                    for policy_name in iam.list_group_policies(GroupName=name).get("PolicyNames") or []:
+                        body = iam.get_group_policy(GroupName=name, PolicyName=policy_name)
+                        inline[policy_name] = body.get("PolicyDocument") or {}
+                    record["inline_policies"] = inline
+                except (BotoCoreError, ClientError) as exc:
+                    errors.append(f"iam:ListGroupPolicies denied for {name}: {exc}")
                 groups.append(record)
     except (BotoCoreError, ClientError) as exc:
         errors.append(f"iam:ListGroups denied: {exc}")
@@ -402,7 +413,7 @@ def _list_groups(iam: Any, errors: list[str]) -> list[dict[str, Any]]:
 
 
 def _list_customer_policies(iam: Any, errors: list[str]) -> list[dict[str, Any]]:
-    from botocore.exceptions import BotoCoreError, ClientError
+    BotoCoreError, ClientError = _aws_errors()
 
     policies: list[dict[str, Any]] = []
     try:
@@ -476,22 +487,30 @@ def _merge_credential_report(iam: Any, users: list[dict[str, Any]], errors: list
     import io
     import time
 
-    from botocore.exceptions import BotoCoreError, ClientError
+    BotoCoreError, ClientError = _aws_errors()
 
     try:
         iam.generate_credential_report()
         body = None
-        for _ in range(8):
-            report = iam.get_credential_report()
+        for attempt in range(REPORT_ATTEMPTS):
+            if attempt:
+                time.sleep(REPORT_WAIT_SECONDS)
+            try:
+                report = iam.get_credential_report()
+            except ClientError as exc:
+                # AWS answers with an error, not with an empty report, while it still builds the report.
+                if _client_error_code(exc) not in {"ReportInProgress", "ReportNotPresent"}:
+                    raise
+                continue
             if report.get("Content"):
                 body = report["Content"]
                 break
-            time.sleep(0.4)
         if body is None:
-            errors.append("iam:GetCredentialReport returned no content")
+            errors.append("iam:GetCredentialReport was not ready in time; run the audit again")
             return
         text = body.decode("utf-8") if isinstance(body, (bytes, bytearray)) else str(body)
         by_name = {user["user_name"]: user for user in users}
+        reported: set[str] = set()
         reader = csv.DictReader(io.StringIO(text))
         for row in reader:
             name = row.get("user")
@@ -500,6 +519,7 @@ def _merge_credential_report(iam: Any, users: list[dict[str, Any]], errors: list
             user = by_name.get(name)
             if user is None:
                 continue
+            reported.add(name)
             user["password_enabled"] = str(row.get("password_enabled", "")).lower() == "true"
             user["mfa_active"] = str(row.get("mfa_active", "")).lower() == "true"
             user["password_last_used"] = _csv_dt(row.get("password_last_used")) or user.get("password_last_used")
@@ -521,6 +541,9 @@ def _merge_credential_report(iam: Any, users: list[dict[str, Any]], errors: list
                     row.get("access_key_2_last_rotated"),
                     row.get("access_key_2_last_used_date"),
                 )
+        missing = sorted(set(by_name) - reported)
+        if missing:  # their console password is unknown, so IAM-001 cannot judge them
+            errors.append("iam:GetCredentialReport has no row for: " + ", ".join(missing))
     except (BotoCoreError, ClientError) as exc:
         errors.append(f"iam:GenerateCredentialReport/GetCredentialReport denied: {exc}")
 

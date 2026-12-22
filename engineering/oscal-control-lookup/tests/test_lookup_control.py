@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import gzip
 import importlib.util
+import io
 import json
 import subprocess
 import sys
@@ -10,6 +12,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 MODULE_DIR = Path(__file__).resolve().parent.parent
 SCRIPT_PATH = MODULE_DIR / "lookup_control.py"
@@ -101,7 +104,30 @@ class TestLookupControlUnit(unittest.TestCase):
                 check=False,
             )
             self.assertNotEqual(proc.returncode, 0)
-            self.assertIn("invalid oscal json", proc.stderr.lower())
+            self.assertIn("cannot read oscal catalog", proc.stderr.lower())
+
+    def test_every_control_renders_without_open_parameters(self) -> None:
+        catalog = lookup_control._read_json(lookup_control.DEFAULT_CATALOG, "OSCAL catalog")
+        ids = [item["id"] for group in catalog["catalog"]["groups"] for control in group["controls"]
+               for item in [control, *control.get("controls", [])]]
+        self.assertGreater(len(ids), 1000)
+        with patch.object(lookup_control, "_read_json", return_value=catalog):
+            for control_id in ids:
+                record = lookup_control.find_control(lookup_control.DEFAULT_CATALOG, control_id)
+                text = lookup_control.format_text(record, None, True, True)
+                self.assertNotRegex(text, r"insert: param|_odp", control_id)
+                self.assertTrue(record["withdrawn"] or record["statement"], control_id)
+
+    def test_damaged_data_files_give_an_error_message(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, content in (("a.json.gz", b"no archive"), ("b.json.gz", gzip.compress(b"{}" * 99)[:-9]),
+                                  ("c.json", b"[]"), ("d.json", b"\xff")):
+                path = Path(tmp) / name
+                path.write_bytes(content)
+                for option in ("--catalog", "--crosswalks"):
+                    with self.subTest(file=name, option=option), patch("sys.stderr", io.StringIO()) as err:
+                        self.assertEqual(1, lookup_control.main(["AC-2", "--crosswalk", option, str(path)]))
+                        self.assertIn("Cannot read", err.getvalue())
 
 
 if __name__ == "__main__":

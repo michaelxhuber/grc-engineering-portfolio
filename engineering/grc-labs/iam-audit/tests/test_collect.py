@@ -4,12 +4,14 @@ import sys
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from iam_audit.collect import _enrich_users
+from iam_audit import collect
+from iam_audit.collect import _enrich_users, _list_groups, _merge_credential_report
 
 
 class FakeIam:
@@ -44,6 +46,77 @@ class EnrichUsersTests(unittest.TestCase):
         self.assertEqual(len(users[0]["access_keys"]), 1)
         self.assertEqual(users[0]["access_keys"][0]["access_key_id"], "AKIAIOSFODNN7EXAMPLE")
         self.assertTrue(users[0]["access_keys"][0]["last_used"])
+
+
+try:
+    from botocore.exceptions import ClientError
+except ImportError:  # CI runs these tests without the AWS packages
+    class ClientError(Exception):
+        def __init__(self, response: dict, operation: str) -> None:
+            super().__init__(operation)
+            self.response = response
+
+
+class ReportIam:
+    """AWS builds the credential report in the background and answers with an error until it is ready."""
+
+    def __init__(self, *answers: str) -> None:
+        self.answers = list(answers)
+
+    def generate_credential_report(self) -> dict:
+        return {"State": "STARTED"}
+
+    def get_credential_report(self) -> dict:
+        answer = self.answers.pop(0) if len(self.answers) > 1 else self.answers[0]
+        if "," not in answer:
+            raise ClientError({"Error": {"Code": answer}}, "GetCredentialReport")
+        return {"Content": answer.encode()}
+
+
+class CredentialReportTests(unittest.TestCase):
+    REPORT = "user,password_enabled,mfa_active\n<root_account>,true,true\nada,true,false\n"
+
+    def merge(self, *answers: str, names: tuple[str, ...] = ("ada",)) -> tuple[list, list]:
+        users, errors = [{"user_name": name, "password_enabled": False} for name in names], []
+        with patch.object(collect, "REPORT_WAIT_SECONDS", 0):
+            _merge_credential_report(ReportIam(*answers), users, errors)
+        return users, errors
+
+    def test_waits_until_the_report_is_ready(self) -> None:
+        users, errors = self.merge("ReportNotPresent", "ReportInProgress", self.REPORT)
+        self.assertEqual([], errors)
+        self.assertTrue(users[0]["password_enabled"])
+
+    def test_a_report_that_never_comes_or_is_denied_is_an_error(self) -> None:
+        self.assertIn("not ready", self.merge("ReportInProgress")[1][0])
+        self.assertIn("denied", self.merge("AccessDenied")[1][0])
+
+    def test_a_user_without_a_row_is_an_error(self) -> None:
+        self.assertIn("no row for: grace", self.merge(self.REPORT, names=("ada", "grace"))[1][0])
+
+
+class GroupTests(unittest.TestCase):
+    def test_inline_policies_of_a_group_are_collected(self) -> None:
+        class Iam:
+            def get_paginator(self, _name: str) -> "Iam":
+                return self
+
+            def paginate(self) -> list:
+                return [{"Groups": [{"GroupName": "ops"}]}]
+
+            def list_attached_group_policies(self, GroupName: str) -> dict:
+                return {"AttachedPolicies": []}
+
+            def list_group_policies(self, GroupName: str) -> dict:
+                return {"PolicyNames": ["wide"]}
+
+            def get_group_policy(self, GroupName: str, PolicyName: str) -> dict:
+                return {"PolicyDocument": {"Statement": []}}
+
+        errors: list[str] = []
+        groups = _list_groups(Iam(), errors)
+        self.assertEqual([], errors)
+        self.assertEqual({"wide": {"Statement": []}}, groups[0]["inline_policies"])
 
 
 if __name__ == "__main__":

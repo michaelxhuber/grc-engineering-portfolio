@@ -5,7 +5,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REGION="${AWS_REGION:-$(aws configure get region)}"
+REGION="${AWS_REGION:-$(aws configure get region || true)}"  # exits 1 without a configured region
 REGION="${REGION:-eu-central-1}"
 EVIDENCE="${ROOT}/../evidence"
 TRAIL_NAME="${WEEK5_TRAIL_NAME:-}"

@@ -36,6 +36,8 @@ Run the capstone workbench:
 python3 grc-automation/capstone/grc_workbench.py assurance-report
 ```
 
+The tools compare dates with today. The committed demo reports use a fixed date. Add `--as-of 2026-06-05` to a tool that accepts it, and you get the same report. [A test](tests/test_grc_tools.py) runs every tool and compares the results. The control test tool reads this date from `datasets/control_test_config.json`.
+
 Run tests:
 
 ```bash

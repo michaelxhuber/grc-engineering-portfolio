@@ -20,9 +20,11 @@ def build_report(input_path: Path, output_path: Path, as_of: str | None = None) 
         reasons = []
         if status in {"needs review", "partially implemented", "planned"}:
             reasons.append(row["status"])
-        if days_until_due is not None and days_until_due < 0:
+        if days_until_due is None:
+            reasons.append("no review date")
+        elif days_until_due < 0:
             reasons.append(f"overdue by {abs(days_until_due)} days")
-        elif days_until_due is not None and days_until_due <= 30:
+        elif days_until_due <= 30:
             reasons.append(f"due in {days_until_due} days")
         if reasons:
             actions.append(

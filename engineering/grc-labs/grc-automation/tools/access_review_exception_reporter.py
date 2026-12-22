@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from grc_common import DATASETS, REPORTS, markdown_table, parse_bool, read_csv, today_from_arg, write_markdown
+from grc_common import DATASETS, REPORTS, days_old, markdown_table, parse_bool, read_csv, today_from_arg, write_markdown
 
 
 REQUIRED = [
@@ -31,10 +31,11 @@ def find_exceptions(input_path: Path, as_of: str | None = None, stale_days: int 
             reasons.append("missing manager")
         if not row["reviewer"] or not row["reviewed_on"]:
             reasons.append("review incomplete")
-        if row["account_status"].lower() == "enabled" and row["last_login"]:
-            last_login = today_from_arg(row["last_login"])
-            age = (today - last_login).days
-            if age > stale_days:
+        if row["account_status"].lower() == "enabled":
+            age = days_old(today, row["last_login"])
+            if age is None:
+                reasons.append("no recorded login")
+            elif age > stale_days:
                 reasons.append(f"stale login {age} days")
         if parse_bool(row["privileged"]):
             reasons.append("privileged access")

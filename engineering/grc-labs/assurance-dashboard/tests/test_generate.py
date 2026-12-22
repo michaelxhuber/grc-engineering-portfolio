@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from generate import deltas, load_snapshots, main, write_dashboard
+from generate import deltas, load_snapshots, main, render_html
 
 
 class DashboardTests(unittest.TestCase):
@@ -47,6 +47,12 @@ class DashboardTests(unittest.TestCase):
             "assurance-dashboard/generate.py must pull colors from design_tokens.DARK",
         )
         self.assertNotIn('font-size="10"', src)
+
+    def test_report_values_cannot_add_markup(self) -> None:
+        payload = '"><script>alert(1)</script>'
+        fields = ("control_id", "status", "freshness", "worst_severity", "owner", "last_evidence_at", "sources")
+        page = render_html([{"_date": "2026-01-01", "controls": [dict.fromkeys(fields, payload)]}])
+        self.assertNotIn("<script>alert", page)
 
 
 if __name__ == "__main__":

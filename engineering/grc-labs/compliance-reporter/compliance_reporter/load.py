@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -12,8 +13,11 @@ def read_json(path: Path) -> Any:
 def iam_rows(document: dict[str, Any]) -> list[dict[str, Any]]:
     collected_at = document.get("collected_at") or ""
     account_id = str(document.get("account_id") or "")
+    findings = document.get("findings")
+    if not isinstance(findings, list):
+        raise ValueError("IAM audit JSON must contain a top-level findings list")
     rows: list[dict[str, Any]] = []
-    for finding in document.get("findings") or []:
+    for finding in findings:
         if not isinstance(finding, dict):
             continue
         status = _norm_status(finding.get("status"))
@@ -78,9 +82,10 @@ def cloudtrail_rows(document: dict[str, Any]) -> list[dict[str, Any]]:
     events = document.get("Events") or []
     account_id = str(document.get("account_id") or "")
     observed = document.get("collected_at") or ""
-    if events:
-        last_event = events[-1] if isinstance(events[-1], dict) else {}
-        observed = last_event.get("EventTime") or observed
+    # AWS returns the newest event first, other exports the oldest. Compare the times instead of the position.
+    times = [_event_time(event.get("EventTime")) for event in events if isinstance(event, dict) and event.get("EventTime")]
+    if times:
+        observed = max(times).isoformat()
     is_logging = bool(trail.get("IsLogging"))
     multi = bool(trail.get("IsMultiRegionTrail"))
     event_count = len(events) if isinstance(events, list) else 0
@@ -100,6 +105,13 @@ def cloudtrail_rows(document: dict[str, Any]) -> list[dict[str, Any]]:
         }
     ]
     return rows
+
+
+def _event_time(value: Any) -> datetime:
+    if isinstance(value, (int, float)):  # the AWS CLI can print times as seconds
+        return datetime.fromtimestamp(value, timezone.utc)
+    parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    return parsed.astimezone(timezone.utc) if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
 
 
 def _hub_status(value: Any) -> str:

@@ -32,6 +32,13 @@ class RefreshTests(unittest.TestCase):
         self.assertEqual(snapshot["freshness"]["stale_count"], 3)
         self.assertEqual(snapshot["summary"]["stale"], 3)
 
+    def test_missing_or_future_evidence_time_is_not_fresh(self) -> None:
+        now = datetime(2026, 9, 17, 12, tzinfo=timezone.utc)
+        times = {"now": "2026-09-17T12:00:00Z", "none": None, "future": "2026-09-18T12:00:00Z"}
+        report = {"controls": [{"control_id": key, "last_evidence_at": value} for key, value in times.items()]}
+        rows = annotate_report(report, now, SLA_HOURS)["controls"]
+        self.assertEqual(["fresh", "stale", "stale"], [row["freshness"] for row in rows])
+
     def test_open_response_case_listed_closed_is_silent(self) -> None:
         overdue = load_open_responses(ROOT / "fixtures" / "response-overdue.json")
         closed = load_open_responses(ROOT / "fixtures" / "response-closed.json")

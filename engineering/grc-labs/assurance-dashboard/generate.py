@@ -76,8 +76,8 @@ def render_html(snapshots: list[dict[str, Any]]) -> str:
         table_rows.append(
             "<tr>"
             f"<td>{_esc(row.get('control_id'))}</td>"
-            f"<td><span class=\"pill pill--{str(row.get('status') or '').lower()}\">{_esc(row.get('status'))}</span></td>"
-            f"<td><span class=\"pill pill--{freshness_value.lower()}\">{_esc(freshness_value)}</span></td>"
+            f"<td><span class=\"pill pill--{_esc(str(row.get('status') or '').lower())}\">{_esc(row.get('status'))}</span></td>"
+            f"<td><span class=\"pill pill--{_esc(freshness_value.lower())}\">{_esc(freshness_value)}</span></td>"
             f"<td>{_esc(row.get('worst_severity'))}</td>"
             f"<td>{_esc(row.get('owner'))}</td>"
             f"<td>{_esc(row.get('last_evidence_at'))}</td>"

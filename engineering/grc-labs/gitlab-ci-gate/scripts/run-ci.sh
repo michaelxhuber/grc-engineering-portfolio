@@ -20,6 +20,8 @@ echo "== compliance-reporter tests =="
 "$PYTHON" -m unittest discover -s compliance-reporter/tests -v
 
 OUT="${ROOT}/gitlab-ci-gate/reports/ci"
+# Start without the reports of an earlier run, so a tool that crashes cannot pass with them.
+rm -rf "${OUT:?}/iam" "${OUT:?}/compliance" "${OUT:?}/response"
 mkdir -p "${OUT}/iam" "${OUT}/compliance"
 
 echo "== write reports (finding FAIL does not fail this script) =="

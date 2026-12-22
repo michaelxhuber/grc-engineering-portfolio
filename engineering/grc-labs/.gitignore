@@ -8,10 +8,6 @@
 **/.terraform/
 **/terraform.tfstate*
 **/dist/
-!grc-policy-as-code/agent/dist/
-grc-policy-as-code/agent/dist/*
-!grc-policy-as-code/agent/dist/agent-policy.wasm
-!grc-policy-as-code/agent/dist/agent-policy.srchash
 **/build/
 **/.pytest_cache/
 **/.mypy_cache/

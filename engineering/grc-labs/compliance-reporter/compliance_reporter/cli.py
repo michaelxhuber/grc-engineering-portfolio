@@ -39,6 +39,9 @@ def main(argv: list[str] | None = None) -> int:
     rows.extend(_load("--iam", args.iam, iam_rows, args.skip_missing, inputs))
     rows.extend(_load("--security-hub", args.security_hub, security_hub_rows, args.skip_missing, inputs))
     rows.extend(_load("--cloudtrail", args.cloudtrail, cloudtrail_rows, args.skip_missing, inputs))
+    if not rows:
+        print("No evidence in any input file, so there is nothing to report.", file=sys.stderr)
+        return 1
     summary = rollup(rows)
     evidence = evidence_frame(rows)
     meta = {

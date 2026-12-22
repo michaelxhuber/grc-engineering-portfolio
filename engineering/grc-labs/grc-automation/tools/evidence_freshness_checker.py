@@ -23,15 +23,19 @@ def evaluate_rows(input_path: Path, as_of: str | None = None) -> list[dict]:
             collected = today_from_arg(row["collected_on"])
             age_days = (today - collected).days
             age = age_days
-            status = "Fresh" if age_days <= max_age else "Stale"
-            reason = "" if status == "Fresh" else f"Age {age_days} exceeds limit {max_age}"
+            if age_days < 0:
+                status, reason = "Invalid", "Collection date is in the future"
+            elif age_days <= max_age:
+                status, reason = "Fresh", ""
+            else:
+                status, reason = "Stale", f"Age {age_days} exceeds limit {max_age}"
         evaluated.append({**row, "age_days": age, "freshness_status": status, "reason": reason})
     return evaluated
 
 
 def build_report(input_path: Path, output_path: Path, as_of: str | None = None) -> dict:
     rows = evaluate_rows(input_path, as_of)
-    stale = [row for row in rows if row["freshness_status"] in {"Stale", "Missing"}]
+    stale = [row for row in rows if row["freshness_status"] != "Fresh"]
     content = f"""# Evidence Freshness Report
 
 ## Summary

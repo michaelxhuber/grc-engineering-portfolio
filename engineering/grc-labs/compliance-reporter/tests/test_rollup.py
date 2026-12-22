@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import contextlib
+import io
 import sys
 import tempfile
 import unittest
@@ -44,6 +46,22 @@ class RollupTests(unittest.TestCase):
         by_id = {row["control_id"]: row for row in summary.to_dict(orient="records")}
         self.assertEqual(by_id["CloudTrail.1"]["status"], "PASS")
         self.assertEqual(by_id["AU-2"]["status"], "PASS")
+
+    def test_latest_event_time_does_not_depend_on_the_order(self) -> None:
+        old, new = "2026-08-18T01:00:00+02:00", "2026-08-18T00:00:00Z"
+        for events in ([old, new], [new, old], [1786932000, new]):
+            with self.subTest(events=events):
+                row, = cloudtrail_rows({"Events": [{"EventTime": value} for value in events]})
+                self.assertEqual("2026-08-18T00:00:00+00:00", row["observed_at"])
+
+    def test_missing_evidence_is_an_error(self) -> None:
+        with self.assertRaisesRegex(ValueError, "findings list"):
+            iam_rows({"account_id": "1"})
+        with tempfile.TemporaryDirectory() as directory, contextlib.redirect_stderr(io.StringIO()) as err:
+            missing = str(Path(directory) / "missing.json")
+            args = ["--iam", missing, "--security-hub", missing, "--cloudtrail", missing, "--skip-missing"]
+            self.assertEqual(1, main([*args, "--out", directory]))
+            self.assertIn("No evidence", err.getvalue())
 
     def test_cli_writes_reports_and_fails_on_open_controls(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

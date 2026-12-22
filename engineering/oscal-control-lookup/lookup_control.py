@@ -8,6 +8,7 @@ import gzip
 import json
 import re
 import sys
+import zlib
 from pathlib import Path
 from typing import Any
 
@@ -16,11 +17,21 @@ DEFAULT_CATALOG = DATA_DIR / "nist-800-53-rev5-oscal.json.gz"
 DEFAULT_CROSSWALKS = DATA_DIR / "nist-olir-crosswalks.json"
 
 
-def _read_json(path: Path) -> Any:
-    if path.suffix == ".gz":
-        with gzip.open(path, "rt", encoding="utf-8") as fh:
-            return json.load(fh)
-    return json.loads(path.read_text(encoding="utf-8"))
+def _read_json(path: Path, kind: str) -> dict[str, Any]:
+    try:
+        if path.suffix == ".gz":
+            with gzip.open(path, "rt", encoding="utf-8") as fh:
+                data = json.load(fh)
+        else:
+            data = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError as exc:
+        raise FileNotFoundError(f"{kind} not found: {path}") from exc
+    except (OSError, EOFError, zlib.error, ValueError) as exc:
+        raise ValueError(f"Cannot read {kind} {path}: {exc}") from exc
+    if not isinstance(data, dict):
+        raise ValueError(f"Cannot read {kind} {path}: the top level is not a JSON object")
+    return data
+
 
 PARAM_RE = re.compile(r"\{\{\s*insert:\s*param,\s*([a-zA-Z0-9_.\-]+)\s*\}\}")
 CONTROL_RE = re.compile(
@@ -120,12 +131,7 @@ def _render_parts(
 def find_control(catalog_path: Path, raw_id: str) -> dict[str, Any]:
     """Load catalog and return structured dict for one control or enhancement."""
     oscal_id, display_id = normalize_control_id(raw_id)
-    try:
-        data = _read_json(catalog_path)
-    except FileNotFoundError as exc:
-        raise FileNotFoundError(f"OSCAL catalog not found: {catalog_path}") from exc
-    except json.JSONDecodeError as exc:
-        raise ValueError(f"Invalid OSCAL JSON in {catalog_path}: {exc}") from exc
+    data = _read_json(catalog_path, "OSCAL catalog")
 
     catalog = data.get("catalog", {})
     meta = catalog.get("metadata", {})
@@ -142,7 +148,10 @@ def find_control(catalog_path: Path, raw_id: str) -> dict[str, Any]:
                 )
             for enh in ctrl.get("controls", []):
                 if enh.get("id") == oscal_id:
-                    merged_params = dict(base_params)
+                    merged_params = {}
+                    for sibling in ctrl["controls"]:  # SC-42(2) uses a parameter of SC-42(1)
+                        merged_params.update(_build_param_map(sibling.get("params", [])))
+                    merged_params.update(base_params)
                     merged_params.update(_build_param_map(enh.get("params", [])))
                     rec = _format_control_record(
                         enh, display_id, group_id, group_title, merged_params, meta
@@ -232,12 +241,7 @@ def _nist_lookup_keys(display_id: str) -> list[str]:
 
 def lookup_crosswalks(crosswalk_path: Path, display_id: str) -> dict[str, Any]:
     """Return direct and NIST-CSF-bridged crosswalk IDs for a NIST 800-53 control."""
-    try:
-        data = _read_json(crosswalk_path)
-    except FileNotFoundError as exc:
-        raise FileNotFoundError(f"Crosswalk file not found: {crosswalk_path}") from exc
-    except json.JSONDecodeError as exc:
-        raise ValueError(f"Invalid crosswalk JSON in {crosswalk_path}: {exc}") from exc
+    data = _read_json(crosswalk_path, "Crosswalk file")
 
     pairs = data.get("pairs", [])
     direct: dict[str, set[str]] = {}
