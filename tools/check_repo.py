@@ -4,7 +4,7 @@
 Exit 0 when all checks pass, 2 when only legal placeholders remain (website deploy held), 1 otherwise.
 
 Checks enforced:
-- No unfilled {{PLACEHOLDER}} tokens in served files.
+- No unfilled {{PLACEHOLDER}} tokens in repository files.
 - No machine-local paths (/Users/..., /home/...), tailnet hostnames (.ts.net), or private mailbox addresses.
   tools/private_mentions.py finds other mentions of things outside this repository.
 - Binary .wasm scan confirming zero embedded machine paths.
@@ -13,7 +13,7 @@ Checks enforced:
 - Every local Markdown link resolves; zero raw [[wikilinks]];
   zero mid-word truncated (...) summaries in portfolio/isms-templates;
   zero extra H1 headings inside isms-templates/.
-- All required portfolio entry points, crosswalks, tools, and banners exist.
+- All required portfolio entry points, tools, and banners exist.
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ ALLOWED_SYNTHETIC_HOME = {
 PATTERN_DEFINITION_FILES = {
     ".gitleaks.toml",
     ".github/workflows/checks.yml",
-    "tools/check-site.py",
+    "tools/check_repo.py",
 }
 
 EXAMPLE_AWS_ACCOUNTS = {"111122223333", "123456789012", "444455556666"}

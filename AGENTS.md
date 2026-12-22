@@ -23,7 +23,7 @@ Run everything with one command before you open a pull request:
 ```
 
 It runs:
-- `tools/check-site.py`: links, privacy and binary checks.
+- `tools/check_repo.py`: links, privacy and binary checks.
 - `tools/validate_templates.py`: template structure and framework clause IDs.
 - `tools/check_commits.py`: addresses, AI lines, session links and task IDs in commits you have not merged yet.
 - All the Python unit test suites.

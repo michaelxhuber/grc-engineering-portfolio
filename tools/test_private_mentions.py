@@ -8,7 +8,7 @@ from tools import private_mentions as check
 
 ROOT = Path(__file__).resolve().parents[1]
 # These files spell out the forms they look for. Names are still checked in them.
-DEFINITIONS = {"tools/private_mentions.py", "tools/check-site.py"}
+DEFINITIONS = {"tools/private_mentions.py", "tools/check_repo.py"}
 NAMES = frozenset({check.digest("acme-notes"), check.digest(".acme"), check.digest("acmepad"),
                    check.digest("the binder"), check.digest("private binder"), check.digest("binder notes")})
 MAC = "M" + "ac"  # split, so that this file passes its own check
@@ -67,7 +67,7 @@ class PrivateMentionTests(unittest.TestCase):
                 continue
             try:
                 text = path.read_text(encoding="utf-8")
-            except UnicodeDecodeError:  # fonts, images and Wasm; check-site.py scans Wasm
+            except UnicodeDecodeError:  # fonts, images and Wasm; check_repo.py scans Wasm
                 continue
             found += [f"{name}:{line}: {kind}" for line, kind in check.mentions(text, path.suffix)
                       if name not in DEFINITIONS or kind == "private name"]
