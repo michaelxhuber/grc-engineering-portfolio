@@ -37,7 +37,6 @@ class DashboardTests(unittest.TestCase):
             self.assertIn("IAM-006", html)
             self.assertIn('id="kpi-stale"', html)
             self.assertIn("Not published to the ISMS site", html)
-            self.assertNotIn("04_outputs/site", html.replace("Do not copy this page into 04_outputs/site/", ""))
 
     def test_generate_uses_design_tokens_without_hardcoded_hex(self) -> None:
         import re

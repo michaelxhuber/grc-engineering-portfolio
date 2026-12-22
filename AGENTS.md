@@ -11,7 +11,7 @@ A public GRC engineering portfolio:
 - `engineering/`: an AWS compliance-as-code pipeline, GRC labs and an OSCAL lookup CLI.
 - `site/`: an offline site.
 
-Change everything here, through pull requests, with one exception: `site/` and `isms-templates/` are frozen at v1.1.0 (`e72855e`), and CI fails on any change to them.
+Change everything here, through pull requests, with one exception: `site/` and `isms-templates/` are frozen. `traceability.json` pins their content, and `tools/check_frozen.py` fails in CI on any change to them.
 
 `evidence-collector/` reads all host-specific values from `ISMS_*` environment variables. Keep host names, unit names and metric prefixes out of the code and in those variables.
 
@@ -45,7 +45,7 @@ CI (`.github/workflows/checks.yml`) runs the same checks, plus NIST OSCAL JSON S
 
   The privacy gate and gitleaks block these.
 - **Framework references by ID only.** Cite ISO, CIS, PCI DSS and other standards by clause or control ID and short title. Never copy normative text. `tools/validate_templates.py` holds the allowed ID formats for all 11 frameworks.
-- **Write for public readers.** Docs, code comments and PR text in this repository are read by people outside it. Describe only what is in this repository; don't mention other repositories, hosts or internal workflows.
+- **Write for public readers.** Docs, code comments and PR text in this repository are read by people outside it. Describe only what is in this repository; don't mention other repositories, hosts or internal workflows. `tools/private_mentions.py` finds many of these, in files as well as in commits and pull request texts. It stores the names as hashes. Don't write such a name down to explain a finding.
 - **Keep the counts true.** If you add tests, templates or controls, update the numbers in `README.md`, `evidence-collector/README.md` and `llms.txt`.
 - **Changelog.** Add a line under a new version in `CHANGELOG.md` for every user-visible change. Versions follow Semantic Versioning.
 

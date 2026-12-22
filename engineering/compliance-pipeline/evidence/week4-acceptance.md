@@ -9,8 +9,8 @@
 | Success output | `CHAIN INTACT` only after every check |
 | Evidence retention | artifacts `grc-evidence` and `grc-evidence-signed` on run 31829891663 |
 
-Run: run `31829891663` (original private challenge)  
-PR: original private challenge PR #4
+Run: run `31829891663`, not publicly accessible  
+PR: #4 of the original exercise
 
 Identity on this PR run:
 

@@ -12,4 +12,4 @@ python3 grc-automation/capstone/grc_workbench.py control-test
 python3 grc-automation/capstone/grc_workbench.py assurance-report
 ```
 
-The first four commands match the capstone requirement. `assurance-report` runs the full workbench and creates a single Obsidian-ready report.
+The first four commands match the capstone requirement. `assurance-report` runs the full workbench and creates a single Markdown report.

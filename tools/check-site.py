@@ -5,12 +5,12 @@ Exit 0 when all checks pass, 2 when only legal placeholders remain (website depl
 
 Checks enforced:
 - No unfilled {{PLACEHOLDER}} tokens in served files.
-- No private-vault links (isms-evidence/), machine-local paths (/Users/..., /home/...),
-  synced-vault paths, tailnet hostnames (.ts.net), or private mailbox addresses.
-- Binary .wasm scan confirming zero embedded machine or vault paths.
+- No machine-local paths (/Users/..., /home/...), tailnet hostnames (.ts.net), or private mailbox addresses.
+  tools/private_mentions.py finds other mentions of things outside this repository.
+- Binary .wasm scan confirming zero embedded machine paths.
 - No non-example 12-digit AWS account IDs in ARNs or JSON AwsAccountId fields.
 - Every local HTML href/src asset resolves.
-- Every local Markdown link resolves; zero raw Obsidian [[wikilinks]];
+- Every local Markdown link resolves; zero raw [[wikilinks]];
   zero mid-word truncated (...) summaries in portfolio/isms-templates;
   zero extra H1 headings inside isms-templates/.
 - All required portfolio entry points, crosswalks, tools, and banners exist.
@@ -66,7 +66,7 @@ def main() -> int:
             raw = p.read_bytes()
             for pat, what in (
                 (rb"/(Users|home)/[A-Za-z]", "machine path in binary"),
-                (rb"iCloud~md~obsidian|Mobile Documents", "synced vault path in binary"),
+                (rb"iCloud~|Mobile Documents", "synced folder path in binary"),
                 (rb"\.ts\.net", "tailnet host in binary"),
             ):
                 if re.search(pat, raw):
@@ -84,10 +84,6 @@ def main() -> int:
                 problems.append(f"{rel}: unfilled placeholder {m.group(0)}")
 
         if not is_pattern_def:
-            if re.search(r"isms-evidence/", text):
-                problems.append(f"{rel}: private dashboard link")
-            if re.search(r"iCloud~md~obsidian", text):
-                problems.append(f"{rel}: synced vault path")
             if re.search(r"/Users/[A-Za-z]", text):
                 problems.append(f"{rel}: macOS machine path")
             if rel not in ALLOWED_SYNTHETIC_HOME and re.search(r"/home/[A-Za-z]", text):
@@ -126,7 +122,7 @@ def main() -> int:
             if in_fence:
                 continue
             if "[[" in line and "]]" in line and re.search(r"\[\[[^\]]+\]\]", line):
-                problems.append(f"{rel_str}:{idx}: raw Obsidian wikilink")
+                problems.append(f"{rel_str}:{idx}: raw wikilink")
             if rel_md.parts[0] in {"isms-templates", "portfolio"} and re.search(r"[A-Za-z]\.\.\.$", line.strip()):
                 problems.append(f"{rel_str}:{idx}: truncated mid-word summary (...)")
             if rel_md.parts[0] == "isms-templates" and idx > 1 and line.startswith("# "):

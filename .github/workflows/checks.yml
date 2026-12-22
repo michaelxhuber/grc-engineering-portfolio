@@ -206,10 +206,8 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Enforce site/ and isms-templates/ freeze at v1.1.0 (e72855e)
-        run: |
-          git diff --exit-code e72855e HEAD -- site/ isms-templates/
-          echo "PASS: frozen site/ and isms-templates/ trees are byte-identical to e72855e."
+      - name: Compare site/ and isms-templates/ with their pinned content
+        run: python3 -B tools/check_frozen.py
 
       - name: Install pinned gitleaks (checksum-verified)
         shell: bash

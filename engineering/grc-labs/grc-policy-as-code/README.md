@@ -1,6 +1,6 @@
 # GRC Policy-as-Code Foundation
 
-This project implements a synthetic control chain. Source exercises and learning notes stay in the private knowledge vault:
+This project implements a synthetic control chain:
 
 ```text
 control requirement
@@ -75,7 +75,7 @@ npm ci
 node scripts/check-agent-parity.mjs
 ```
 
-The browser gate now lives in the knowledge vault at `04_outputs/site/test-control-room-browser.mjs`. That gate tests the generated site. [GitHub Actions](../../../.github/workflows/checks.yml) runs the Rego tests of the agent policy. Run the Terraform checks and the Wasm parity check yourself with the commands above.
+[GitHub Actions](../../../.github/workflows/checks.yml) runs the Rego tests of the agent policy. Run the Terraform checks and the Wasm parity check yourself with the commands above.
 
 The agent policy produces one decision contract with `allow`, `require_approval`, or `deny`. `deny` overrides approval. Approval never permits self-modification or an unapproved route for sensitive institutional judgment.
 

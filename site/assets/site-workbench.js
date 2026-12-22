@@ -327,7 +327,7 @@
     document.getElementById("wb-status-filter")?.addEventListener("change", renderWorkbenchList);
     document.getElementById("wb-search")?.addEventListener("input", renderWorkbenchList);
     document.getElementById("wb-export")?.addEventListener("click", exportWorkbench);
-    // Site 37: a button opens the hidden file input. Enter and Space use the button's click.
+    // A button opens the hidden file input. Enter and Space use the button's click.
     document.getElementById("wb-import-open")?.addEventListener("click", () => {
       document.getElementById("wb-import")?.click();
     });

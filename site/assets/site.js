@@ -1,5 +1,5 @@
     const initialView = document.body.getAttribute("data-page") || "overview";
-    // Site 63: a page script registers here what the shared shell may call. A page that is not loaded has no hook.
+    // A page script registers here what the shared shell may call. A page that is not loaded has no hook.
     const pageHooks = {};
 
     const typeLabels = {
@@ -96,7 +96,7 @@
       }
     }
 
-    // Site 06: long mobile pages collapse their sections and get jump links.
+    // Long mobile pages collapse their sections and get jump links.
     function compactLayout() {
       return window.matchMedia("(max-width: 760px)").matches;
     }
@@ -115,7 +115,7 @@
     function syncPageJumpMargin() {
       const topbar = document.querySelector(".topbar");
       const height = topbar ? Math.round(topbar.getBoundingClientRect().height) : 0;
-      // Site 19: a sticky jump row also covers the top of a target.
+      // A sticky jump row also covers the top of a target.
       const row = document.querySelector("#" + initialView + "-view .section-index:not([hidden])");
       const rowHeight = row && getComputedStyle(row).position === "sticky" ? Math.round(row.getBoundingClientRect().height) : 0;
       document.documentElement.style.setProperty("--page-jump-margin", height + rowHeight + 12 + "px");
@@ -226,7 +226,7 @@
       });
     }
 
-    // Site 19: the sticky jump row of a long page marks the section in view.
+    // The sticky jump row of a long page marks the section in view.
     function markCurrentPageJumps() {
       const nav = document.querySelector("#" + initialView + "-view .section-index:not([hidden])");
       if (nav) markCurrentJump(nav, [...nav.querySelectorAll("a[href^='#']")], link => document.getElementById(decodeURIComponent(link.getAttribute("href").slice(1))), "--page-jump-margin");
@@ -400,7 +400,7 @@
     }
 
 
-    // Site 58: a status shows a pinned glyph and a word. A word can name a state that its class does not.
+    // A status shows a pinned glyph and a word. A word can name a state that its class does not.
     const STATUS_GLYPHS = {ready: "check", review: "half", draft: "dash", warn: "diamond", na: "slash", unset: "ring", Planned: "target", "Not Started": "ring", "Not applicable": "slash"};
     // Synthetic stays neutral: violet is never a status colour.
     const DECISION_GLYPHS = {pass: "check tone-ok", allow: "check tone-ok", gate: "diamond tone-warn", require_approval: "diamond tone-warn", fail: "cross tone-bad", deny: "cross tone-bad", synthetic: "dash"};
@@ -592,7 +592,7 @@
 
 
     function artifactCardHtml(item, grouped) {
-      // Site 02: the card is a container. One button opens the artefact; Pin and Workbench
+      // The card is a container. One button opens the artefact; Pin and Workbench
       // are sibling buttons, so no interactive control sits inside another (WCAG 4.1.2).
       return '<article class="artifact-card ' + phaseClass(item.pdcaPhase) + '">' +
         '<button class="artifact-card-open" type="button" data-artifact-title="' + escapeHtml(item.title) + '">' +
@@ -696,9 +696,9 @@
       const gistSource = linked.find(item => item.type === "control" && item.summary) ||
         linked.find(item => item.summary);
       const gistHtml = gistSource
-        ? '<div class="detail-summary"><div class="aside-label" style="margin:0 0 8px">What the control covers — vault paraphrase, not ISO text</div>' +
+        ? '<div class="detail-summary"><div class="aside-label" style="margin:0 0 8px">What the control covers — paraphrase, not ISO text</div>' +
           escapeHtml(gistSource.summary) +
-          '<div class="wb-meta" style="margin-top:10px">Paraphrased from the vault artefact “' +
+          '<div class="wb-meta" style="margin-top:10px">Paraphrased from “' +
           escapeHtml(gistSource.title) + '”.</div></div>'
         : "";
       const backHtml = origin
@@ -741,7 +741,7 @@
         "Risk scenario / " + linked.length + " treating artefact" + (linked.length === 1 ? "" : "s");
       document.getElementById("detail-title").textContent = wanted;
       const scenarioHtml = scenario
-        ? '<div class="detail-summary"><div class="aside-label" style="margin:0 0 8px">Scenario — from the vault Risk Scenario Catalogue</div>' +
+        ? '<div class="detail-summary"><div class="aside-label" style="margin:0 0 8px">Scenario — from the Risk Scenario Catalogue</div>' +
           escapeHtml(scenario.scenario) +
           (scenario.retired ? '<div class="aside-label">Retired scenario. Review the control selection.</div>' : "") +
           "</div>"
@@ -763,7 +763,7 @@
         '<div class="detail-summary">Catalogue artefacts that treat this risk. Open one to read its detail.</div>' +
         '<div class="dash-stack">' + rows + "</div>" +
         '<button type="button" class="process-context-link" data-artifact-title="Information Security Risk Scenario Catalogue" style="margin-top:18px">' +
-        '<span>Source of truth</span><strong>Open the Risk Scenario Catalogue</strong><span aria-hidden="true">→</span></button>' +
+        '<span>Source</span><strong>Open the Risk Scenario Catalogue</strong><span aria-hidden="true">→</span></button>' +
         "</div></div>";
       updateDetailEditButton(null);
       showDetail();
@@ -1457,7 +1457,7 @@
         const active = button.dataset.view === view;
         button.classList.toggle("active", active);
         if (active) button.setAttribute("aria-current", "page");
-        // Site 65: a parent link keeps the aria-current="true" that build.py wrote. Only the "page" mark is removed.
+        // A parent link keeps the aria-current="true" that build.py wrote. Only the "page" mark is removed.
         else if (button.getAttribute("aria-current") === "page") button.removeAttribute("aria-current");
       });
       if (updateHash) history.pushState(null, "", siteConfig.pages[view]);
@@ -1617,7 +1617,7 @@
     }, true);
 
     document.addEventListener("click", event => {
-      // Site 19: a plain anchor in a jump row is a jump too; the row marks it.
+      // A plain anchor in a jump row is a jump too; the row marks it.
       const rowLink = event.target.closest(".section-index a[href^='#']");
       if (rowLink && !rowLink.matches("[data-page-jump]")) {
         lastPageJump = rowLink.getAttribute("href").slice(1);
@@ -1757,7 +1757,7 @@
       }
       if (event.key === "Tab" && (editorState.open || state.activeDetail)) {
         const panel = document.getElementById(editorState.open ? "edit-panel" : "detail-panel");
-        // Site 02: native summary and select controls are in the Tab order, so the trap
+        // Native summary and select controls are in the Tab order, so the trap
         // must count them; otherwise Tab from Close wraps past "Full document".
         const focusable = [...panel.querySelectorAll('button, textarea, input, select, summary, a[href], [tabindex]:not([tabindex="-1"])')]
           .filter(element => !element.disabled && !element.hidden && element.getClientRects().length > 0);

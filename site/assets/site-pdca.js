@@ -3,7 +3,7 @@
       const byPhase = {plan: [], do: [], check: [], act: []};
       artefacts.forEach(item => { (byPhase[item.pdcaPhase] || (byPhase[item.pdcaPhase] = [])).push(item); });
       // Risk assessment and treatment (clauses 6.1.2/6.1.3) are Plan activities,
-      // so the Plan phase leads with the risk scenarios from the vault catalogue.
+      // so the Plan phase leads with the risk scenarios from the catalogue.
       const scenarios = siteConfig.riskScenarios || {};
       const riskIds = activeRiskIds(scenarios).sort();
       const riskBlock = riskIds.length

@@ -57,7 +57,7 @@ class SyntheticHost:
         self.patches = [
             patch.multiple(
                 collect, NOW=NOW, STATE=self.dir / "state", OUT=self.dir / "out", SAVE_STATE=True, run=self.run,
-                GIT_DIR="", WORK_TREE="", KB_REPO=REPO, VPS_REPO=REPO, TEST_REPO=REPO, TEST_WORKFLOW="ci.yml",
+                GIT_DIR="", WORK_TREE="", CHANGE_REPO=REPO, CONFIG_REPO=REPO, TEST_REPO=REPO, TEST_WORKFLOW="ci.yml",
                 CI_WORKFLOW="ci.yml", TEST_JOB="tests", MERGE_AUDIT_JOB="", DLP_REPOS=f"{REPO}:ci.yml:secret-scan",
                 SYNC_METRICS=str(self.dir / "sync.prom"), SYNC_METRIC_PREFIX="sync_client_",
                 SYNC_UNIT="sync-client.service", BACKUP_DIR="", BACKUP_UNIT="backup.service",

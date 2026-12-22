@@ -1,11 +1,11 @@
 {
   "assessment-results": {
-    "uuid": "85598d9b-ffaf-5db9-a3d8-7d0603b3b5bc",
+    "uuid": "077b3e57-bf71-54dc-9099-99e4956bf5da",
     "metadata": {
-      "title": "Applied Personal ISMS (Sanitized Sample) Automated Assessment Results (ISO/IEC 27001:2022)",
-      "published": "2026-12-04T10:50:00Z",
-      "last-modified": "2026-12-04T10:50:00Z",
-      "version": "2026-12-04T10:50:00Z",
+      "title": "Synthetic example host Automated Assessment Results (ISO/IEC 27001:2022)",
+      "published": "2026-01-15T12:00:00Z",
+      "last-modified": "2026-01-15T12:00:00Z",
+      "version": "2026-01-15T12:00:00Z",
       "oscal-version": "1.2.2",
       "roles": [
         {
@@ -19,32 +19,32 @@
       ],
       "parties": [
         {
-          "uuid": "acf6867a-e5f7-577d-bfa1-764d5853c4c5",
+          "uuid": "56611b84-973c-5969-85f1-cb4a8c8c6f9b",
           "type": "organization",
-          "name": "Applied Personal ISMS (Sanitized Sample)"
+          "name": "Synthetic example host"
         }
       ],
       "responsible-parties": [
         {
           "role-id": "assessor",
           "party-uuids": [
-            "acf6867a-e5f7-577d-bfa1-764d5853c4c5"
+            "56611b84-973c-5969-85f1-cb4a8c8c6f9b"
           ]
         }
       ],
-      "remarks": "Generated automatically by evidence/collect.py and evidence/oscal.py. Hostnames, IP addresses, and secrets are omitted by design."
+      "remarks": "Generated automatically by collect.py and oscal.py. Hostnames, IP addresses, and secrets are omitted by design."
     },
     "import-ap": {
-      "href": "#5eb0baf1-f792-5296-b93a-5ce7bf338de8",
+      "href": "#25cc2eba-6e30-5921-adc7-a12a5e78f2a3",
       "remarks": "References the documented evidence automation methodology and Statement of Applicability in back-matter."
     },
     "results": [
       {
-        "uuid": "d44588bd-120a-5840-9da9-d3d42ba1e5d1",
+        "uuid": "d8a7693d-8e60-578a-a02e-9e2985c35b53",
         "title": "ISO/IEC 27001:2022 Annex A Continuous Control Check",
-        "description": "Automated ISO/IEC 27001:2022 Annex A assessment run at 2026-12-04T10:50:00Z: 13 of 14 controls satisfied (1 fail, 0 stale).",
-        "start": "2026-12-04T10:50:00Z",
-        "end": "2026-12-04T10:50:00Z",
+        "description": "Automated ISO/IEC 27001:2022 Annex A assessment run at 2026-01-15T12:00:00Z: 13 of 14 controls satisfied (1 fail, 0 stale).",
+        "start": "2026-01-15T12:00:00Z",
+        "end": "2026-01-15T12:00:00Z",
         "props": [
           {
             "name": "framework",
@@ -71,16 +71,16 @@
           "assessment-assets": {
             "assessment-platforms": [
               {
-                "uuid": "1a916eef-a094-5dac-a7ae-2ea9bfe809aa",
-                "title": "ISMS Evidence Collector (evidence/collect.py)",
+                "uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25",
+                "title": "ISMS Evidence Collector (collect.py)",
                 "props": [
                   {
                     "name": "implementation",
-                    "value": "evidence/collect.py"
+                    "value": "collect.py"
                   },
                   {
                     "name": "oscal-bridge",
-                    "value": "evidence/oscal.py"
+                    "value": "oscal.py"
                   }
                 ]
               }
@@ -140,9 +140,9 @@
         },
         "observations": [
           {
-            "uuid": "dc59a5e6-6fd8-5210-bd31-ad41cbf6e48a",
+            "uuid": "f0f105f1-3f14-579e-a186-7c4d7e226bd5",
             "title": "A.8.32 Change management automated check",
-            "description": "24 changes to main in 30 days (config-repo): 24 via merged pull request, 0 direct pushes",
+            "description": "1 first-parent changes to main in 30 days: 1 via merged PR, 0 without verified PR, PRs without verified approval: 0",
             "props": [
               {
                 "name": "control-id",
@@ -172,24 +172,24 @@
                 "actors": [
                   {
                     "type": "assessment-platform",
-                    "actor-uuid": "1a916eef-a094-5dac-a7ae-2ea9bfe809aa"
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
                   }
                 ]
               }
             ],
             "relevant-evidence": [
               {
-                "href": "#bd11e868-0119-5c9b-af19-b09ce4a72a56",
+                "href": "#5612cab5-54f2-568d-876a-1a2260d1b97f",
                 "description": "Control A.8.32 (Change management) record in evidence-register.json; applies template Change Control Procedure."
               }
             ],
-            "collected": "2026-12-04T10:39:00Z",
-            "expires": "2027-01-03T10:39:00Z"
+            "collected": "2026-01-15T07:00:00Z",
+            "expires": "2026-02-14T07:00:00Z"
           },
           {
-            "uuid": "bc487639-dff0-5dd6-9282-510ca02db26a",
+            "uuid": "388169fd-fe7b-5a1a-ad5f-8220eb277dfd",
             "title": "A.8.29 Security testing in development and acceptance automated check",
-            "description": "CI test job on main (config-repo), last 7 days: 23 of 24 completed runs passed (1 historical runner failure ages out after 7 days)",
+            "description": "CI test job on main (example-config), last 7 days: 1 of 1 completed runs passed; 0 cancelled by a newer run",
             "props": [
               {
                 "name": "control-id",
@@ -197,7 +197,7 @@
               },
               {
                 "name": "collector-status",
-                "value": "fail"
+                "value": "pass"
               },
               {
                 "name": "freshness-window-hours",
@@ -205,7 +205,7 @@
               },
               {
                 "name": "applies-template",
-                "value": "Audit Testing Security Control"
+                "value": "Secure Development and Testing Control"
               }
             ],
             "methods": [
@@ -219,24 +219,24 @@
                 "actors": [
                   {
                     "type": "assessment-platform",
-                    "actor-uuid": "1a916eef-a094-5dac-a7ae-2ea9bfe809aa"
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
                   }
                 ]
               }
             ],
             "relevant-evidence": [
               {
-                "href": "#bd11e868-0119-5c9b-af19-b09ce4a72a56",
-                "description": "Control A.8.29 (Security testing in development and acceptance) record in evidence-register.json; applies template Audit Testing Security Control."
+                "href": "#5612cab5-54f2-568d-876a-1a2260d1b97f",
+                "description": "Control A.8.29 (Security testing in development and acceptance) record in evidence-register.json; applies template Secure Development and Testing Control."
               }
             ],
-            "collected": "2026-12-04T10:49:00Z",
-            "expires": "2026-12-11T10:49:00Z"
+            "collected": "2026-01-15T07:00:00Z",
+            "expires": "2026-01-22T07:00:00Z"
           },
           {
-            "uuid": "3dd95568-3612-56b8-8e19-7af5766f0a20",
+            "uuid": "f3499fdb-0039-5f9d-ad6e-d1789d7fb3a4",
             "title": "A.8.12 Data leakage prevention automated check",
-            "description": "CI secret scans passed across all configured repositories (0 findings; newest run 0.2 h ago)",
+            "description": "CI secret scan on main: 1 of 1 repos passed (example-config: pass 5 h ago)",
             "props": [
               {
                 "name": "control-id",
@@ -267,24 +267,24 @@
                 "actors": [
                   {
                     "type": "assessment-platform",
-                    "actor-uuid": "1a916eef-a094-5dac-a7ae-2ea9bfe809aa"
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
                   }
                 ]
               }
             ],
             "relevant-evidence": [
               {
-                "href": "#bd11e868-0119-5c9b-af19-b09ce4a72a56",
+                "href": "#5612cab5-54f2-568d-876a-1a2260d1b97f",
                 "description": "Control A.8.12 (Data leakage prevention) record in evidence-register.json; applies template Data Leakage Prevention."
               }
             ],
-            "collected": "2026-12-04T10:39:00Z",
-            "expires": "2026-12-06T10:39:00Z"
+            "collected": "2026-01-15T07:00:00Z",
+            "expires": "2026-01-17T07:00:00Z"
           },
           {
-            "uuid": "e7a9f0d6-7615-5953-97aa-1b4c43fb6ec4",
+            "uuid": "d3051c2a-9348-5071-be74-1707bf6e4773",
             "title": "A.8.20 Networks security automated check",
-            "description": "UFW enabled, default inbound DROP; public TCP ports match allowlist (22); VPN-only HTTPS active; 0 public Funnel routes",
+            "description": "host firewall on, default inbound DROP; TCP ports bound beyond the VPN: 22 (allowed: 22); 1 HTTPS services on the VPN only; public Funnel entries: 0",
             "props": [
               {
                 "name": "control-id",
@@ -315,24 +315,24 @@
                 "actors": [
                   {
                     "type": "assessment-platform",
-                    "actor-uuid": "1a916eef-a094-5dac-a7ae-2ea9bfe809aa"
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
                   }
                 ]
               }
             ],
             "relevant-evidence": [
               {
-                "href": "#bd11e868-0119-5c9b-af19-b09ce4a72a56",
+                "href": "#5612cab5-54f2-568d-876a-1a2260d1b97f",
                 "description": "Control A.8.20 (Networks security) record in evidence-register.json; applies template Network Security Control."
               }
             ],
-            "collected": "2026-12-04T10:50:00Z",
-            "expires": "2026-12-05T10:50:00Z"
+            "collected": "2026-01-15T12:00:00Z",
+            "expires": "2026-01-16T12:00:00Z"
           },
           {
-            "uuid": "78f8277b-2d10-5084-8379-f9a185e53eb8",
+            "uuid": "c321929f-8ef1-569e-a79f-d7e1856c9db9",
             "title": "A.8.24 Use of cryptography automated check",
-            "description": "All served HTTPS endpoints verify against system trust store; minimum certificate lifetime 64 days remaining",
+            "description": "1 TLS endpoints verified against the system trust store; fewest days to expiry: 60",
             "props": [
               {
                 "name": "control-id",
@@ -362,24 +362,24 @@
                 "actors": [
                   {
                     "type": "assessment-platform",
-                    "actor-uuid": "1a916eef-a094-5dac-a7ae-2ea9bfe809aa"
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
                   }
                 ]
               }
             ],
             "relevant-evidence": [
               {
-                "href": "#bd11e868-0119-5c9b-af19-b09ce4a72a56",
+                "href": "#5612cab5-54f2-568d-876a-1a2260d1b97f",
                 "description": "Control A.8.24 (Use of cryptography) record in evidence-register.json; applies template Cryptography Management and Key Control."
               }
             ],
-            "collected": "2026-12-04T10:50:00Z",
-            "expires": "2026-12-05T10:50:00Z"
+            "collected": "2026-01-15T12:00:00Z",
+            "expires": "2026-01-16T12:00:00Z"
           },
           {
-            "uuid": "5177f300-42ed-5eef-ad63-568e25cb2b9e",
+            "uuid": "3b2f1ca7-0599-5169-861c-577af4de166d",
             "title": "A.8.9 Configuration management automated check",
-            "description": "Latest config-repo CI on main: success; 32 locally added systemd units, 0 untracked",
+            "description": "latest config-repo CI on main: success (configuration validation and tests); 1 locally added units, 0 in no reviewed repository",
             "props": [
               {
                 "name": "control-id",
@@ -409,24 +409,24 @@
                 "actors": [
                   {
                     "type": "assessment-platform",
-                    "actor-uuid": "1a916eef-a094-5dac-a7ae-2ea9bfe809aa"
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
                   }
                 ]
               }
             ],
             "relevant-evidence": [
               {
-                "href": "#bd11e868-0119-5c9b-af19-b09ce4a72a56",
+                "href": "#5612cab5-54f2-568d-876a-1a2260d1b97f",
                 "description": "Control A.8.9 (Configuration management) record in evidence-register.json; applies template Configuration Management Control."
               }
             ],
-            "collected": "2026-12-04T10:49:00Z",
-            "expires": "2026-12-12T10:49:00Z"
+            "collected": "2026-01-15T07:00:00Z",
+            "expires": "2026-01-23T07:00:00Z"
           },
           {
-            "uuid": "d89767dd-1bb1-5fd7-a1dd-33bae0348445",
+            "uuid": "eae7f369-f90d-5eea-9804-fd4f546ff140",
             "title": "A.8.16 Monitoring activities automated check",
-            "description": "Sync client active and up; newest heartbeat 1.2 min ago; metrics refreshed 0.8 min ago",
+            "description": "sync client up (unit active), 0 restart(s); last synced 1 min ago; metrics updated 1 min ago",
             "props": [
               {
                 "name": "control-id",
@@ -456,24 +456,24 @@
                 "actors": [
                   {
                     "type": "assessment-platform",
-                    "actor-uuid": "1a916eef-a094-5dac-a7ae-2ea9bfe809aa"
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
                   }
                 ]
               }
             ],
             "relevant-evidence": [
               {
-                "href": "#bd11e868-0119-5c9b-af19-b09ce4a72a56",
+                "href": "#5612cab5-54f2-568d-876a-1a2260d1b97f",
                 "description": "Control A.8.16 (Monitoring activities) record in evidence-register.json; applies template Anomalous Activity Monitoring Control."
               }
             ],
-            "collected": "2026-12-04T10:49:00Z",
-            "expires": "2026-12-04T11:49:00Z"
+            "collected": "2026-01-15T11:59:00Z",
+            "expires": "2026-01-15T12:59:00Z"
           },
           {
-            "uuid": "88604df3-98b3-5560-b422-c43186c1c70b",
+            "uuid": "aa78787c-7fe2-5286-8712-dd3f7e4d6bf7",
             "title": "A.8.13 Information backup automated check",
-            "description": "Off-site encrypted backup (restic, EU object storage): last success 7.6 h ago; unit result: success; timer: active",
+            "description": "off-site encrypted backup (restic): last success 8.0 h ago; unit result: success; timer: active",
             "props": [
               {
                 "name": "control-id",
@@ -504,24 +504,24 @@
                 "actors": [
                   {
                     "type": "assessment-platform",
-                    "actor-uuid": "1a916eef-a094-5dac-a7ae-2ea9bfe809aa"
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
                   }
                 ]
               }
             ],
             "relevant-evidence": [
               {
-                "href": "#bd11e868-0119-5c9b-af19-b09ce4a72a56",
+                "href": "#5612cab5-54f2-568d-876a-1a2260d1b97f",
                 "description": "Control A.8.13 (Information backup) record in evidence-register.json; applies template Information Backup Verification."
               }
             ],
-            "collected": "2026-12-04T03:15:00Z",
-            "expires": "2026-12-11T03:15:00Z"
+            "collected": "2026-01-15T04:00:00Z",
+            "expires": "2026-01-22T04:00:00Z"
           },
           {
-            "uuid": "64e23501-235c-59c7-a91a-2859df396404",
+            "uuid": "e5d85a19-be2c-5042-a5fe-01b5ed6eb144",
             "title": "A.8.2 Privileged access rights automated check",
-            "description": "NoNewPrivs=1 enforced on collector process; non-interactive sudo denied",
+            "description": "collector process: no-new-privileges set; not root; capabilities none; administrator groups: none",
             "props": [
               {
                 "name": "control-id",
@@ -552,24 +552,24 @@
                 "actors": [
                   {
                     "type": "assessment-platform",
-                    "actor-uuid": "1a916eef-a094-5dac-a7ae-2ea9bfe809aa"
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
                   }
                 ]
               }
             ],
             "relevant-evidence": [
               {
-                "href": "#bd11e868-0119-5c9b-af19-b09ce4a72a56",
+                "href": "#5612cab5-54f2-568d-876a-1a2260d1b97f",
                 "description": "Control A.8.2 (Privileged access rights) record in evidence-register.json; applies template Privileged Access Rights Management."
               }
             ],
-            "collected": "2026-12-04T10:50:00Z",
-            "expires": "2026-12-05T10:50:00Z"
+            "collected": "2026-01-15T12:00:00Z",
+            "expires": "2026-01-16T12:00:00Z"
           },
           {
-            "uuid": "2edd8708-43ad-5d3b-b25b-828d586dfa5a",
+            "uuid": "0fc5c53a-4ab6-59fe-93ec-239d4dbd5a0e",
             "title": "A.8.15 Logging automated check",
-            "description": "systemd-journald active; Sync client journal heartbeat recorded 1.2 min ago",
+            "description": "systemd-journald active; sync client journal heartbeat 1 min ago; metrics updated 1 min ago",
             "props": [
               {
                 "name": "control-id",
@@ -599,24 +599,24 @@
                 "actors": [
                   {
                     "type": "assessment-platform",
-                    "actor-uuid": "1a916eef-a094-5dac-a7ae-2ea9bfe809aa"
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
                   }
                 ]
               }
             ],
             "relevant-evidence": [
               {
-                "href": "#bd11e868-0119-5c9b-af19-b09ce4a72a56",
+                "href": "#5612cab5-54f2-568d-876a-1a2260d1b97f",
                 "description": "Control A.8.15 (Logging) record in evidence-register.json; applies template Logging Management."
               }
             ],
-            "collected": "2026-12-04T10:49:00Z",
-            "expires": "2026-12-04T11:49:00Z"
+            "collected": "2026-01-15T11:59:00Z",
+            "expires": "2026-01-15T12:59:00Z"
           },
           {
-            "uuid": "7801ccca-a5b5-593d-a5f4-17e31d98887c",
+            "uuid": "a9242390-2968-5a46-929f-a121da931c2a",
             "title": "A.8.5 Secure authentication automated check",
-            "description": "sshd PasswordAuthentication no, KbdInteractiveAuthentication no, PubkeyAuthentication yes; 0 Match overrides",
+            "description": "SSH login: password yes, keyboard-interactive no, public key yes; root login no; source: sshd -T stamp 30 min old",
             "props": [
               {
                 "name": "control-id",
@@ -624,7 +624,7 @@
               },
               {
                 "name": "collector-status",
-                "value": "pass"
+                "value": "fail"
               },
               {
                 "name": "freshness-window-hours",
@@ -646,24 +646,24 @@
                 "actors": [
                   {
                     "type": "assessment-platform",
-                    "actor-uuid": "1a916eef-a094-5dac-a7ae-2ea9bfe809aa"
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
                   }
                 ]
               }
             ],
             "relevant-evidence": [
               {
-                "href": "#bd11e868-0119-5c9b-af19-b09ce4a72a56",
+                "href": "#5612cab5-54f2-568d-876a-1a2260d1b97f",
                 "description": "Control A.8.5 (Secure authentication) record in evidence-register.json; applies template Secure Authentication Control."
               }
             ],
-            "collected": "2026-12-04T10:50:00Z",
-            "expires": "2026-12-05T10:50:00Z"
+            "collected": "2026-01-15T11:30:00Z",
+            "expires": "2026-01-16T11:30:00Z"
           },
           {
-            "uuid": "f0b0e652-da79-5fcf-a301-2532dcd791b3",
+            "uuid": "3db65612-e1b0-5dc5-bed7-a73d4779c209",
             "title": "A.8.8 Management of technical vulnerabilities automated check",
-            "description": "Unattended security updates active (run 4.7 h ago), 0 pending security packages, no reboot required, 0 OSV advisories",
+            "description": "automatic security updates on; last run 2026-01-15T06:00+00:00 (6 h ago); 0 security updates pending (0 new since the last run, 0 left pending by a run); 0 other updates pending; reboot not required; npm tooling: 1 packages, 0 with known vulnerabilities",
             "props": [
               {
                 "name": "control-id",
@@ -694,24 +694,24 @@
                 "actors": [
                   {
                     "type": "assessment-platform",
-                    "actor-uuid": "1a916eef-a094-5dac-a7ae-2ea9bfe809aa"
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
                   }
                 ]
               }
             ],
             "relevant-evidence": [
               {
-                "href": "#bd11e868-0119-5c9b-af19-b09ce4a72a56",
+                "href": "#5612cab5-54f2-568d-876a-1a2260d1b97f",
                 "description": "Control A.8.8 (Management of technical vulnerabilities) record in evidence-register.json; applies template Vulnerability Management Control."
               }
             ],
-            "collected": "2026-12-04T06:10:00Z",
-            "expires": "2026-12-06T06:10:00Z"
+            "collected": "2026-01-15T06:00:00Z",
+            "expires": "2026-01-17T06:00:00Z"
           },
           {
-            "uuid": "0dbc3c2a-819d-5354-bffb-451fa535d06a",
+            "uuid": "bb4a4186-7c78-5c26-8b50-1ce7c44bcb94",
             "title": "A.8.17 Clock synchronization automated check",
-            "description": "NTP enabled; system clock synchronised",
+            "description": "NTP enabled; clock synchronised",
             "props": [
               {
                 "name": "control-id",
@@ -741,24 +741,24 @@
                 "actors": [
                   {
                     "type": "assessment-platform",
-                    "actor-uuid": "1a916eef-a094-5dac-a7ae-2ea9bfe809aa"
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
                   }
                 ]
               }
             ],
             "relevant-evidence": [
               {
-                "href": "#bd11e868-0119-5c9b-af19-b09ce4a72a56",
+                "href": "#5612cab5-54f2-568d-876a-1a2260d1b97f",
                 "description": "Control A.8.17 (Clock synchronization) record in evidence-register.json; applies template Clock Synchronization Control."
               }
             ],
-            "collected": "2026-12-04T10:50:00Z",
-            "expires": "2026-12-04T11:50:00Z"
+            "collected": "2026-01-15T12:00:00Z",
+            "expires": "2026-01-15T13:00:00Z"
           },
           {
-            "uuid": "f128faae-00e0-53b2-876a-10089ecc54d5",
+            "uuid": "83816636-f2fc-5863-a73d-db0bc2b0555b",
             "title": "A.8.7 Protection against malware automated check",
-            "description": "dpkg verify 6.8 h ago: 0 changed program files; 0 unowned SUID/SGID binaries",
+            "description": "dpkg verify 0 h ago: 0 changed program files, 0 changed config files, 0 missing, 0 unreadable, 0 not checked (permission denied); 1 SUID/SGID files, 0 from no package",
             "props": [
               {
                 "name": "control-id",
@@ -788,26 +788,26 @@
                 "actors": [
                   {
                     "type": "assessment-platform",
-                    "actor-uuid": "1a916eef-a094-5dac-a7ae-2ea9bfe809aa"
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
                   }
                 ]
               }
             ],
             "relevant-evidence": [
               {
-                "href": "#bd11e868-0119-5c9b-af19-b09ce4a72a56",
+                "href": "#5612cab5-54f2-568d-876a-1a2260d1b97f",
                 "description": "Control A.8.7 (Protection against malware) record in evidence-register.json; applies template Malware Protection Control."
               }
             ],
-            "collected": "2026-12-04T04:00:00Z",
-            "expires": "2026-12-06T04:00:00Z"
+            "collected": "2026-01-15T12:00:00Z",
+            "expires": "2026-01-17T12:00:00Z"
           }
         ],
         "findings": [
           {
-            "uuid": "683318b3-883d-5c3e-a0a0-e1e837b264ad",
+            "uuid": "9fa704f0-e7f9-5d63-b5ca-30d053def6ac",
             "title": "A.8.32 Change management: pass",
-            "description": "ISO/IEC 27001:2022 A.8.32 (Change management) evaluated as pass. 24 changes to main in 30 days (config-repo): 24 via merged pull request, 0 direct pushes",
+            "description": "ISO/IEC 27001:2022 A.8.32 (Change management) evaluated as pass. 1 first-parent changes to main in 30 days: 1 via merged PR, 0 without verified PR, PRs without verified approval: 0",
             "props": [
               {
                 "name": "control-id",
@@ -827,7 +827,7 @@
                 "actors": [
                   {
                     "type": "assessment-platform",
-                    "actor-uuid": "1a916eef-a094-5dac-a7ae-2ea9bfe809aa"
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
                   }
                 ]
               }
@@ -843,14 +843,14 @@
             },
             "related-observations": [
               {
-                "observation-uuid": "dc59a5e6-6fd8-5210-bd31-ad41cbf6e48a"
+                "observation-uuid": "f0f105f1-3f14-579e-a186-7c4d7e226bd5"
               }
             ]
           },
           {
-            "uuid": "139bad25-3942-5861-990d-828b258e07f4",
-            "title": "A.8.29 Security testing in development and acceptance: fail",
-            "description": "ISO/IEC 27001:2022 A.8.29 (Security testing in development and acceptance) evaluated as fail. CI test job on main (config-repo), last 7 days: 23 of 24 completed runs passed (1 historical runner failure ages out after 7 days)",
+            "uuid": "556ea459-52f8-5975-9124-62412e1bfaba",
+            "title": "A.8.29 Security testing in development and acceptance: pass",
+            "description": "ISO/IEC 27001:2022 A.8.29 (Security testing in development and acceptance) evaluated as pass. CI test job on main (example-config), last 7 days: 1 of 1 completed runs passed; 0 cancelled by a newer run",
             "props": [
               {
                 "name": "control-id",
@@ -858,11 +858,11 @@
               },
               {
                 "name": "collector-status",
-                "value": "fail"
+                "value": "pass"
               },
               {
                 "name": "applies-template",
-                "value": "Audit Testing Security Control"
+                "value": "Secure Development and Testing Control"
               }
             ],
             "origins": [
@@ -870,7 +870,7 @@
                 "actors": [
                   {
                     "type": "assessment-platform",
-                    "actor-uuid": "1a916eef-a094-5dac-a7ae-2ea9bfe809aa"
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
                   }
                 ]
               }
@@ -880,20 +880,20 @@
               "target-id": "A.8.29_obj",
               "title": "A.8.29 Security testing in development and acceptance",
               "status": {
-                "state": "not-satisfied",
-                "reason": "fail"
+                "state": "satisfied",
+                "reason": "pass"
               }
             },
             "related-observations": [
               {
-                "observation-uuid": "bc487639-dff0-5dd6-9282-510ca02db26a"
+                "observation-uuid": "388169fd-fe7b-5a1a-ad5f-8220eb277dfd"
               }
             ]
           },
           {
-            "uuid": "1607ec76-2934-5492-b722-26018b17c41f",
+            "uuid": "b1ad1c4f-3206-5dec-803a-d4b7d278b56a",
             "title": "A.8.12 Data leakage prevention: pass",
-            "description": "ISO/IEC 27001:2022 A.8.12 (Data leakage prevention) evaluated as pass. CI secret scans passed across all configured repositories (0 findings; newest run 0.2 h ago)",
+            "description": "ISO/IEC 27001:2022 A.8.12 (Data leakage prevention) evaluated as pass. CI secret scan on main: 1 of 1 repos passed (example-config: pass 5 h ago)",
             "props": [
               {
                 "name": "control-id",
@@ -913,7 +913,7 @@
                 "actors": [
                   {
                     "type": "assessment-platform",
-                    "actor-uuid": "1a916eef-a094-5dac-a7ae-2ea9bfe809aa"
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
                   }
                 ]
               }
@@ -929,14 +929,14 @@
             },
             "related-observations": [
               {
-                "observation-uuid": "3dd95568-3612-56b8-8e19-7af5766f0a20"
+                "observation-uuid": "f3499fdb-0039-5f9d-ad6e-d1789d7fb3a4"
               }
             ]
           },
           {
-            "uuid": "9c365527-2638-5e26-96ba-32162d6e33e9",
+            "uuid": "6f8f9938-f89e-5026-8682-b4bc90f5dbc5",
             "title": "A.8.20 Networks security: pass",
-            "description": "ISO/IEC 27001:2022 A.8.20 (Networks security) evaluated as pass. UFW enabled, default inbound DROP; public TCP ports match allowlist (22); VPN-only HTTPS active; 0 public Funnel routes",
+            "description": "ISO/IEC 27001:2022 A.8.20 (Networks security) evaluated as pass. host firewall on, default inbound DROP; TCP ports bound beyond the VPN: 22 (allowed: 22); 1 HTTPS services on the VPN only; public Funnel entries: 0",
             "props": [
               {
                 "name": "control-id",
@@ -956,7 +956,7 @@
                 "actors": [
                   {
                     "type": "assessment-platform",
-                    "actor-uuid": "1a916eef-a094-5dac-a7ae-2ea9bfe809aa"
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
                   }
                 ]
               }
@@ -972,14 +972,14 @@
             },
             "related-observations": [
               {
-                "observation-uuid": "e7a9f0d6-7615-5953-97aa-1b4c43fb6ec4"
+                "observation-uuid": "d3051c2a-9348-5071-be74-1707bf6e4773"
               }
             ]
           },
           {
-            "uuid": "76caf51f-f884-5eb4-8ec9-c74425b41fc0",
+            "uuid": "f742dc8a-be12-5907-9c75-f1d4ab1508f5",
             "title": "A.8.24 Use of cryptography: pass",
-            "description": "ISO/IEC 27001:2022 A.8.24 (Use of cryptography) evaluated as pass. All served HTTPS endpoints verify against system trust store; minimum certificate lifetime 64 days remaining",
+            "description": "ISO/IEC 27001:2022 A.8.24 (Use of cryptography) evaluated as pass. 1 TLS endpoints verified against the system trust store; fewest days to expiry: 60",
             "props": [
               {
                 "name": "control-id",
@@ -999,7 +999,7 @@
                 "actors": [
                   {
                     "type": "assessment-platform",
-                    "actor-uuid": "1a916eef-a094-5dac-a7ae-2ea9bfe809aa"
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
                   }
                 ]
               }
@@ -1015,14 +1015,14 @@
             },
             "related-observations": [
               {
-                "observation-uuid": "78f8277b-2d10-5084-8379-f9a185e53eb8"
+                "observation-uuid": "c321929f-8ef1-569e-a79f-d7e1856c9db9"
               }
             ]
           },
           {
-            "uuid": "7b77f33b-4269-569c-b2b7-ee59b7000d4f",
+            "uuid": "f11723a8-a558-5ec9-b06d-659928d99399",
             "title": "A.8.9 Configuration management: pass",
-            "description": "ISO/IEC 27001:2022 A.8.9 (Configuration management) evaluated as pass. Latest config-repo CI on main: success; 32 locally added systemd units, 0 untracked",
+            "description": "ISO/IEC 27001:2022 A.8.9 (Configuration management) evaluated as pass. latest config-repo CI on main: success (configuration validation and tests); 1 locally added units, 0 in no reviewed repository",
             "props": [
               {
                 "name": "control-id",
@@ -1042,7 +1042,7 @@
                 "actors": [
                   {
                     "type": "assessment-platform",
-                    "actor-uuid": "1a916eef-a094-5dac-a7ae-2ea9bfe809aa"
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
                   }
                 ]
               }
@@ -1058,14 +1058,14 @@
             },
             "related-observations": [
               {
-                "observation-uuid": "5177f300-42ed-5eef-ad63-568e25cb2b9e"
+                "observation-uuid": "3b2f1ca7-0599-5169-861c-577af4de166d"
               }
             ]
           },
           {
-            "uuid": "2f74ff57-1811-5315-803c-175a434365a7",
+            "uuid": "2ea57c34-08d3-58e2-a8e3-b10561253830",
             "title": "A.8.16 Monitoring activities: pass",
-            "description": "ISO/IEC 27001:2022 A.8.16 (Monitoring activities) evaluated as pass. Sync client active and up; newest heartbeat 1.2 min ago; metrics refreshed 0.8 min ago",
+            "description": "ISO/IEC 27001:2022 A.8.16 (Monitoring activities) evaluated as pass. sync client up (unit active), 0 restart(s); last synced 1 min ago; metrics updated 1 min ago",
             "props": [
               {
                 "name": "control-id",
@@ -1085,7 +1085,7 @@
                 "actors": [
                   {
                     "type": "assessment-platform",
-                    "actor-uuid": "1a916eef-a094-5dac-a7ae-2ea9bfe809aa"
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
                   }
                 ]
               }
@@ -1101,14 +1101,14 @@
             },
             "related-observations": [
               {
-                "observation-uuid": "d89767dd-1bb1-5fd7-a1dd-33bae0348445"
+                "observation-uuid": "eae7f369-f90d-5eea-9804-fd4f546ff140"
               }
             ]
           },
           {
-            "uuid": "db5e4785-f8b0-5f34-9f76-767b4568954a",
+            "uuid": "1b27ea76-bb2f-5c09-a177-98612fd0aedf",
             "title": "A.8.13 Information backup: pass",
-            "description": "ISO/IEC 27001:2022 A.8.13 (Information backup) evaluated as pass. Off-site encrypted backup (restic, EU object storage): last success 7.6 h ago; unit result: success; timer: active",
+            "description": "ISO/IEC 27001:2022 A.8.13 (Information backup) evaluated as pass. off-site encrypted backup (restic): last success 8.0 h ago; unit result: success; timer: active",
             "props": [
               {
                 "name": "control-id",
@@ -1128,7 +1128,7 @@
                 "actors": [
                   {
                     "type": "assessment-platform",
-                    "actor-uuid": "1a916eef-a094-5dac-a7ae-2ea9bfe809aa"
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
                   }
                 ]
               }
@@ -1144,14 +1144,14 @@
             },
             "related-observations": [
               {
-                "observation-uuid": "88604df3-98b3-5560-b422-c43186c1c70b"
+                "observation-uuid": "aa78787c-7fe2-5286-8712-dd3f7e4d6bf7"
               }
             ]
           },
           {
-            "uuid": "e721b4f7-583f-5feb-9b37-99fd3afa4ab2",
+            "uuid": "13fb0005-242a-5502-82f4-3e629f339a55",
             "title": "A.8.2 Privileged access rights: pass",
-            "description": "ISO/IEC 27001:2022 A.8.2 (Privileged access rights) evaluated as pass. NoNewPrivs=1 enforced on collector process; non-interactive sudo denied",
+            "description": "ISO/IEC 27001:2022 A.8.2 (Privileged access rights) evaluated as pass. collector process: no-new-privileges set; not root; capabilities none; administrator groups: none",
             "props": [
               {
                 "name": "control-id",
@@ -1171,7 +1171,7 @@
                 "actors": [
                   {
                     "type": "assessment-platform",
-                    "actor-uuid": "1a916eef-a094-5dac-a7ae-2ea9bfe809aa"
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
                   }
                 ]
               }
@@ -1187,14 +1187,14 @@
             },
             "related-observations": [
               {
-                "observation-uuid": "64e23501-235c-59c7-a91a-2859df396404"
+                "observation-uuid": "e5d85a19-be2c-5042-a5fe-01b5ed6eb144"
               }
             ]
           },
           {
-            "uuid": "46818bed-cb2a-543c-a395-d8d8f5fea489",
+            "uuid": "a8d5d9aa-5632-529f-a690-36c8e6317c52",
             "title": "A.8.15 Logging: pass",
-            "description": "ISO/IEC 27001:2022 A.8.15 (Logging) evaluated as pass. systemd-journald active; Sync client journal heartbeat recorded 1.2 min ago",
+            "description": "ISO/IEC 27001:2022 A.8.15 (Logging) evaluated as pass. systemd-journald active; sync client journal heartbeat 1 min ago; metrics updated 1 min ago",
             "props": [
               {
                 "name": "control-id",
@@ -1214,7 +1214,7 @@
                 "actors": [
                   {
                     "type": "assessment-platform",
-                    "actor-uuid": "1a916eef-a094-5dac-a7ae-2ea9bfe809aa"
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
                   }
                 ]
               }
@@ -1230,14 +1230,14 @@
             },
             "related-observations": [
               {
-                "observation-uuid": "2edd8708-43ad-5d3b-b25b-828d586dfa5a"
+                "observation-uuid": "0fc5c53a-4ab6-59fe-93ec-239d4dbd5a0e"
               }
             ]
           },
           {
-            "uuid": "7cbc0998-b343-590f-9abd-88029355ae3c",
-            "title": "A.8.5 Secure authentication: pass",
-            "description": "ISO/IEC 27001:2022 A.8.5 (Secure authentication) evaluated as pass. sshd PasswordAuthentication no, KbdInteractiveAuthentication no, PubkeyAuthentication yes; 0 Match overrides",
+            "uuid": "b799888c-4421-5b92-afdc-5773452adb3a",
+            "title": "A.8.5 Secure authentication: fail",
+            "description": "ISO/IEC 27001:2022 A.8.5 (Secure authentication) evaluated as fail. SSH login: password yes, keyboard-interactive no, public key yes; root login no; source: sshd -T stamp 30 min old",
             "props": [
               {
                 "name": "control-id",
@@ -1245,7 +1245,7 @@
               },
               {
                 "name": "collector-status",
-                "value": "pass"
+                "value": "fail"
               },
               {
                 "name": "applies-template",
@@ -1257,7 +1257,7 @@
                 "actors": [
                   {
                     "type": "assessment-platform",
-                    "actor-uuid": "1a916eef-a094-5dac-a7ae-2ea9bfe809aa"
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
                   }
                 ]
               }
@@ -1267,20 +1267,20 @@
               "target-id": "A.8.5_obj",
               "title": "A.8.5 Secure authentication",
               "status": {
-                "state": "satisfied",
-                "reason": "pass"
+                "state": "not-satisfied",
+                "reason": "fail"
               }
             },
             "related-observations": [
               {
-                "observation-uuid": "7801ccca-a5b5-593d-a5f4-17e31d98887c"
+                "observation-uuid": "a9242390-2968-5a46-929f-a121da931c2a"
               }
             ]
           },
           {
-            "uuid": "17bca463-64b3-597b-a341-8c2d6b88ea4d",
+            "uuid": "d05cd823-c9c5-523d-988d-a1970eddc929",
             "title": "A.8.8 Management of technical vulnerabilities: pass",
-            "description": "ISO/IEC 27001:2022 A.8.8 (Management of technical vulnerabilities) evaluated as pass. Unattended security updates active (run 4.7 h ago), 0 pending security packages, no reboot required, 0 OSV advisories",
+            "description": "ISO/IEC 27001:2022 A.8.8 (Management of technical vulnerabilities) evaluated as pass. automatic security updates on; last run 2026-01-15T06:00+00:00 (6 h ago); 0 security updates pending (0 new since the last run, 0 left pending by a run); 0 other updates pending; reboot not required; npm tooling: 1 packages, 0 with known vulnerabilities",
             "props": [
               {
                 "name": "control-id",
@@ -1300,7 +1300,7 @@
                 "actors": [
                   {
                     "type": "assessment-platform",
-                    "actor-uuid": "1a916eef-a094-5dac-a7ae-2ea9bfe809aa"
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
                   }
                 ]
               }
@@ -1316,14 +1316,14 @@
             },
             "related-observations": [
               {
-                "observation-uuid": "f0b0e652-da79-5fcf-a301-2532dcd791b3"
+                "observation-uuid": "3db65612-e1b0-5dc5-bed7-a73d4779c209"
               }
             ]
           },
           {
-            "uuid": "472673ed-d9ee-5a85-9b67-86726f28ed72",
+            "uuid": "a31ddf21-01ca-54d0-a234-1f6cc6c062c6",
             "title": "A.8.17 Clock synchronization: pass",
-            "description": "ISO/IEC 27001:2022 A.8.17 (Clock synchronization) evaluated as pass. NTP enabled; system clock synchronised",
+            "description": "ISO/IEC 27001:2022 A.8.17 (Clock synchronization) evaluated as pass. NTP enabled; clock synchronised",
             "props": [
               {
                 "name": "control-id",
@@ -1343,7 +1343,7 @@
                 "actors": [
                   {
                     "type": "assessment-platform",
-                    "actor-uuid": "1a916eef-a094-5dac-a7ae-2ea9bfe809aa"
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
                   }
                 ]
               }
@@ -1359,14 +1359,14 @@
             },
             "related-observations": [
               {
-                "observation-uuid": "0dbc3c2a-819d-5354-bffb-451fa535d06a"
+                "observation-uuid": "bb4a4186-7c78-5c26-8b50-1ce7c44bcb94"
               }
             ]
           },
           {
-            "uuid": "89c76e16-de3f-5180-b5c7-19ee96bbf788",
+            "uuid": "b9fa98ae-8753-5661-a4c1-8ab6db26b4dc",
             "title": "A.8.7 Protection against malware: pass",
-            "description": "ISO/IEC 27001:2022 A.8.7 (Protection against malware) evaluated as pass. dpkg verify 6.8 h ago: 0 changed program files; 0 unowned SUID/SGID binaries",
+            "description": "ISO/IEC 27001:2022 A.8.7 (Protection against malware) evaluated as pass. dpkg verify 0 h ago: 0 changed program files, 0 changed config files, 0 missing, 0 unreadable, 0 not checked (permission denied); 1 SUID/SGID files, 0 from no package",
             "props": [
               {
                 "name": "control-id",
@@ -1386,7 +1386,7 @@
                 "actors": [
                   {
                     "type": "assessment-platform",
-                    "actor-uuid": "1a916eef-a094-5dac-a7ae-2ea9bfe809aa"
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
                   }
                 ]
               }
@@ -1402,7 +1402,7 @@
             },
             "related-observations": [
               {
-                "observation-uuid": "f128faae-00e0-53b2-876a-10089ecc54d5"
+                "observation-uuid": "83816636-f2fc-5863-a73d-db0bc2b0555b"
               }
             ]
           }
@@ -1412,24 +1412,24 @@
     "back-matter": {
       "resources": [
         {
-          "uuid": "5eb0baf1-f792-5296-b93a-5ce7bf338de8",
+          "uuid": "25cc2eba-6e30-5921-adc7-a12a5e78f2a3",
           "title": "Applied ISMS Evidence Automation Plan and Statement of Applicability",
           "description": "Control definitions, check methods, freshness windows, and known limits for automated ISO/IEC 27001:2022 Annex A evidence collection.",
           "rlinks": [
             {
-              "href": "docs/evidence-automation.md",
+              "href": "README.md",
               "media-type": "text/markdown"
             },
             {
-              "href": "isms/soa.md",
+              "href": "../portfolio/soa.md",
               "media-type": "text/markdown"
             }
           ]
         },
         {
-          "uuid": "bd11e868-0119-5c9b-af19-b09ce4a72a56",
+          "uuid": "5612cab5-54f2-568d-876a-1a2260d1b97f",
           "title": "Applied ISMS Machine Evidence Register (JSON)",
-          "description": "Point-in-time machine-readable register emitted by evidence/collect.py from which this OSCAL Assessment Results document was generated.",
+          "description": "Point-in-time machine-readable register emitted by collect.py from which this OSCAL Assessment Results document was generated.",
           "rlinks": [
             {
               "href": "evidence-register.json",
@@ -1437,7 +1437,7 @@
               "hashes": [
                 {
                   "algorithm": "SHA-256",
-                  "value": "635632189abb43291cba8c90957b61e0d37c97265122ba3c1696acf16447e432"
+                  "value": "45c350b13bd1e665ad7ed3ce5f8216a52d01a9c2f5c90c80a2f89fa664a55d1b"
                 }
               ]
             }

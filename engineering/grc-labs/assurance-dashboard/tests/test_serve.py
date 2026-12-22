@@ -67,10 +67,6 @@ class ServeTests(unittest.TestCase):
                 self.assertEqual(page.status, 200)
                 body = page.read().decode("utf-8")
                 self.assertIn("Not published to the ISMS site", body)
-                self.assertNotIn(
-                    "04_outputs/site",
-                    body.replace("Do not copy this page into 04_outputs/site/", ""),
-                )
                 conn.request("POST", "/refresh")
                 refreshed = conn.getresponse()
                 self.assertEqual(refreshed.status, 303)

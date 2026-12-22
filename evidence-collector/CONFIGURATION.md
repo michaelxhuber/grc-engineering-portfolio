@@ -93,7 +93,7 @@ As a systemd service, set `NoNewPrivileges=yes` and `User=`, and pass the settin
 | `ISMS_BACKUP_UNIT` | not set | systemd service of the backup job |
 | `ISMS_BACKUP_TIMER` | not set | Its timer, which must be active |
 | `ISMS_BACKUP_DIR` | not set | Folder with backup archives. It takes precedence over the stamp and the unit. |
-| `ISMS_BACKUP_GLOB` | `vault-*.tar.zst.age` | File names of the archives |
+| `ISMS_BACKUP_GLOB` | `*.age` | File names of the archives |
 | `ISMS_BACKUP_MAX_HOURS` | `36` | Highest age of the newest backup |
 | `ISMS_BACKUP_MIN_BYTES` | `1048576` | Smallest plausible archive |
 

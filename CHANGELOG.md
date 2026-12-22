@@ -2,6 +2,19 @@
 
 All notable changes to this portfolio are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.5.1] - 2026-12-22
+
+### Fixed
+- The labs, the collector and the offline site describe only what is in this repository. Notes that made sense only to their author, such as task numbers in code comments and folders that aren't here, are gone.
+- The offline site shows the synthetic sample report and says so.
+
+### Changed
+- The default of `ISMS_BACKUP_GLOB` is `*.age`, which also matches the files of the former default.
+- `site/` and `isms-templates/` are pinned by content instead of by commit ([check](tools/check_frozen.py)).
+
+### Added
+- [A check](tools/private_mentions.py) for mentions of things outside this repository. It covers files, commits and pull request texts.
+
 ## [1.5.0] - 2026-12-22
 
 ### Added

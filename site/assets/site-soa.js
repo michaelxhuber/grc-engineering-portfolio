@@ -8,7 +8,7 @@
       const soa = siteConfig.soa;
       if (!soa) {
         document.getElementById("soa-kpis").innerHTML =
-          '<div class="wb-empty">No SoA data parsed. Check the vault SoA record and rebuild.</div>';
+          '<div class="wb-empty">No SoA data parsed. Check site-data.js.</div>';
         return;
       }
       const counts = soa.statusCounts || {};

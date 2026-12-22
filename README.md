@@ -80,7 +80,7 @@ The [runner](scripts/verify-all.sh) lists each group that passed or was skipped.
 <details>
 <summary>Explore the offline site</summary>
 
-The [site](site/index.html) and [templates](isms-templates/) are preserved at v1.1.0 (`e72855e`). From the repository root, run the following command and open <http://localhost:8000>.
+The [site](site/index.html) and [templates](isms-templates/) are frozen since v1.1.0. Later releases change only wording and the sample report ([changelog](CHANGELOG.md)). From the repository root, run the following command and open <http://localhost:8000>.
 
 ```bash
 python3 -m http.server 8000 --bind localhost --directory site
