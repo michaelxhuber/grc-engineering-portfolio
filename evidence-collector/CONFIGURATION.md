@@ -25,7 +25,7 @@ As a systemd service, set `NoNewPrivileges=yes` and `User=`, and pass the settin
 
 | Control | Needs |
 |---|---|
-| A.8.32 | `ISMS_CHANGE_REPO` and a second person who approves each pull request. A project with one maintainer can't pass this check, because GitHub doesn't let authors approve their own pull requests. Record the accepted risk instead. |
+| A.8.32 | `ISMS_CHANGE_REPO` and a second person who approves each pull request. GitHub doesn't let authors approve their own pull requests, so a project with one maintainer can't get that approval. Such a project can set `ISMS_CHANGE_OWNER_MERGE` to the maintainer's login and document it as a compensating control: a pull request without an approval then counts only if that account merged it after every check on its final commit had passed. That proves less than an independent review, so record the deviation and its review date. |
 | A.8.29 | `ISMS_CHANGE_REPO` or `ISMS_TEST_REPO`, with a GitHub Actions workflow that contains the job `ISMS_TEST_JOB` |
 | A.8.12 | `ISMS_DLP_REPOS`, or `ISMS_LEAK_GATE` together with a local checkout |
 | A.8.20 | Tailscale with at least one Serve endpoint, `ss`, and UFW with a default inbound policy of deny or reject. Other firewalls and VPNs aren't supported. |
@@ -60,6 +60,7 @@ As a systemd service, set `NoNewPrivileges=yes` and `User=`, and pass the settin
 |---|---|---|
 | `ISMS_CHANGE_REPO` | not set | GitHub `owner/name` whose changes A.8.32 reviews |
 | `ISMS_CI_WORKFLOW` | `ci.yml` | Workflow file of that repository |
+| `ISMS_CHANGE_OWNER_MERGE` | not set | GitHub login of a sole maintainer. A.8.32 accepts a pull request without an independent approval if this account merged it after every check on its final commit passed. Use it only as a documented compensating control. |
 | `ISMS_MERGE_AUDIT_JOB` | `merge-audit` | Job whose failure also fails A.8.32. Set it to an empty string to turn this off. |
 | `ISMS_TEST_REPO` | not set | Repository for A.8.29, if not `ISMS_CHANGE_REPO` |
 | `ISMS_TEST_WORKFLOW` | not set | Workflow for A.8.29, if not `ISMS_CI_WORKFLOW` |

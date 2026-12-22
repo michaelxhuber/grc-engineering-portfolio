@@ -2,7 +2,7 @@
 
 A standard-library Python collector that checks 14 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
 
-The 114 collector tests use fixtures. Running them requires no access to the systems being assessed.
+The 118 collector tests use fixtures. Running them requires no access to the systems being assessed.
 
 The collector needs Linux and the Python version named in the [configuration guide](CONFIGURATION.md), which lists every setting and what each check needs. The [sample](sample/) shows its output for an invented host.
 
@@ -39,6 +39,8 @@ The collector needs Linux and the Python version named in the [configuration gui
 For each matched PR, a GitHub user other than the PR author must have approved the final head SHA by merge time. A dismissed approval or a later request for changes from that reviewer invalidates their approval. The result distinguishes unmatched commits from PRs lacking approval evidence. This verifies a recorded decision, without assessing review quality. Unavailable API data fails. With no change in 30 days there is nothing to assess, so the result is `stale`. A project with one maintainer cannot pass this check, because GitHub does not let authors approve their own pull requests.
 
 The optional merge audit checks for failures of `ISMS_MERGE_AUDIT_JOB` (default `merge-audit`) in the latest 100 runs of `ISMS_CI_WORKFLOW` (default `ci.yml`) on `main` within the same window. It requires Actions read access. Set `ISMS_MERGE_AUDIT_JOB` to an empty string to disable this additional check. Approval evidence remains required.
+
+A project with one maintainer can't get an independent approval on GitHub. With `ISMS_CHANGE_OWNER_MERGE` set to the maintainer's login, a pull request without one still counts if that account merged it and the latest run of every check on its final commit had passed before the merge. Checks that finished after the merge don't count. The detail line reports these pull requests separately, because a merge after green checks proves less than a second reviewer: it can't show who wrote the change.
 
 **Sync client metrics (A.8.15, A.8.16).** Set `ISMS_SYNC_METRICS` to a Prometheus textfile with `sync_client_up`, `sync_client_restarts`, `sync_client_last_synced_timestamp_seconds` and `sync_client_metrics_last_run_timestamp_seconds`. If your exporter uses another prefix, set `ISMS_SYNC_METRIC_PREFIX` (default `sync_client_`). A missing metric under the configured prefix fails both checks.
 

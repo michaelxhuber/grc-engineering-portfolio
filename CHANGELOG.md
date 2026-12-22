@@ -2,6 +2,11 @@
 
 All notable changes to this portfolio are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.6.0] - Unreleased
+
+### Added
+- `ISMS_CHANGE_OWNER_MERGE` lets a project with one maintainer record a compensating control for A.8.32: a pull request without an independent approval counts if that maintainer merged it after every check on its final commit had passed. The detail line counts these pull requests separately.
+
 ## [1.5.1] - 2026-12-22
 
 ### Fixed
