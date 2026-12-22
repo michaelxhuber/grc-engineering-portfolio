@@ -2,6 +2,24 @@
 
 All notable changes to this portfolio are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.4.2] - 2026-12-21
+
+### Fixed
+- Collector checks that could pass without evidence now fail:
+  - A.8.2 looks at root, capabilities and administrator groups of the collector process. The former `sudo` probe always succeeded once no-new-privileges was set.
+  - A.8.5 no longer treats settings from a file included inside a `Match` block as global.
+  - A.8.8 fails when `npm` or `apt` returns no usable list. A host without `npm` is reported as such and can pass.
+  - A.8.12 and A.8.29 require the named CI job to have run. A green run that skipped it does not count.
+  - A.8.13 checks the header of `.age` archives.
+  - A.8.15 also requires an active journald when it reads a log file, and A.8.13 and A.8.16 reject a systemd unit that does not exist.
+- The [collector README](evidence-collector/README.md#what-counts-as-evidence) states what A.8.2, A.8.9 and A.8.13 leave unchecked.
+
+### Added
+- [A test](evidence-collector/test_fail_closed.py) that breaks each command and removes each evidence file on a synthetic host, and fails if a check still passes.
+
+### Removed
+- A.8.13 no longer accepts a mirrored Git repository as backup evidence.
+
 ## [1.4.1] - 2026-12-21
 
 ### Fixed

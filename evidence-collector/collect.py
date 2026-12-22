@@ -13,6 +13,7 @@ Hostnames, IP addresses and secrets are never written: hosts are looked up at ru
 """
 import argparse
 import datetime as dt
+import grp
 import json
 import math
 import os
@@ -71,6 +72,9 @@ APT_CONF_DIR = Path(ENV("ISMS_APT_CONF_DIR", "/etc/apt/apt.conf.d"))
 APT_STAMP = Path(ENV("ISMS_APT_STAMP", "/var/lib/apt/periodic/unattended-upgrades-stamp"))
 REBOOT_FLAG = Path(ENV("ISMS_REBOOT_FLAG", "/var/run/reboot-required"))
 APT_RUN_MAX_HOURS = float(ENV("ISMS_APT_RUN_MAX_HOURS", "26"))  # a daily update run older than this fails A.8.8
+# Members of these groups can become root without sudo or a password, for example through a container.
+ADMIN_GROUPS = {"root", "sudo", "admin", "wheel", "docker", "lxd", "incus-admin", "disk"}
+PROC_STATUS = Path("/proc/self/status")  # privileges of the collector process (A.8.2)
 SAVE_STATE = True  # False with --check: collect and print, write no state file
 DPKG_VERIFY_HOURS = float(ENV("ISMS_DPKG_VERIFY_HOURS", "24"))  # rerun dpkg --verify at most this often
 NPM_GLOBAL = ENV("ISMS_NPM_GLOBAL", "1") == "1"   # also check globally installed npm packages against OSV
@@ -121,6 +125,11 @@ def unit_property(unit, prop):
         if line.startswith(prefix):
             return line[len(prefix):].strip()
     return ""
+
+
+def unit_succeeded(unit):
+    """True if systemd knows the unit and its last run succeeded. An unknown unit also reports success."""
+    return unit_property(unit, "LoadState") == "loaded" and unit_property(unit, "Result") == "success"
 
 
 def parse_prom_metrics(path):
@@ -267,11 +276,17 @@ def security_testing():
         failed = [x for x in decided if x["conclusion"] != "success" and failed_jobs(x["databaseId"], repo=repo).get(TEST_JOB) != "success"]
     else:
         failed = [x for x in decided if x["conclusion"] != "success"]
+    # A run can be green because the test job was skipped or renamed.
+    job_ran = True
+    if TEST_JOB and decided:
+        latest = max(decided, key=lambda x: ts(x["createdAt"]))
+        job_ran = failed_jobs(latest["databaseId"], repo=repo).get(TEST_JOB) == "success"
     superseded = len(week) - len(decided)
     newest = max((ts(x["createdAt"]) for x in decided), default=None)
     label = f"CI test job on main ({repo.split('/', 1)[-1]})" if TEST_REPO else "vault test job on main"
-    return (bool(decided) and not failed,
-            f"{label}, last 7 days: {len(decided) - len(failed)} of {len(decided)} completed runs passed; {superseded} cancelled by a newer run",
+    return (bool(decided) and not failed and job_ran,
+            f"{label}, last 7 days: {len(decided) - len(failed)} of {len(decided)} completed runs passed; {superseded} cancelled by a newer run"
+            + ("" if job_ran else f"; no successful job '{TEST_JOB}' in the newest run"),
             newest)
 
 
@@ -309,7 +324,7 @@ def _data_leakage_ci():
         latest = max(decided, key=lambda x: ts(x["createdAt"]))
         when = ts(latest["createdAt"])
         times.append(when)
-        if job and latest["conclusion"] != "success":
+        if job:  # a green run can have skipped the job
             run_ok = failed_jobs(latest["databaseId"], repo=repo).get(job) == "success"
         else:
             run_ok = latest["conclusion"] == "success"
@@ -578,10 +593,10 @@ def monitoring():
         stamps.append(when)
         if re.search(r"failure #\d+", line):
             fails += 1
-    unit = run(["systemctl", "show", BRIDGE_UNIT, "-p", "Result"]).stdout.strip()
+    unit_ok = unit_succeeded(BRIDGE_UNIT)
     newest = max(stamps) if stamps else None
-    return (bool(stamps) and unit == "Result=success",
-            f"sync bridge, last 24 h: {fails} failed runs logged; last run result: {unit.split('=', 1)[-1] or 'unknown'}",
+    return (bool(stamps) and unit_ok,
+            f"sync bridge, last 24 h: {fails} failed runs logged; last run {'succeeded' if unit_ok else 'failed or unit unknown'}",
             newest)
 
 
@@ -600,15 +615,18 @@ def _parse_systemd_ts(raw):
     return parsed.astimezone(dt.timezone.utc) if parsed.tzinfo else None
 
 
+AGE_HEADERS = (b"age-encryption.org/", b"-----BEGIN AGE ENCRYPTED FILE-----")
+
+
 def backup():
     if BACKUP_DIR:
         bdir = Path(BACKUP_DIR)
         if not bdir.is_dir():
-            return False, "encrypted backup directory not found", None
+            return False, "backup directory not found", None
         archives = [p for p in bdir.glob(BACKUP_GLOB)
                     if p.is_file() and not p.is_symlink() and not p.name.startswith(".")]
         if not archives:
-            return False, "no encrypted vault backup archives found", None
+            return False, "no backup archives found", None
         newest_path = max(archives, key=lambda p: (p.stat().st_mtime, p.name))
         st = newest_path.stat()
         newest_dt = dt.datetime.fromtimestamp(st.st_mtime, dt.timezone.utc)
@@ -616,13 +634,18 @@ def backup():
         fresh_ok = age <= BACKUP_MAX_HOURS
         size_ok = st.st_size >= BACKUP_MIN_BYTES
         unit_res = unit_property(BACKUP_UNIT, "Result") if BACKUP_UNIT else ""
-        unit_ok = (unit_res == "success") if BACKUP_UNIT else True
-        ok = fresh_ok and size_ok and unit_ok
+        unit_ok = unit_succeeded(BACKUP_UNIT) if BACKUP_UNIT else True
+        # Only the age format is recognised. For other formats the detail line says that nobody looked.
+        is_age = newest_path.suffix == ".age"
+        with newest_path.open("rb") as fh:
+            encrypted = not is_age or fh.read(64).startswith(AGE_HEADERS)
+        ok = fresh_ok and size_ok and unit_ok and encrypted
         size_str = (f"{st.st_size / (1024 * 1024):.1f} MiB" if st.st_size >= 1024 * 1024
                     else f"{st.st_size} B")
-        detail = (f"encrypted vault backups: {len(archives)} archive(s), newest {max(0.0, age):.1f} h ago ({size_str})"
+        detail = (f"local backup folder: {len(archives)} archive(s), newest {max(0.0, age):.1f} h ago ({size_str})"
                   + ("" if fresh_ok else ", TOO OLD")
                   + ("" if size_ok else ", TOO SMALL")
+                  + (", age format" if is_age and encrypted else ", NOT AN AGE FILE" if is_age else ", encryption not checked")
                   + (f"; unit result: {unit_res or 'unknown'}" if BACKUP_UNIT else ""))
         return ok, detail, newest_dt
 
@@ -679,34 +702,33 @@ def backup():
                   + (f"; timer: {timer_state or 'unknown'}" if BACKUP_TIMER else ""))
         return ok, detail, exit_dt
 
-    # Git-mirror fallback: only when the mirrored repository is configured explicitly.
-    # Without ISMS_GIT_DIR / ISMS_WORK_TREE, git would inspect whatever repository the
-    # collector happens to run from, so an unconfigured run must fail closed.
-    if not (GIT_DIR or WORK_TREE):
-        return False, ("backup evidence not configured (set ISMS_BACKUP_DIR, ISMS_BACKUP_STAMP, "
-                       "ISMS_BACKUP_UNIT, or ISMS_GIT_DIR for the mirrored repository)"), None
-    kb_git("fetch", "-q")
-    local = kb_git("rev-parse", "HEAD").stdout.strip()
-    remote = kb_git("rev-parse", "origin/main").stdout.strip()
-    when = kb_git("log", "-1", "--format=%cI", "origin/main").stdout.strip()
-    behind = kb_git("rev-list", "--count", f"{local}..{remote}").stdout.strip()
-    return (bool(remote),
-            f"tracked vault content mirrored off-host on GitHub; live vault is {behind or '?'} commits behind the mirror",
-            ts(when) if when else None)
+    # A mirrored Git repository is no backup evidence: it proves neither encryption nor a backup run.
+    return False, ("backup evidence not configured (set ISMS_BACKUP_DIR, ISMS_BACKUP_STAMP or "
+                   "ISMS_BACKUP_UNIT)"), None
 
 
 def privileged_access():
-    nnp = "NoNewPrivs:\t1" in Path("/proc/self/status").read_text().splitlines()
-    executable = shutil.which("sudo")
-    if not executable:
-        raise RuntimeError("sudo probe unavailable")
-    probe = run([executable, "-n", "true"])
-    if probe.returncode not in (0, 1):
-        raise RuntimeError("sudo probe failed")
-    sudo = probe.returncode == 0
-    return (nnp and not sudo,
-            f"agent session: no-new-privileges {'set' if nnp else 'NOT set'}; sudo -n true exited {probe.returncode}",
-            NOW)
+    """Judge the collector's own process. `sudo -n true` proves nothing here: with no-new-privileges set,
+    sudo refuses even a user who may run everything without a password."""
+    fields = dict(line.split(":", 1) for line in PROC_STATUS.read_text().splitlines() if ":" in line)
+    nnp = fields["NoNewPrivs"].strip() == "1"
+    uids = {int(x) for x in fields["Uid"].split()}
+    gids = {int(x) for x in fields["Gid"].split() + fields["Groups"].split()}
+    capabilities = int(fields["CapEff"], 16)
+    if not uids or not gids:
+        raise ValueError("incomplete process status")
+    names = set()
+    for gid in gids:
+        try:
+            names.add(grp.getgrgid(gid).gr_name)
+        except KeyError:  # a group without a name cannot be an administrator group
+            pass
+    admin = sorted(names & ADMIN_GROUPS)
+    root = 0 in uids
+    return (nnp and not root and not capabilities and not admin,
+            f"collector process: no-new-privileges {'set' if nnp else 'NOT set'}; "
+            f"{'RUNS AS ROOT' if root else 'not root'}; capabilities {'PRESENT' if capabilities else 'none'}; "
+            f"administrator groups: {', '.join(admin) or 'none'}", NOW)
 
 
 def logging_control():
@@ -733,11 +755,14 @@ def logging_control():
     if not BRIDGE_LOG.exists():
         return False, "operational log missing", None
     mtime = dt.datetime.fromtimestamp(BRIDGE_LOG.stat().st_mtime, dt.timezone.utc)
-    return (BRIDGE_LOG.stat().st_size > 0, "sync bridge operational log present and written", mtime)
+    journal_state = unit_property(JOURNAL_UNIT, "ActiveState")
+    return (journal_state == "active" and BRIDGE_LOG.stat().st_size > 0,
+            f"systemd-journald {journal_state or 'unknown'}; sync bridge operational log present and written", mtime)
 
 
-def sshd_files(path, seen=None):
-    """Yield (file, readable, directive lines) in the order sshd reads them; follows Include."""
+def sshd_files(path, seen=None, in_match=False):
+    """Yield (file, readable, directive lines) in the order sshd reads them; follows Include.
+    A file included inside a Match block applies only to matching connections."""
     seen = seen if seen is not None else set()
     if path in seen:
         return
@@ -747,7 +772,7 @@ def sshd_files(path, seen=None):
     except OSError:
         yield path, False, []
         return
-    own, in_match = [], False
+    own = []
     for line in lines:
         parts = line.strip().split(None, 1)
         if not parts or parts[0].startswith("#"):
@@ -763,7 +788,7 @@ def sshd_files(path, seen=None):
             for pattern in parts[1].split():
                 base = Path(pattern) if pattern.startswith("/") else SSHD_CONFIG.parent / pattern
                 for inc in sorted(base.parent.glob(base.name)):
-                    yield from sshd_files(inc, seen)
+                    yield from sshd_files(inc, seen, in_match)
             continue
         own.append((("match:" if in_match else "") + key, parts[1].strip().lower() if len(parts) > 1 else ""))
     yield path, True, own
@@ -862,7 +887,8 @@ def apt_auto_upgrades():
 
 def npm_global_packages():
     """Return {(name, version)} for every globally installed npm package and its dependencies."""
-    tree = json.loads(run(["npm", "ls", "-g", "--all", "--json"]).stdout or "{}")
+    result = run(["npm", "ls", "-g", "--all", "--json"])
+    tree = json.loads(result.stdout)  # empty output is an error, not an empty list
     found = set()
 
     def walk(node):
@@ -872,6 +898,9 @@ def npm_global_packages():
             walk(dep)
 
     walk(tree)
+    # npm also exits 1 for harmless problems such as an extraneous package, but then it still lists packages.
+    if result.returncode and not found:
+        raise RuntimeError("npm could not list packages")
     return found
 
 
@@ -931,6 +960,8 @@ def vulnerabilities():
     if apt.returncode != 0:
         raise RuntimeError("apt list failed")  # an empty list must not read as "nothing pending"
     listing = apt.stdout.splitlines()
+    if not listing:  # apt always prints a heading
+        raise RuntimeError("apt list returned no output")
     pending = [l for l in listing if "/" in l]
     security = [l for l in pending if "-security" in l.split()[0]]
     new, survived, readable = security_backlog(security, last)
@@ -947,7 +978,12 @@ def vulnerabilities():
               f"{sec_text}; {len(pending) - len(security)} other updates pending; "
               f"reboot {'REQUIRED' if reboot else 'not required'}")
     if NPM_GLOBAL:
-        packages = npm_global_packages()
+        try:
+            packages = npm_global_packages()
+        except FileNotFoundError:
+            return ok, detail + "; npm not installed, no npm packages to check", last
+        except (OSError, RuntimeError, ValueError, AttributeError, subprocess.SubprocessError) as exc:
+            return False, detail + f"; npm tooling: package list failed ({type(exc).__name__})", last
         try:
             hits = osv_vulnerable(packages)
         except (OSError, ValueError, KeyError) as exc:

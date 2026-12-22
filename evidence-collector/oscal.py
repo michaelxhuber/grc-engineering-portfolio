@@ -56,7 +56,7 @@ CONTROL_METHODS: dict[str, list[str]] = {
     "A.8.9": ["EXAMINE"],             # Config repo CI + installed systemd unit parity
     "A.8.16": ["EXAMINE"],            # Sync client metrics & systemd state inspection
     "A.8.13": ["EXAMINE", "TEST"],    # Backup status stamp + unit/timer verification
-    "A.8.2": ["EXAMINE", "TEST"],     # /proc/self/status NoNewPrivs + sudo -n probe
+    "A.8.2": ["EXAMINE", "TEST"],     # privileges of the collector process
     "A.8.15": ["EXAMINE"],            # journald active check + Sync heartbeat inspection
     "A.8.5": ["EXAMINE"],             # sshd_config & Match block evaluation
     "A.8.8": ["EXAMINE", "TEST"],     # apt pending updates + OSV vulnerability batch query
