@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """Collect machine evidence for ISO 27001 Annex A controls of the applied ISMS.
 
-Writes evidence-register.json, oscal-assessment-results.json, "Evidence register.md" and dashboard.html to ISMS_OUT (default: this folder).
+Writes evidence-register.json, oscal-assessment-results.json, sbom.cdx.json, "Evidence register.md" and dashboard.html to ISMS_OUT (default: this folder).
 Every system-specific value comes from an environment variable; see CONFIGURATION.md. Each control gets a
 status (pass, fail or stale), a detail line, the time of the newest underlying evidence and a
 freshness window: evidence older than its window is "stale", even if it once passed.
 Hostnames, IP addresses and secrets are never written: hosts are looked up at run time only.
 
-  python3 collect.py                  # collect and write the register + OSCAL AR
+  python3 collect.py                  # collect and write the register + OSCAL AR + CycloneDX SBOM
   python3 collect.py --check          # collect and print register JSON, write nothing
   python3 collect.py --check --oscal  # collect and print OSCAL 1.2.2 JSON, write nothing
+  python3 collect.py --check --sbom   # collect and print CycloneDX 1.6 SBOM JSON, write nothing
 """
 import argparse
 import datetime as dt
@@ -64,6 +65,7 @@ DLP_REPOS = ENV("ISMS_DLP_REPOS", "")        # comma-separated owner/repo:workfl
 DLP_MAX_HOURS = float(ENV("ISMS_DLP_MAX_HOURS", "36"))
 HISTORY = ENV("ISMS_HISTORY", "1") == "1"  # append one line per real run to history.log
 OSCAL = ENV("ISMS_OSCAL", "1") == "1"      # emit NIST OSCAL 1.2.2 Assessment Results JSON
+SBOM = ENV("ISMS_SBOM", "1") == "1"        # emit CycloneDX 1.6 JSON SBOM (sbom.cdx.json)
 REGISTER_TOPICS = ENV("ISMS_REGISTER_TOPICS", "[]")  # YAML value for the register's topics field
 UNIT_DIR = Path(ENV("ISMS_UNIT_DIR", "/etc/systemd/system"))  # locally installed systemd units
 LEAK_GATE = ENV("ISMS_LEAK_GATE", "")        # path to a leak-gate script that accepts --full <dir>
@@ -83,6 +85,7 @@ PROC_STATUS = Path("/proc/self/status")  # privileges of the collector process (
 SAVE_STATE = True  # False with --check: collect and print, write no state file
 DPKG_VERIFY_HOURS = float(ENV("ISMS_DPKG_VERIFY_HOURS", "24"))  # rerun dpkg --verify at most this often
 NPM_GLOBAL = ENV("ISMS_NPM_GLOBAL", "1") == "1"   # also check globally installed npm packages against OSV
+NPM_PREFIXES = tuple(p.strip() for p in ENV("ISMS_NPM_PREFIXES", "").split(",") if p.strip())  # extra global npm prefixes
 OSV_URL = ENV("ISMS_OSV_URL", "https://api.osv.dev/v1/querybatch")
 VULN_IGNORE = tuple(v.strip() for v in ENV("ISMS_VULN_IGNORE", "").split(",") if v.strip())  # accepted IDs or ID@YYYY-MM-DD
 NOW = dt.datetime.now(dt.timezone.utc)
@@ -1045,9 +1048,8 @@ def apt_auto_upgrades():
     return enabled
 
 
-def npm_global_packages():
-    """Return {(name, version)} for every globally installed npm package and its dependencies."""
-    result = run(["npm", "ls", "-g", "--all", "--json"])
+def _parse_npm_ls_result(result):
+    """Parse and validate JSON output from one `npm ls -g --all --json` invocation."""
     tree = json.loads(result.stdout)  # empty output is an error, not an empty list
     if not isinstance(tree, dict) or not (tree.get("name") or "dependencies" in tree):
         raise ValueError("missing npm package tree")
@@ -1075,6 +1077,103 @@ def npm_global_packages():
     if result.returncode not in (0, 1) or ((result.returncode or problems or "error" in tree) and not extraneous_only):
         raise RuntimeError("npm could not list packages")
     return found
+
+
+def _validated_npm_prefixes(prefixes):
+    """Validate extra npm prefix paths. Rejects relative, traversal, whitespace, or missing directories."""
+    validated = []
+    seen = set()
+    for raw in prefixes:
+        if not isinstance(raw, str):
+            raise ValueError("npm prefix must be text")
+        prefix = raw.strip()
+        if not prefix:
+            continue
+        if not prefix.startswith("/") or any(ch.isspace() for ch in prefix):
+            raise ValueError(f"invalid npm prefix: {prefix}")
+        path = Path(prefix)
+        if ".." in path.parts or len(path.parts) <= 1 or not path.is_dir():
+            raise ValueError(f"invalid npm prefix: {prefix}")
+        norm = str(path)
+        if norm not in seen:
+            seen.add(norm)
+            validated.append(norm)
+    return validated
+
+
+def npm_global_packages():
+    """Return {(name, version)} for every globally installed npm package across default and configured prefixes."""
+    extra = _validated_npm_prefixes(NPM_PREFIXES)
+    found = _parse_npm_ls_result(run(["npm", "ls", "-g", "--all", "--json"]))
+    for prefix in extra:
+        found |= _parse_npm_ls_result(run(["npm", "ls", "-g", "--prefix", prefix, "--all", "--json"]))
+    return found
+
+
+def os_distro(path=Path("/etc/os-release")):
+    """Read the lowercase OS ID from /etc/os-release (defaulting to debian)."""
+    try:
+        text = Path(path).read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return "debian"
+    for line in text.splitlines():
+        if line.startswith("ID="):
+            raw = line.split("=", 1)[1].strip().strip('"').strip("'").lower()
+            if re.fullmatch(r"[a-z0-9][a-z0-9._-]*", raw):
+                return raw
+    return "debian"
+
+
+def dpkg_installed_packages():
+    """Return sorted [(name, version, arch)] for installed Debian packages via dpkg-query."""
+    result = run(["dpkg-query", "-W", "-f=${Package}\t${Version}\t${Architecture}\t${Status}\n"])
+    if result.returncode != 0:
+        raise RuntimeError("dpkg-query failed")
+    packages = set()
+    for line in result.stdout.splitlines():
+        if not line.strip():
+            continue
+        parts = line.split("\t")
+        if len(parts) != 4:
+            raise ValueError("malformed dpkg-query line")
+        name, version, arch, status = (p.strip() for p in parts)
+        if status != "install ok installed":
+            continue
+        if not name or not version or not arch:
+            raise ValueError("incomplete dpkg-query entry")
+        packages.add((name, version, arch))
+    return sorted(packages)
+
+
+def collect_sbom_inventory(strict=False):
+    """Collect OS and global npm package inventory for CycloneDX SBOM generation."""
+    incomplete = []
+    deb_packages = []
+    npm_packages = []
+    npm_prefixes_scanned = 0
+    try:
+        deb_packages = dpkg_installed_packages()
+    except FileNotFoundError:
+        deb_packages = []
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError):
+        if strict:
+            raise
+        incomplete.append("dpkg-query")
+    if NPM_GLOBAL:
+        try:
+            extra = _validated_npm_prefixes(NPM_PREFIXES)
+            npm_packages = sorted(npm_global_packages())
+            npm_prefixes_scanned = 1 + len(extra)
+        except FileNotFoundError:
+            if NPM_PREFIXES:
+                if strict:
+                    raise
+                incomplete.append("npm")
+        except (OSError, RuntimeError, ValueError, AttributeError, subprocess.SubprocessError):
+            if strict:
+                raise
+            incomplete.append("npm")
+    return deb_packages, npm_packages, incomplete, npm_prefixes_scanned
 
 
 def parse_vuln_ignore(entries, today=None):
@@ -1207,8 +1306,11 @@ def vulnerabilities():
         except ValueError as exc:
             return False, detail + f"; npm tooling: invalid ISMS_VULN_IGNORE ({exc})", last
         try:
+            extra_prefixes = _validated_npm_prefixes(NPM_PREFIXES)
             packages = npm_global_packages()
         except FileNotFoundError:
+            if NPM_PREFIXES:
+                return False, detail + "; npm not installed, cannot scan configured ISMS_NPM_PREFIXES", last
             if expired_ignore:
                 exp_text = ", ".join(f"{vid} ({exp.isoformat()})" for vid, exp in expired_ignore[:5])
                 return False, detail + f"; npm not installed; {len(expired_ignore)} expired acceptance(s): {exp_text}", last
@@ -1222,7 +1324,8 @@ def vulnerabilities():
         ok = ok and not hits and not expired_ignore
         named = ", ".join(f"{n}@{v} ({', '.join(ids[:3])})" for (n, v), ids in sorted(hits.items())[:5])
         exp_text = ", ".join(f"{vid} ({exp.isoformat()})" for vid, exp in expired_ignore[:5])
-        detail += (f"; npm tooling: {len(packages)} packages, {len(hits)} with known vulnerabilities"
+        prefix_text = f" across {1 + len(extra_prefixes)} prefix(es)" if extra_prefixes else ""
+        detail += (f"; npm tooling: {len(packages)} packages{prefix_text}, {len(hits)} with known vulnerabilities"
                    + (f": {named}" if hits else "")
                    + (f"; {len(active_ignore)} accepted ID(s) ignored" if active_ignore else "")
                    + (f"; {len(expired_ignore)} expired acceptance(s): {exp_text}" if expired_ignore else ""))
@@ -1484,7 +1587,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true", help="collect and print only; write nothing")
     parser.add_argument("--oscal", action="store_true", help="with --check, print OSCAL 1.2.2 Assessment Results JSON")
+    parser.add_argument("--sbom", action="store_true", help="with --check, print CycloneDX 1.6 SBOM JSON")
     args = parser.parse_args(argv)
+    if args.oscal and args.sbom:
+        parser.error("--oscal and --sbom cannot be combined")
     global SAVE_STATE
     SAVE_STATE = not args.check
     reg = collect()
@@ -1497,6 +1603,20 @@ def main(argv=None):
                 reg, register_sha256=hashlib.sha256(reg_text.encode("utf-8")).hexdigest()
             )
             print(json.dumps(doc, indent=2))
+        elif args.sbom:
+            import hashlib
+            import sbom
+            deb_pkgs, npm_pkgs, incomplete, prefix_count = collect_sbom_inventory(strict=False)
+            doc = sbom.build_sbom(
+                reg["collected_at"],
+                deb_pkgs,
+                npm_pkgs,
+                distro=os_distro(),
+                npm_prefixes_scanned=prefix_count,
+                register_sha256=hashlib.sha256(reg_text.encode("utf-8")).hexdigest(),
+                incomplete_sources=incomplete,
+            )
+            print(json.dumps(doc, indent=2))
         else:
             print(json.dumps(reg, indent=2))
         return 0
@@ -1506,6 +1626,19 @@ def main(argv=None):
     if OSCAL:
         import oscal
         oscal.write_assessment_results(STATE, reg, register_bytes=reg_text.encode("utf-8"))
+    if SBOM:
+        import sbom
+        deb_pkgs, npm_pkgs, incomplete, prefix_count = collect_sbom_inventory(strict=False)
+        sbom.write_sbom(
+            STATE,
+            reg["collected_at"],
+            deb_pkgs,
+            npm_pkgs,
+            distro=os_distro(),
+            npm_prefixes_scanned=prefix_count,
+            register_bytes=reg_text.encode("utf-8"),
+            incomplete_sources=incomplete,
+        )
     if HISTORY:  # before the Markdown page and the dashboard, so both include this run
         line = NOW.isoformat(timespec="seconds") + " " + " ".join(f"{r['control']}={r['status']}" for r in reg["controls"])
         with open(STATE / "history.log", "a", encoding="utf-8") as fh:
@@ -1514,6 +1647,8 @@ def main(argv=None):
         publish = ["evidence-register.json", "history.log"]
         if OSCAL:
             publish.append("oscal-assessment-results.json")
+        if SBOM:
+            publish.append("sbom.cdx.json")
         for name in publish:
             if (STATE / name).exists():
                 shutil.copyfile(STATE / name, OUT / name)

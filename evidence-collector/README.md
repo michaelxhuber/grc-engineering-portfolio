@@ -2,7 +2,7 @@
 
 A standard-library Python collector that checks 14 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
 
-The 149 collector tests use fixtures. Running them requires no access to the systems being assessed.
+The 164 collector tests use fixtures. Running them requires no access to the systems being assessed.
 
 The collector needs Linux and the Python version named in the [configuration guide](CONFIGURATION.md), which lists every setting and what each check needs. The [sample](sample/) shows its output for an invented host.
 
@@ -11,7 +11,8 @@ The collector needs Linux and the Python version named in the [configuration gui
 1. **Collect (`collect.py`).** Each check returns pass or fail, a detail line, and the timestamp of its newest underlying evidence.
 2. **Judge freshness.** Each control has a freshness window. Evidence older than the window becomes stale, even if the check last passed. Evidence dated more than 15 minutes in the future fails, because the clock or the file time must be wrong. Collection errors fail closed as fail, never as skipped.
 3. **Emit NIST OSCAL 1.2.2 (`oscal.py`).** Translates the register into a schema-conformant OSCAL 1.2.2 `assessment-results` document with deterministic UUIDv5 identifiers, Annex A control mappings, assessment methods (`EXAMINE` / `TEST`), and a SHA-256 back-matter hash binding the OSCAL document to the source register.
-4. **Render offline dashboard (`dashboard.py`).** Generates a self-contained HTML dashboard using design-system tokens (`design_tokens.py`, no hardcoded hex colors, 12 px minimum font size) plus a Markdown status page with a 7-day trend (`history.log`).
+4. **Emit CycloneDX 1.6 SBOM (`sbom.py`).** Produces a deterministic `sbom.cdx.json` inventory of installed Debian packages (`dpkg-query`) and global npm packages across the default and configured `ISMS_NPM_PREFIXES` prefixes, bound by SHA-256 to `evidence-register.json` without writing hostnames or paths.
+5. **Render offline dashboard (`dashboard.py`).** Generates a self-contained HTML dashboard using design-system tokens (`design_tokens.py`, no hardcoded hex colors, 12 px minimum font size) plus a Markdown status page with a 7-day trend (`history.log`).
 
 ## What it checks
 
@@ -66,8 +67,10 @@ A project with one maintainer can't get an independent approval on GitHub. With 
 python3 -B -m unittest discover -s . -p 'test_*.py' -v
 python3 collect.py --check            # prints the result and writes nothing
 python3 collect.py --check --oscal
+python3 collect.py --check --sbom
 python3 build_sample.py               # rebuilds sample/ after a change to the collector
 python3 oscal.py --validate sample/oscal-assessment-results.json
+python3 sbom.py --validate sample/sbom.cdx.json
 ```
 
-[GitHub Actions](../.github/workflows/checks.yml) downloads the NIST OSCAL 1.2.2 Assessment Results JSON Schema and checks its SHA-256 digest. `test_oscal.py` validates the synthetic collector results, the [sample](sample/) and the [MCP demo output](../engineering/mcp-policy-gate/README.md). Local schema validation requires `jsonschema`, `regex` and `OSCAL_SCHEMA_PATH`. Set `MCP_OSCAL_PATH` to include the demo output.
+[GitHub Actions](../.github/workflows/checks.yml) downloads the NIST OSCAL 1.2.2 Assessment Results JSON Schema and CycloneDX 1.6.2 JSON Schemas and checks their SHA-256 digests. `test_oscal.py` and `test_sbom.py` validate the synthetic collector results, the [sample](sample/) and the [MCP demo output](../engineering/mcp-policy-gate/README.md). Local schema validation requires `jsonschema`, `regex`, `OSCAL_SCHEMA_PATH` and `CYCLONEDX_SCHEMA_DIR`. Set `MCP_OSCAL_PATH` to include the demo output.

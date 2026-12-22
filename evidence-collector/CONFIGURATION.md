@@ -50,6 +50,7 @@ As a systemd service, set `NoNewPrivileges=yes` and `User=`, and pass the settin
 | `ISMS_STATE` | same as `ISMS_OUT` | Folder for history and caches. Keep it outside a synced folder. |
 | `ISMS_HISTORY` | `1` | `1` adds a line per run to `history.log` |
 | `ISMS_OSCAL` | `1` | `1` writes the OSCAL document |
+| `ISMS_SBOM` | `1` | `1` writes the CycloneDX 1.6 SBOM (`sbom.cdx.json`) |
 | `ISMS_REGISTER_HISTORY` | `12` | Runs shown on the Markdown page |
 | `ISMS_TREND_DAYS` | `7` | Days shown in the trend |
 | `ISMS_REGISTER_TOPICS` | `[]` | YAML value for the page's `topics` field |
@@ -113,6 +114,7 @@ As a systemd service, set `NoNewPrivileges=yes` and `User=`, and pass the settin
 | `ISMS_APT_RUN_MAX_HOURS` | `26` | Highest age of that run |
 | `ISMS_REBOOT_FLAG` | `/var/run/reboot-required` | File that marks a pending restart |
 | `ISMS_NPM_GLOBAL` | `1` | `1` checks global npm packages against OSV |
+| `ISMS_NPM_PREFIXES` | not set | Comma-separated extra global npm prefixes (absolute paths) to scan in addition to the default global prefix |
 | `ISMS_OSV_URL` | `https://api.osv.dev/v1/querybatch` | OSV service. It receives package names and versions. |
 | `ISMS_VULN_IGNORE` | not set | Comma-separated vulnerability IDs that you accept. Append `@YYYY-MM-DD` (inclusive UTC date) to expire an acceptance automatically; expired, duplicate or malformed entries fail A.8.8. |
 | `ISMS_DPKG_VERIFY_HOURS` | `24` | Hours before the package check runs again |

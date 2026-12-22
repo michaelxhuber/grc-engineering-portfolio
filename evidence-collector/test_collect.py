@@ -1329,3 +1329,112 @@ class VulnIgnoreTests(unittest.TestCase):
         )
         with self.assertRaises(ValueError):
             collect.parse_vuln_ignore([123], today=collect.dt.date(2026, 11, 26))
+
+
+class NpmPrefixesTests(unittest.TestCase):
+    """A.8.8 multi-prefix npm global package scanning via ISMS_NPM_PREFIXES."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        self.prefix_a = self.dir / "prefix-a"
+        self.prefix_a.mkdir()
+        self.now = collect.dt.datetime(2026, 11, 26, 12, 0, tzinfo=collect.dt.timezone.utc)
+        self.stamp = self.dir / "stamp"
+        self.stamp.write_text("", encoding="utf-8")
+        t = (self.now - collect.dt.timedelta(hours=4)).timestamp()
+        os.utime(self.stamp, (t, t))
+        self.default_tree = {"name": "lib", "dependencies": {"npm": {"version": "11.0.0"}}}
+        self.extra_tree = {"name": "lib", "dependencies": {"@example/cli": {"version": "0.1.0", "dependencies": {"semver": {"version": "7.8.5"}}}}}
+        self.patches = [
+            patch.object(collect, "STATE", self.dir / "state"),
+            patch.object(collect, "APT_STAMP", self.stamp),
+            patch.object(collect, "REBOOT_FLAG", self.dir / "reboot-required"),
+            patch.object(collect, "NPM_GLOBAL", True),
+            patch.object(collect, "NPM_PREFIXES", (str(self.prefix_a),)),
+            patch.object(collect, "VULN_IGNORE", ()),
+            patch.object(collect, "SAVE_STATE", False),
+            patch.object(collect, "NOW", self.now),
+            patch.object(collect, "apt_auto_upgrades", lambda: True),
+            patch.object(collect, "run", self.fake_run),
+        ]
+        for p in self.patches:
+            p.start()
+
+    def tearDown(self):
+        for p in self.patches:
+            p.stop()
+        self.tmp.cleanup()
+
+    def fake_run(self, cmd, **kw):
+        if cmd == ["apt", "list", "--upgradable"]:
+            return done(0, "Listing...\n")
+        if cmd == ["npm", "ls", "-g", "--all", "--json"]:
+            return done(0, collect.json.dumps(self.default_tree))
+        if cmd == ["npm", "ls", "-g", "--prefix", str(self.prefix_a), "--all", "--json"]:
+            return done(0, collect.json.dumps(self.extra_tree))
+        raise AssertionError(f"unexpected command {cmd}")
+
+    def test_extra_prefixes_merge_packages_and_report_prefix_count(self):
+        import io
+        import urllib.request
+
+        def fake_osv(req, timeout=60):
+            queries = collect.json.loads(req.data)["queries"]
+            return io.BytesIO(collect.json.dumps({"results": [{} for _ in queries]}).encode("utf-8"))
+
+        with patch.object(urllib.request, "urlopen", side_effect=fake_osv):
+            ok, detail, _ = collect.vulnerabilities()
+        self.assertTrue(ok, detail)
+        self.assertIn("3 packages across 2 prefix(es), 0 with known vulnerabilities", detail)
+        self.assertNotIn(str(self.prefix_a), detail)
+
+    def test_vulnerability_in_extra_prefix_fails_check(self):
+        import io
+        import urllib.request
+
+        def fake_osv(req, timeout=60):
+            queries = collect.json.loads(req.data)["queries"]
+            results = [{"vulns": [{"id": "GHSA-9999-9999-9999"}]} if q["package"]["name"] == "semver" else {} for q in queries]
+            return io.BytesIO(collect.json.dumps({"results": results}).encode("utf-8"))
+
+        with patch.object(urllib.request, "urlopen", side_effect=fake_osv):
+            ok, detail, _ = collect.vulnerabilities()
+        self.assertFalse(ok, detail)
+        self.assertIn("semver@7.8.5 (GHSA-9999-9999-9999)", detail)
+
+    def test_invalid_relative_traversal_whitespace_and_missing_prefixes_fail_closed(self):
+        bad_cases = (
+            ("relative/path",),
+            ("/",),
+            (str(self.prefix_a) + "/../other",),
+            ("/usr/local bad",),
+            (str(self.dir / "missing-prefix"),),
+        )
+        for bad in bad_cases:
+            with self.subTest(bad=bad), patch.object(collect, "NPM_PREFIXES", bad):
+                ok, detail, _ = collect.vulnerabilities()
+                self.assertFalse(ok, detail)
+                self.assertIn("package list failed (ValueError)", detail)
+
+    def test_missing_npm_fails_closed_when_extra_prefixes_configured(self):
+        def no_npm(cmd, **kw):
+            if cmd == ["apt", "list", "--upgradable"]:
+                return done(0, "Listing...\n")
+            raise FileNotFoundError("npm")
+
+        with patch.object(collect, "run", no_npm):
+            ok, detail, _ = collect.vulnerabilities()
+        self.assertFalse(ok, detail)
+        self.assertIn("cannot scan configured ISMS_NPM_PREFIXES", detail)
+
+    def test_broken_second_prefix_fails_closed(self):
+        def broken_extra(cmd, **kw):
+            if cmd == ["npm", "ls", "-g", "--prefix", str(self.prefix_a), "--all", "--json"]:
+                return done(1, collect.json.dumps({"error": {"code": "ENOENT"}}))
+            return self.fake_run(cmd, **kw)
+
+        with patch.object(collect, "run", broken_extra):
+            ok, detail, _ = collect.vulnerabilities()
+        self.assertFalse(ok, detail)
+        self.assertIn("package list failed (ValueError)", detail)

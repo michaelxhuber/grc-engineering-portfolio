@@ -170,7 +170,8 @@ class OscalAssessmentResultsTests(unittest.TestCase):
                  patch.object(collect, "STATE", state_dir), \
                  patch.object(collect, "OUT", out_dir), \
                  patch.object(collect, "HISTORY", True), \
-                 patch.object(collect, "OSCAL", True):
+                 patch.object(collect, "OSCAL", True), \
+                 patch.object(collect, "SBOM", False):
                 # --check --oscal writes nothing and emits valid OSCAL JSON to stdout
                 buf = io.StringIO()
                 with patch("sys.stdout", buf):
@@ -210,6 +211,7 @@ class OscalAssessmentResultsTests(unittest.TestCase):
                  patch.object(collect, "OUT", root), \
                  patch.object(collect, "HISTORY", False), \
                  patch.object(collect, "OSCAL", False), \
+                 patch.object(collect, "SBOM", False), \
                  patch("sys.stdout", io.StringIO()):
                 self.assertEqual(0, collect.main([]))
                 self.assertTrue((root / "evidence-register.json").is_file())
