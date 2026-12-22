@@ -1,6 +1,0 @@
-finding_id,title,severity,status,opened_on,sla_days,owner
-F-001,Privileged account missing named owner,High,Open,2026-04-20,30,IAM Team
-F-002,Supplier review evidence incomplete,Medium,In Progress,2026-05-05,45,Procurement
-F-003,BC exercise action item overdue,Medium,Open,2026-03-18,60,BCMS Owner
-F-004,Policy approval evidence missing,Low,Closed,2026-04-01,90,Security Governance
-F-005,SIEM alert review cadence not evidenced,High,Open,2026-05-25,14,Security Operations

@@ -98,7 +98,7 @@ def main() -> int:
                         problems.append(f"{rel}: non-example AWS account ID {m.group(1)}")
 
     # HTML asset/link resolution.
-    for page in list(ROOT.glob("*.html")) + list(ROOT.glob("site/*.html")):
+    for page in ROOT.glob("*.html"):
         for u in re.findall(r'(?:href|src)="([^"]+)"', page.read_text(encoding="utf-8")):
             if u.startswith(("http://", "https://", "#", "mailto:", "data:", "javascript:")):
                 continue
@@ -146,9 +146,6 @@ def main() -> int:
             "LICENSE",
             "LICENSE-CODE",
             ".gitleaks.toml",
-            "site/index.html",
-            "site/engineering.html",
-            "site/assets/learning-artifacts/applied-oscal/assessment-results-sample.json",
             "portfolio/index.md",
             "portfolio/cis-crosswalk.md",
             "portfolio/cis-crosswalk.json",

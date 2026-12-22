@@ -1,8 +1,8 @@
-# CIS benchmark crosswalk
+# Framework crosswalk: CIS benchmark, ISO 27001 and SOC 2
 
-Applies to: a hardened Linux server baseline mapped to [Statement of Applicability](soa.md) A.8.9, based on the CIS Ubuntu Linux 26.04 LTS Benchmark v1.0.0, Level 1 Server (274 recommendations). Generated on 2026-12-06 by an automated crosswalk generator, not edited by hand. Machine-readable copy: [`cis-crosswalk.json`](cis-crosswalk.json).
+Applies to: a hardened Linux server baseline mapped to [Statement of Applicability](soa.md) A.8.9, based on the CIS Ubuntu Linux 26.04 LTS Benchmark v1.0.0, Level 1 Server (274 recommendations). The CIS mappings were generated on 2026-12-06 by an automated crosswalk generator. The SOC 2 mapping was added on 2026-12-22. Machine-readable copy: [`cis-crosswalk.json`](cis-crosswalk.json).
 
-It maps each CIS recommendation to ISO/IEC 27001:2022 Annex A, NIST CSF 2.0, NIS2 Article 21(2), PCI DSS v4.0.1 and the BSI IT-Grundschutz-Kompendium (Edition 2023). Every requirement of each framework is listed, also those that no CIS recommendation reaches, so the gaps a server baseline cannot close stay visible.
+It maps each CIS recommendation to ISO/IEC 27001:2022 Annex A, NIST CSF 2.0, NIS2 Article 21(2), the SOC 2 Trust Services Criteria, PCI DSS v4.0.1 and the BSI IT-Grundschutz-Kompendium (Edition 2023). Every requirement of each framework is listed, also those that no CIS recommendation reaches, so the gaps a server baseline cannot close stay visible. The [SOC 2 section](#soc-2-trust-services-criteria-38-criteria) also maps each criterion straight to ISO/IEC 27001:2022, so you can use it without the CIS benchmark.
 
 ## How to read it
 
@@ -13,6 +13,7 @@ It maps each CIS recommendation to ISO/IEC 27001:2022 Annex A, NIST CSF 2.0, NIS
   - ISO/IEC 27001:2022 Annex A: our own mapping, the one the ISMS Statement of Applicability uses. Each recommendation has one primary control; every recommendation also belongs to A.8.9, because the benchmark is the configuration baseline.
   - NIST CSF 2.0: through the CIS Controls v8 safeguards, using the CIS Controls v8 informative references that NIST publishes for CSF 2.0 in its Cybersecurity and Privacy Reference Tool (https://csrc.nist.gov/extensions/nudp/services/json/csf/download?olirids=all). Our own mapping by benchmark section is added to every recommendation, so a safeguard-level link (for example 6.2 to GV.RR-04) never stands alone; the JSON marks each recommendation's basis as official+own or own.
   - NIS2: our own mapping, from the primary Annex A control to the Article 21(2) measure whose section of Implementing Regulation (EU) 2024/2690 holds it (section 3 monitoring and logging → (b), section 6 configuration, patching and network security → (e), section 9 → (h), section 11 → (i)).
+  - SOC 2: our own mapping of each criterion to ISO/IEC 27001:2022 clauses and Annex A controls. A CIS recommendation reaches a criterion through its primary Annex A control only. Criteria are in our own short words; read the AICPA document for the text.
   - PCI DSS v4.0.1: our own mapping by benchmark section. Requirement statements are in our own short words; read the standard for the text.
   - BSI IT-Grundschutz: our own mapping by benchmark section, to requirements of the server modules. The Grundschutz++ column uses BSI's draft mapping from IT-Grundschutz 2023 modules to Grundschutz++.
 
@@ -23,6 +24,7 @@ It maps each CIS recommendation to ISO/IEC 27001:2022 Annex A, NIST CSF 2.0, NIS
 | ISO/IEC 27001:2022 Annex A | 93 controls | 17 of 93 |
 | NIST CSF 2.0 | 106 subcategories | 12 of 106 |
 | NIS2 Article 21(2) | 10 measures | 4 of 10 |
+| SOC 2 Trust Services Criteria | 38 criteria (Security, Availability, Confidentiality) | 13 of 38 |
 | PCI DSS v4.0.1 | 312 numbered items (249 requirements under 63 section headings) | 36 of 249 requirements |
 | BSI IT-Grundschutz 2023 | 111 modules; all 85 requirements of SYS.1.1, SYS.1.3, OPS.1.1.3, OPS.1.1.5 | 4 of 111 modules; 22 of 85 requirements |
 
@@ -30,135 +32,135 @@ It maps each CIS recommendation to ISO/IEC 27001:2022 Annex A, NIST CSF 2.0, NIS
 
 Section names are our own short labels. The last column is the CIS Controls v8 safeguards that the benchmark cites for the section.
 
-| Section | Our label | Recommendations | ISO 27001 Annex A | NIST CSF 2.0 | NIS2 21(2) | PCI DSS v4.0.1 | BSI IT-Grundschutz 2023 | CIS Controls v8 |
-|---|---|---|---|---|---|---|---|---|
-| 1.1.1 | Kernel modules that are not needed cannot load | 1.1.1.1–1.1.1.11 (8) | A.7.10, A.8.9 | PR.PS-01 | (e), (i) | 2.2.4 | SYS.1.1.A16, SYS.1.3.A17 | 4.8, 10.3 |
-| 1.1.2 | Separate partitions and restrictive mount options | 1.1.2.1.1–1.1.2.1.4, 1.1.2.2.1–1.1.2.2.4, 1.1.2.3.2, 1.1.2.3.3, 1.1.2.4.2, 1.1.2.4.3, 1.1.2.5.2–1.1.2.5.4, 1.1.2.6.2–1.1.2.6.4, 1.1.2.7.2–1.1.2.7.4 (21) | A.8.9 | PR.AA-05, PR.PS-01 | (e) | 2.2.6 | SYS.1.1.A16 | 3.3 |
-| 1.2.1 | Trusted package sources and signing keys | 1.2.1.1–1.2.1.15 (14) | A.8.9, A.8.19 | PR.AA-05, PR.DS-02, PR.PS-02 | (e) | 2.2.1, 6.3.3 | OPS.1.1.3.A10, SYS.1.3.A5 | 3.3, 3.4, 3.10, 7.3, 7.4, 14.6 |
-| 1.2.2 | Security updates installed | 1.2.2.1 (1) | A.8.8, A.8.9 | ID.RA-01, PR.PS-02 | (e) | 6.3.3 | OPS.1.1.3.A3, OPS.1.1.3.A15 | 7.3, 7.4 |
-| 1.3.1 | Mandatory access control (AppArmor) enforced | 1.3.1.1–1.3.1.4 (3) | A.8.3, A.8.9 | PR.AA-05, PR.PS-01 | (i) | 2.2.6 | SYS.1.3.A10 | 3.3, 10.5 |
-| 1.4 | Bootloader protected | 1.4.1, 1.4.2 (2) | A.8.5, A.8.9 | PR.AA-05, PR.PS-01 | (i) | 2.2.6 | SYS.1.1.A36 | 3.3 |
-| 1.5 | Kernel and process hardening | 1.5.1–1.5.12 (11) | A.8.9, A.8.12 | PR.AA-05, PR.PS-01 | (e) | 2.2.6 | SYS.1.3.A4, SYS.1.3.A17 | 3.3, 3.14, 4.8, 8.3, 10.5 |
-| 1.6 | Login warning banners | 1.6.1–1.6.12 (12) | A.8.5, A.8.9 | PR.AA-05, PR.PS-01 | (i) | — | — | 3.3, 4.8 |
-| 1.7 | Desktop environment settings | 1.7.1–1.7.6 (6) | A.8.9 | PR.PS-01 | (e) | 2.2.4 | SYS.1.1.A6 | 4.3, 4.8, 10.3 |
-| 2.1 | Server services that are not needed are removed | 2.1.1–2.1.23 (22) | A.8.9 | PR.PS-01 | (e) | 2.2.4, 2.2.5 | SYS.1.1.A6 | 4.8, 10.3 |
-| 2.2 | Client programs that are not needed are removed | 2.2.1–2.2.6 (6) | A.8.9, A.8.19 | PR.PS-01 | (e) | 2.2.4 | SYS.1.1.A6 | 4.8 |
-| 2.3 | Time synchronisation | 2.3.1.1, 2.3.2.1, 2.3.2.2, 2.3.3.1–2.3.3.3 (6) | A.8.9, A.8.17 | PR.PS-04 | (e) | 10.6.1, 10.6.2, 10.6.3 | OPS.1.1.5.A4 | 8.4 |
-| 2.4 | Job schedulers restricted | 2.4.1.1–2.4.1.9, 2.4.2.1 (10) | A.8.2, A.8.9 | PR.AA-05 | (i) | 7.2.1 | SYS.1.1.A16 | 3.3 |
-| 3.1 | Network devices that are not needed are disabled | 3.1.1–3.1.3 (3) | A.8.9, A.8.20 | PR.IR-01, PR.PS-01 | (e) | 2.2.4 | SYS.1.1.A6 | 4.8 |
-| 3.2 | Network protocol modules that are not needed cannot load | 3.2.1–3.2.7 (7) | A.8.9, A.8.20 | PR.PS-01 | (e) | 2.2.4 | SYS.1.1.A6 | 4.8 |
-| 3.3 | Network kernel parameters | 3.3.1.1–3.3.1.19, 3.3.2.1–3.3.2.8 (27) | A.8.9, A.8.20, A.8.22 | PR.IR-01, PR.PS-01 | (e) | 1.4.3, 2.2.6 | SYS.1.1.A16 | 4.8, 8.5 |
-| 4.1 | Host firewall | 4.1.1–4.1.5 (4) | A.8.9, A.8.20 | PR.IR-01 | (e) | 1.2.1, 1.3.1, 1.3.2, 1.4.2, 1.5.1 | SYS.1.1.A19 | 4.4, 4.5 |
-| 5.1 | SSH server | 5.1.1–5.1.24 (24) | A.8.2, A.8.3, A.8.5, A.8.9, A.8.24 | PR.AA-03, PR.AA-05, PR.DS-02, PR.PS-04 | (h), (i) | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.1.A2, SYS.1.1.A5, SYS.1.3.A8 | 3.3, 3.10, 4.8, 5.2, 5.4, 8.2, 8.5 |
-| 5.2 | Privilege elevation (sudo) | 5.2.1–5.2.7 (6) | A.8.2, A.8.9 | PR.AA-05, PR.PS-04 | (i) | 7.2.2, 10.2.1.2 | SYS.1.1.A1 | 3.3, 5.4, 8.5 |
-| 5.3 | Password and lockout rules (PAM) | 5.3.1.1–5.3.1.4, 5.3.2.1–5.3.2.4, 5.3.3.1.1, 5.3.3.1.2, 5.3.3.2.1–5.3.3.2.8, 5.3.3.3.1–5.3.3.3.3, 5.3.3.4.1–5.3.3.4.4 (25) | A.5.17, A.8.5, A.8.9 | GV.RR-04, PR.AA-01, PR.AA-03, PR.AA-05, PR.DS-01 | (i) | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 | 3.3, 3.11, 5.2, 6.2 |
-| 5.4.1 | Password ageing and account inactivity | 5.4.1.1–5.4.1.6 (5) | A.5.17, A.8.9 | PR.AA-01, PR.DS-01 | (i) | 8.2.6, 8.3.9 | SYS.1.1.A2 | 3.11, 5.2 |
-| 5.4.2 | Root and system accounts | 5.4.2.1–5.4.2.8 (8) | A.8.2, A.8.9 | PR.AA-01, PR.AA-05 | (i) | 2.2.2, 7.2.2, 8.2.1 | SYS.1.3.A2, SYS.1.3.A6 | 3.3 |
-| 5.4.3 | User environment (umask, shell timeout) | 5.4.3.2, 5.4.3.3 (2) | A.8.3, A.8.5, A.8.9 | PR.AA-05 | (i) | 2.2.6, 8.2.8 | SYS.1.1.A16 | 3.3, 4.3 |
-| 6.1 | System logging and log file access | 6.1.1.1.1–6.1.1.1.7, 6.1.2.1–6.1.2.7, 6.1.3.1 (15) | A.8.9, A.8.15, A.8.16 | DE.CM-09, PR.AA-05, PR.PS-04 | (b) | 10.2.1, 10.2.2, 10.3.1, 10.3.2, 10.3.3, 10.5.1 | OPS.1.1.5.A3, OPS.1.1.5.A10, SYS.1.1.A10 | 3.3, 4.8, 8.2, 8.3, 8.9 |
-| 6.3 | File integrity checking (AIDE) | 6.3.1, 6.3.2 (2) | A.8.9, A.8.16 | DE.CM-09, PR.DS-01 | (b) | 10.3.4, 11.5.2 | SYS.1.1.A27 | 3.14 |
-| 7.1 | System file permissions | 7.1.1–7.1.13 (13) | A.8.3, A.8.9, A.8.18 | PR.AA-05, PR.DS-01 | (e), (i) | 2.2.6, 7.2.1 | SYS.1.1.A1, SYS.1.1.A16 | 3.3 |
-| 7.2 | Local users and groups | 7.2.1–7.2.11 (11) | A.5.16, A.8.3, A.8.9 | PR.AA-01, PR.AA-05, PR.DS-01 | (i) | 7.2.1, 8.2.1 | SYS.1.3.A2, SYS.1.3.A6 | 3.3, 3.11, 5.1, 5.2 |
+| Section | Our label | Recommendations | ISO 27001 Annex A | NIST CSF 2.0 | NIS2 21(2) | SOC 2 | PCI DSS v4.0.1 | BSI IT-Grundschutz 2023 | CIS Controls v8 |
+|---|---|---|---|---|---|---|---|---|---|
+| 1.1.1 | Kernel modules that are not needed cannot load | 1.1.1.1–1.1.1.11 (8) | A.7.10, A.8.9 | PR.PS-01 | (e), (i) | CC5.2, CC6.5, CC6.7, CC7.1, CC8.1 | 2.2.4 | SYS.1.1.A16, SYS.1.3.A17 | 4.8, 10.3 |
+| 1.1.2 | Separate partitions and restrictive mount options | 1.1.2.1.1–1.1.2.1.4, 1.1.2.2.1–1.1.2.2.4, 1.1.2.3.2, 1.1.2.3.3, 1.1.2.4.2, 1.1.2.4.3, 1.1.2.5.2–1.1.2.5.4, 1.1.2.6.2–1.1.2.6.4, 1.1.2.7.2–1.1.2.7.4 (21) | A.8.9 | PR.AA-05, PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.6 | SYS.1.1.A16 | 3.3 |
+| 1.2.1 | Trusted package sources and signing keys | 1.2.1.1–1.2.1.15 (14) | A.8.9, A.8.19 | PR.AA-05, PR.DS-02, PR.PS-02 | (e) | CC6.8 | 2.2.1, 6.3.3 | OPS.1.1.3.A10, SYS.1.3.A5 | 3.3, 3.4, 3.10, 7.3, 7.4, 14.6 |
+| 1.2.2 | Security updates installed | 1.2.2.1 (1) | A.8.8, A.8.9 | ID.RA-01, PR.PS-02 | (e) | CC7.1 | 6.3.3 | OPS.1.1.3.A3, OPS.1.1.3.A15 | 7.3, 7.4 |
+| 1.3.1 | Mandatory access control (AppArmor) enforced | 1.3.1.1–1.3.1.4 (3) | A.8.3, A.8.9 | PR.AA-05, PR.PS-01 | (i) | CC6.1 | 2.2.6 | SYS.1.3.A10 | 3.3, 10.5 |
+| 1.4 | Bootloader protected | 1.4.1, 1.4.2 (2) | A.8.5, A.8.9 | PR.AA-05, PR.PS-01 | (i) | CC6.1, CC6.6 | 2.2.6 | SYS.1.1.A36 | 3.3 |
+| 1.5 | Kernel and process hardening | 1.5.1–1.5.12 (11) | A.8.9, A.8.12 | PR.AA-05, PR.PS-01 | (e) | CC5.2, CC6.7, CC7.1, CC8.1 | 2.2.6 | SYS.1.3.A4, SYS.1.3.A17 | 3.3, 3.14, 4.8, 8.3, 10.5 |
+| 1.6 | Login warning banners | 1.6.1–1.6.12 (12) | A.8.5, A.8.9 | PR.AA-05, PR.PS-01 | (i) | CC6.1, CC6.6 | — | — | 3.3, 4.8 |
+| 1.7 | Desktop environment settings | 1.7.1–1.7.6 (6) | A.8.9 | PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.4 | SYS.1.1.A6 | 4.3, 4.8, 10.3 |
+| 2.1 | Server services that are not needed are removed | 2.1.1–2.1.23 (22) | A.8.9 | PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.4, 2.2.5 | SYS.1.1.A6 | 4.8, 10.3 |
+| 2.2 | Client programs that are not needed are removed | 2.2.1–2.2.6 (6) | A.8.9, A.8.19 | PR.PS-01 | (e) | CC6.8 | 2.2.4 | SYS.1.1.A6 | 4.8 |
+| 2.3 | Time synchronisation | 2.3.1.1, 2.3.2.1, 2.3.2.2, 2.3.3.1–2.3.3.3 (6) | A.8.9, A.8.17 | PR.PS-04 | (e) | CC2.1 | 10.6.1, 10.6.2, 10.6.3 | OPS.1.1.5.A4 | 8.4 |
+| 2.4 | Job schedulers restricted | 2.4.1.1–2.4.1.9, 2.4.2.1 (10) | A.8.2, A.8.9 | PR.AA-05 | (i) | CC3.3, CC6.1, CC6.3 | 7.2.1 | SYS.1.1.A16 | 3.3 |
+| 3.1 | Network devices that are not needed are disabled | 3.1.1–3.1.3 (3) | A.8.9, A.8.20 | PR.IR-01, PR.PS-01 | (e) | CC6.1, CC6.6 | 2.2.4 | SYS.1.1.A6 | 4.8 |
+| 3.2 | Network protocol modules that are not needed cannot load | 3.2.1–3.2.7 (7) | A.8.9, A.8.20 | PR.PS-01 | (e) | CC6.1, CC6.6 | 2.2.4 | SYS.1.1.A6 | 4.8 |
+| 3.3 | Network kernel parameters | 3.3.1.1–3.3.1.19, 3.3.2.1–3.3.2.8 (27) | A.8.9, A.8.20, A.8.22 | PR.IR-01, PR.PS-01 | (e) | CC6.1, CC6.6 | 1.4.3, 2.2.6 | SYS.1.1.A16 | 4.8, 8.5 |
+| 4.1 | Host firewall | 4.1.1–4.1.5 (4) | A.8.9, A.8.20 | PR.IR-01 | (e) | CC6.1, CC6.6 | 1.2.1, 1.3.1, 1.3.2, 1.4.2, 1.5.1 | SYS.1.1.A19 | 4.4, 4.5 |
+| 5.1 | SSH server | 5.1.1–5.1.24 (24) | A.8.2, A.8.3, A.8.5, A.8.9, A.8.24 | PR.AA-03, PR.AA-05, PR.DS-02, PR.PS-04 | (h), (i) | CC3.3, CC6.1, CC6.3, CC6.6, CC6.7 | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.1.A2, SYS.1.1.A5, SYS.1.3.A8 | 3.3, 3.10, 4.8, 5.2, 5.4, 8.2, 8.5 |
+| 5.2 | Privilege elevation (sudo) | 5.2.1–5.2.7 (6) | A.8.2, A.8.9 | PR.AA-05, PR.PS-04 | (i) | CC3.3, CC6.1, CC6.3 | 7.2.2, 10.2.1.2 | SYS.1.1.A1 | 3.3, 5.4, 8.5 |
+| 5.3 | Password and lockout rules (PAM) | 5.3.1.1–5.3.1.4, 5.3.2.1–5.3.2.4, 5.3.3.1.1, 5.3.3.1.2, 5.3.3.2.1–5.3.3.2.8, 5.3.3.3.1–5.3.3.3.3, 5.3.3.4.1–5.3.3.4.4 (25) | A.5.17, A.8.5, A.8.9 | GV.RR-04, PR.AA-01, PR.AA-03, PR.AA-05, PR.DS-01 | (i) | CC6.1, CC6.2, CC6.6 | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 | 3.3, 3.11, 5.2, 6.2 |
+| 5.4.1 | Password ageing and account inactivity | 5.4.1.1–5.4.1.6 (5) | A.5.17, A.8.9 | PR.AA-01, PR.DS-01 | (i) | CC6.2 | 8.2.6, 8.3.9 | SYS.1.1.A2 | 3.11, 5.2 |
+| 5.4.2 | Root and system accounts | 5.4.2.1–5.4.2.8 (8) | A.8.2, A.8.9 | PR.AA-01, PR.AA-05 | (i) | CC3.3, CC6.1, CC6.3 | 2.2.2, 7.2.2, 8.2.1 | SYS.1.3.A2, SYS.1.3.A6 | 3.3 |
+| 5.4.3 | User environment (umask, shell timeout) | 5.4.3.2, 5.4.3.3 (2) | A.8.3, A.8.5, A.8.9 | PR.AA-05 | (i) | CC6.1, CC6.6 | 2.2.6, 8.2.8 | SYS.1.1.A16 | 3.3, 4.3 |
+| 6.1 | System logging and log file access | 6.1.1.1.1–6.1.1.1.7, 6.1.2.1–6.1.2.7, 6.1.3.1 (15) | A.8.9, A.8.15, A.8.16 | DE.CM-09, PR.AA-05, PR.PS-04 | (b) | CC2.1, CC3.3, CC7.2 | 10.2.1, 10.2.2, 10.3.1, 10.3.2, 10.3.3, 10.5.1 | OPS.1.1.5.A3, OPS.1.1.5.A10, SYS.1.1.A10 | 3.3, 4.8, 8.2, 8.3, 8.9 |
+| 6.3 | File integrity checking (AIDE) | 6.3.1, 6.3.2 (2) | A.8.9, A.8.16 | DE.CM-09, PR.DS-01 | (b) | CC7.2 | 10.3.4, 11.5.2 | SYS.1.1.A27 | 3.14 |
+| 7.1 | System file permissions | 7.1.1–7.1.13 (13) | A.8.3, A.8.9, A.8.18 | PR.AA-05, PR.DS-01 | (e), (i) | CC5.2, CC6.1, CC7.1, CC8.1 | 2.2.6, 7.2.1 | SYS.1.1.A1, SYS.1.1.A16 | 3.3 |
+| 7.2 | Local users and groups | 7.2.1–7.2.11 (11) | A.5.16, A.8.3, A.8.9 | PR.AA-01, PR.AA-05, PR.DS-01 | (i) | CC6.1, CC6.2 | 7.2.1, 8.2.1 | SYS.1.3.A2, SYS.1.3.A6 | 3.3, 3.11, 5.1, 5.2 |
 
 ## ISO/IEC 27001:2022 Annex A (all 93 controls)
 
-Status and applicability per control are in [`soa.md`](soa.md). This table only shows which CIS recommendations relate to each control.
+Status and applicability per control are in [`soa.md`](soa.md). This table only shows which SOC 2 criteria and CIS recommendations relate to each control.
 
-| Control | Title | CIS recommendations |
-|---|---|---|
-| A.5.1 | Policies for information security | — |
-| A.5.2 | Information security roles and responsibilities | — |
-| A.5.3 | Segregation of duties | — |
-| A.5.4 | Management responsibilities | — |
-| A.5.5 | Contact with authorities | — |
-| A.5.6 | Contact with special interest groups | — |
-| A.5.7 | Threat intelligence | — |
-| A.5.8 | Information security in project management | — |
-| A.5.9 | Inventory of information and other associated assets | — |
-| A.5.10 | Acceptable use of information and other associated assets | — |
-| A.5.11 | Return of assets | — |
-| A.5.12 | Classification of information | — |
-| A.5.13 | Labelling of information | — |
-| A.5.14 | Information transfer | — |
-| A.5.15 | Access control | — |
-| A.5.16 | Identity management | 7.2.1–7.2.8 (8) |
-| A.5.17 | Authentication information | 5.3.1.1–5.3.1.4, 5.3.2.1, 5.3.2.3, 5.3.2.4, 5.3.3.2.1–5.3.3.2.8, 5.3.3.3.1–5.3.3.3.3, 5.3.3.4.1–5.3.3.4.4, 5.4.1.1–5.4.1.6 (27) |
-| A.5.18 | Access rights | — |
-| A.5.19 | Information security in supplier relationships | — |
-| A.5.20 | Addressing information security within supplier agreements | — |
-| A.5.21 | Managing information security in the ICT supply chain | — |
-| A.5.22 | Monitoring, review and change management of supplier services | — |
-| A.5.23 | Information security for use of cloud services | — |
-| A.5.24 | Information security incident management planning and preparation | — |
-| A.5.25 | Assessment and decision on information security events | — |
-| A.5.26 | Response to information security incidents | — |
-| A.5.27 | Learning from information security incidents | — |
-| A.5.28 | Collection of evidence | — |
-| A.5.29 | Information security during disruption | — |
-| A.5.30 | ICT readiness for business continuity | — |
-| A.5.31 | Legal, statutory, regulatory and contractual requirements | — |
-| A.5.32 | Intellectual property rights | — |
-| A.5.33 | Protection of records | — |
-| A.5.34 | Privacy and protection of personal identifiable information (PII) | — |
-| A.5.35 | Independent review of information security | — |
-| A.5.36 | Compliance with policies, rules and standards for information security | — |
-| A.5.37 | Documented operating procedures | — |
-| A.6.1 | Screening | — |
-| A.6.2 | Terms and conditions of employment | — |
-| A.6.3 | Information security awareness, education and training | — |
-| A.6.4 | Disciplinary process | — |
-| A.6.5 | Responsibilities after termination or change of employment | — |
-| A.6.6 | Confidentiality or non-disclosure agreements | — |
-| A.6.7 | Remote working | — |
-| A.6.8 | Information security event reporting | — |
-| A.7.1 | Physical security perimeters | — |
-| A.7.2 | Physical entry | — |
-| A.7.3 | Securing offices, rooms and facilities | — |
-| A.7.4 | Physical security monitoring | — |
-| A.7.5 | Protecting against physical and environmental threats | — |
-| A.7.6 | Working in secure areas | — |
-| A.7.7 | Clear desk and clear screen | — |
-| A.7.8 | Equipment siting and protection | — |
-| A.7.9 | Security of assets off-premises | — |
-| A.7.10 | Storage media | 1.1.1.10 (1) |
-| A.7.11 | Supporting utilities | — |
-| A.7.12 | Cabling security | — |
-| A.7.13 | Equipment maintenance | — |
-| A.7.14 | Secure disposal or re-use of equipment | — |
-| A.8.1 | User end point devices | — |
-| A.8.2 | Privileged access rights | 2.4.1.1–2.4.1.9, 2.4.2.1, 5.1.5, 5.1.22, 5.2.1–5.2.7, 5.4.2.1–5.4.2.8 (26) |
-| A.8.3 | Information access restriction | 1.3.1.1–1.3.1.4, 5.1.1–5.1.4, 5.4.3.3, 7.1.1–7.1.11, 7.2.9–7.2.11 (22) |
-| A.8.4 | Access to source code | — |
-| A.8.5 | Secure authentication | 1.4.1, 1.4.2, 1.6.1–1.6.12, 5.1.6, 5.1.8–5.1.12, 5.1.14–5.1.16, 5.1.18–5.1.21, 5.1.23, 5.1.24, 5.3.2.2, 5.3.3.1.1, 5.3.3.1.2, 5.4.3.2 (33) |
-| A.8.6 | Capacity management | — |
-| A.8.7 | Protection against malware | — |
-| A.8.8 | Management of technical vulnerabilities | 1.2.2.1 (1) |
-| A.8.9 | Configuration management | All 274: the benchmark is the configuration baseline. Primary control for 1.1.1.1–1.1.1.9, 1.1.1.11, 1.1.2.1.1–1.1.2.1.4, 1.1.2.2.1–1.1.2.2.4, 1.1.2.3.2, 1.1.2.3.3, 1.1.2.4.2, 1.1.2.4.3, 1.1.2.5.2–1.1.2.5.4, 1.1.2.6.2–1.1.2.6.4, 1.1.2.7.2–1.1.2.7.4, 1.5.1, 1.5.3, 1.5.5–1.5.9, 1.7.1–1.7.6, 2.1.1–2.1.23, 7.1.12 (64) |
-| A.8.10 | Information deletion | — |
-| A.8.11 | Data masking | — |
-| A.8.12 | Data leakage prevention | 1.5.4, 1.5.10–1.5.12 (4) |
-| A.8.13 | Information backup | — |
-| A.8.14 | Redundancy of information processing facilities | — |
-| A.8.15 | Logging | 6.1.1.1.1–6.1.1.1.7, 6.1.2.1–6.1.2.4, 6.1.2.6, 6.1.2.7, 6.1.3.1 (14) |
-| A.8.16 | Monitoring activities | 6.1.2.5, 6.3.1, 6.3.2 (3) |
-| A.8.17 | Clock synchronization | 2.3.1.1, 2.3.2.1, 2.3.2.2, 2.3.3.1–2.3.3.3 (6) |
-| A.8.18 | Use of privileged utility programs | 7.1.13 (1) |
-| A.8.19 | Installation of software on operational systems | 1.2.1.1–1.2.1.15, 2.2.1–2.2.6 (20) |
-| A.8.20 | Networks security | 3.1.1–3.1.3, 3.2.1–3.2.7, 3.3.1.4–3.3.1.19, 3.3.2.3–3.3.2.8, 4.1.1–4.1.5 (36) |
-| A.8.21 | Security of network services | — |
-| A.8.22 | Segregation of networks | 3.3.1.1–3.3.1.3, 3.3.2.1, 3.3.2.2 (5) |
-| A.8.23 | Web filtering | — |
-| A.8.24 | Use of cryptography | 5.1.7, 5.1.13, 5.1.17 (3) |
-| A.8.25 | Secure development life cycle | — |
-| A.8.26 | Application security requirements | — |
-| A.8.27 | Secure system architecture and engineering principles | — |
-| A.8.28 | Secure coding | — |
-| A.8.29 | Security testing in development and acceptance | — |
-| A.8.30 | Outsourced development | — |
-| A.8.31 | Separation of development, test and production environments | — |
-| A.8.32 | Change management | — |
-| A.8.33 | Test information | — |
-| A.8.34 | Protection of information systems during audit testing | — |
+| Control | Title | SOC 2 | CIS recommendations |
+|---|---|---|---|
+| A.5.1 | Policies for information security | CC2.2, CC5.1, CC5.3 | — |
+| A.5.2 | Information security roles and responsibilities | CC1.3, CC1.5, CC2.2 | — |
+| A.5.3 | Segregation of duties | CC1.3, CC3.3, CC6.3 | — |
+| A.5.4 | Management responsibilities | CC1.1, CC1.2, CC1.5, CC2.2 | — |
+| A.5.5 | Contact with authorities | CC2.3, CC7.4 | — |
+| A.5.6 | Contact with special interest groups | CC2.3 | — |
+| A.5.7 | Threat intelligence | CC3.2, CC3.4, CC7.1 | — |
+| A.5.8 | Information security in project management | CC3.4, CC8.1 | — |
+| A.5.9 | Inventory of information and other associated assets | CC2.1, CC3.2, CC6.1 | — |
+| A.5.10 | Acceptable use of information and other associated assets | C1.1 | — |
+| A.5.11 | Return of assets | CC6.2 | — |
+| A.5.12 | Classification of information | C1.1 | — |
+| A.5.13 | Labelling of information | C1.1 | — |
+| A.5.14 | Information transfer | CC2.3, CC3.3, CC6.7 | — |
+| A.5.15 | Access control | CC5.2, CC6.1, CC6.3 | — |
+| A.5.16 | Identity management | CC6.2 | 7.2.1–7.2.8 (8) |
+| A.5.17 | Authentication information | CC6.2 | 5.3.1.1–5.3.1.4, 5.3.2.1, 5.3.2.3, 5.3.2.4, 5.3.3.2.1–5.3.3.2.8, 5.3.3.3.1–5.3.3.3.3, 5.3.3.4.1–5.3.3.4.4, 5.4.1.1–5.4.1.6 (27) |
+| A.5.18 | Access rights | CC6.2, CC6.3 | — |
+| A.5.19 | Information security in supplier relationships | CC3.2, CC9.2 | — |
+| A.5.20 | Addressing information security within supplier agreements | CC2.3, CC9.2 | — |
+| A.5.21 | Managing information security in the ICT supply chain | CC9.2 | — |
+| A.5.22 | Monitoring, review and change management of supplier services | CC9.2 | — |
+| A.5.23 | Information security for use of cloud services | CC9.2 | — |
+| A.5.24 | Information security incident management planning and preparation | CC7.4 | — |
+| A.5.25 | Assessment and decision on information security events | CC7.3 | — |
+| A.5.26 | Response to information security incidents | CC2.3, CC7.3, CC7.4, CC7.5 | — |
+| A.5.27 | Learning from information security incidents | CC7.5 | — |
+| A.5.28 | Collection of evidence | CC7.4 | — |
+| A.5.29 | Information security during disruption | CC7.5, CC9.1 | — |
+| A.5.30 | ICT readiness for business continuity | CC9.1, A1.2, A1.3 | — |
+| A.5.31 | Legal, statutory, regulatory and contractual requirements | CC3.1 | — |
+| A.5.32 | Intellectual property rights | — | — |
+| A.5.33 | Protection of records | CC2.1, CC3.3, C1.1, C1.2 | — |
+| A.5.34 | Privacy and protection of personal identifiable information (PII) | — | — |
+| A.5.35 | Independent review of information security | CC1.2, CC3.3, CC4.1 | — |
+| A.5.36 | Compliance with policies, rules and standards for information security | CC4.1, CC4.2 | — |
+| A.5.37 | Documented operating procedures | CC5.3 | — |
+| A.6.1 | Screening | CC1.4 | — |
+| A.6.2 | Terms and conditions of employment | CC1.1, CC1.4 | — |
+| A.6.3 | Information security awareness, education and training | CC1.4, CC2.2 | — |
+| A.6.4 | Disciplinary process | CC1.1, CC1.5 | — |
+| A.6.5 | Responsibilities after termination or change of employment | C1.1 | — |
+| A.6.6 | Confidentiality or non-disclosure agreements | CC1.1, CC2.3, C1.1 | — |
+| A.6.7 | Remote working | CC6.6 | — |
+| A.6.8 | Information security event reporting | CC2.2, CC2.3, CC7.3 | — |
+| A.7.1 | Physical security perimeters | CC6.4 | — |
+| A.7.2 | Physical entry | CC6.4 | — |
+| A.7.3 | Securing offices, rooms and facilities | CC6.4 | — |
+| A.7.4 | Physical security monitoring | CC6.4, CC7.2 | — |
+| A.7.5 | Protecting against physical and environmental threats | A1.2 | — |
+| A.7.6 | Working in secure areas | CC6.4 | — |
+| A.7.7 | Clear desk and clear screen | C1.1 | — |
+| A.7.8 | Equipment siting and protection | A1.2 | — |
+| A.7.9 | Security of assets off-premises | CC6.7 | — |
+| A.7.10 | Storage media | CC6.5, CC6.7 | 1.1.1.10 (1) |
+| A.7.11 | Supporting utilities | A1.2 | — |
+| A.7.12 | Cabling security | A1.2 | — |
+| A.7.13 | Equipment maintenance | A1.2 | — |
+| A.7.14 | Secure disposal or re-use of equipment | CC6.5, C1.2 | — |
+| A.8.1 | User end point devices | CC6.6, CC6.7 | — |
+| A.8.2 | Privileged access rights | CC3.3, CC6.1, CC6.3 | 2.4.1.1–2.4.1.9, 2.4.2.1, 5.1.5, 5.1.22, 5.2.1–5.2.7, 5.4.2.1–5.4.2.8 (26) |
+| A.8.3 | Information access restriction | CC6.1 | 1.3.1.1–1.3.1.4, 5.1.1–5.1.4, 5.4.3.3, 7.1.1–7.1.11, 7.2.9–7.2.11 (22) |
+| A.8.4 | Access to source code | CC6.1 | — |
+| A.8.5 | Secure authentication | CC6.1, CC6.6 | 1.4.1, 1.4.2, 1.6.1–1.6.12, 5.1.6, 5.1.8–5.1.12, 5.1.14–5.1.16, 5.1.18–5.1.21, 5.1.23, 5.1.24, 5.3.2.2, 5.3.3.1.1, 5.3.3.1.2, 5.4.3.2 (33) |
+| A.8.6 | Capacity management | A1.1 | — |
+| A.8.7 | Protection against malware | CC6.8 | — |
+| A.8.8 | Management of technical vulnerabilities | CC7.1 | 1.2.2.1 (1) |
+| A.8.9 | Configuration management | CC5.2, CC7.1, CC8.1 | All 274: the benchmark is the configuration baseline. Primary control for 1.1.1.1–1.1.1.9, 1.1.1.11, 1.1.2.1.1–1.1.2.1.4, 1.1.2.2.1–1.1.2.2.4, 1.1.2.3.2, 1.1.2.3.3, 1.1.2.4.2, 1.1.2.4.3, 1.1.2.5.2–1.1.2.5.4, 1.1.2.6.2–1.1.2.6.4, 1.1.2.7.2–1.1.2.7.4, 1.5.1, 1.5.3, 1.5.5–1.5.9, 1.7.1–1.7.6, 2.1.1–2.1.23, 7.1.12 (64) |
+| A.8.10 | Information deletion | CC6.5, C1.2 | — |
+| A.8.11 | Data masking | C1.1 | — |
+| A.8.12 | Data leakage prevention | CC6.7 | 1.5.4, 1.5.10–1.5.12 (4) |
+| A.8.13 | Information backup | CC7.5, CC9.1, A1.2, A1.3 | — |
+| A.8.14 | Redundancy of information processing facilities | CC9.1, A1.2 | — |
+| A.8.15 | Logging | CC2.1, CC3.3, CC7.2 | 6.1.1.1.1–6.1.1.1.7, 6.1.2.1–6.1.2.4, 6.1.2.6, 6.1.2.7, 6.1.3.1 (14) |
+| A.8.16 | Monitoring activities | CC7.2 | 6.1.2.5, 6.3.1, 6.3.2 (3) |
+| A.8.17 | Clock synchronization | CC2.1 | 2.3.1.1, 2.3.2.1, 2.3.2.2, 2.3.3.1–2.3.3.3 (6) |
+| A.8.18 | Use of privileged utility programs | CC6.1 | 7.1.13 (1) |
+| A.8.19 | Installation of software on operational systems | CC6.8 | 1.2.1.1–1.2.1.15, 2.2.1–2.2.6 (20) |
+| A.8.20 | Networks security | CC6.1, CC6.6 | 3.1.1–3.1.3, 3.2.1–3.2.7, 3.3.1.4–3.3.1.19, 3.3.2.3–3.3.2.8, 4.1.1–4.1.5 (36) |
+| A.8.21 | Security of network services | CC6.6 | — |
+| A.8.22 | Segregation of networks | CC6.1, CC6.6 | 3.3.1.1–3.3.1.3, 3.3.2.1, 3.3.2.2 (5) |
+| A.8.23 | Web filtering | CC6.6 | — |
+| A.8.24 | Use of cryptography | CC6.1, CC6.7 | 5.1.7, 5.1.13, 5.1.17 (3) |
+| A.8.25 | Secure development life cycle | CC5.2, CC8.1 | — |
+| A.8.26 | Application security requirements | CC8.1 | — |
+| A.8.27 | Secure system architecture and engineering principles | CC8.1 | — |
+| A.8.28 | Secure coding | CC8.1 | — |
+| A.8.29 | Security testing in development and acceptance | CC8.1 | — |
+| A.8.30 | Outsourced development | CC9.2 | — |
+| A.8.31 | Separation of development, test and production environments | CC8.1 | — |
+| A.8.32 | Change management | CC5.2, CC8.1 | — |
+| A.8.33 | Test information | CC8.1 | — |
+| A.8.34 | Protection of information systems during audit testing | CC4.1 | — |
 
 ## NIST CSF 2.0 (all 106 subcategories)
 
@@ -392,6 +394,110 @@ Status and applicability per control are in [`soa.md`](soa.md). This table only 
 | 21(2)(h) | Policies and procedures regarding the use of cryptography and, where appropriate, encryption | 5.1.7, 5.1.13, 5.1.17 (3) |
 | 21(2)(i) | Human resources security, access control policies and asset management | 1.1.1.10, 1.3.1.1–1.3.1.4, 1.4.1, 1.4.2, 1.6.1–1.6.12, 2.4.1.1–2.4.1.9, 2.4.2.1, 5.1.1–5.1.6, 5.1.8–5.1.12, 5.1.14–5.1.16, 5.1.18–5.1.24, 5.2.1–5.2.7, 5.3.1.1–5.3.1.4, 5.3.2.1–5.3.2.4, 5.3.3.1.1, 5.3.3.1.2, 5.3.3.2.1–5.3.3.2.8, 5.3.3.3.1–5.3.3.3.3, 5.3.3.4.1–5.3.3.4.4, 5.4.1.1–5.4.1.6, 5.4.2.1–5.4.2.8, 5.4.3.2, 5.4.3.3, 7.1.1–7.1.11, 7.1.13, 7.2.1–7.2.11 (118) |
 | 21(2)(j) | Use of multi-factor or continuous authentication, secured voice/video/text communications, and secured emergency communication systems | — |
+
+## SOC 2 Trust Services Criteria (38 criteria)
+
+This table covers Security (CC1 to CC9), Availability (A1) and Confidentiality (C1). Processing Integrity (PI1) and Privacy (P1 to P8) are not mapped. The clauses and controls are ISO/IEC 27001:2022. Their design status is in [`soa.md`](soa.md).
+
+A mapping doesn't show that a control works. For a Type II report, an auditor also needs evidence that each control operated during the whole period.
+
+**CC1: Control environment**
+
+| Criterion | Our short wording | ISO 27001 clauses | Annex A controls | CIS recommendations |
+|---|---|---|---|---|
+| CC1.1 | The entity shows a commitment to integrity and ethical values. | 5.1, 5.2 | A.5.4, A.6.2, A.6.4, A.6.6 | — |
+| CC1.2 | Those charged with governance are independent of management and oversee internal control. | 5.1, 9.2, 9.3 | A.5.4, A.5.35 | — |
+| CC1.3 | Management sets structures, reporting lines, authorities, and responsibilities, under oversight. | 5.3 | A.5.2, A.5.3 | — |
+| CC1.4 | The entity attracts, develops, and keeps competent people. | 7.1, 7.2, 7.3 | A.6.1, A.6.2, A.6.3 | — |
+| CC1.5 | The entity holds people accountable for their internal control duties. | 5.3, 7.3 | A.5.2, A.5.4, A.6.4 | — |
+
+**CC2: Communication and information**
+
+| Criterion | Our short wording | ISO 27001 clauses | Annex A controls | CIS recommendations |
+|---|---|---|---|---|
+| CC2.1 | The entity gets and uses relevant, good-quality information to support internal control. | 7.5, 9.1 | A.5.9, A.5.33, A.8.15, A.8.17 | 2.3.1.1, 2.3.2.1, 2.3.2.2, 2.3.3.1–2.3.3.3, 6.1.1.1.1–6.1.1.1.7, 6.1.2.1–6.1.2.4, 6.1.2.6, 6.1.2.7, 6.1.3.1 (20) |
+| CC2.2 | The entity communicates internal control objectives and responsibilities inside the entity. | 7.3, 7.4 | A.5.1, A.5.2, A.5.4, A.6.3, A.6.8 | — |
+| CC2.3 | The entity communicates with external parties about matters that affect internal control. | 4.2, 7.4 | A.5.5, A.5.6, A.5.14, A.5.20, A.5.26, A.6.6, A.6.8 | — |
+
+**CC3: Risk assessment**
+
+| Criterion | Our short wording | ISO 27001 clauses | Annex A controls | CIS recommendations |
+|---|---|---|---|---|
+| CC3.1 | The entity specifies objectives clearly enough to identify and assess risks. | 4.1, 4.2, 4.3, 6.1.2, 6.2 | A.5.31 | — |
+| CC3.2 | The entity identifies and analyzes risks to its objectives. | 6.1.2, 8.2 | A.5.7, A.5.9, A.5.19 | — |
+| CC3.3 | The entity considers the potential for fraud when it assesses risks. | 6.1.2, 8.2 | A.5.3, A.5.14, A.5.33, A.5.35, A.8.2, A.8.15 | 2.4.1.1–2.4.1.9, 2.4.2.1, 5.1.5, 5.1.22, 5.2.1–5.2.7, 5.4.2.1–5.4.2.8, 6.1.1.1.1–6.1.1.1.7, 6.1.2.1–6.1.2.4, 6.1.2.6, 6.1.2.7, 6.1.3.1 (40) |
+| CC3.4 | The entity identifies and assesses changes that can affect internal control. | 4.1, 6.3, 8.2 | A.5.7, A.5.8 | — |
+
+**CC4: Monitoring activities**
+
+| Criterion | Our short wording | ISO 27001 clauses | Annex A controls | CIS recommendations |
+|---|---|---|---|---|
+| CC4.1 | The entity does ongoing and separate evaluations of its internal control. | 9.1, 9.2 | A.5.35, A.5.36, A.8.34 | — |
+| CC4.2 | The entity communicates control deficiencies in time to the parties that correct them. | 9.3, 10.2 | A.5.36 | — |
+
+**CC5: Control activities**
+
+| Criterion | Our short wording | ISO 27001 clauses | Annex A controls | CIS recommendations |
+|---|---|---|---|---|
+| CC5.1 | The entity selects and develops control activities that reduce risks to acceptable levels. | 6.1.3, 8.3 | A.5.1 | — |
+| CC5.2 | The entity selects and develops general control activities over technology. | 6.1.3 | A.5.15, A.8.9, A.8.25, A.8.32 | 1.1.1.1–1.1.1.9, 1.1.1.11, 1.1.2.1.1–1.1.2.1.4, 1.1.2.2.1–1.1.2.2.4, 1.1.2.3.2, 1.1.2.3.3, 1.1.2.4.2, 1.1.2.4.3, 1.1.2.5.2–1.1.2.5.4, 1.1.2.6.2–1.1.2.6.4, 1.1.2.7.2–1.1.2.7.4, 1.5.1, 1.5.3, 1.5.5–1.5.9, 1.7.1–1.7.6, 2.1.1–2.1.23, 7.1.12 (64) |
+| CC5.3 | The entity deploys control activities through policies and procedures. | 5.2, 7.5 | A.5.1, A.5.37 | — |
+
+**CC6: Logical and physical access controls**
+
+| Criterion | Our short wording | ISO 27001 clauses | Annex A controls | CIS recommendations |
+|---|---|---|---|---|
+| CC6.1 | The entity uses logical access security software, infrastructure, and architecture to protect information assets. | — | A.5.9, A.5.15, A.8.2, A.8.3, A.8.4, A.8.5, A.8.18, A.8.20, A.8.22, A.8.24 | 1.3.1.1–1.3.1.4, 1.4.1, 1.4.2, 1.6.1–1.6.12, 2.4.1.1–2.4.1.9, 2.4.2.1, 3.1.1–3.1.3, 3.2.1–3.2.7, 3.3.1.1–3.3.1.19, 3.3.2.1–3.3.2.8, 4.1.1–4.1.5, 5.1.1–5.1.24, 5.2.1–5.2.7, 5.3.2.2, 5.3.3.1.1, 5.3.3.1.2, 5.4.2.1–5.4.2.8, 5.4.3.2, 5.4.3.3, 7.1.1–7.1.11, 7.1.13, 7.2.9–7.2.11 (126) |
+| CC6.2 | The entity registers and authorizes users before it issues credentials, and removes credentials when access is no longer authorized. | — | A.5.11, A.5.16, A.5.17, A.5.18 | 5.3.1.1–5.3.1.4, 5.3.2.1, 5.3.2.3, 5.3.2.4, 5.3.3.2.1–5.3.3.2.8, 5.3.3.3.1–5.3.3.3.3, 5.3.3.4.1–5.3.3.4.4, 5.4.1.1–5.4.1.6, 7.2.1–7.2.8 (35) |
+| CC6.3 | The entity grants, changes, and removes access by role, with least privilege and segregation of duties. | — | A.5.3, A.5.15, A.5.18, A.8.2 | 2.4.1.1–2.4.1.9, 2.4.2.1, 5.1.5, 5.1.22, 5.2.1–5.2.7, 5.4.2.1–5.4.2.8 (26) |
+| CC6.4 | The entity restricts physical access to facilities and protected assets to authorized people. | — | A.7.1, A.7.2, A.7.3, A.7.4, A.7.6 | — |
+| CC6.5 | The entity ends protections over physical assets only after their data and software can no longer be read or recovered. | — | A.7.10, A.7.14, A.8.10 | 1.1.1.10 (1) |
+| CC6.6 | The entity protects against threats from outside its system boundaries. | — | A.6.7, A.8.1, A.8.5, A.8.20, A.8.21, A.8.22, A.8.23 | 1.4.1, 1.4.2, 1.6.1–1.6.12, 3.1.1–3.1.3, 3.2.1–3.2.7, 3.3.1.1–3.3.1.19, 3.3.2.1–3.3.2.8, 4.1.1–4.1.5, 5.1.6, 5.1.8–5.1.12, 5.1.14–5.1.16, 5.1.18–5.1.21, 5.1.23, 5.1.24, 5.3.2.2, 5.3.3.1.1, 5.3.3.1.2, 5.4.3.2 (74) |
+| CC6.7 | The entity restricts and protects the transmission, movement, and removal of information. | — | A.5.14, A.7.9, A.7.10, A.8.1, A.8.12, A.8.24 | 1.1.1.10, 1.5.4, 1.5.10–1.5.12, 5.1.7, 5.1.13, 5.1.17 (8) |
+| CC6.8 | The entity prevents or detects unauthorized or malicious software, and acts on it. | — | A.8.7, A.8.19 | 1.2.1.1–1.2.1.15, 2.2.1–2.2.6 (20) |
+
+**CC7: System operations**
+
+| Criterion | Our short wording | ISO 27001 clauses | Annex A controls | CIS recommendations |
+|---|---|---|---|---|
+| CC7.1 | The entity detects configuration changes that introduce vulnerabilities, and its exposure to newly found vulnerabilities. | — | A.5.7, A.8.8, A.8.9 | 1.1.1.1–1.1.1.9, 1.1.1.11, 1.1.2.1.1–1.1.2.1.4, 1.1.2.2.1–1.1.2.2.4, 1.1.2.3.2, 1.1.2.3.3, 1.1.2.4.2, 1.1.2.4.3, 1.1.2.5.2–1.1.2.5.4, 1.1.2.6.2–1.1.2.6.4, 1.1.2.7.2–1.1.2.7.4, 1.2.2.1, 1.5.1, 1.5.3, 1.5.5–1.5.9, 1.7.1–1.7.6, 2.1.1–2.1.23, 7.1.12 (65) |
+| CC7.2 | The entity monitors system components for anomalies that indicate malicious acts, natural disasters, or errors, and analyzes them to find security events. | — | A.7.4, A.8.15, A.8.16 | 6.1.1.1.1–6.1.1.1.7, 6.1.2.1–6.1.2.7, 6.1.3.1, 6.3.1, 6.3.2 (17) |
+| CC7.3 | The entity evaluates security events to decide whether they are incidents, and acts to prevent or address the resulting failures. | — | A.5.25, A.5.26, A.6.8 | — |
+| CC7.4 | The entity responds to security incidents with a defined program to understand, contain, remediate, and communicate them. | — | A.5.5, A.5.24, A.5.26, A.5.28 | — |
+| CC7.5 | The entity recovers from security incidents. | — | A.5.26, A.5.27, A.5.29, A.8.13 | — |
+
+**CC8: Change management**
+
+| Criterion | Our short wording | ISO 27001 clauses | Annex A controls | CIS recommendations |
+|---|---|---|---|---|
+| CC8.1 | The entity authorizes, designs, develops or acquires, configures, documents, tests, approves, and implements changes to infrastructure, data, software, and procedures. | 6.3 | A.5.8, A.8.9, A.8.25, A.8.26, A.8.27, A.8.28, A.8.29, A.8.31, A.8.32, A.8.33 | 1.1.1.1–1.1.1.9, 1.1.1.11, 1.1.2.1.1–1.1.2.1.4, 1.1.2.2.1–1.1.2.2.4, 1.1.2.3.2, 1.1.2.3.3, 1.1.2.4.2, 1.1.2.4.3, 1.1.2.5.2–1.1.2.5.4, 1.1.2.6.2–1.1.2.6.4, 1.1.2.7.2–1.1.2.7.4, 1.5.1, 1.5.3, 1.5.5–1.5.9, 1.7.1–1.7.6, 2.1.1–2.1.23, 7.1.12 (64) |
+
+**CC9: Risk mitigation**
+
+| Criterion | Our short wording | ISO 27001 clauses | Annex A controls | CIS recommendations |
+|---|---|---|---|---|
+| CC9.1 | The entity reduces risks from potential business disruptions. | 6.1.3 | A.5.29, A.5.30, A.8.13, A.8.14 | — |
+| CC9.2 | The entity assesses and manages risks from vendors and business partners. | — | A.5.19, A.5.20, A.5.21, A.5.22, A.5.23, A.8.30 | — |
+
+**A1: Availability**
+
+| Criterion | Our short wording | ISO 27001 clauses | Annex A controls | CIS recommendations |
+|---|---|---|---|---|
+| A1.1 | The entity monitors and evaluates capacity and use of system components, to manage demand and add capacity. | — | A.8.6 | — |
+| A1.2 | The entity designs, operates, maintains, and monitors environmental protections, software, backup processes, and recovery infrastructure. | — | A.5.30, A.7.5, A.7.8, A.7.11, A.7.12, A.7.13, A.8.13, A.8.14 | — |
+| A1.3 | The entity tests its recovery plan procedures. | — | A.5.30, A.8.13 | — |
+
+**C1: Confidentiality**
+
+| Criterion | Our short wording | ISO 27001 clauses | Annex A controls | CIS recommendations |
+|---|---|---|---|---|
+| C1.1 | The entity identifies and keeps confidential information to meet its confidentiality objectives. | — | A.5.10, A.5.12, A.5.13, A.5.33, A.6.5, A.6.6, A.7.7, A.8.11 | — |
+| C1.2 | The entity disposes of confidential information to meet its confidentiality objectives. | — | A.5.33, A.7.14, A.8.10 | — |
+
+**What the mapping leaves open**
+
+- CC1.2 is only partly met. It asks for oversight that is independent of management, and the templates describe a GmbH without an independent oversight body. An advisory board with independent members would close this.
+- A.5.32 (intellectual property rights) and A.5.34 (privacy and protection of PII) relate to none of the 38 criteria. A.5.34 belongs to the Privacy category.
 
 ## PCI DSS v4.0.1 (all 312 numbered items)
 
@@ -994,282 +1100,282 @@ Source: https://www.bsi.bund.de/SharedDocs/Downloads/DE/BSI/Grundschutz/IT-GS-Ko
 
 ## All 274 recommendations
 
-| CIS | Section | CIS Controls v8 | ISO 27001 (primary first) | NIST CSF 2.0 | NIS2 | PCI DSS | BSI 2023 |
-|---|---|---|---|---|---|---|---|
-| 1.1.1.1 | 1.1.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | 2.2.4 | SYS.1.1.A16, SYS.1.3.A17 |
-| 1.1.1.2 | 1.1.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | 2.2.4 | SYS.1.1.A16, SYS.1.3.A17 |
-| 1.1.1.3 | 1.1.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | 2.2.4 | SYS.1.1.A16, SYS.1.3.A17 |
-| 1.1.1.4 | 1.1.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | 2.2.4 | SYS.1.1.A16, SYS.1.3.A17 |
-| 1.1.1.5 | 1.1.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | 2.2.4 | SYS.1.1.A16, SYS.1.3.A17 |
-| 1.1.1.9 | 1.1.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | 2.2.4 | SYS.1.1.A16, SYS.1.3.A17 |
-| 1.1.1.10 | 1.1.1 | 10.3 | A.7.10, A.8.9 | PR.PS-01 | (i) | 2.2.4 | SYS.1.1.A16, SYS.1.3.A17 |
-| 1.1.1.11 | 1.1.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | 2.2.4 | SYS.1.1.A16, SYS.1.3.A17 |
-| 1.1.2.1.1 | 1.1.2 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | 2.2.6 | SYS.1.1.A16 |
-| 1.1.2.1.2 | 1.1.2 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | 2.2.6 | SYS.1.1.A16 |
-| 1.1.2.1.3 | 1.1.2 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | 2.2.6 | SYS.1.1.A16 |
-| 1.1.2.1.4 | 1.1.2 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | 2.2.6 | SYS.1.1.A16 |
-| 1.1.2.2.1 | 1.1.2 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | 2.2.6 | SYS.1.1.A16 |
-| 1.1.2.2.2 | 1.1.2 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | 2.2.6 | SYS.1.1.A16 |
-| 1.1.2.2.3 | 1.1.2 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | 2.2.6 | SYS.1.1.A16 |
-| 1.1.2.2.4 | 1.1.2 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | 2.2.6 | SYS.1.1.A16 |
-| 1.1.2.3.2 | 1.1.2 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | 2.2.6 | SYS.1.1.A16 |
-| 1.1.2.3.3 | 1.1.2 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | 2.2.6 | SYS.1.1.A16 |
-| 1.1.2.4.2 | 1.1.2 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | 2.2.6 | SYS.1.1.A16 |
-| 1.1.2.4.3 | 1.1.2 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | 2.2.6 | SYS.1.1.A16 |
-| 1.1.2.5.2 | 1.1.2 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | 2.2.6 | SYS.1.1.A16 |
-| 1.1.2.5.3 | 1.1.2 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | 2.2.6 | SYS.1.1.A16 |
-| 1.1.2.5.4 | 1.1.2 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | 2.2.6 | SYS.1.1.A16 |
-| 1.1.2.6.2 | 1.1.2 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | 2.2.6 | SYS.1.1.A16 |
-| 1.1.2.6.3 | 1.1.2 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | 2.2.6 | SYS.1.1.A16 |
-| 1.1.2.6.4 | 1.1.2 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | 2.2.6 | SYS.1.1.A16 |
-| 1.1.2.7.2 | 1.1.2 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | 2.2.6 | SYS.1.1.A16 |
-| 1.1.2.7.3 | 1.1.2 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | 2.2.6 | SYS.1.1.A16 |
-| 1.1.2.7.4 | 1.1.2 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | 2.2.6 | SYS.1.1.A16 |
-| 1.2.1.1 | 1.2.1 | 7.3, 7.4 | A.8.19, A.8.9 | PR.PS-02 | (e) | 2.2.1, 6.3.3 | SYS.1.3.A5, OPS.1.1.3.A10 |
-| 1.2.1.3 | 1.2.1 | 3.3 | A.8.19, A.8.9 | PR.AA-05, PR.PS-02 | (e) | 2.2.1, 6.3.3 | SYS.1.3.A5, OPS.1.1.3.A10 |
-| 1.2.1.4 | 1.2.1 | 3.3 | A.8.19, A.8.9 | PR.AA-05, PR.PS-02 | (e) | 2.2.1, 6.3.3 | SYS.1.3.A5, OPS.1.1.3.A10 |
-| 1.2.1.5 | 1.2.1 | 3.3 | A.8.19, A.8.9 | PR.AA-05, PR.PS-02 | (e) | 2.2.1, 6.3.3 | SYS.1.3.A5, OPS.1.1.3.A10 |
-| 1.2.1.6 | 1.2.1 | 3.3 | A.8.19, A.8.9 | PR.AA-05, PR.PS-02 | (e) | 2.2.1, 6.3.3 | SYS.1.3.A5, OPS.1.1.3.A10 |
-| 1.2.1.7 | 1.2.1 | 14.6 | A.8.19, A.8.9 | PR.PS-02 | (e) | 2.2.1, 6.3.3 | SYS.1.3.A5, OPS.1.1.3.A10 |
-| 1.2.1.8 | 1.2.1 | 3.3 | A.8.19, A.8.9 | PR.AA-05, PR.PS-02 | (e) | 2.2.1, 6.3.3 | SYS.1.3.A5, OPS.1.1.3.A10 |
-| 1.2.1.9 | 1.2.1 | 3.3 | A.8.19, A.8.9 | PR.AA-05, PR.PS-02 | (e) | 2.2.1, 6.3.3 | SYS.1.3.A5, OPS.1.1.3.A10 |
-| 1.2.1.10 | 1.2.1 | 3.10 | A.8.19, A.8.9 | PR.DS-02, PR.PS-02 | (e) | 2.2.1, 6.3.3 | SYS.1.3.A5, OPS.1.1.3.A10 |
-| 1.2.1.11 | 1.2.1 | 3.10 | A.8.19, A.8.9 | PR.DS-02, PR.PS-02 | (e) | 2.2.1, 6.3.3 | SYS.1.3.A5, OPS.1.1.3.A10 |
-| 1.2.1.12 | 1.2.1 | 7.3 | A.8.19, A.8.9 | PR.PS-02 | (e) | 2.2.1, 6.3.3 | SYS.1.3.A5, OPS.1.1.3.A10 |
-| 1.2.1.13 | 1.2.1 | 7.3 | A.8.19, A.8.9 | PR.PS-02 | (e) | 2.2.1, 6.3.3 | SYS.1.3.A5, OPS.1.1.3.A10 |
-| 1.2.1.14 | 1.2.1 | 7.3 | A.8.19, A.8.9 | PR.PS-02 | (e) | 2.2.1, 6.3.3 | SYS.1.3.A5, OPS.1.1.3.A10 |
-| 1.2.1.15 | 1.2.1 | 3.4 | A.8.19, A.8.9 | PR.PS-02 | (e) | 2.2.1, 6.3.3 | SYS.1.3.A5, OPS.1.1.3.A10 |
-| 1.2.2.1 | 1.2.2 | 7.3, 7.4 | A.8.8, A.8.9 | ID.RA-01, PR.PS-02 | (e) | 6.3.3 | OPS.1.1.3.A3, OPS.1.1.3.A15 |
-| 1.3.1.1 | 1.3.1 | 3.3 | A.8.3, A.8.9 | PR.AA-05, PR.PS-01 | (i) | 2.2.6 | SYS.1.3.A10 |
-| 1.3.1.2 | 1.3.1 | 3.3 | A.8.3, A.8.9 | PR.AA-05, PR.PS-01 | (i) | 2.2.6 | SYS.1.3.A10 |
-| 1.3.1.4 | 1.3.1 | 10.5 | A.8.3, A.8.9 | PR.AA-05, PR.PS-01 | (i) | 2.2.6 | SYS.1.3.A10 |
-| 1.4.1 | 1.4 | 3.3 | A.8.5, A.8.9 | PR.AA-05, PR.PS-01 | (i) | 2.2.6 | SYS.1.1.A36 |
-| 1.4.2 | 1.4 | 3.3 | A.8.5, A.8.9 | PR.AA-05, PR.PS-01 | (i) | 2.2.6 | SYS.1.1.A36 |
-| 1.5.1 | 1.5 | not mapped by CIS | A.8.9 | PR.PS-01 | (e) | 2.2.6 | SYS.1.3.A4, SYS.1.3.A17 |
-| 1.5.3 | 1.5 | 4.8 | A.8.9 | PR.PS-01 | (e) | 2.2.6 | SYS.1.3.A4, SYS.1.3.A17 |
-| 1.5.4 | 1.5 | not mapped by CIS | A.8.12, A.8.9 | PR.PS-01 | (e) | 2.2.6 | SYS.1.3.A4, SYS.1.3.A17 |
-| 1.5.5 | 1.5 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | 2.2.6 | SYS.1.3.A4, SYS.1.3.A17 |
-| 1.5.6 | 1.5 | 3.14 | A.8.9 | PR.PS-01 | (e) | 2.2.6 | SYS.1.3.A4, SYS.1.3.A17 |
-| 1.5.7 | 1.5 | 4.8 | A.8.9 | PR.PS-01 | (e) | 2.2.6 | SYS.1.3.A4, SYS.1.3.A17 |
-| 1.5.8 | 1.5 | 8.3 | A.8.9 | PR.PS-01 | (e) | 2.2.6 | SYS.1.3.A4, SYS.1.3.A17 |
-| 1.5.9 | 1.5 | 10.5 | A.8.9 | PR.PS-01 | (e) | 2.2.6 | SYS.1.3.A4, SYS.1.3.A17 |
-| 1.5.10 | 1.5 | not mapped by CIS | A.8.12, A.8.9 | PR.PS-01 | (e) | 2.2.6 | SYS.1.3.A4, SYS.1.3.A17 |
-| 1.5.11 | 1.5 | not mapped by CIS | A.8.12, A.8.9 | PR.PS-01 | (e) | 2.2.6 | SYS.1.3.A4, SYS.1.3.A17 |
-| 1.5.12 | 1.5 | not mapped by CIS | A.8.12, A.8.9 | PR.PS-01 | (e) | 2.2.6 | SYS.1.3.A4, SYS.1.3.A17 |
-| 1.6.1 | 1.6 | not mapped by CIS | A.8.5, A.8.9 | PR.PS-01 | (i) | — | — |
-| 1.6.2 | 1.6 | not mapped by CIS | A.8.5, A.8.9 | PR.PS-01 | (i) | — | — |
-| 1.6.3 | 1.6 | not mapped by CIS | A.8.5, A.8.9 | PR.PS-01 | (i) | — | — |
-| 1.6.4 | 1.6 | not mapped by CIS | A.8.5, A.8.9 | PR.PS-01 | (i) | — | — |
-| 1.6.5 | 1.6 | not mapped by CIS | A.8.5, A.8.9 | PR.PS-01 | (i) | — | — |
-| 1.6.6 | 1.6 | 3.3 | A.8.5, A.8.9 | PR.AA-05, PR.PS-01 | (i) | — | — |
-| 1.6.7 | 1.6 | 3.3 | A.8.5, A.8.9 | PR.AA-05, PR.PS-01 | (i) | — | — |
-| 1.6.8 | 1.6 | 3.3 | A.8.5, A.8.9 | PR.AA-05, PR.PS-01 | (i) | — | — |
-| 1.6.9 | 1.6 | 3.3 | A.8.5, A.8.9 | PR.AA-05, PR.PS-01 | (i) | — | — |
-| 1.6.10 | 1.6 | 3.3 | A.8.5, A.8.9 | PR.AA-05, PR.PS-01 | (i) | — | — |
-| 1.6.11 | 1.6 | 4.8 | A.8.5, A.8.9 | PR.PS-01 | (i) | — | — |
-| 1.6.12 | 1.6 | 4.8 | A.8.5, A.8.9 | PR.PS-01 | (i) | — | — |
-| 1.7.1 | 1.7 | not mapped by CIS | A.8.9 | PR.PS-01 | (e) | 2.2.4 | SYS.1.1.A6 |
-| 1.7.2 | 1.7 | 4.8 | A.8.9 | PR.PS-01 | (e) | 2.2.4 | SYS.1.1.A6 |
-| 1.7.3 | 1.7 | 4.3 | A.8.9 | PR.PS-01 | (e) | 2.2.4 | SYS.1.1.A6 |
-| 1.7.4 | 1.7 | 10.3 | A.8.9 | PR.PS-01 | (e) | 2.2.4 | SYS.1.1.A6 |
-| 1.7.5 | 1.7 | 10.3 | A.8.9 | PR.PS-01 | (e) | 2.2.4 | SYS.1.1.A6 |
-| 1.7.6 | 1.7 | 4.8 | A.8.9 | PR.PS-01 | (e) | 2.2.4 | SYS.1.1.A6 |
-| 2.1.1 | 2.1 | 10.3 | A.8.9 | PR.PS-01 | (e) | 2.2.4, 2.2.5 | SYS.1.1.A6 |
-| 2.1.2 | 2.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | 2.2.4, 2.2.5 | SYS.1.1.A6 |
-| 2.1.3 | 2.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | 2.2.4, 2.2.5 | SYS.1.1.A6 |
-| 2.1.4 | 2.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | 2.2.4, 2.2.5 | SYS.1.1.A6 |
-| 2.1.5 | 2.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | 2.2.4, 2.2.5 | SYS.1.1.A6 |
-| 2.1.6 | 2.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | 2.2.4, 2.2.5 | SYS.1.1.A6 |
-| 2.1.7 | 2.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | 2.2.4, 2.2.5 | SYS.1.1.A6 |
-| 2.1.8 | 2.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | 2.2.4, 2.2.5 | SYS.1.1.A6 |
-| 2.1.9 | 2.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | 2.2.4, 2.2.5 | SYS.1.1.A6 |
-| 2.1.10 | 2.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | 2.2.4, 2.2.5 | SYS.1.1.A6 |
-| 2.1.11 | 2.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | 2.2.4, 2.2.5 | SYS.1.1.A6 |
-| 2.1.12 | 2.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | 2.2.4, 2.2.5 | SYS.1.1.A6 |
-| 2.1.13 | 2.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | 2.2.4, 2.2.5 | SYS.1.1.A6 |
-| 2.1.14 | 2.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | 2.2.4, 2.2.5 | SYS.1.1.A6 |
-| 2.1.15 | 2.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | 2.2.4, 2.2.5 | SYS.1.1.A6 |
-| 2.1.16 | 2.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | 2.2.4, 2.2.5 | SYS.1.1.A6 |
-| 2.1.17 | 2.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | 2.2.4, 2.2.5 | SYS.1.1.A6 |
-| 2.1.18 | 2.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | 2.2.4, 2.2.5 | SYS.1.1.A6 |
-| 2.1.19 | 2.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | 2.2.4, 2.2.5 | SYS.1.1.A6 |
-| 2.1.20 | 2.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | 2.2.4, 2.2.5 | SYS.1.1.A6 |
-| 2.1.22 | 2.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | 2.2.4, 2.2.5 | SYS.1.1.A6 |
-| 2.1.23 | 2.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | 2.2.4, 2.2.5 | SYS.1.1.A6 |
-| 2.2.1 | 2.2 | 4.8 | A.8.19, A.8.9 | PR.PS-01 | (e) | 2.2.4 | SYS.1.1.A6 |
-| 2.2.2 | 2.2 | 4.8 | A.8.19, A.8.9 | PR.PS-01 | (e) | 2.2.4 | SYS.1.1.A6 |
-| 2.2.3 | 2.2 | 4.8 | A.8.19, A.8.9 | PR.PS-01 | (e) | 2.2.4 | SYS.1.1.A6 |
-| 2.2.4 | 2.2 | 4.8 | A.8.19, A.8.9 | PR.PS-01 | (e) | 2.2.4 | SYS.1.1.A6 |
-| 2.2.5 | 2.2 | 4.8 | A.8.19, A.8.9 | PR.PS-01 | (e) | 2.2.4 | SYS.1.1.A6 |
-| 2.2.6 | 2.2 | 4.8 | A.8.19, A.8.9 | PR.PS-01 | (e) | 2.2.4 | SYS.1.1.A6 |
-| 2.3.1.1 | 2.3 | 8.4 | A.8.17, A.8.9 | PR.PS-04 | (e) | 10.6.1, 10.6.2, 10.6.3 | OPS.1.1.5.A4 |
-| 2.3.2.1 | 2.3 | 8.4 | A.8.17, A.8.9 | PR.PS-04 | (e) | 10.6.1, 10.6.2, 10.6.3 | OPS.1.1.5.A4 |
-| 2.3.2.2 | 2.3 | 8.4 | A.8.17, A.8.9 | PR.PS-04 | (e) | 10.6.1, 10.6.2, 10.6.3 | OPS.1.1.5.A4 |
-| 2.3.3.1 | 2.3 | 8.4 | A.8.17, A.8.9 | PR.PS-04 | (e) | 10.6.1, 10.6.2, 10.6.3 | OPS.1.1.5.A4 |
-| 2.3.3.2 | 2.3 | not mapped by CIS | A.8.17, A.8.9 | PR.PS-04 | (e) | 10.6.1, 10.6.2, 10.6.3 | OPS.1.1.5.A4 |
-| 2.3.3.3 | 2.3 | 8.4 | A.8.17, A.8.9 | PR.PS-04 | (e) | 10.6.1, 10.6.2, 10.6.3 | OPS.1.1.5.A4 |
-| 2.4.1.1 | 2.4 | not mapped by CIS | A.8.2, A.8.9 | PR.AA-05 | (i) | 7.2.1 | SYS.1.1.A16 |
-| 2.4.1.2 | 2.4 | 3.3 | A.8.2, A.8.9 | PR.AA-05 | (i) | 7.2.1 | SYS.1.1.A16 |
-| 2.4.1.3 | 2.4 | 3.3 | A.8.2, A.8.9 | PR.AA-05 | (i) | 7.2.1 | SYS.1.1.A16 |
-| 2.4.1.4 | 2.4 | 3.3 | A.8.2, A.8.9 | PR.AA-05 | (i) | 7.2.1 | SYS.1.1.A16 |
-| 2.4.1.5 | 2.4 | 3.3 | A.8.2, A.8.9 | PR.AA-05 | (i) | 7.2.1 | SYS.1.1.A16 |
-| 2.4.1.6 | 2.4 | 3.3 | A.8.2, A.8.9 | PR.AA-05 | (i) | 7.2.1 | SYS.1.1.A16 |
-| 2.4.1.7 | 2.4 | 3.3 | A.8.2, A.8.9 | PR.AA-05 | (i) | 7.2.1 | SYS.1.1.A16 |
-| 2.4.1.8 | 2.4 | 3.3 | A.8.2, A.8.9 | PR.AA-05 | (i) | 7.2.1 | SYS.1.1.A16 |
-| 2.4.1.9 | 2.4 | 3.3 | A.8.2, A.8.9 | PR.AA-05 | (i) | 7.2.1 | SYS.1.1.A16 |
-| 2.4.2.1 | 2.4 | 3.3 | A.8.2, A.8.9 | PR.AA-05 | (i) | 7.2.1 | SYS.1.1.A16 |
-| 3.1.1 | 3.1 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | 2.2.4 | SYS.1.1.A6 |
-| 3.1.2 | 3.1 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | 2.2.4 | SYS.1.1.A6 |
-| 3.1.3 | 3.1 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | 2.2.4 | SYS.1.1.A6 |
-| 3.2.1 | 3.2 | 4.8 | A.8.20, A.8.9 | PR.PS-01 | (e) | 2.2.4 | SYS.1.1.A6 |
-| 3.2.2 | 3.2 | 4.8 | A.8.20, A.8.9 | PR.PS-01 | (e) | 2.2.4 | SYS.1.1.A6 |
-| 3.2.3 | 3.2 | 4.8 | A.8.20, A.8.9 | PR.PS-01 | (e) | 2.2.4 | SYS.1.1.A6 |
-| 3.2.4 | 3.2 | 4.8 | A.8.20, A.8.9 | PR.PS-01 | (e) | 2.2.4 | SYS.1.1.A6 |
-| 3.2.5 | 3.2 | 4.8 | A.8.20, A.8.9 | PR.PS-01 | (e) | 2.2.4 | SYS.1.1.A6 |
-| 3.2.6 | 3.2 | 4.8 | A.8.20, A.8.9 | PR.PS-01 | (e) | 2.2.4 | SYS.1.1.A6 |
-| 3.2.7 | 3.2 | 4.8 | A.8.20, A.8.9 | PR.PS-01 | (e) | 2.2.4 | SYS.1.1.A6 |
-| 3.3.1.1 | 3.3 | 4.8 | A.8.22, A.8.9 | PR.IR-01, PR.PS-01 | (e) | 1.4.3, 2.2.6 | SYS.1.1.A16 |
-| 3.3.1.2 | 3.3 | 4.8 | A.8.22, A.8.9 | PR.IR-01, PR.PS-01 | (e) | 1.4.3, 2.2.6 | SYS.1.1.A16 |
-| 3.3.1.3 | 3.3 | 4.8 | A.8.22, A.8.9 | PR.IR-01, PR.PS-01 | (e) | 1.4.3, 2.2.6 | SYS.1.1.A16 |
-| 3.3.1.4 | 3.3 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | 1.4.3, 2.2.6 | SYS.1.1.A16 |
-| 3.3.1.5 | 3.3 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | 1.4.3, 2.2.6 | SYS.1.1.A16 |
-| 3.3.1.6 | 3.3 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | 1.4.3, 2.2.6 | SYS.1.1.A16 |
-| 3.3.1.7 | 3.3 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | 1.4.3, 2.2.6 | SYS.1.1.A16 |
-| 3.3.1.8 | 3.3 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | 1.4.3, 2.2.6 | SYS.1.1.A16 |
-| 3.3.1.9 | 3.3 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | 1.4.3, 2.2.6 | SYS.1.1.A16 |
-| 3.3.1.10 | 3.3 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | 1.4.3, 2.2.6 | SYS.1.1.A16 |
-| 3.3.1.11 | 3.3 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | 1.4.3, 2.2.6 | SYS.1.1.A16 |
-| 3.3.1.12 | 3.3 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | 1.4.3, 2.2.6 | SYS.1.1.A16 |
-| 3.3.1.13 | 3.3 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | 1.4.3, 2.2.6 | SYS.1.1.A16 |
-| 3.3.1.14 | 3.3 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | 1.4.3, 2.2.6 | SYS.1.1.A16 |
-| 3.3.1.15 | 3.3 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | 1.4.3, 2.2.6 | SYS.1.1.A16 |
-| 3.3.1.16 | 3.3 | 8.5 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | 1.4.3, 2.2.6 | SYS.1.1.A16 |
-| 3.3.1.17 | 3.3 | 8.5 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | 1.4.3, 2.2.6 | SYS.1.1.A16 |
-| 3.3.1.18 | 3.3 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | 1.4.3, 2.2.6 | SYS.1.1.A16 |
-| 3.3.1.19 | 3.3 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | 1.4.3, 2.2.6 | SYS.1.1.A16 |
-| 3.3.2.1 | 3.3 | 4.8 | A.8.22, A.8.9 | PR.IR-01, PR.PS-01 | (e) | 1.4.3, 2.2.6 | SYS.1.1.A16 |
-| 3.3.2.2 | 3.3 | 4.8 | A.8.22, A.8.9 | PR.IR-01, PR.PS-01 | (e) | 1.4.3, 2.2.6 | SYS.1.1.A16 |
-| 3.3.2.3 | 3.3 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | 1.4.3, 2.2.6 | SYS.1.1.A16 |
-| 3.3.2.4 | 3.3 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | 1.4.3, 2.2.6 | SYS.1.1.A16 |
-| 3.3.2.5 | 3.3 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | 1.4.3, 2.2.6 | SYS.1.1.A16 |
-| 3.3.2.6 | 3.3 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | 1.4.3, 2.2.6 | SYS.1.1.A16 |
-| 3.3.2.7 | 3.3 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | 1.4.3, 2.2.6 | SYS.1.1.A16 |
-| 3.3.2.8 | 3.3 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | 1.4.3, 2.2.6 | SYS.1.1.A16 |
-| 4.1.1 | 4.1 | 4.4, 4.5 | A.8.20, A.8.9 | PR.IR-01 | (e) | 1.2.1, 1.3.1, 1.3.2, 1.4.2, 1.5.1 | SYS.1.1.A19 |
-| 4.1.2 | 4.1 | 4.4, 4.5 | A.8.20, A.8.9 | PR.IR-01 | (e) | 1.2.1, 1.3.1, 1.3.2, 1.4.2, 1.5.1 | SYS.1.1.A19 |
-| 4.1.3 | 4.1 | 4.4, 4.5 | A.8.20, A.8.9 | PR.IR-01 | (e) | 1.2.1, 1.3.1, 1.3.2, 1.4.2, 1.5.1 | SYS.1.1.A19 |
-| 4.1.5 | 4.1 | 4.4, 4.5 | A.8.20, A.8.9 | PR.IR-01 | (e) | 1.2.1, 1.3.1, 1.3.2, 1.4.2, 1.5.1 | SYS.1.1.A19 |
-| 5.1.1 | 5.1 | 3.3 | A.8.3, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (i) | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
-| 5.1.2 | 5.1 | 3.3 | A.8.3, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (i) | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
-| 5.1.3 | 5.1 | 3.3 | A.8.3, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (i) | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
-| 5.1.4 | 5.1 | 3.3 | A.8.3, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (i) | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
-| 5.1.5 | 5.1 | 3.3 | A.8.2, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (i) | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
-| 5.1.6 | 5.1 | not mapped by CIS | A.8.5, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (i) | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
-| 5.1.7 | 5.1 | 3.10 | A.8.24, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (h) | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
-| 5.1.8 | 5.1 | not mapped by CIS | A.8.5, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (i) | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
-| 5.1.9 | 5.1 | 4.8 | A.8.5, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (i) | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
-| 5.1.10 | 5.1 | 5.2 | A.8.5, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (i) | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
-| 5.1.11 | 5.1 | 5.2 | A.8.5, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (i) | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
-| 5.1.12 | 5.1 | 5.2 | A.8.5, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (i) | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
-| 5.1.13 | 5.1 | 3.10 | A.8.24, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (h) | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
-| 5.1.14 | 5.1 | 3.10 | A.8.5, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (i) | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
-| 5.1.15 | 5.1 | not mapped by CIS | A.8.5, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (i) | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
-| 5.1.16 | 5.1 | 8.2 | A.8.5, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02, PR.PS-04 | (i) | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
-| 5.1.17 | 5.1 | 3.10 | A.8.24, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (h) | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
-| 5.1.18 | 5.1 | 8.5 | A.8.5, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (i) | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
-| 5.1.19 | 5.1 | not mapped by CIS | A.8.5, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (i) | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
-| 5.1.20 | 5.1 | not mapped by CIS | A.8.5, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (i) | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
-| 5.1.21 | 5.1 | 5.2 | A.8.5, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (i) | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
-| 5.1.22 | 5.1 | 5.4 | A.8.2, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (i) | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
-| 5.1.23 | 5.1 | not mapped by CIS | A.8.5, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (i) | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
-| 5.1.24 | 5.1 | 5.2 | A.8.5, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (i) | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
-| 5.2.1 | 5.2 | 5.4 | A.8.2, A.8.9 | PR.AA-05, PR.PS-04 | (i) | 7.2.2, 10.2.1.2 | SYS.1.1.A1 |
-| 5.2.2 | 5.2 | 5.4 | A.8.2, A.8.9 | PR.AA-05, PR.PS-04 | (i) | 7.2.2, 10.2.1.2 | SYS.1.1.A1 |
-| 5.2.3 | 5.2 | 8.5 | A.8.2, A.8.9 | PR.AA-05, PR.PS-04 | (i) | 7.2.2, 10.2.1.2 | SYS.1.1.A1 |
-| 5.2.5 | 5.2 | 5.4 | A.8.2, A.8.9 | PR.AA-05, PR.PS-04 | (i) | 7.2.2, 10.2.1.2 | SYS.1.1.A1 |
-| 5.2.6 | 5.2 | 5.4 | A.8.2, A.8.9 | PR.AA-05, PR.PS-04 | (i) | 7.2.2, 10.2.1.2 | SYS.1.1.A1 |
-| 5.2.7 | 5.2 | 3.3 | A.8.2, A.8.9 | PR.AA-05, PR.PS-04 | (i) | 7.2.2, 10.2.1.2 | SYS.1.1.A1 |
-| 5.3.1.1 | 5.3 | not mapped by CIS | A.5.17, A.8.9 | PR.AA-01, PR.AA-03 | (i) | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
-| 5.3.1.2 | 5.3 | not mapped by CIS | A.5.17, A.8.9 | PR.AA-01, PR.AA-03 | (i) | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
-| 5.3.1.3 | 5.3 | 5.2 | A.5.17, A.8.9 | PR.AA-01, PR.AA-03 | (i) | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
-| 5.3.1.4 | 5.3 | 5.2 | A.5.17, A.8.9 | PR.AA-01, PR.AA-03 | (i) | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
-| 5.3.2.1 | 5.3 | 3.3 | A.5.17, A.8.9 | PR.AA-01, PR.AA-03, PR.AA-05 | (i) | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
-| 5.3.2.2 | 5.3 | 6.2 | A.8.5, A.8.9 | GV.RR-04, PR.AA-01, PR.AA-03 | (i) | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
-| 5.3.2.3 | 5.3 | 5.2 | A.5.17, A.8.9 | PR.AA-01, PR.AA-03 | (i) | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
-| 5.3.2.4 | 5.3 | 5.2 | A.5.17, A.8.9 | PR.AA-01, PR.AA-03 | (i) | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
-| 5.3.3.1.1 | 5.3 | 6.2 | A.8.5, A.8.9 | GV.RR-04, PR.AA-01, PR.AA-03 | (i) | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
-| 5.3.3.1.2 | 5.3 | 6.2 | A.8.5, A.8.9 | GV.RR-04, PR.AA-01, PR.AA-03 | (i) | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
-| 5.3.3.2.1 | 5.3 | 5.2 | A.5.17, A.8.9 | PR.AA-01, PR.AA-03 | (i) | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
-| 5.3.3.2.2 | 5.3 | 5.2 | A.5.17, A.8.9 | PR.AA-01, PR.AA-03 | (i) | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
-| 5.3.3.2.3 | 5.3 | 5.2 | A.5.17, A.8.9 | PR.AA-01, PR.AA-03 | (i) | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
-| 5.3.3.2.4 | 5.3 | 5.2 | A.5.17, A.8.9 | PR.AA-01, PR.AA-03 | (i) | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
-| 5.3.3.2.5 | 5.3 | 5.2 | A.5.17, A.8.9 | PR.AA-01, PR.AA-03 | (i) | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
-| 5.3.3.2.6 | 5.3 | 5.2 | A.5.17, A.8.9 | PR.AA-01, PR.AA-03 | (i) | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
-| 5.3.3.2.7 | 5.3 | 5.2 | A.5.17, A.8.9 | PR.AA-01, PR.AA-03 | (i) | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
-| 5.3.3.2.8 | 5.3 | 5.2 | A.5.17, A.8.9 | PR.AA-01, PR.AA-03 | (i) | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
-| 5.3.3.3.1 | 5.3 | 5.2 | A.5.17, A.8.9 | PR.AA-01, PR.AA-03 | (i) | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
-| 5.3.3.3.2 | 5.3 | 5.2 | A.5.17, A.8.9 | PR.AA-01, PR.AA-03 | (i) | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
-| 5.3.3.3.3 | 5.3 | 3.11 | A.5.17, A.8.9 | PR.AA-01, PR.AA-03, PR.DS-01 | (i) | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
-| 5.3.3.4.1 | 5.3 | 5.2 | A.5.17, A.8.9 | PR.AA-01, PR.AA-03 | (i) | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
-| 5.3.3.4.2 | 5.3 | 5.2 | A.5.17, A.8.9 | PR.AA-01, PR.AA-03 | (i) | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
-| 5.3.3.4.3 | 5.3 | 3.11 | A.5.17, A.8.9 | PR.AA-01, PR.AA-03, PR.DS-01 | (i) | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
-| 5.3.3.4.4 | 5.3 | 3.11 | A.5.17, A.8.9 | PR.AA-01, PR.AA-03, PR.DS-01 | (i) | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
-| 5.4.1.1 | 5.4.1 | 5.2 | A.5.17, A.8.9 | PR.AA-01 | (i) | 8.2.6, 8.3.9 | SYS.1.1.A2 |
-| 5.4.1.3 | 5.4.1 | 5.2 | A.5.17, A.8.9 | PR.AA-01 | (i) | 8.2.6, 8.3.9 | SYS.1.1.A2 |
-| 5.4.1.4 | 5.4.1 | 3.11 | A.5.17, A.8.9 | PR.AA-01, PR.DS-01 | (i) | 8.2.6, 8.3.9 | SYS.1.1.A2 |
-| 5.4.1.5 | 5.4.1 | 5.2 | A.5.17, A.8.9 | PR.AA-01 | (i) | 8.2.6, 8.3.9 | SYS.1.1.A2 |
-| 5.4.1.6 | 5.4.1 | 5.2 | A.5.17, A.8.9 | PR.AA-01 | (i) | 8.2.6, 8.3.9 | SYS.1.1.A2 |
-| 5.4.2.1 | 5.4.2 | 3.3 | A.8.2, A.8.9 | PR.AA-01, PR.AA-05 | (i) | 2.2.2, 7.2.2, 8.2.1 | SYS.1.3.A2, SYS.1.3.A6 |
-| 5.4.2.2 | 5.4.2 | 3.3 | A.8.2, A.8.9 | PR.AA-01, PR.AA-05 | (i) | 2.2.2, 7.2.2, 8.2.1 | SYS.1.3.A2, SYS.1.3.A6 |
-| 5.4.2.3 | 5.4.2 | 3.3 | A.8.2, A.8.9 | PR.AA-01, PR.AA-05 | (i) | 2.2.2, 7.2.2, 8.2.1 | SYS.1.3.A2, SYS.1.3.A6 |
-| 5.4.2.4 | 5.4.2 | 3.3 | A.8.2, A.8.9 | PR.AA-01, PR.AA-05 | (i) | 2.2.2, 7.2.2, 8.2.1 | SYS.1.3.A2, SYS.1.3.A6 |
-| 5.4.2.5 | 5.4.2 | not mapped by CIS | A.8.2, A.8.9 | PR.AA-01, PR.AA-05 | (i) | 2.2.2, 7.2.2, 8.2.1 | SYS.1.3.A2, SYS.1.3.A6 |
-| 5.4.2.6 | 5.4.2 | 3.3 | A.8.2, A.8.9 | PR.AA-01, PR.AA-05 | (i) | 2.2.2, 7.2.2, 8.2.1 | SYS.1.3.A2, SYS.1.3.A6 |
-| 5.4.2.7 | 5.4.2 | 3.3 | A.8.2, A.8.9 | PR.AA-01, PR.AA-05 | (i) | 2.2.2, 7.2.2, 8.2.1 | SYS.1.3.A2, SYS.1.3.A6 |
-| 5.4.2.8 | 5.4.2 | 3.3 | A.8.2, A.8.9 | PR.AA-01, PR.AA-05 | (i) | 2.2.2, 7.2.2, 8.2.1 | SYS.1.3.A2, SYS.1.3.A6 |
-| 5.4.3.2 | 5.4.3 | 4.3 | A.8.5, A.8.9 | PR.AA-05 | (i) | 8.2.8, 2.2.6 | SYS.1.1.A16 |
-| 5.4.3.3 | 5.4.3 | 3.3 | A.8.3, A.8.9 | PR.AA-05 | (i) | 8.2.8, 2.2.6 | SYS.1.1.A16 |
-| 6.1.1.1.1 | 6.1 | 8.2 | A.8.15, A.8.9 | DE.CM-09, PR.PS-04 | (b) | 10.2.1, 10.2.2, 10.3.1, 10.3.2, 10.3.3, 10.5.1 | SYS.1.1.A10, OPS.1.1.5.A3, OPS.1.1.5.A10 |
-| 6.1.1.1.2 | 6.1 | 4.8 | A.8.15, A.8.9 | DE.CM-09, PR.PS-04 | (b) | 10.2.1, 10.2.2, 10.3.1, 10.3.2, 10.3.3, 10.5.1 | SYS.1.1.A10, OPS.1.1.5.A3, OPS.1.1.5.A10 |
-| 6.1.1.1.3 | 6.1 | 8.2, 8.9 | A.8.15, A.8.9 | DE.CM-09, PR.PS-04 | (b) | 10.2.1, 10.2.2, 10.3.1, 10.3.2, 10.3.3, 10.5.1 | SYS.1.1.A10, OPS.1.1.5.A3, OPS.1.1.5.A10 |
-| 6.1.1.1.4 | 6.1 | 3.3 | A.8.15, A.8.9 | DE.CM-09, PR.AA-05, PR.PS-04 | (b) | 10.2.1, 10.2.2, 10.3.1, 10.3.2, 10.3.3, 10.5.1 | SYS.1.1.A10, OPS.1.1.5.A3, OPS.1.1.5.A10 |
-| 6.1.1.1.5 | 6.1 | 8.2 | A.8.15, A.8.9 | DE.CM-09, PR.PS-04 | (b) | 10.2.1, 10.2.2, 10.3.1, 10.3.2, 10.3.3, 10.5.1 | SYS.1.1.A10, OPS.1.1.5.A3, OPS.1.1.5.A10 |
-| 6.1.1.1.6 | 6.1 | 8.2 | A.8.15, A.8.9 | DE.CM-09, PR.PS-04 | (b) | 10.2.1, 10.2.2, 10.3.1, 10.3.2, 10.3.3, 10.5.1 | SYS.1.1.A10, OPS.1.1.5.A3, OPS.1.1.5.A10 |
-| 6.1.1.1.7 | 6.1 | 8.2, 8.3 | A.8.15, A.8.9 | DE.CM-09, PR.PS-04 | (b) | 10.2.1, 10.2.2, 10.3.1, 10.3.2, 10.3.3, 10.5.1 | SYS.1.1.A10, OPS.1.1.5.A3, OPS.1.1.5.A10 |
-| 6.1.2.1 | 6.1 | 8.2 | A.8.15, A.8.9 | DE.CM-09, PR.PS-04 | (b) | 10.2.1, 10.2.2, 10.3.1, 10.3.2, 10.3.3, 10.5.1 | SYS.1.1.A10, OPS.1.1.5.A3, OPS.1.1.5.A10 |
-| 6.1.2.2 | 6.1 | 8.2 | A.8.15, A.8.9 | DE.CM-09, PR.PS-04 | (b) | 10.2.1, 10.2.2, 10.3.1, 10.3.2, 10.3.3, 10.5.1 | SYS.1.1.A10, OPS.1.1.5.A3, OPS.1.1.5.A10 |
-| 6.1.2.3 | 6.1 | 3.3, 8.2 | A.8.15, A.8.9 | DE.CM-09, PR.AA-05, PR.PS-04 | (b) | 10.2.1, 10.2.2, 10.3.1, 10.3.2, 10.3.3, 10.5.1 | SYS.1.1.A10, OPS.1.1.5.A3, OPS.1.1.5.A10 |
-| 6.1.2.4 | 6.1 | 8.2 | A.8.15, A.8.9 | DE.CM-09, PR.PS-04 | (b) | 10.2.1, 10.2.2, 10.3.1, 10.3.2, 10.3.3, 10.5.1 | SYS.1.1.A10, OPS.1.1.5.A3, OPS.1.1.5.A10 |
-| 6.1.2.5 | 6.1 | 8.2 | A.8.16, A.8.9 | DE.CM-09, PR.PS-04 | (b) | 10.2.1, 10.2.2, 10.3.1, 10.3.2, 10.3.3, 10.5.1 | SYS.1.1.A10, OPS.1.1.5.A3, OPS.1.1.5.A10 |
-| 6.1.2.6 | 6.1 | 4.8 | A.8.15, A.8.9 | DE.CM-09, PR.PS-04 | (b) | 10.2.1, 10.2.2, 10.3.1, 10.3.2, 10.3.3, 10.5.1 | SYS.1.1.A10, OPS.1.1.5.A3, OPS.1.1.5.A10 |
-| 6.1.2.7 | 6.1 | 8.3 | A.8.15, A.8.9 | DE.CM-09, PR.PS-04 | (b) | 10.2.1, 10.2.2, 10.3.1, 10.3.2, 10.3.3, 10.5.1 | SYS.1.1.A10, OPS.1.1.5.A3, OPS.1.1.5.A10 |
-| 6.1.3.1 | 6.1 | 3.3 | A.8.15, A.8.9 | DE.CM-09, PR.AA-05, PR.PS-04 | (b) | 10.2.1, 10.2.2, 10.3.1, 10.3.2, 10.3.3, 10.5.1 | SYS.1.1.A10, OPS.1.1.5.A3, OPS.1.1.5.A10 |
-| 6.3.1 | 6.3 | 3.14 | A.8.16, A.8.9 | DE.CM-09, PR.DS-01 | (b) | 10.3.4, 11.5.2 | SYS.1.1.A27 |
-| 6.3.2 | 6.3 | 3.14 | A.8.16, A.8.9 | DE.CM-09, PR.DS-01 | (b) | 10.3.4, 11.5.2 | SYS.1.1.A27 |
-| 7.1.1 | 7.1 | 3.3 | A.8.3, A.8.9 | PR.AA-05, PR.DS-01 | (i) | 2.2.6, 7.2.1 | SYS.1.1.A1, SYS.1.1.A16 |
-| 7.1.2 | 7.1 | 3.3 | A.8.3, A.8.9 | PR.AA-05, PR.DS-01 | (i) | 2.2.6, 7.2.1 | SYS.1.1.A1, SYS.1.1.A16 |
-| 7.1.3 | 7.1 | 3.3 | A.8.3, A.8.9 | PR.AA-05, PR.DS-01 | (i) | 2.2.6, 7.2.1 | SYS.1.1.A1, SYS.1.1.A16 |
-| 7.1.4 | 7.1 | 3.3 | A.8.3, A.8.9 | PR.AA-05, PR.DS-01 | (i) | 2.2.6, 7.2.1 | SYS.1.1.A1, SYS.1.1.A16 |
-| 7.1.5 | 7.1 | 3.3 | A.8.3, A.8.9 | PR.AA-05, PR.DS-01 | (i) | 2.2.6, 7.2.1 | SYS.1.1.A1, SYS.1.1.A16 |
-| 7.1.6 | 7.1 | 3.3 | A.8.3, A.8.9 | PR.AA-05, PR.DS-01 | (i) | 2.2.6, 7.2.1 | SYS.1.1.A1, SYS.1.1.A16 |
-| 7.1.7 | 7.1 | 3.3 | A.8.3, A.8.9 | PR.AA-05, PR.DS-01 | (i) | 2.2.6, 7.2.1 | SYS.1.1.A1, SYS.1.1.A16 |
-| 7.1.8 | 7.1 | 3.3 | A.8.3, A.8.9 | PR.AA-05, PR.DS-01 | (i) | 2.2.6, 7.2.1 | SYS.1.1.A1, SYS.1.1.A16 |
-| 7.1.9 | 7.1 | 3.3 | A.8.3, A.8.9 | PR.AA-05, PR.DS-01 | (i) | 2.2.6, 7.2.1 | SYS.1.1.A1, SYS.1.1.A16 |
-| 7.1.10 | 7.1 | 3.3 | A.8.3, A.8.9 | PR.AA-05, PR.DS-01 | (i) | 2.2.6, 7.2.1 | SYS.1.1.A1, SYS.1.1.A16 |
-| 7.1.11 | 7.1 | 3.3 | A.8.3, A.8.9 | PR.AA-05, PR.DS-01 | (i) | 2.2.6, 7.2.1 | SYS.1.1.A1, SYS.1.1.A16 |
-| 7.1.12 | 7.1 | 3.3 | A.8.9 | PR.AA-05, PR.DS-01 | (e) | 2.2.6, 7.2.1 | SYS.1.1.A1, SYS.1.1.A16 |
-| 7.1.13 | 7.1 | 3.3 | A.8.18, A.8.9 | PR.AA-05, PR.DS-01 | (i) | 2.2.6, 7.2.1 | SYS.1.1.A1, SYS.1.1.A16 |
-| 7.2.1 | 7.2 | 3.11 | A.5.16, A.8.9 | PR.AA-01, PR.AA-05, PR.DS-01 | (i) | 7.2.1, 8.2.1 | SYS.1.3.A2, SYS.1.3.A6 |
-| 7.2.2 | 7.2 | 5.2 | A.5.16, A.8.9 | PR.AA-01, PR.AA-05 | (i) | 7.2.1, 8.2.1 | SYS.1.3.A2, SYS.1.3.A6 |
-| 7.2.3 | 7.2 | 5.1 | A.5.16, A.8.9 | PR.AA-01, PR.AA-05 | (i) | 7.2.1, 8.2.1 | SYS.1.3.A2, SYS.1.3.A6 |
-| 7.2.4 | 7.2 | 3.3 | A.5.16, A.8.9 | PR.AA-01, PR.AA-05 | (i) | 7.2.1, 8.2.1 | SYS.1.3.A2, SYS.1.3.A6 |
-| 7.2.5 | 7.2 | not mapped by CIS | A.5.16, A.8.9 | PR.AA-01, PR.AA-05 | (i) | 7.2.1, 8.2.1 | SYS.1.3.A2, SYS.1.3.A6 |
-| 7.2.6 | 7.2 | not mapped by CIS | A.5.16, A.8.9 | PR.AA-01, PR.AA-05 | (i) | 7.2.1, 8.2.1 | SYS.1.3.A2, SYS.1.3.A6 |
-| 7.2.7 | 7.2 | not mapped by CIS | A.5.16, A.8.9 | PR.AA-01, PR.AA-05 | (i) | 7.2.1, 8.2.1 | SYS.1.3.A2, SYS.1.3.A6 |
-| 7.2.8 | 7.2 | not mapped by CIS | A.5.16, A.8.9 | PR.AA-01, PR.AA-05 | (i) | 7.2.1, 8.2.1 | SYS.1.3.A2, SYS.1.3.A6 |
-| 7.2.9 | 7.2 | 3.3 | A.8.3, A.8.9 | PR.AA-01, PR.AA-05 | (i) | 7.2.1, 8.2.1 | SYS.1.3.A2, SYS.1.3.A6 |
-| 7.2.10 | 7.2 | 3.3 | A.8.3, A.8.9 | PR.AA-01, PR.AA-05 | (i) | 7.2.1, 8.2.1 | SYS.1.3.A2, SYS.1.3.A6 |
-| 7.2.11 | 7.2 | 3.3 | A.8.3, A.8.9 | PR.AA-01, PR.AA-05 | (i) | 7.2.1, 8.2.1 | SYS.1.3.A2, SYS.1.3.A6 |
+| CIS | Section | CIS Controls v8 | ISO 27001 (primary first) | NIST CSF 2.0 | NIS2 | SOC 2 | PCI DSS | BSI 2023 |
+|---|---|---|---|---|---|---|---|---|
+| 1.1.1.1 | 1.1.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.4 | SYS.1.1.A16, SYS.1.3.A17 |
+| 1.1.1.2 | 1.1.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.4 | SYS.1.1.A16, SYS.1.3.A17 |
+| 1.1.1.3 | 1.1.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.4 | SYS.1.1.A16, SYS.1.3.A17 |
+| 1.1.1.4 | 1.1.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.4 | SYS.1.1.A16, SYS.1.3.A17 |
+| 1.1.1.5 | 1.1.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.4 | SYS.1.1.A16, SYS.1.3.A17 |
+| 1.1.1.9 | 1.1.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.4 | SYS.1.1.A16, SYS.1.3.A17 |
+| 1.1.1.10 | 1.1.1 | 10.3 | A.7.10, A.8.9 | PR.PS-01 | (i) | CC6.5, CC6.7 | 2.2.4 | SYS.1.1.A16, SYS.1.3.A17 |
+| 1.1.1.11 | 1.1.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.4 | SYS.1.1.A16, SYS.1.3.A17 |
+| 1.1.2.1.1 | 1.1.2 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.6 | SYS.1.1.A16 |
+| 1.1.2.1.2 | 1.1.2 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.6 | SYS.1.1.A16 |
+| 1.1.2.1.3 | 1.1.2 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.6 | SYS.1.1.A16 |
+| 1.1.2.1.4 | 1.1.2 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.6 | SYS.1.1.A16 |
+| 1.1.2.2.1 | 1.1.2 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.6 | SYS.1.1.A16 |
+| 1.1.2.2.2 | 1.1.2 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.6 | SYS.1.1.A16 |
+| 1.1.2.2.3 | 1.1.2 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.6 | SYS.1.1.A16 |
+| 1.1.2.2.4 | 1.1.2 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.6 | SYS.1.1.A16 |
+| 1.1.2.3.2 | 1.1.2 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.6 | SYS.1.1.A16 |
+| 1.1.2.3.3 | 1.1.2 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.6 | SYS.1.1.A16 |
+| 1.1.2.4.2 | 1.1.2 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.6 | SYS.1.1.A16 |
+| 1.1.2.4.3 | 1.1.2 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.6 | SYS.1.1.A16 |
+| 1.1.2.5.2 | 1.1.2 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.6 | SYS.1.1.A16 |
+| 1.1.2.5.3 | 1.1.2 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.6 | SYS.1.1.A16 |
+| 1.1.2.5.4 | 1.1.2 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.6 | SYS.1.1.A16 |
+| 1.1.2.6.2 | 1.1.2 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.6 | SYS.1.1.A16 |
+| 1.1.2.6.3 | 1.1.2 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.6 | SYS.1.1.A16 |
+| 1.1.2.6.4 | 1.1.2 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.6 | SYS.1.1.A16 |
+| 1.1.2.7.2 | 1.1.2 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.6 | SYS.1.1.A16 |
+| 1.1.2.7.3 | 1.1.2 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.6 | SYS.1.1.A16 |
+| 1.1.2.7.4 | 1.1.2 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.6 | SYS.1.1.A16 |
+| 1.2.1.1 | 1.2.1 | 7.3, 7.4 | A.8.19, A.8.9 | PR.PS-02 | (e) | CC6.8 | 2.2.1, 6.3.3 | SYS.1.3.A5, OPS.1.1.3.A10 |
+| 1.2.1.3 | 1.2.1 | 3.3 | A.8.19, A.8.9 | PR.AA-05, PR.PS-02 | (e) | CC6.8 | 2.2.1, 6.3.3 | SYS.1.3.A5, OPS.1.1.3.A10 |
+| 1.2.1.4 | 1.2.1 | 3.3 | A.8.19, A.8.9 | PR.AA-05, PR.PS-02 | (e) | CC6.8 | 2.2.1, 6.3.3 | SYS.1.3.A5, OPS.1.1.3.A10 |
+| 1.2.1.5 | 1.2.1 | 3.3 | A.8.19, A.8.9 | PR.AA-05, PR.PS-02 | (e) | CC6.8 | 2.2.1, 6.3.3 | SYS.1.3.A5, OPS.1.1.3.A10 |
+| 1.2.1.6 | 1.2.1 | 3.3 | A.8.19, A.8.9 | PR.AA-05, PR.PS-02 | (e) | CC6.8 | 2.2.1, 6.3.3 | SYS.1.3.A5, OPS.1.1.3.A10 |
+| 1.2.1.7 | 1.2.1 | 14.6 | A.8.19, A.8.9 | PR.PS-02 | (e) | CC6.8 | 2.2.1, 6.3.3 | SYS.1.3.A5, OPS.1.1.3.A10 |
+| 1.2.1.8 | 1.2.1 | 3.3 | A.8.19, A.8.9 | PR.AA-05, PR.PS-02 | (e) | CC6.8 | 2.2.1, 6.3.3 | SYS.1.3.A5, OPS.1.1.3.A10 |
+| 1.2.1.9 | 1.2.1 | 3.3 | A.8.19, A.8.9 | PR.AA-05, PR.PS-02 | (e) | CC6.8 | 2.2.1, 6.3.3 | SYS.1.3.A5, OPS.1.1.3.A10 |
+| 1.2.1.10 | 1.2.1 | 3.10 | A.8.19, A.8.9 | PR.DS-02, PR.PS-02 | (e) | CC6.8 | 2.2.1, 6.3.3 | SYS.1.3.A5, OPS.1.1.3.A10 |
+| 1.2.1.11 | 1.2.1 | 3.10 | A.8.19, A.8.9 | PR.DS-02, PR.PS-02 | (e) | CC6.8 | 2.2.1, 6.3.3 | SYS.1.3.A5, OPS.1.1.3.A10 |
+| 1.2.1.12 | 1.2.1 | 7.3 | A.8.19, A.8.9 | PR.PS-02 | (e) | CC6.8 | 2.2.1, 6.3.3 | SYS.1.3.A5, OPS.1.1.3.A10 |
+| 1.2.1.13 | 1.2.1 | 7.3 | A.8.19, A.8.9 | PR.PS-02 | (e) | CC6.8 | 2.2.1, 6.3.3 | SYS.1.3.A5, OPS.1.1.3.A10 |
+| 1.2.1.14 | 1.2.1 | 7.3 | A.8.19, A.8.9 | PR.PS-02 | (e) | CC6.8 | 2.2.1, 6.3.3 | SYS.1.3.A5, OPS.1.1.3.A10 |
+| 1.2.1.15 | 1.2.1 | 3.4 | A.8.19, A.8.9 | PR.PS-02 | (e) | CC6.8 | 2.2.1, 6.3.3 | SYS.1.3.A5, OPS.1.1.3.A10 |
+| 1.2.2.1 | 1.2.2 | 7.3, 7.4 | A.8.8, A.8.9 | ID.RA-01, PR.PS-02 | (e) | CC7.1 | 6.3.3 | OPS.1.1.3.A3, OPS.1.1.3.A15 |
+| 1.3.1.1 | 1.3.1 | 3.3 | A.8.3, A.8.9 | PR.AA-05, PR.PS-01 | (i) | CC6.1 | 2.2.6 | SYS.1.3.A10 |
+| 1.3.1.2 | 1.3.1 | 3.3 | A.8.3, A.8.9 | PR.AA-05, PR.PS-01 | (i) | CC6.1 | 2.2.6 | SYS.1.3.A10 |
+| 1.3.1.4 | 1.3.1 | 10.5 | A.8.3, A.8.9 | PR.AA-05, PR.PS-01 | (i) | CC6.1 | 2.2.6 | SYS.1.3.A10 |
+| 1.4.1 | 1.4 | 3.3 | A.8.5, A.8.9 | PR.AA-05, PR.PS-01 | (i) | CC6.1, CC6.6 | 2.2.6 | SYS.1.1.A36 |
+| 1.4.2 | 1.4 | 3.3 | A.8.5, A.8.9 | PR.AA-05, PR.PS-01 | (i) | CC6.1, CC6.6 | 2.2.6 | SYS.1.1.A36 |
+| 1.5.1 | 1.5 | not mapped by CIS | A.8.9 | PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.6 | SYS.1.3.A4, SYS.1.3.A17 |
+| 1.5.3 | 1.5 | 4.8 | A.8.9 | PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.6 | SYS.1.3.A4, SYS.1.3.A17 |
+| 1.5.4 | 1.5 | not mapped by CIS | A.8.12, A.8.9 | PR.PS-01 | (e) | CC6.7 | 2.2.6 | SYS.1.3.A4, SYS.1.3.A17 |
+| 1.5.5 | 1.5 | 3.3 | A.8.9 | PR.AA-05, PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.6 | SYS.1.3.A4, SYS.1.3.A17 |
+| 1.5.6 | 1.5 | 3.14 | A.8.9 | PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.6 | SYS.1.3.A4, SYS.1.3.A17 |
+| 1.5.7 | 1.5 | 4.8 | A.8.9 | PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.6 | SYS.1.3.A4, SYS.1.3.A17 |
+| 1.5.8 | 1.5 | 8.3 | A.8.9 | PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.6 | SYS.1.3.A4, SYS.1.3.A17 |
+| 1.5.9 | 1.5 | 10.5 | A.8.9 | PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.6 | SYS.1.3.A4, SYS.1.3.A17 |
+| 1.5.10 | 1.5 | not mapped by CIS | A.8.12, A.8.9 | PR.PS-01 | (e) | CC6.7 | 2.2.6 | SYS.1.3.A4, SYS.1.3.A17 |
+| 1.5.11 | 1.5 | not mapped by CIS | A.8.12, A.8.9 | PR.PS-01 | (e) | CC6.7 | 2.2.6 | SYS.1.3.A4, SYS.1.3.A17 |
+| 1.5.12 | 1.5 | not mapped by CIS | A.8.12, A.8.9 | PR.PS-01 | (e) | CC6.7 | 2.2.6 | SYS.1.3.A4, SYS.1.3.A17 |
+| 1.6.1 | 1.6 | not mapped by CIS | A.8.5, A.8.9 | PR.PS-01 | (i) | CC6.1, CC6.6 | — | — |
+| 1.6.2 | 1.6 | not mapped by CIS | A.8.5, A.8.9 | PR.PS-01 | (i) | CC6.1, CC6.6 | — | — |
+| 1.6.3 | 1.6 | not mapped by CIS | A.8.5, A.8.9 | PR.PS-01 | (i) | CC6.1, CC6.6 | — | — |
+| 1.6.4 | 1.6 | not mapped by CIS | A.8.5, A.8.9 | PR.PS-01 | (i) | CC6.1, CC6.6 | — | — |
+| 1.6.5 | 1.6 | not mapped by CIS | A.8.5, A.8.9 | PR.PS-01 | (i) | CC6.1, CC6.6 | — | — |
+| 1.6.6 | 1.6 | 3.3 | A.8.5, A.8.9 | PR.AA-05, PR.PS-01 | (i) | CC6.1, CC6.6 | — | — |
+| 1.6.7 | 1.6 | 3.3 | A.8.5, A.8.9 | PR.AA-05, PR.PS-01 | (i) | CC6.1, CC6.6 | — | — |
+| 1.6.8 | 1.6 | 3.3 | A.8.5, A.8.9 | PR.AA-05, PR.PS-01 | (i) | CC6.1, CC6.6 | — | — |
+| 1.6.9 | 1.6 | 3.3 | A.8.5, A.8.9 | PR.AA-05, PR.PS-01 | (i) | CC6.1, CC6.6 | — | — |
+| 1.6.10 | 1.6 | 3.3 | A.8.5, A.8.9 | PR.AA-05, PR.PS-01 | (i) | CC6.1, CC6.6 | — | — |
+| 1.6.11 | 1.6 | 4.8 | A.8.5, A.8.9 | PR.PS-01 | (i) | CC6.1, CC6.6 | — | — |
+| 1.6.12 | 1.6 | 4.8 | A.8.5, A.8.9 | PR.PS-01 | (i) | CC6.1, CC6.6 | — | — |
+| 1.7.1 | 1.7 | not mapped by CIS | A.8.9 | PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.4 | SYS.1.1.A6 |
+| 1.7.2 | 1.7 | 4.8 | A.8.9 | PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.4 | SYS.1.1.A6 |
+| 1.7.3 | 1.7 | 4.3 | A.8.9 | PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.4 | SYS.1.1.A6 |
+| 1.7.4 | 1.7 | 10.3 | A.8.9 | PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.4 | SYS.1.1.A6 |
+| 1.7.5 | 1.7 | 10.3 | A.8.9 | PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.4 | SYS.1.1.A6 |
+| 1.7.6 | 1.7 | 4.8 | A.8.9 | PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.4 | SYS.1.1.A6 |
+| 2.1.1 | 2.1 | 10.3 | A.8.9 | PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.4, 2.2.5 | SYS.1.1.A6 |
+| 2.1.2 | 2.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.4, 2.2.5 | SYS.1.1.A6 |
+| 2.1.3 | 2.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.4, 2.2.5 | SYS.1.1.A6 |
+| 2.1.4 | 2.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.4, 2.2.5 | SYS.1.1.A6 |
+| 2.1.5 | 2.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.4, 2.2.5 | SYS.1.1.A6 |
+| 2.1.6 | 2.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.4, 2.2.5 | SYS.1.1.A6 |
+| 2.1.7 | 2.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.4, 2.2.5 | SYS.1.1.A6 |
+| 2.1.8 | 2.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.4, 2.2.5 | SYS.1.1.A6 |
+| 2.1.9 | 2.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.4, 2.2.5 | SYS.1.1.A6 |
+| 2.1.10 | 2.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.4, 2.2.5 | SYS.1.1.A6 |
+| 2.1.11 | 2.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.4, 2.2.5 | SYS.1.1.A6 |
+| 2.1.12 | 2.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.4, 2.2.5 | SYS.1.1.A6 |
+| 2.1.13 | 2.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.4, 2.2.5 | SYS.1.1.A6 |
+| 2.1.14 | 2.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.4, 2.2.5 | SYS.1.1.A6 |
+| 2.1.15 | 2.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.4, 2.2.5 | SYS.1.1.A6 |
+| 2.1.16 | 2.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.4, 2.2.5 | SYS.1.1.A6 |
+| 2.1.17 | 2.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.4, 2.2.5 | SYS.1.1.A6 |
+| 2.1.18 | 2.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.4, 2.2.5 | SYS.1.1.A6 |
+| 2.1.19 | 2.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.4, 2.2.5 | SYS.1.1.A6 |
+| 2.1.20 | 2.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.4, 2.2.5 | SYS.1.1.A6 |
+| 2.1.22 | 2.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.4, 2.2.5 | SYS.1.1.A6 |
+| 2.1.23 | 2.1 | 4.8 | A.8.9 | PR.PS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.4, 2.2.5 | SYS.1.1.A6 |
+| 2.2.1 | 2.2 | 4.8 | A.8.19, A.8.9 | PR.PS-01 | (e) | CC6.8 | 2.2.4 | SYS.1.1.A6 |
+| 2.2.2 | 2.2 | 4.8 | A.8.19, A.8.9 | PR.PS-01 | (e) | CC6.8 | 2.2.4 | SYS.1.1.A6 |
+| 2.2.3 | 2.2 | 4.8 | A.8.19, A.8.9 | PR.PS-01 | (e) | CC6.8 | 2.2.4 | SYS.1.1.A6 |
+| 2.2.4 | 2.2 | 4.8 | A.8.19, A.8.9 | PR.PS-01 | (e) | CC6.8 | 2.2.4 | SYS.1.1.A6 |
+| 2.2.5 | 2.2 | 4.8 | A.8.19, A.8.9 | PR.PS-01 | (e) | CC6.8 | 2.2.4 | SYS.1.1.A6 |
+| 2.2.6 | 2.2 | 4.8 | A.8.19, A.8.9 | PR.PS-01 | (e) | CC6.8 | 2.2.4 | SYS.1.1.A6 |
+| 2.3.1.1 | 2.3 | 8.4 | A.8.17, A.8.9 | PR.PS-04 | (e) | CC2.1 | 10.6.1, 10.6.2, 10.6.3 | OPS.1.1.5.A4 |
+| 2.3.2.1 | 2.3 | 8.4 | A.8.17, A.8.9 | PR.PS-04 | (e) | CC2.1 | 10.6.1, 10.6.2, 10.6.3 | OPS.1.1.5.A4 |
+| 2.3.2.2 | 2.3 | 8.4 | A.8.17, A.8.9 | PR.PS-04 | (e) | CC2.1 | 10.6.1, 10.6.2, 10.6.3 | OPS.1.1.5.A4 |
+| 2.3.3.1 | 2.3 | 8.4 | A.8.17, A.8.9 | PR.PS-04 | (e) | CC2.1 | 10.6.1, 10.6.2, 10.6.3 | OPS.1.1.5.A4 |
+| 2.3.3.2 | 2.3 | not mapped by CIS | A.8.17, A.8.9 | PR.PS-04 | (e) | CC2.1 | 10.6.1, 10.6.2, 10.6.3 | OPS.1.1.5.A4 |
+| 2.3.3.3 | 2.3 | 8.4 | A.8.17, A.8.9 | PR.PS-04 | (e) | CC2.1 | 10.6.1, 10.6.2, 10.6.3 | OPS.1.1.5.A4 |
+| 2.4.1.1 | 2.4 | not mapped by CIS | A.8.2, A.8.9 | PR.AA-05 | (i) | CC3.3, CC6.1, CC6.3 | 7.2.1 | SYS.1.1.A16 |
+| 2.4.1.2 | 2.4 | 3.3 | A.8.2, A.8.9 | PR.AA-05 | (i) | CC3.3, CC6.1, CC6.3 | 7.2.1 | SYS.1.1.A16 |
+| 2.4.1.3 | 2.4 | 3.3 | A.8.2, A.8.9 | PR.AA-05 | (i) | CC3.3, CC6.1, CC6.3 | 7.2.1 | SYS.1.1.A16 |
+| 2.4.1.4 | 2.4 | 3.3 | A.8.2, A.8.9 | PR.AA-05 | (i) | CC3.3, CC6.1, CC6.3 | 7.2.1 | SYS.1.1.A16 |
+| 2.4.1.5 | 2.4 | 3.3 | A.8.2, A.8.9 | PR.AA-05 | (i) | CC3.3, CC6.1, CC6.3 | 7.2.1 | SYS.1.1.A16 |
+| 2.4.1.6 | 2.4 | 3.3 | A.8.2, A.8.9 | PR.AA-05 | (i) | CC3.3, CC6.1, CC6.3 | 7.2.1 | SYS.1.1.A16 |
+| 2.4.1.7 | 2.4 | 3.3 | A.8.2, A.8.9 | PR.AA-05 | (i) | CC3.3, CC6.1, CC6.3 | 7.2.1 | SYS.1.1.A16 |
+| 2.4.1.8 | 2.4 | 3.3 | A.8.2, A.8.9 | PR.AA-05 | (i) | CC3.3, CC6.1, CC6.3 | 7.2.1 | SYS.1.1.A16 |
+| 2.4.1.9 | 2.4 | 3.3 | A.8.2, A.8.9 | PR.AA-05 | (i) | CC3.3, CC6.1, CC6.3 | 7.2.1 | SYS.1.1.A16 |
+| 2.4.2.1 | 2.4 | 3.3 | A.8.2, A.8.9 | PR.AA-05 | (i) | CC3.3, CC6.1, CC6.3 | 7.2.1 | SYS.1.1.A16 |
+| 3.1.1 | 3.1 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | CC6.1, CC6.6 | 2.2.4 | SYS.1.1.A6 |
+| 3.1.2 | 3.1 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | CC6.1, CC6.6 | 2.2.4 | SYS.1.1.A6 |
+| 3.1.3 | 3.1 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | CC6.1, CC6.6 | 2.2.4 | SYS.1.1.A6 |
+| 3.2.1 | 3.2 | 4.8 | A.8.20, A.8.9 | PR.PS-01 | (e) | CC6.1, CC6.6 | 2.2.4 | SYS.1.1.A6 |
+| 3.2.2 | 3.2 | 4.8 | A.8.20, A.8.9 | PR.PS-01 | (e) | CC6.1, CC6.6 | 2.2.4 | SYS.1.1.A6 |
+| 3.2.3 | 3.2 | 4.8 | A.8.20, A.8.9 | PR.PS-01 | (e) | CC6.1, CC6.6 | 2.2.4 | SYS.1.1.A6 |
+| 3.2.4 | 3.2 | 4.8 | A.8.20, A.8.9 | PR.PS-01 | (e) | CC6.1, CC6.6 | 2.2.4 | SYS.1.1.A6 |
+| 3.2.5 | 3.2 | 4.8 | A.8.20, A.8.9 | PR.PS-01 | (e) | CC6.1, CC6.6 | 2.2.4 | SYS.1.1.A6 |
+| 3.2.6 | 3.2 | 4.8 | A.8.20, A.8.9 | PR.PS-01 | (e) | CC6.1, CC6.6 | 2.2.4 | SYS.1.1.A6 |
+| 3.2.7 | 3.2 | 4.8 | A.8.20, A.8.9 | PR.PS-01 | (e) | CC6.1, CC6.6 | 2.2.4 | SYS.1.1.A6 |
+| 3.3.1.1 | 3.3 | 4.8 | A.8.22, A.8.9 | PR.IR-01, PR.PS-01 | (e) | CC6.1, CC6.6 | 1.4.3, 2.2.6 | SYS.1.1.A16 |
+| 3.3.1.2 | 3.3 | 4.8 | A.8.22, A.8.9 | PR.IR-01, PR.PS-01 | (e) | CC6.1, CC6.6 | 1.4.3, 2.2.6 | SYS.1.1.A16 |
+| 3.3.1.3 | 3.3 | 4.8 | A.8.22, A.8.9 | PR.IR-01, PR.PS-01 | (e) | CC6.1, CC6.6 | 1.4.3, 2.2.6 | SYS.1.1.A16 |
+| 3.3.1.4 | 3.3 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | CC6.1, CC6.6 | 1.4.3, 2.2.6 | SYS.1.1.A16 |
+| 3.3.1.5 | 3.3 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | CC6.1, CC6.6 | 1.4.3, 2.2.6 | SYS.1.1.A16 |
+| 3.3.1.6 | 3.3 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | CC6.1, CC6.6 | 1.4.3, 2.2.6 | SYS.1.1.A16 |
+| 3.3.1.7 | 3.3 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | CC6.1, CC6.6 | 1.4.3, 2.2.6 | SYS.1.1.A16 |
+| 3.3.1.8 | 3.3 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | CC6.1, CC6.6 | 1.4.3, 2.2.6 | SYS.1.1.A16 |
+| 3.3.1.9 | 3.3 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | CC6.1, CC6.6 | 1.4.3, 2.2.6 | SYS.1.1.A16 |
+| 3.3.1.10 | 3.3 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | CC6.1, CC6.6 | 1.4.3, 2.2.6 | SYS.1.1.A16 |
+| 3.3.1.11 | 3.3 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | CC6.1, CC6.6 | 1.4.3, 2.2.6 | SYS.1.1.A16 |
+| 3.3.1.12 | 3.3 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | CC6.1, CC6.6 | 1.4.3, 2.2.6 | SYS.1.1.A16 |
+| 3.3.1.13 | 3.3 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | CC6.1, CC6.6 | 1.4.3, 2.2.6 | SYS.1.1.A16 |
+| 3.3.1.14 | 3.3 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | CC6.1, CC6.6 | 1.4.3, 2.2.6 | SYS.1.1.A16 |
+| 3.3.1.15 | 3.3 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | CC6.1, CC6.6 | 1.4.3, 2.2.6 | SYS.1.1.A16 |
+| 3.3.1.16 | 3.3 | 8.5 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | CC6.1, CC6.6 | 1.4.3, 2.2.6 | SYS.1.1.A16 |
+| 3.3.1.17 | 3.3 | 8.5 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | CC6.1, CC6.6 | 1.4.3, 2.2.6 | SYS.1.1.A16 |
+| 3.3.1.18 | 3.3 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | CC6.1, CC6.6 | 1.4.3, 2.2.6 | SYS.1.1.A16 |
+| 3.3.1.19 | 3.3 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | CC6.1, CC6.6 | 1.4.3, 2.2.6 | SYS.1.1.A16 |
+| 3.3.2.1 | 3.3 | 4.8 | A.8.22, A.8.9 | PR.IR-01, PR.PS-01 | (e) | CC6.1, CC6.6 | 1.4.3, 2.2.6 | SYS.1.1.A16 |
+| 3.3.2.2 | 3.3 | 4.8 | A.8.22, A.8.9 | PR.IR-01, PR.PS-01 | (e) | CC6.1, CC6.6 | 1.4.3, 2.2.6 | SYS.1.1.A16 |
+| 3.3.2.3 | 3.3 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | CC6.1, CC6.6 | 1.4.3, 2.2.6 | SYS.1.1.A16 |
+| 3.3.2.4 | 3.3 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | CC6.1, CC6.6 | 1.4.3, 2.2.6 | SYS.1.1.A16 |
+| 3.3.2.5 | 3.3 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | CC6.1, CC6.6 | 1.4.3, 2.2.6 | SYS.1.1.A16 |
+| 3.3.2.6 | 3.3 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | CC6.1, CC6.6 | 1.4.3, 2.2.6 | SYS.1.1.A16 |
+| 3.3.2.7 | 3.3 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | CC6.1, CC6.6 | 1.4.3, 2.2.6 | SYS.1.1.A16 |
+| 3.3.2.8 | 3.3 | 4.8 | A.8.20, A.8.9 | PR.IR-01, PR.PS-01 | (e) | CC6.1, CC6.6 | 1.4.3, 2.2.6 | SYS.1.1.A16 |
+| 4.1.1 | 4.1 | 4.4, 4.5 | A.8.20, A.8.9 | PR.IR-01 | (e) | CC6.1, CC6.6 | 1.2.1, 1.3.1, 1.3.2, 1.4.2, 1.5.1 | SYS.1.1.A19 |
+| 4.1.2 | 4.1 | 4.4, 4.5 | A.8.20, A.8.9 | PR.IR-01 | (e) | CC6.1, CC6.6 | 1.2.1, 1.3.1, 1.3.2, 1.4.2, 1.5.1 | SYS.1.1.A19 |
+| 4.1.3 | 4.1 | 4.4, 4.5 | A.8.20, A.8.9 | PR.IR-01 | (e) | CC6.1, CC6.6 | 1.2.1, 1.3.1, 1.3.2, 1.4.2, 1.5.1 | SYS.1.1.A19 |
+| 4.1.5 | 4.1 | 4.4, 4.5 | A.8.20, A.8.9 | PR.IR-01 | (e) | CC6.1, CC6.6 | 1.2.1, 1.3.1, 1.3.2, 1.4.2, 1.5.1 | SYS.1.1.A19 |
+| 5.1.1 | 5.1 | 3.3 | A.8.3, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (i) | CC6.1 | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
+| 5.1.2 | 5.1 | 3.3 | A.8.3, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (i) | CC6.1 | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
+| 5.1.3 | 5.1 | 3.3 | A.8.3, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (i) | CC6.1 | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
+| 5.1.4 | 5.1 | 3.3 | A.8.3, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (i) | CC6.1 | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
+| 5.1.5 | 5.1 | 3.3 | A.8.2, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (i) | CC3.3, CC6.1, CC6.3 | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
+| 5.1.6 | 5.1 | not mapped by CIS | A.8.5, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (i) | CC6.1, CC6.6 | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
+| 5.1.7 | 5.1 | 3.10 | A.8.24, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (h) | CC6.1, CC6.7 | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
+| 5.1.8 | 5.1 | not mapped by CIS | A.8.5, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (i) | CC6.1, CC6.6 | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
+| 5.1.9 | 5.1 | 4.8 | A.8.5, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (i) | CC6.1, CC6.6 | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
+| 5.1.10 | 5.1 | 5.2 | A.8.5, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (i) | CC6.1, CC6.6 | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
+| 5.1.11 | 5.1 | 5.2 | A.8.5, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (i) | CC6.1, CC6.6 | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
+| 5.1.12 | 5.1 | 5.2 | A.8.5, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (i) | CC6.1, CC6.6 | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
+| 5.1.13 | 5.1 | 3.10 | A.8.24, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (h) | CC6.1, CC6.7 | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
+| 5.1.14 | 5.1 | 3.10 | A.8.5, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (i) | CC6.1, CC6.6 | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
+| 5.1.15 | 5.1 | not mapped by CIS | A.8.5, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (i) | CC6.1, CC6.6 | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
+| 5.1.16 | 5.1 | 8.2 | A.8.5, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02, PR.PS-04 | (i) | CC6.1, CC6.6 | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
+| 5.1.17 | 5.1 | 3.10 | A.8.24, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (h) | CC6.1, CC6.7 | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
+| 5.1.18 | 5.1 | 8.5 | A.8.5, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (i) | CC6.1, CC6.6 | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
+| 5.1.19 | 5.1 | not mapped by CIS | A.8.5, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (i) | CC6.1, CC6.6 | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
+| 5.1.20 | 5.1 | not mapped by CIS | A.8.5, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (i) | CC6.1, CC6.6 | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
+| 5.1.21 | 5.1 | 5.2 | A.8.5, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (i) | CC6.1, CC6.6 | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
+| 5.1.22 | 5.1 | 5.4 | A.8.2, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (i) | CC3.3, CC6.1, CC6.3 | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
+| 5.1.23 | 5.1 | not mapped by CIS | A.8.5, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (i) | CC6.1, CC6.6 | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
+| 5.1.24 | 5.1 | 5.2 | A.8.5, A.8.9 | PR.AA-03, PR.AA-05, PR.DS-02 | (i) | CC6.1, CC6.6 | 2.2.7, 7.2.1, 8.2.8, 8.3.4 | SYS.1.3.A8, SYS.1.1.A2, SYS.1.1.A5 |
+| 5.2.1 | 5.2 | 5.4 | A.8.2, A.8.9 | PR.AA-05, PR.PS-04 | (i) | CC3.3, CC6.1, CC6.3 | 7.2.2, 10.2.1.2 | SYS.1.1.A1 |
+| 5.2.2 | 5.2 | 5.4 | A.8.2, A.8.9 | PR.AA-05, PR.PS-04 | (i) | CC3.3, CC6.1, CC6.3 | 7.2.2, 10.2.1.2 | SYS.1.1.A1 |
+| 5.2.3 | 5.2 | 8.5 | A.8.2, A.8.9 | PR.AA-05, PR.PS-04 | (i) | CC3.3, CC6.1, CC6.3 | 7.2.2, 10.2.1.2 | SYS.1.1.A1 |
+| 5.2.5 | 5.2 | 5.4 | A.8.2, A.8.9 | PR.AA-05, PR.PS-04 | (i) | CC3.3, CC6.1, CC6.3 | 7.2.2, 10.2.1.2 | SYS.1.1.A1 |
+| 5.2.6 | 5.2 | 5.4 | A.8.2, A.8.9 | PR.AA-05, PR.PS-04 | (i) | CC3.3, CC6.1, CC6.3 | 7.2.2, 10.2.1.2 | SYS.1.1.A1 |
+| 5.2.7 | 5.2 | 3.3 | A.8.2, A.8.9 | PR.AA-05, PR.PS-04 | (i) | CC3.3, CC6.1, CC6.3 | 7.2.2, 10.2.1.2 | SYS.1.1.A1 |
+| 5.3.1.1 | 5.3 | not mapped by CIS | A.5.17, A.8.9 | PR.AA-01, PR.AA-03 | (i) | CC6.2 | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
+| 5.3.1.2 | 5.3 | not mapped by CIS | A.5.17, A.8.9 | PR.AA-01, PR.AA-03 | (i) | CC6.2 | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
+| 5.3.1.3 | 5.3 | 5.2 | A.5.17, A.8.9 | PR.AA-01, PR.AA-03 | (i) | CC6.2 | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
+| 5.3.1.4 | 5.3 | 5.2 | A.5.17, A.8.9 | PR.AA-01, PR.AA-03 | (i) | CC6.2 | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
+| 5.3.2.1 | 5.3 | 3.3 | A.5.17, A.8.9 | PR.AA-01, PR.AA-03, PR.AA-05 | (i) | CC6.2 | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
+| 5.3.2.2 | 5.3 | 6.2 | A.8.5, A.8.9 | GV.RR-04, PR.AA-01, PR.AA-03 | (i) | CC6.1, CC6.6 | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
+| 5.3.2.3 | 5.3 | 5.2 | A.5.17, A.8.9 | PR.AA-01, PR.AA-03 | (i) | CC6.2 | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
+| 5.3.2.4 | 5.3 | 5.2 | A.5.17, A.8.9 | PR.AA-01, PR.AA-03 | (i) | CC6.2 | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
+| 5.3.3.1.1 | 5.3 | 6.2 | A.8.5, A.8.9 | GV.RR-04, PR.AA-01, PR.AA-03 | (i) | CC6.1, CC6.6 | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
+| 5.3.3.1.2 | 5.3 | 6.2 | A.8.5, A.8.9 | GV.RR-04, PR.AA-01, PR.AA-03 | (i) | CC6.1, CC6.6 | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
+| 5.3.3.2.1 | 5.3 | 5.2 | A.5.17, A.8.9 | PR.AA-01, PR.AA-03 | (i) | CC6.2 | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
+| 5.3.3.2.2 | 5.3 | 5.2 | A.5.17, A.8.9 | PR.AA-01, PR.AA-03 | (i) | CC6.2 | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
+| 5.3.3.2.3 | 5.3 | 5.2 | A.5.17, A.8.9 | PR.AA-01, PR.AA-03 | (i) | CC6.2 | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
+| 5.3.3.2.4 | 5.3 | 5.2 | A.5.17, A.8.9 | PR.AA-01, PR.AA-03 | (i) | CC6.2 | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
+| 5.3.3.2.5 | 5.3 | 5.2 | A.5.17, A.8.9 | PR.AA-01, PR.AA-03 | (i) | CC6.2 | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
+| 5.3.3.2.6 | 5.3 | 5.2 | A.5.17, A.8.9 | PR.AA-01, PR.AA-03 | (i) | CC6.2 | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
+| 5.3.3.2.7 | 5.3 | 5.2 | A.5.17, A.8.9 | PR.AA-01, PR.AA-03 | (i) | CC6.2 | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
+| 5.3.3.2.8 | 5.3 | 5.2 | A.5.17, A.8.9 | PR.AA-01, PR.AA-03 | (i) | CC6.2 | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
+| 5.3.3.3.1 | 5.3 | 5.2 | A.5.17, A.8.9 | PR.AA-01, PR.AA-03 | (i) | CC6.2 | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
+| 5.3.3.3.2 | 5.3 | 5.2 | A.5.17, A.8.9 | PR.AA-01, PR.AA-03 | (i) | CC6.2 | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
+| 5.3.3.3.3 | 5.3 | 3.11 | A.5.17, A.8.9 | PR.AA-01, PR.AA-03, PR.DS-01 | (i) | CC6.2 | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
+| 5.3.3.4.1 | 5.3 | 5.2 | A.5.17, A.8.9 | PR.AA-01, PR.AA-03 | (i) | CC6.2 | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
+| 5.3.3.4.2 | 5.3 | 5.2 | A.5.17, A.8.9 | PR.AA-01, PR.AA-03 | (i) | CC6.2 | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
+| 5.3.3.4.3 | 5.3 | 3.11 | A.5.17, A.8.9 | PR.AA-01, PR.AA-03, PR.DS-01 | (i) | CC6.2 | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
+| 5.3.3.4.4 | 5.3 | 3.11 | A.5.17, A.8.9 | PR.AA-01, PR.AA-03, PR.DS-01 | (i) | CC6.2 | 8.3.1, 8.3.2, 8.3.4, 8.3.6, 8.3.7 | SYS.1.1.A2 |
+| 5.4.1.1 | 5.4.1 | 5.2 | A.5.17, A.8.9 | PR.AA-01 | (i) | CC6.2 | 8.2.6, 8.3.9 | SYS.1.1.A2 |
+| 5.4.1.3 | 5.4.1 | 5.2 | A.5.17, A.8.9 | PR.AA-01 | (i) | CC6.2 | 8.2.6, 8.3.9 | SYS.1.1.A2 |
+| 5.4.1.4 | 5.4.1 | 3.11 | A.5.17, A.8.9 | PR.AA-01, PR.DS-01 | (i) | CC6.2 | 8.2.6, 8.3.9 | SYS.1.1.A2 |
+| 5.4.1.5 | 5.4.1 | 5.2 | A.5.17, A.8.9 | PR.AA-01 | (i) | CC6.2 | 8.2.6, 8.3.9 | SYS.1.1.A2 |
+| 5.4.1.6 | 5.4.1 | 5.2 | A.5.17, A.8.9 | PR.AA-01 | (i) | CC6.2 | 8.2.6, 8.3.9 | SYS.1.1.A2 |
+| 5.4.2.1 | 5.4.2 | 3.3 | A.8.2, A.8.9 | PR.AA-01, PR.AA-05 | (i) | CC3.3, CC6.1, CC6.3 | 2.2.2, 7.2.2, 8.2.1 | SYS.1.3.A2, SYS.1.3.A6 |
+| 5.4.2.2 | 5.4.2 | 3.3 | A.8.2, A.8.9 | PR.AA-01, PR.AA-05 | (i) | CC3.3, CC6.1, CC6.3 | 2.2.2, 7.2.2, 8.2.1 | SYS.1.3.A2, SYS.1.3.A6 |
+| 5.4.2.3 | 5.4.2 | 3.3 | A.8.2, A.8.9 | PR.AA-01, PR.AA-05 | (i) | CC3.3, CC6.1, CC6.3 | 2.2.2, 7.2.2, 8.2.1 | SYS.1.3.A2, SYS.1.3.A6 |
+| 5.4.2.4 | 5.4.2 | 3.3 | A.8.2, A.8.9 | PR.AA-01, PR.AA-05 | (i) | CC3.3, CC6.1, CC6.3 | 2.2.2, 7.2.2, 8.2.1 | SYS.1.3.A2, SYS.1.3.A6 |
+| 5.4.2.5 | 5.4.2 | not mapped by CIS | A.8.2, A.8.9 | PR.AA-01, PR.AA-05 | (i) | CC3.3, CC6.1, CC6.3 | 2.2.2, 7.2.2, 8.2.1 | SYS.1.3.A2, SYS.1.3.A6 |
+| 5.4.2.6 | 5.4.2 | 3.3 | A.8.2, A.8.9 | PR.AA-01, PR.AA-05 | (i) | CC3.3, CC6.1, CC6.3 | 2.2.2, 7.2.2, 8.2.1 | SYS.1.3.A2, SYS.1.3.A6 |
+| 5.4.2.7 | 5.4.2 | 3.3 | A.8.2, A.8.9 | PR.AA-01, PR.AA-05 | (i) | CC3.3, CC6.1, CC6.3 | 2.2.2, 7.2.2, 8.2.1 | SYS.1.3.A2, SYS.1.3.A6 |
+| 5.4.2.8 | 5.4.2 | 3.3 | A.8.2, A.8.9 | PR.AA-01, PR.AA-05 | (i) | CC3.3, CC6.1, CC6.3 | 2.2.2, 7.2.2, 8.2.1 | SYS.1.3.A2, SYS.1.3.A6 |
+| 5.4.3.2 | 5.4.3 | 4.3 | A.8.5, A.8.9 | PR.AA-05 | (i) | CC6.1, CC6.6 | 8.2.8, 2.2.6 | SYS.1.1.A16 |
+| 5.4.3.3 | 5.4.3 | 3.3 | A.8.3, A.8.9 | PR.AA-05 | (i) | CC6.1 | 8.2.8, 2.2.6 | SYS.1.1.A16 |
+| 6.1.1.1.1 | 6.1 | 8.2 | A.8.15, A.8.9 | DE.CM-09, PR.PS-04 | (b) | CC2.1, CC3.3, CC7.2 | 10.2.1, 10.2.2, 10.3.1, 10.3.2, 10.3.3, 10.5.1 | SYS.1.1.A10, OPS.1.1.5.A3, OPS.1.1.5.A10 |
+| 6.1.1.1.2 | 6.1 | 4.8 | A.8.15, A.8.9 | DE.CM-09, PR.PS-04 | (b) | CC2.1, CC3.3, CC7.2 | 10.2.1, 10.2.2, 10.3.1, 10.3.2, 10.3.3, 10.5.1 | SYS.1.1.A10, OPS.1.1.5.A3, OPS.1.1.5.A10 |
+| 6.1.1.1.3 | 6.1 | 8.2, 8.9 | A.8.15, A.8.9 | DE.CM-09, PR.PS-04 | (b) | CC2.1, CC3.3, CC7.2 | 10.2.1, 10.2.2, 10.3.1, 10.3.2, 10.3.3, 10.5.1 | SYS.1.1.A10, OPS.1.1.5.A3, OPS.1.1.5.A10 |
+| 6.1.1.1.4 | 6.1 | 3.3 | A.8.15, A.8.9 | DE.CM-09, PR.AA-05, PR.PS-04 | (b) | CC2.1, CC3.3, CC7.2 | 10.2.1, 10.2.2, 10.3.1, 10.3.2, 10.3.3, 10.5.1 | SYS.1.1.A10, OPS.1.1.5.A3, OPS.1.1.5.A10 |
+| 6.1.1.1.5 | 6.1 | 8.2 | A.8.15, A.8.9 | DE.CM-09, PR.PS-04 | (b) | CC2.1, CC3.3, CC7.2 | 10.2.1, 10.2.2, 10.3.1, 10.3.2, 10.3.3, 10.5.1 | SYS.1.1.A10, OPS.1.1.5.A3, OPS.1.1.5.A10 |
+| 6.1.1.1.6 | 6.1 | 8.2 | A.8.15, A.8.9 | DE.CM-09, PR.PS-04 | (b) | CC2.1, CC3.3, CC7.2 | 10.2.1, 10.2.2, 10.3.1, 10.3.2, 10.3.3, 10.5.1 | SYS.1.1.A10, OPS.1.1.5.A3, OPS.1.1.5.A10 |
+| 6.1.1.1.7 | 6.1 | 8.2, 8.3 | A.8.15, A.8.9 | DE.CM-09, PR.PS-04 | (b) | CC2.1, CC3.3, CC7.2 | 10.2.1, 10.2.2, 10.3.1, 10.3.2, 10.3.3, 10.5.1 | SYS.1.1.A10, OPS.1.1.5.A3, OPS.1.1.5.A10 |
+| 6.1.2.1 | 6.1 | 8.2 | A.8.15, A.8.9 | DE.CM-09, PR.PS-04 | (b) | CC2.1, CC3.3, CC7.2 | 10.2.1, 10.2.2, 10.3.1, 10.3.2, 10.3.3, 10.5.1 | SYS.1.1.A10, OPS.1.1.5.A3, OPS.1.1.5.A10 |
+| 6.1.2.2 | 6.1 | 8.2 | A.8.15, A.8.9 | DE.CM-09, PR.PS-04 | (b) | CC2.1, CC3.3, CC7.2 | 10.2.1, 10.2.2, 10.3.1, 10.3.2, 10.3.3, 10.5.1 | SYS.1.1.A10, OPS.1.1.5.A3, OPS.1.1.5.A10 |
+| 6.1.2.3 | 6.1 | 3.3, 8.2 | A.8.15, A.8.9 | DE.CM-09, PR.AA-05, PR.PS-04 | (b) | CC2.1, CC3.3, CC7.2 | 10.2.1, 10.2.2, 10.3.1, 10.3.2, 10.3.3, 10.5.1 | SYS.1.1.A10, OPS.1.1.5.A3, OPS.1.1.5.A10 |
+| 6.1.2.4 | 6.1 | 8.2 | A.8.15, A.8.9 | DE.CM-09, PR.PS-04 | (b) | CC2.1, CC3.3, CC7.2 | 10.2.1, 10.2.2, 10.3.1, 10.3.2, 10.3.3, 10.5.1 | SYS.1.1.A10, OPS.1.1.5.A3, OPS.1.1.5.A10 |
+| 6.1.2.5 | 6.1 | 8.2 | A.8.16, A.8.9 | DE.CM-09, PR.PS-04 | (b) | CC7.2 | 10.2.1, 10.2.2, 10.3.1, 10.3.2, 10.3.3, 10.5.1 | SYS.1.1.A10, OPS.1.1.5.A3, OPS.1.1.5.A10 |
+| 6.1.2.6 | 6.1 | 4.8 | A.8.15, A.8.9 | DE.CM-09, PR.PS-04 | (b) | CC2.1, CC3.3, CC7.2 | 10.2.1, 10.2.2, 10.3.1, 10.3.2, 10.3.3, 10.5.1 | SYS.1.1.A10, OPS.1.1.5.A3, OPS.1.1.5.A10 |
+| 6.1.2.7 | 6.1 | 8.3 | A.8.15, A.8.9 | DE.CM-09, PR.PS-04 | (b) | CC2.1, CC3.3, CC7.2 | 10.2.1, 10.2.2, 10.3.1, 10.3.2, 10.3.3, 10.5.1 | SYS.1.1.A10, OPS.1.1.5.A3, OPS.1.1.5.A10 |
+| 6.1.3.1 | 6.1 | 3.3 | A.8.15, A.8.9 | DE.CM-09, PR.AA-05, PR.PS-04 | (b) | CC2.1, CC3.3, CC7.2 | 10.2.1, 10.2.2, 10.3.1, 10.3.2, 10.3.3, 10.5.1 | SYS.1.1.A10, OPS.1.1.5.A3, OPS.1.1.5.A10 |
+| 6.3.1 | 6.3 | 3.14 | A.8.16, A.8.9 | DE.CM-09, PR.DS-01 | (b) | CC7.2 | 10.3.4, 11.5.2 | SYS.1.1.A27 |
+| 6.3.2 | 6.3 | 3.14 | A.8.16, A.8.9 | DE.CM-09, PR.DS-01 | (b) | CC7.2 | 10.3.4, 11.5.2 | SYS.1.1.A27 |
+| 7.1.1 | 7.1 | 3.3 | A.8.3, A.8.9 | PR.AA-05, PR.DS-01 | (i) | CC6.1 | 2.2.6, 7.2.1 | SYS.1.1.A1, SYS.1.1.A16 |
+| 7.1.2 | 7.1 | 3.3 | A.8.3, A.8.9 | PR.AA-05, PR.DS-01 | (i) | CC6.1 | 2.2.6, 7.2.1 | SYS.1.1.A1, SYS.1.1.A16 |
+| 7.1.3 | 7.1 | 3.3 | A.8.3, A.8.9 | PR.AA-05, PR.DS-01 | (i) | CC6.1 | 2.2.6, 7.2.1 | SYS.1.1.A1, SYS.1.1.A16 |
+| 7.1.4 | 7.1 | 3.3 | A.8.3, A.8.9 | PR.AA-05, PR.DS-01 | (i) | CC6.1 | 2.2.6, 7.2.1 | SYS.1.1.A1, SYS.1.1.A16 |
+| 7.1.5 | 7.1 | 3.3 | A.8.3, A.8.9 | PR.AA-05, PR.DS-01 | (i) | CC6.1 | 2.2.6, 7.2.1 | SYS.1.1.A1, SYS.1.1.A16 |
+| 7.1.6 | 7.1 | 3.3 | A.8.3, A.8.9 | PR.AA-05, PR.DS-01 | (i) | CC6.1 | 2.2.6, 7.2.1 | SYS.1.1.A1, SYS.1.1.A16 |
+| 7.1.7 | 7.1 | 3.3 | A.8.3, A.8.9 | PR.AA-05, PR.DS-01 | (i) | CC6.1 | 2.2.6, 7.2.1 | SYS.1.1.A1, SYS.1.1.A16 |
+| 7.1.8 | 7.1 | 3.3 | A.8.3, A.8.9 | PR.AA-05, PR.DS-01 | (i) | CC6.1 | 2.2.6, 7.2.1 | SYS.1.1.A1, SYS.1.1.A16 |
+| 7.1.9 | 7.1 | 3.3 | A.8.3, A.8.9 | PR.AA-05, PR.DS-01 | (i) | CC6.1 | 2.2.6, 7.2.1 | SYS.1.1.A1, SYS.1.1.A16 |
+| 7.1.10 | 7.1 | 3.3 | A.8.3, A.8.9 | PR.AA-05, PR.DS-01 | (i) | CC6.1 | 2.2.6, 7.2.1 | SYS.1.1.A1, SYS.1.1.A16 |
+| 7.1.11 | 7.1 | 3.3 | A.8.3, A.8.9 | PR.AA-05, PR.DS-01 | (i) | CC6.1 | 2.2.6, 7.2.1 | SYS.1.1.A1, SYS.1.1.A16 |
+| 7.1.12 | 7.1 | 3.3 | A.8.9 | PR.AA-05, PR.DS-01 | (e) | CC5.2, CC7.1, CC8.1 | 2.2.6, 7.2.1 | SYS.1.1.A1, SYS.1.1.A16 |
+| 7.1.13 | 7.1 | 3.3 | A.8.18, A.8.9 | PR.AA-05, PR.DS-01 | (i) | CC6.1 | 2.2.6, 7.2.1 | SYS.1.1.A1, SYS.1.1.A16 |
+| 7.2.1 | 7.2 | 3.11 | A.5.16, A.8.9 | PR.AA-01, PR.AA-05, PR.DS-01 | (i) | CC6.2 | 7.2.1, 8.2.1 | SYS.1.3.A2, SYS.1.3.A6 |
+| 7.2.2 | 7.2 | 5.2 | A.5.16, A.8.9 | PR.AA-01, PR.AA-05 | (i) | CC6.2 | 7.2.1, 8.2.1 | SYS.1.3.A2, SYS.1.3.A6 |
+| 7.2.3 | 7.2 | 5.1 | A.5.16, A.8.9 | PR.AA-01, PR.AA-05 | (i) | CC6.2 | 7.2.1, 8.2.1 | SYS.1.3.A2, SYS.1.3.A6 |
+| 7.2.4 | 7.2 | 3.3 | A.5.16, A.8.9 | PR.AA-01, PR.AA-05 | (i) | CC6.2 | 7.2.1, 8.2.1 | SYS.1.3.A2, SYS.1.3.A6 |
+| 7.2.5 | 7.2 | not mapped by CIS | A.5.16, A.8.9 | PR.AA-01, PR.AA-05 | (i) | CC6.2 | 7.2.1, 8.2.1 | SYS.1.3.A2, SYS.1.3.A6 |
+| 7.2.6 | 7.2 | not mapped by CIS | A.5.16, A.8.9 | PR.AA-01, PR.AA-05 | (i) | CC6.2 | 7.2.1, 8.2.1 | SYS.1.3.A2, SYS.1.3.A6 |
+| 7.2.7 | 7.2 | not mapped by CIS | A.5.16, A.8.9 | PR.AA-01, PR.AA-05 | (i) | CC6.2 | 7.2.1, 8.2.1 | SYS.1.3.A2, SYS.1.3.A6 |
+| 7.2.8 | 7.2 | not mapped by CIS | A.5.16, A.8.9 | PR.AA-01, PR.AA-05 | (i) | CC6.2 | 7.2.1, 8.2.1 | SYS.1.3.A2, SYS.1.3.A6 |
+| 7.2.9 | 7.2 | 3.3 | A.8.3, A.8.9 | PR.AA-01, PR.AA-05 | (i) | CC6.1 | 7.2.1, 8.2.1 | SYS.1.3.A2, SYS.1.3.A6 |
+| 7.2.10 | 7.2 | 3.3 | A.8.3, A.8.9 | PR.AA-01, PR.AA-05 | (i) | CC6.1 | 7.2.1, 8.2.1 | SYS.1.3.A2, SYS.1.3.A6 |
+| 7.2.11 | 7.2 | 3.3 | A.8.3, A.8.9 | PR.AA-01, PR.AA-05 | (i) | CC6.1 | 7.2.1, 8.2.1 | SYS.1.3.A2, SYS.1.3.A6 |
 
 ## Sources
 
@@ -1278,5 +1384,6 @@ Source: https://www.bsi.bund.de/SharedDocs/Downloads/DE/BSI/Grundschutz/IT-GS-Ko
 - NIST CSF 2.0 (NIST CSWP 29, 2024), public domain.
 - CIS Controls v8 to CSF 2.0: CIS's informative reference as published by NIST in the Cybersecurity and Privacy Reference Tool, https://csrc.nist.gov/extensions/nudp/services/json/csf/download?olirids=all, retrieved 2026-12-06.
 - Directive (EU) 2022/2555, Article 21(2), and Implementing Regulation (EU) 2024/2690.
+- SOC 2: AICPA TSP Section 100, 2017 Trust Services Criteria, in the public edition with the March 2020 updates. The current edition with the [2022 points of focus](https://www.aicpa-cima.com/resources/download/2017-trust-services-criteria-with-revised-points-of-focus-2022) was not used, so compare the rows with it before you rely on them.
 - PCI DSS v4.0.1 (PCI Security Standards Council, 2024), requirement numbers only.
 - BSI IT-Grundschutz-Kompendium Edition 2023, module and requirement titles: https://www.bsi.bund.de/SharedDocs/Downloads/DE/BSI/Grundschutz/IT-GS-Kompendium/XML_Kompendium_2023.xml?__blob=publicationFile. Grundschutz++ mapping: BSI Stand-der-Technik-Bibliothek, commit c3f37859fdf3.

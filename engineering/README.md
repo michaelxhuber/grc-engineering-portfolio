@@ -37,5 +37,5 @@ The [Model Context Protocol simulation](mcp-policy-gate/README.md#run-the-demo) 
 ## Supporting projects
 
 - The [seven engineering labs](grc-labs/README.md) include IAM auditing, compliance reporting, an ITGC workbook and the policy used by the MCP proxy.
-- The [offline NIST SP 800-53 lookup](oscal-control-lookup/README.md) reaches six target frameworks. The [CIS crosswalk](../portfolio/cis-crosswalk.md) helps locate related controls. Both are reference tools.
+- The [offline NIST SP 800-53 lookup](oscal-control-lookup/README.md) reaches six target frameworks. The [framework crosswalk](../portfolio/cis-crosswalk.md) helps locate related controls. Both are reference tools.
 - Run [`./scripts/verify-all.sh`](../scripts/verify-all.sh) from the repository root for the full check suite. The summary identifies any optional groups that were skipped.

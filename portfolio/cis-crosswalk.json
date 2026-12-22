@@ -3,7 +3,8 @@
   "generated": "2026-12-06",
   "benchmark": "CIS Ubuntu Linux 26.04 LTS Benchmark v1.0.0, Level 1 Server",
   "note": "Links mean related, not satisfies. IDs only; no CIS or PCI DSS text.",
-  "csf_source": "https://csrc.nist.gov/extensions/nudp/services/json/csf/download?olirids=all"
+  "csf_source": "https://csrc.nist.gov/extensions/nudp/services/json/csf/download?olirids=all",
+  "soc2_added": "2026-12-22"
  },
  "sections": {
   "1.1.1": "Kernel modules that are not needed cannot load",
@@ -34,6 +35,486 @@
   "7.1": "System file permissions",
   "7.2": "Local users and groups"
  },
+ "soc2_criteria": {
+  "CC1.1": {
+   "category": "Control environment",
+   "summary": "The entity shows a commitment to integrity and ethical values.",
+   "iso27001_clauses": [
+    "5.1",
+    "5.2"
+   ],
+   "iso27001_annex_a": [
+    "A.5.4",
+    "A.6.2",
+    "A.6.4",
+    "A.6.6"
+   ]
+  },
+  "CC1.2": {
+   "category": "Control environment",
+   "summary": "Those charged with governance are independent of management and oversee internal control.",
+   "iso27001_clauses": [
+    "5.1",
+    "9.2",
+    "9.3"
+   ],
+   "iso27001_annex_a": [
+    "A.5.4",
+    "A.5.35"
+   ]
+  },
+  "CC1.3": {
+   "category": "Control environment",
+   "summary": "Management sets structures, reporting lines, authorities, and responsibilities, under oversight.",
+   "iso27001_clauses": [
+    "5.3"
+   ],
+   "iso27001_annex_a": [
+    "A.5.2",
+    "A.5.3"
+   ]
+  },
+  "CC1.4": {
+   "category": "Control environment",
+   "summary": "The entity attracts, develops, and keeps competent people.",
+   "iso27001_clauses": [
+    "7.1",
+    "7.2",
+    "7.3"
+   ],
+   "iso27001_annex_a": [
+    "A.6.1",
+    "A.6.2",
+    "A.6.3"
+   ]
+  },
+  "CC1.5": {
+   "category": "Control environment",
+   "summary": "The entity holds people accountable for their internal control duties.",
+   "iso27001_clauses": [
+    "5.3",
+    "7.3"
+   ],
+   "iso27001_annex_a": [
+    "A.5.2",
+    "A.5.4",
+    "A.6.4"
+   ]
+  },
+  "CC2.1": {
+   "category": "Communication and information",
+   "summary": "The entity gets and uses relevant, good-quality information to support internal control.",
+   "iso27001_clauses": [
+    "7.5",
+    "9.1"
+   ],
+   "iso27001_annex_a": [
+    "A.5.9",
+    "A.5.33",
+    "A.8.15",
+    "A.8.17"
+   ]
+  },
+  "CC2.2": {
+   "category": "Communication and information",
+   "summary": "The entity communicates internal control objectives and responsibilities inside the entity.",
+   "iso27001_clauses": [
+    "7.3",
+    "7.4"
+   ],
+   "iso27001_annex_a": [
+    "A.5.1",
+    "A.5.2",
+    "A.5.4",
+    "A.6.3",
+    "A.6.8"
+   ]
+  },
+  "CC2.3": {
+   "category": "Communication and information",
+   "summary": "The entity communicates with external parties about matters that affect internal control.",
+   "iso27001_clauses": [
+    "4.2",
+    "7.4"
+   ],
+   "iso27001_annex_a": [
+    "A.5.5",
+    "A.5.6",
+    "A.5.14",
+    "A.5.20",
+    "A.5.26",
+    "A.6.6",
+    "A.6.8"
+   ]
+  },
+  "CC3.1": {
+   "category": "Risk assessment",
+   "summary": "The entity specifies objectives clearly enough to identify and assess risks.",
+   "iso27001_clauses": [
+    "4.1",
+    "4.2",
+    "4.3",
+    "6.1.2",
+    "6.2"
+   ],
+   "iso27001_annex_a": [
+    "A.5.31"
+   ]
+  },
+  "CC3.2": {
+   "category": "Risk assessment",
+   "summary": "The entity identifies and analyzes risks to its objectives.",
+   "iso27001_clauses": [
+    "6.1.2",
+    "8.2"
+   ],
+   "iso27001_annex_a": [
+    "A.5.7",
+    "A.5.9",
+    "A.5.19"
+   ]
+  },
+  "CC3.3": {
+   "category": "Risk assessment",
+   "summary": "The entity considers the potential for fraud when it assesses risks.",
+   "iso27001_clauses": [
+    "6.1.2",
+    "8.2"
+   ],
+   "iso27001_annex_a": [
+    "A.5.3",
+    "A.5.14",
+    "A.5.33",
+    "A.5.35",
+    "A.8.2",
+    "A.8.15"
+   ]
+  },
+  "CC3.4": {
+   "category": "Risk assessment",
+   "summary": "The entity identifies and assesses changes that can affect internal control.",
+   "iso27001_clauses": [
+    "4.1",
+    "6.3",
+    "8.2"
+   ],
+   "iso27001_annex_a": [
+    "A.5.7",
+    "A.5.8"
+   ]
+  },
+  "CC4.1": {
+   "category": "Monitoring activities",
+   "summary": "The entity does ongoing and separate evaluations of its internal control.",
+   "iso27001_clauses": [
+    "9.1",
+    "9.2"
+   ],
+   "iso27001_annex_a": [
+    "A.5.35",
+    "A.5.36",
+    "A.8.34"
+   ]
+  },
+  "CC4.2": {
+   "category": "Monitoring activities",
+   "summary": "The entity communicates control deficiencies in time to the parties that correct them.",
+   "iso27001_clauses": [
+    "9.3",
+    "10.2"
+   ],
+   "iso27001_annex_a": [
+    "A.5.36"
+   ]
+  },
+  "CC5.1": {
+   "category": "Control activities",
+   "summary": "The entity selects and develops control activities that reduce risks to acceptable levels.",
+   "iso27001_clauses": [
+    "6.1.3",
+    "8.3"
+   ],
+   "iso27001_annex_a": [
+    "A.5.1"
+   ]
+  },
+  "CC5.2": {
+   "category": "Control activities",
+   "summary": "The entity selects and develops general control activities over technology.",
+   "iso27001_clauses": [
+    "6.1.3"
+   ],
+   "iso27001_annex_a": [
+    "A.5.15",
+    "A.8.9",
+    "A.8.25",
+    "A.8.32"
+   ]
+  },
+  "CC5.3": {
+   "category": "Control activities",
+   "summary": "The entity deploys control activities through policies and procedures.",
+   "iso27001_clauses": [
+    "5.2",
+    "7.5"
+   ],
+   "iso27001_annex_a": [
+    "A.5.1",
+    "A.5.37"
+   ]
+  },
+  "CC6.1": {
+   "category": "Logical and physical access controls",
+   "summary": "The entity uses logical access security software, infrastructure, and architecture to protect information assets.",
+   "iso27001_clauses": [],
+   "iso27001_annex_a": [
+    "A.5.9",
+    "A.5.15",
+    "A.8.2",
+    "A.8.3",
+    "A.8.4",
+    "A.8.5",
+    "A.8.18",
+    "A.8.20",
+    "A.8.22",
+    "A.8.24"
+   ]
+  },
+  "CC6.2": {
+   "category": "Logical and physical access controls",
+   "summary": "The entity registers and authorizes users before it issues credentials, and removes credentials when access is no longer authorized.",
+   "iso27001_clauses": [],
+   "iso27001_annex_a": [
+    "A.5.11",
+    "A.5.16",
+    "A.5.17",
+    "A.5.18"
+   ]
+  },
+  "CC6.3": {
+   "category": "Logical and physical access controls",
+   "summary": "The entity grants, changes, and removes access by role, with least privilege and segregation of duties.",
+   "iso27001_clauses": [],
+   "iso27001_annex_a": [
+    "A.5.3",
+    "A.5.15",
+    "A.5.18",
+    "A.8.2"
+   ]
+  },
+  "CC6.4": {
+   "category": "Logical and physical access controls",
+   "summary": "The entity restricts physical access to facilities and protected assets to authorized people.",
+   "iso27001_clauses": [],
+   "iso27001_annex_a": [
+    "A.7.1",
+    "A.7.2",
+    "A.7.3",
+    "A.7.4",
+    "A.7.6"
+   ]
+  },
+  "CC6.5": {
+   "category": "Logical and physical access controls",
+   "summary": "The entity ends protections over physical assets only after their data and software can no longer be read or recovered.",
+   "iso27001_clauses": [],
+   "iso27001_annex_a": [
+    "A.7.10",
+    "A.7.14",
+    "A.8.10"
+   ]
+  },
+  "CC6.6": {
+   "category": "Logical and physical access controls",
+   "summary": "The entity protects against threats from outside its system boundaries.",
+   "iso27001_clauses": [],
+   "iso27001_annex_a": [
+    "A.6.7",
+    "A.8.1",
+    "A.8.5",
+    "A.8.20",
+    "A.8.21",
+    "A.8.22",
+    "A.8.23"
+   ]
+  },
+  "CC6.7": {
+   "category": "Logical and physical access controls",
+   "summary": "The entity restricts and protects the transmission, movement, and removal of information.",
+   "iso27001_clauses": [],
+   "iso27001_annex_a": [
+    "A.5.14",
+    "A.7.9",
+    "A.7.10",
+    "A.8.1",
+    "A.8.12",
+    "A.8.24"
+   ]
+  },
+  "CC6.8": {
+   "category": "Logical and physical access controls",
+   "summary": "The entity prevents or detects unauthorized or malicious software, and acts on it.",
+   "iso27001_clauses": [],
+   "iso27001_annex_a": [
+    "A.8.7",
+    "A.8.19"
+   ]
+  },
+  "CC7.1": {
+   "category": "System operations",
+   "summary": "The entity detects configuration changes that introduce vulnerabilities, and its exposure to newly found vulnerabilities.",
+   "iso27001_clauses": [],
+   "iso27001_annex_a": [
+    "A.5.7",
+    "A.8.8",
+    "A.8.9"
+   ]
+  },
+  "CC7.2": {
+   "category": "System operations",
+   "summary": "The entity monitors system components for anomalies that indicate malicious acts, natural disasters, or errors, and analyzes them to find security events.",
+   "iso27001_clauses": [],
+   "iso27001_annex_a": [
+    "A.7.4",
+    "A.8.15",
+    "A.8.16"
+   ]
+  },
+  "CC7.3": {
+   "category": "System operations",
+   "summary": "The entity evaluates security events to decide whether they are incidents, and acts to prevent or address the resulting failures.",
+   "iso27001_clauses": [],
+   "iso27001_annex_a": [
+    "A.5.25",
+    "A.5.26",
+    "A.6.8"
+   ]
+  },
+  "CC7.4": {
+   "category": "System operations",
+   "summary": "The entity responds to security incidents with a defined program to understand, contain, remediate, and communicate them.",
+   "iso27001_clauses": [],
+   "iso27001_annex_a": [
+    "A.5.5",
+    "A.5.24",
+    "A.5.26",
+    "A.5.28"
+   ]
+  },
+  "CC7.5": {
+   "category": "System operations",
+   "summary": "The entity recovers from security incidents.",
+   "iso27001_clauses": [],
+   "iso27001_annex_a": [
+    "A.5.26",
+    "A.5.27",
+    "A.5.29",
+    "A.8.13"
+   ]
+  },
+  "CC8.1": {
+   "category": "Change management",
+   "summary": "The entity authorizes, designs, develops or acquires, configures, documents, tests, approves, and implements changes to infrastructure, data, software, and procedures.",
+   "iso27001_clauses": [
+    "6.3"
+   ],
+   "iso27001_annex_a": [
+    "A.5.8",
+    "A.8.9",
+    "A.8.25",
+    "A.8.26",
+    "A.8.27",
+    "A.8.28",
+    "A.8.29",
+    "A.8.31",
+    "A.8.32",
+    "A.8.33"
+   ]
+  },
+  "CC9.1": {
+   "category": "Risk mitigation",
+   "summary": "The entity reduces risks from potential business disruptions.",
+   "iso27001_clauses": [
+    "6.1.3"
+   ],
+   "iso27001_annex_a": [
+    "A.5.29",
+    "A.5.30",
+    "A.8.13",
+    "A.8.14"
+   ]
+  },
+  "CC9.2": {
+   "category": "Risk mitigation",
+   "summary": "The entity assesses and manages risks from vendors and business partners.",
+   "iso27001_clauses": [],
+   "iso27001_annex_a": [
+    "A.5.19",
+    "A.5.20",
+    "A.5.21",
+    "A.5.22",
+    "A.5.23",
+    "A.8.30"
+   ]
+  },
+  "A1.1": {
+   "category": "Availability",
+   "summary": "The entity monitors and evaluates capacity and use of system components, to manage demand and add capacity.",
+   "iso27001_clauses": [],
+   "iso27001_annex_a": [
+    "A.8.6"
+   ]
+  },
+  "A1.2": {
+   "category": "Availability",
+   "summary": "The entity designs, operates, maintains, and monitors environmental protections, software, backup processes, and recovery infrastructure.",
+   "iso27001_clauses": [],
+   "iso27001_annex_a": [
+    "A.5.30",
+    "A.7.5",
+    "A.7.8",
+    "A.7.11",
+    "A.7.12",
+    "A.7.13",
+    "A.8.13",
+    "A.8.14"
+   ]
+  },
+  "A1.3": {
+   "category": "Availability",
+   "summary": "The entity tests its recovery plan procedures.",
+   "iso27001_clauses": [],
+   "iso27001_annex_a": [
+    "A.5.30",
+    "A.8.13"
+   ]
+  },
+  "C1.1": {
+   "category": "Confidentiality",
+   "summary": "The entity identifies and keeps confidential information to meet its confidentiality objectives.",
+   "iso27001_clauses": [],
+   "iso27001_annex_a": [
+    "A.5.10",
+    "A.5.12",
+    "A.5.13",
+    "A.5.33",
+    "A.6.5",
+    "A.6.6",
+    "A.7.7",
+    "A.8.11"
+   ]
+  },
+  "C1.2": {
+   "category": "Confidentiality",
+   "summary": "The entity disposes of confidential information to meet its confidentiality objectives.",
+   "iso27001_clauses": [],
+   "iso27001_annex_a": [
+    "A.5.33",
+    "A.7.14",
+    "A.8.10"
+   ]
+  }
+ },
  "recommendations": {
   "1.1.1.1": {
    "section": "1.1.1",
@@ -54,6 +535,11 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
    ],
    "pci_dss_4_0_1": [
     "2.2.4"
@@ -87,6 +573,11 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
+   ],
    "pci_dss_4_0_1": [
     "2.2.4"
    ],
@@ -118,6 +609,11 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
    ],
    "pci_dss_4_0_1": [
     "2.2.4"
@@ -151,6 +647,11 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
+   ],
    "pci_dss_4_0_1": [
     "2.2.4"
    ],
@@ -183,6 +684,11 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
+   ],
    "pci_dss_4_0_1": [
     "2.2.4"
    ],
@@ -214,6 +720,11 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
    ],
    "pci_dss_4_0_1": [
     "2.2.4"
@@ -248,6 +759,10 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.5",
+    "CC6.7"
+   ],
    "pci_dss_4_0_1": [
     "2.2.4"
    ],
@@ -279,6 +794,11 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
    ],
    "pci_dss_4_0_1": [
     "2.2.4"
@@ -313,6 +833,11 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
+   ],
    "pci_dss_4_0_1": [
     "2.2.6"
    ],
@@ -343,6 +868,11 @@
    "nist_csf_basis": "official+own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
    ],
    "pci_dss_4_0_1": [
     "2.2.6"
@@ -375,6 +905,11 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
+   ],
    "pci_dss_4_0_1": [
     "2.2.6"
    ],
@@ -405,6 +940,11 @@
    "nist_csf_basis": "official+own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
    ],
    "pci_dss_4_0_1": [
     "2.2.6"
@@ -437,6 +977,11 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
+   ],
    "pci_dss_4_0_1": [
     "2.2.6"
    ],
@@ -467,6 +1012,11 @@
    "nist_csf_basis": "official+own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
    ],
    "pci_dss_4_0_1": [
     "2.2.6"
@@ -499,6 +1049,11 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
+   ],
    "pci_dss_4_0_1": [
     "2.2.6"
    ],
@@ -529,6 +1084,11 @@
    "nist_csf_basis": "official+own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
    ],
    "pci_dss_4_0_1": [
     "2.2.6"
@@ -561,6 +1121,11 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
+   ],
    "pci_dss_4_0_1": [
     "2.2.6"
    ],
@@ -591,6 +1156,11 @@
    "nist_csf_basis": "official+own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
    ],
    "pci_dss_4_0_1": [
     "2.2.6"
@@ -623,6 +1193,11 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
+   ],
    "pci_dss_4_0_1": [
     "2.2.6"
    ],
@@ -653,6 +1228,11 @@
    "nist_csf_basis": "official+own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
    ],
    "pci_dss_4_0_1": [
     "2.2.6"
@@ -685,6 +1265,11 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
+   ],
    "pci_dss_4_0_1": [
     "2.2.6"
    ],
@@ -715,6 +1300,11 @@
    "nist_csf_basis": "official+own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
    ],
    "pci_dss_4_0_1": [
     "2.2.6"
@@ -747,6 +1337,11 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
+   ],
    "pci_dss_4_0_1": [
     "2.2.6"
    ],
@@ -777,6 +1372,11 @@
    "nist_csf_basis": "official+own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
    ],
    "pci_dss_4_0_1": [
     "2.2.6"
@@ -809,6 +1409,11 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
+   ],
    "pci_dss_4_0_1": [
     "2.2.6"
    ],
@@ -839,6 +1444,11 @@
    "nist_csf_basis": "official+own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
    ],
    "pci_dss_4_0_1": [
     "2.2.6"
@@ -871,6 +1481,11 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
+   ],
    "pci_dss_4_0_1": [
     "2.2.6"
    ],
@@ -902,6 +1517,11 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
+   ],
    "pci_dss_4_0_1": [
     "2.2.6"
    ],
@@ -932,6 +1552,11 @@
    "nist_csf_basis": "official+own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
    ],
    "pci_dss_4_0_1": [
     "2.2.6"
@@ -965,6 +1590,9 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC6.8"
    ],
    "pci_dss_4_0_1": [
     "2.2.1",
@@ -1001,6 +1629,9 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC6.8"
+   ],
    "pci_dss_4_0_1": [
     "2.2.1",
     "6.3.3"
@@ -1035,6 +1666,9 @@
    "nist_csf_basis": "official+own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC6.8"
    ],
    "pci_dss_4_0_1": [
     "2.2.1",
@@ -1071,6 +1705,9 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC6.8"
+   ],
    "pci_dss_4_0_1": [
     "2.2.1",
     "6.3.3"
@@ -1106,6 +1743,9 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC6.8"
+   ],
    "pci_dss_4_0_1": [
     "2.2.1",
     "6.3.3"
@@ -1139,6 +1779,9 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC6.8"
    ],
    "pci_dss_4_0_1": [
     "2.2.1",
@@ -1175,6 +1818,9 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC6.8"
+   ],
    "pci_dss_4_0_1": [
     "2.2.1",
     "6.3.3"
@@ -1209,6 +1855,9 @@
    "nist_csf_basis": "official+own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC6.8"
    ],
    "pci_dss_4_0_1": [
     "2.2.1",
@@ -1245,6 +1894,9 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC6.8"
+   ],
    "pci_dss_4_0_1": [
     "2.2.1",
     "6.3.3"
@@ -1280,6 +1932,9 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC6.8"
+   ],
    "pci_dss_4_0_1": [
     "2.2.1",
     "6.3.3"
@@ -1313,6 +1968,9 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC6.8"
    ],
    "pci_dss_4_0_1": [
     "2.2.1",
@@ -1348,6 +2006,9 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC6.8"
+   ],
    "pci_dss_4_0_1": [
     "2.2.1",
     "6.3.3"
@@ -1382,6 +2043,9 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC6.8"
+   ],
    "pci_dss_4_0_1": [
     "2.2.1",
     "6.3.3"
@@ -1415,6 +2079,9 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC6.8"
    ],
    "pci_dss_4_0_1": [
     "2.2.1",
@@ -1453,6 +2120,9 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC7.1"
+   ],
    "pci_dss_4_0_1": [
     "6.3.3"
    ],
@@ -1486,6 +2156,9 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.1"
+   ],
    "pci_dss_4_0_1": [
     "2.2.6"
    ],
@@ -1517,6 +2190,9 @@
    "nist_csf_basis": "official+own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC6.1"
    ],
    "pci_dss_4_0_1": [
     "2.2.6"
@@ -1550,6 +2226,9 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.1"
+   ],
    "pci_dss_4_0_1": [
     "2.2.6"
    ],
@@ -1581,6 +2260,10 @@
    "nist_csf_basis": "official+own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
    ],
    "pci_dss_4_0_1": [
     "2.2.6"
@@ -1614,6 +2297,10 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
+   ],
    "pci_dss_4_0_1": [
     "2.2.6"
    ],
@@ -1639,6 +2326,11 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
    ],
    "pci_dss_4_0_1": [
     "2.2.6"
@@ -1671,6 +2363,11 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
+   ],
    "pci_dss_4_0_1": [
     "2.2.6"
    ],
@@ -1698,6 +2395,9 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC6.7"
    ],
    "pci_dss_4_0_1": [
     "2.2.6"
@@ -1731,6 +2431,11 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
+   ],
    "pci_dss_4_0_1": [
     "2.2.6"
    ],
@@ -1762,6 +2467,11 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
+   ],
    "pci_dss_4_0_1": [
     "2.2.6"
    ],
@@ -1792,6 +2502,11 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
    ],
    "pci_dss_4_0_1": [
     "2.2.6"
@@ -1825,6 +2540,11 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
+   ],
    "pci_dss_4_0_1": [
     "2.2.6"
    ],
@@ -1856,6 +2576,11 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
+   ],
    "pci_dss_4_0_1": [
     "2.2.6"
    ],
@@ -1883,6 +2608,9 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC6.7"
    ],
    "pci_dss_4_0_1": [
     "2.2.6"
@@ -1912,6 +2640,9 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC6.7"
+   ],
    "pci_dss_4_0_1": [
     "2.2.6"
    ],
@@ -1939,6 +2670,9 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC6.7"
    ],
    "pci_dss_4_0_1": [
     "2.2.6"
@@ -1968,6 +2702,10 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
+   ],
    "pci_dss_4_0_1": [],
    "bsi_grundschutz_2023": [],
    "bsi_modules": []
@@ -1988,6 +2726,10 @@
    "nist_csf_basis": "own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
    ],
    "pci_dss_4_0_1": [],
    "bsi_grundschutz_2023": [],
@@ -2010,6 +2752,10 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
+   ],
    "pci_dss_4_0_1": [],
    "bsi_grundschutz_2023": [],
    "bsi_modules": []
@@ -2031,6 +2777,10 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
+   ],
    "pci_dss_4_0_1": [],
    "bsi_grundschutz_2023": [],
    "bsi_modules": []
@@ -2051,6 +2801,10 @@
    "nist_csf_basis": "own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
    ],
    "pci_dss_4_0_1": [],
    "bsi_grundschutz_2023": [],
@@ -2078,6 +2832,10 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
+   ],
    "pci_dss_4_0_1": [],
    "bsi_grundschutz_2023": [],
    "bsi_modules": []
@@ -2103,6 +2861,10 @@
    "nist_csf_basis": "official+own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
    ],
    "pci_dss_4_0_1": [],
    "bsi_grundschutz_2023": [],
@@ -2130,6 +2892,10 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
+   ],
    "pci_dss_4_0_1": [],
    "bsi_grundschutz_2023": [],
    "bsi_modules": []
@@ -2155,6 +2921,10 @@
    "nist_csf_basis": "official+own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
    ],
    "pci_dss_4_0_1": [],
    "bsi_grundschutz_2023": [],
@@ -2182,6 +2952,10 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
+   ],
    "pci_dss_4_0_1": [],
    "bsi_grundschutz_2023": [],
    "bsi_modules": []
@@ -2206,6 +2980,10 @@
    "nist_csf_basis": "own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
    ],
    "pci_dss_4_0_1": [],
    "bsi_grundschutz_2023": [],
@@ -2232,6 +3010,10 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
+   ],
    "pci_dss_4_0_1": [],
    "bsi_grundschutz_2023": [],
    "bsi_modules": []
@@ -2251,6 +3033,11 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
    ],
    "pci_dss_4_0_1": [
     "2.2.4"
@@ -2282,6 +3069,11 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
+   ],
    "pci_dss_4_0_1": [
     "2.2.4"
    ],
@@ -2311,6 +3103,11 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
    ],
    "pci_dss_4_0_1": [
     "2.2.4"
@@ -2342,6 +3139,11 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
+   ],
    "pci_dss_4_0_1": [
     "2.2.4"
    ],
@@ -2371,6 +3173,11 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
    ],
    "pci_dss_4_0_1": [
     "2.2.4"
@@ -2402,6 +3209,11 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
+   ],
    "pci_dss_4_0_1": [
     "2.2.4"
    ],
@@ -2431,6 +3243,11 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
    ],
    "pci_dss_4_0_1": [
     "2.2.4",
@@ -2463,6 +3280,11 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
+   ],
    "pci_dss_4_0_1": [
     "2.2.4",
     "2.2.5"
@@ -2493,6 +3315,11 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
    ],
    "pci_dss_4_0_1": [
     "2.2.4",
@@ -2525,6 +3352,11 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
+   ],
    "pci_dss_4_0_1": [
     "2.2.4",
     "2.2.5"
@@ -2555,6 +3387,11 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
    ],
    "pci_dss_4_0_1": [
     "2.2.4",
@@ -2587,6 +3424,11 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
+   ],
    "pci_dss_4_0_1": [
     "2.2.4",
     "2.2.5"
@@ -2617,6 +3459,11 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
    ],
    "pci_dss_4_0_1": [
     "2.2.4",
@@ -2649,6 +3496,11 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
+   ],
    "pci_dss_4_0_1": [
     "2.2.4",
     "2.2.5"
@@ -2679,6 +3531,11 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
    ],
    "pci_dss_4_0_1": [
     "2.2.4",
@@ -2711,6 +3568,11 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
+   ],
    "pci_dss_4_0_1": [
     "2.2.4",
     "2.2.5"
@@ -2741,6 +3603,11 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
    ],
    "pci_dss_4_0_1": [
     "2.2.4",
@@ -2773,6 +3640,11 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
+   ],
    "pci_dss_4_0_1": [
     "2.2.4",
     "2.2.5"
@@ -2803,6 +3675,11 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
    ],
    "pci_dss_4_0_1": [
     "2.2.4",
@@ -2835,6 +3712,11 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
+   ],
    "pci_dss_4_0_1": [
     "2.2.4",
     "2.2.5"
@@ -2865,6 +3747,11 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
    ],
    "pci_dss_4_0_1": [
     "2.2.4",
@@ -2898,6 +3785,11 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
+   ],
    "pci_dss_4_0_1": [
     "2.2.4",
     "2.2.5"
@@ -2928,6 +3820,11 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
    ],
    "pci_dss_4_0_1": [
     "2.2.4",
@@ -2960,6 +3857,11 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
+   ],
    "pci_dss_4_0_1": [
     "2.2.4",
     "2.2.5"
@@ -2990,6 +3892,11 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
    ],
    "pci_dss_4_0_1": [
     "2.2.4",
@@ -3022,6 +3929,11 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
+   ],
    "pci_dss_4_0_1": [
     "2.2.4",
     "2.2.5"
@@ -3053,6 +3965,11 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
+   ],
    "pci_dss_4_0_1": [
     "2.2.4",
     "2.2.5"
@@ -3083,6 +4000,11 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
    ],
    "pci_dss_4_0_1": [
     "2.2.4",
@@ -3116,6 +4038,9 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC6.8"
+   ],
    "pci_dss_4_0_1": [
     "2.2.4"
    ],
@@ -3146,6 +4071,9 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC6.8"
    ],
    "pci_dss_4_0_1": [
     "2.2.4"
@@ -3178,6 +4106,9 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC6.8"
+   ],
    "pci_dss_4_0_1": [
     "2.2.4"
    ],
@@ -3208,6 +4139,9 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC6.8"
    ],
    "pci_dss_4_0_1": [
     "2.2.4"
@@ -3240,6 +4174,9 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC6.8"
+   ],
    "pci_dss_4_0_1": [
     "2.2.4"
    ],
@@ -3271,6 +4208,9 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC6.8"
+   ],
    "pci_dss_4_0_1": [
     "2.2.4"
    ],
@@ -3301,6 +4241,9 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC2.1"
    ],
    "pci_dss_4_0_1": [
     "10.6.1",
@@ -3335,6 +4278,9 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC2.1"
+   ],
    "pci_dss_4_0_1": [
     "10.6.1",
     "10.6.2",
@@ -3367,6 +4313,9 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC2.1"
    ],
    "pci_dss_4_0_1": [
     "10.6.1",
@@ -3401,6 +4350,9 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC2.1"
+   ],
    "pci_dss_4_0_1": [
     "10.6.1",
     "10.6.2",
@@ -3429,6 +4381,9 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC2.1"
    ],
    "pci_dss_4_0_1": [
     "10.6.1",
@@ -3463,6 +4418,9 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC2.1"
+   ],
    "pci_dss_4_0_1": [
     "10.6.1",
     "10.6.2",
@@ -3491,6 +4449,11 @@
    "nist_csf_basis": "own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC3.3",
+    "CC6.1",
+    "CC6.3"
    ],
    "pci_dss_4_0_1": [
     "7.2.1"
@@ -3523,6 +4486,11 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC3.3",
+    "CC6.1",
+    "CC6.3"
+   ],
    "pci_dss_4_0_1": [
     "7.2.1"
    ],
@@ -3553,6 +4521,11 @@
    "nist_csf_basis": "official+own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC3.3",
+    "CC6.1",
+    "CC6.3"
    ],
    "pci_dss_4_0_1": [
     "7.2.1"
@@ -3585,6 +4558,11 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC3.3",
+    "CC6.1",
+    "CC6.3"
+   ],
    "pci_dss_4_0_1": [
     "7.2.1"
    ],
@@ -3615,6 +4593,11 @@
    "nist_csf_basis": "official+own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC3.3",
+    "CC6.1",
+    "CC6.3"
    ],
    "pci_dss_4_0_1": [
     "7.2.1"
@@ -3647,6 +4630,11 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC3.3",
+    "CC6.1",
+    "CC6.3"
+   ],
    "pci_dss_4_0_1": [
     "7.2.1"
    ],
@@ -3677,6 +4665,11 @@
    "nist_csf_basis": "official+own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC3.3",
+    "CC6.1",
+    "CC6.3"
    ],
    "pci_dss_4_0_1": [
     "7.2.1"
@@ -3709,6 +4702,11 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC3.3",
+    "CC6.1",
+    "CC6.3"
+   ],
    "pci_dss_4_0_1": [
     "7.2.1"
    ],
@@ -3739,6 +4737,11 @@
    "nist_csf_basis": "official+own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC3.3",
+    "CC6.1",
+    "CC6.3"
    ],
    "pci_dss_4_0_1": [
     "7.2.1"
@@ -3771,6 +4774,11 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC3.3",
+    "CC6.1",
+    "CC6.3"
+   ],
    "pci_dss_4_0_1": [
     "7.2.1"
    ],
@@ -3802,6 +4810,10 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
    ],
    "pci_dss_4_0_1": [
     "2.2.4"
@@ -3836,6 +4848,10 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
+   ],
    "pci_dss_4_0_1": [
     "2.2.4"
    ],
@@ -3868,6 +4884,10 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
+   ],
    "pci_dss_4_0_1": [
     "2.2.4"
    ],
@@ -3898,6 +4918,10 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
    ],
    "pci_dss_4_0_1": [
     "2.2.4"
@@ -3930,6 +4954,10 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
+   ],
    "pci_dss_4_0_1": [
     "2.2.4"
    ],
@@ -3960,6 +4988,10 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
    ],
    "pci_dss_4_0_1": [
     "2.2.4"
@@ -3992,6 +5024,10 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
+   ],
    "pci_dss_4_0_1": [
     "2.2.4"
    ],
@@ -4022,6 +5058,10 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
    ],
    "pci_dss_4_0_1": [
     "2.2.4"
@@ -4054,6 +5094,10 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
+   ],
    "pci_dss_4_0_1": [
     "2.2.4"
    ],
@@ -4084,6 +5128,10 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
    ],
    "pci_dss_4_0_1": [
     "2.2.4"
@@ -4116,6 +5164,10 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
    ],
    "pci_dss_4_0_1": [
     "1.4.3",
@@ -4150,6 +5202,10 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
+   ],
    "pci_dss_4_0_1": [
     "1.4.3",
     "2.2.6"
@@ -4182,6 +5238,10 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
    ],
    "pci_dss_4_0_1": [
     "1.4.3",
@@ -4216,6 +5276,10 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
+   ],
    "pci_dss_4_0_1": [
     "1.4.3",
     "2.2.6"
@@ -4248,6 +5312,10 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
    ],
    "pci_dss_4_0_1": [
     "1.4.3",
@@ -4282,6 +5350,10 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
+   ],
    "pci_dss_4_0_1": [
     "1.4.3",
     "2.2.6"
@@ -4314,6 +5386,10 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
    ],
    "pci_dss_4_0_1": [
     "1.4.3",
@@ -4348,6 +5424,10 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
+   ],
    "pci_dss_4_0_1": [
     "1.4.3",
     "2.2.6"
@@ -4380,6 +5460,10 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
    ],
    "pci_dss_4_0_1": [
     "1.4.3",
@@ -4414,6 +5498,10 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
+   ],
    "pci_dss_4_0_1": [
     "1.4.3",
     "2.2.6"
@@ -4446,6 +5534,10 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
    ],
    "pci_dss_4_0_1": [
     "1.4.3",
@@ -4480,6 +5572,10 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
+   ],
    "pci_dss_4_0_1": [
     "1.4.3",
     "2.2.6"
@@ -4512,6 +5608,10 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
    ],
    "pci_dss_4_0_1": [
     "1.4.3",
@@ -4546,6 +5646,10 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
+   ],
    "pci_dss_4_0_1": [
     "1.4.3",
     "2.2.6"
@@ -4578,6 +5682,10 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
    ],
    "pci_dss_4_0_1": [
     "1.4.3",
@@ -4613,6 +5721,10 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
+   ],
    "pci_dss_4_0_1": [
     "1.4.3",
     "2.2.6"
@@ -4647,6 +5759,10 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
+   ],
    "pci_dss_4_0_1": [
     "1.4.3",
     "2.2.6"
@@ -4679,6 +5795,10 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
    ],
    "pci_dss_4_0_1": [
     "1.4.3",
@@ -4713,6 +5833,10 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
+   ],
    "pci_dss_4_0_1": [
     "1.4.3",
     "2.2.6"
@@ -4745,6 +5869,10 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
    ],
    "pci_dss_4_0_1": [
     "1.4.3",
@@ -4779,6 +5907,10 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
+   ],
    "pci_dss_4_0_1": [
     "1.4.3",
     "2.2.6"
@@ -4811,6 +5943,10 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
    ],
    "pci_dss_4_0_1": [
     "1.4.3",
@@ -4845,6 +5981,10 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
+   ],
    "pci_dss_4_0_1": [
     "1.4.3",
     "2.2.6"
@@ -4877,6 +6017,10 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
    ],
    "pci_dss_4_0_1": [
     "1.4.3",
@@ -4911,6 +6055,10 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
+   ],
    "pci_dss_4_0_1": [
     "1.4.3",
     "2.2.6"
@@ -4943,6 +6091,10 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
    ],
    "pci_dss_4_0_1": [
     "1.4.3",
@@ -4977,6 +6129,10 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
+   ],
    "pci_dss_4_0_1": [
     "1.4.3",
     "2.2.6"
@@ -5009,6 +6165,10 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
    ],
    "pci_dss_4_0_1": [
     "1.2.1",
@@ -5046,6 +6206,10 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
+   ],
    "pci_dss_4_0_1": [
     "1.2.1",
     "1.3.1",
@@ -5081,6 +6245,10 @@
    "nist_csf_basis": "own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
    ],
    "pci_dss_4_0_1": [
     "1.2.1",
@@ -5118,6 +6286,10 @@
    "nis2": [
     "e"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
+   ],
    "pci_dss_4_0_1": [
     "1.2.1",
     "1.3.1",
@@ -5154,6 +6326,9 @@
    "nist_csf_basis": "official+own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC6.1"
    ],
    "pci_dss_4_0_1": [
     "2.2.7",
@@ -5194,6 +6369,9 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.1"
+   ],
    "pci_dss_4_0_1": [
     "2.2.7",
     "7.2.1",
@@ -5232,6 +6410,9 @@
    "nist_csf_basis": "official+own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC6.1"
    ],
    "pci_dss_4_0_1": [
     "2.2.7",
@@ -5272,6 +6453,9 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.1"
+   ],
    "pci_dss_4_0_1": [
     "2.2.7",
     "7.2.1",
@@ -5311,6 +6495,11 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC3.3",
+    "CC6.1",
+    "CC6.3"
+   ],
    "pci_dss_4_0_1": [
     "2.2.7",
     "7.2.1",
@@ -5345,6 +6534,10 @@
    "nist_csf_basis": "own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
    ],
    "pci_dss_4_0_1": [
     "2.2.7",
@@ -5385,6 +6578,10 @@
    "nis2": [
     "h"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.7"
+   ],
    "pci_dss_4_0_1": [
     "2.2.7",
     "7.2.1",
@@ -5419,6 +6616,10 @@
    "nist_csf_basis": "own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
    ],
    "pci_dss_4_0_1": [
     "2.2.7",
@@ -5459,6 +6660,10 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
+   ],
    "pci_dss_4_0_1": [
     "2.2.7",
     "7.2.1",
@@ -5497,6 +6702,10 @@
    "nist_csf_basis": "own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
    ],
    "pci_dss_4_0_1": [
     "2.2.7",
@@ -5537,6 +6746,10 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
+   ],
    "pci_dss_4_0_1": [
     "2.2.7",
     "7.2.1",
@@ -5575,6 +6788,10 @@
    "nist_csf_basis": "own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
    ],
    "pci_dss_4_0_1": [
     "2.2.7",
@@ -5615,6 +6832,10 @@
    "nis2": [
     "h"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.7"
+   ],
    "pci_dss_4_0_1": [
     "2.2.7",
     "7.2.1",
@@ -5654,6 +6875,10 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
+   ],
    "pci_dss_4_0_1": [
     "2.2.7",
     "7.2.1",
@@ -5688,6 +6913,10 @@
    "nist_csf_basis": "own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
    ],
    "pci_dss_4_0_1": [
     "2.2.7",
@@ -5730,6 +6959,10 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
+   ],
    "pci_dss_4_0_1": [
     "2.2.7",
     "7.2.1",
@@ -5770,6 +7003,10 @@
    "nis2": [
     "h"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.7"
+   ],
    "pci_dss_4_0_1": [
     "2.2.7",
     "7.2.1",
@@ -5809,6 +7046,10 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
+   ],
    "pci_dss_4_0_1": [
     "2.2.7",
     "7.2.1",
@@ -5844,6 +7085,10 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
+   ],
    "pci_dss_4_0_1": [
     "2.2.7",
     "7.2.1",
@@ -5878,6 +7123,10 @@
    "nist_csf_basis": "own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
    ],
    "pci_dss_4_0_1": [
     "2.2.7",
@@ -5918,6 +7167,10 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
+   ],
    "pci_dss_4_0_1": [
     "2.2.7",
     "7.2.1",
@@ -5957,6 +7210,11 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC3.3",
+    "CC6.1",
+    "CC6.3"
+   ],
    "pci_dss_4_0_1": [
     "2.2.7",
     "7.2.1",
@@ -5991,6 +7249,10 @@
    "nist_csf_basis": "own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
    ],
    "pci_dss_4_0_1": [
     "2.2.7",
@@ -6031,6 +7293,10 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
+   ],
    "pci_dss_4_0_1": [
     "2.2.7",
     "7.2.1",
@@ -6069,6 +7335,11 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC3.3",
+    "CC6.1",
+    "CC6.3"
+   ],
    "pci_dss_4_0_1": [
     "7.2.2",
     "10.2.1.2"
@@ -6101,6 +7372,11 @@
    "nist_csf_basis": "own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC3.3",
+    "CC6.1",
+    "CC6.3"
    ],
    "pci_dss_4_0_1": [
     "7.2.2",
@@ -6135,6 +7411,11 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC3.3",
+    "CC6.1",
+    "CC6.3"
+   ],
    "pci_dss_4_0_1": [
     "7.2.2",
     "10.2.1.2"
@@ -6167,6 +7448,11 @@
    "nist_csf_basis": "own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC3.3",
+    "CC6.1",
+    "CC6.3"
    ],
    "pci_dss_4_0_1": [
     "7.2.2",
@@ -6201,6 +7487,11 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC3.3",
+    "CC6.1",
+    "CC6.3"
+   ],
    "pci_dss_4_0_1": [
     "7.2.2",
     "10.2.1.2"
@@ -6234,6 +7525,11 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC3.3",
+    "CC6.1",
+    "CC6.3"
+   ],
    "pci_dss_4_0_1": [
     "7.2.2",
     "10.2.1.2"
@@ -6262,6 +7558,9 @@
    "nist_csf_basis": "own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC6.2"
    ],
    "pci_dss_4_0_1": [
     "8.3.1",
@@ -6294,6 +7593,9 @@
    "nist_csf_basis": "own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC6.2"
    ],
    "pci_dss_4_0_1": [
     "8.3.1",
@@ -6331,6 +7633,9 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.2"
+   ],
    "pci_dss_4_0_1": [
     "8.3.1",
     "8.3.2",
@@ -6366,6 +7671,9 @@
    "nist_csf_basis": "own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC6.2"
    ],
    "pci_dss_4_0_1": [
     "8.3.1",
@@ -6404,6 +7712,9 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.2"
+   ],
    "pci_dss_4_0_1": [
     "8.3.1",
     "8.3.2",
@@ -6441,6 +7752,10 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
+   ],
    "pci_dss_4_0_1": [
     "8.3.1",
     "8.3.2",
@@ -6477,6 +7792,9 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.2"
+   ],
    "pci_dss_4_0_1": [
     "8.3.1",
     "8.3.2",
@@ -6512,6 +7830,9 @@
    "nist_csf_basis": "own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC6.2"
    ],
    "pci_dss_4_0_1": [
     "8.3.1",
@@ -6550,6 +7871,10 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
+   ],
    "pci_dss_4_0_1": [
     "8.3.1",
     "8.3.2",
@@ -6587,6 +7912,10 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
+   ],
    "pci_dss_4_0_1": [
     "8.3.1",
     "8.3.2",
@@ -6622,6 +7951,9 @@
    "nist_csf_basis": "own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC6.2"
    ],
    "pci_dss_4_0_1": [
     "8.3.1",
@@ -6659,6 +7991,9 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.2"
+   ],
    "pci_dss_4_0_1": [
     "8.3.1",
     "8.3.2",
@@ -6694,6 +8029,9 @@
    "nist_csf_basis": "own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC6.2"
    ],
    "pci_dss_4_0_1": [
     "8.3.1",
@@ -6731,6 +8069,9 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.2"
+   ],
    "pci_dss_4_0_1": [
     "8.3.1",
     "8.3.2",
@@ -6766,6 +8107,9 @@
    "nist_csf_basis": "own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC6.2"
    ],
    "pci_dss_4_0_1": [
     "8.3.1",
@@ -6803,6 +8147,9 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.2"
+   ],
    "pci_dss_4_0_1": [
     "8.3.1",
     "8.3.2",
@@ -6838,6 +8185,9 @@
    "nist_csf_basis": "own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC6.2"
    ],
    "pci_dss_4_0_1": [
     "8.3.1",
@@ -6875,6 +8225,9 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.2"
+   ],
    "pci_dss_4_0_1": [
     "8.3.1",
     "8.3.2",
@@ -6911,6 +8264,9 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.2"
+   ],
    "pci_dss_4_0_1": [
     "8.3.1",
     "8.3.2",
@@ -6946,6 +8302,9 @@
    "nist_csf_basis": "own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC6.2"
    ],
    "pci_dss_4_0_1": [
     "8.3.1",
@@ -6984,6 +8343,9 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.2"
+   ],
    "pci_dss_4_0_1": [
     "8.3.1",
     "8.3.2",
@@ -7020,6 +8382,9 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.2"
+   ],
    "pci_dss_4_0_1": [
     "8.3.1",
     "8.3.2",
@@ -7055,6 +8420,9 @@
    "nist_csf_basis": "own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC6.2"
    ],
    "pci_dss_4_0_1": [
     "8.3.1",
@@ -7093,6 +8461,9 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.2"
+   ],
    "pci_dss_4_0_1": [
     "8.3.1",
     "8.3.2",
@@ -7130,6 +8501,9 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.2"
+   ],
    "pci_dss_4_0_1": [
     "8.3.1",
     "8.3.2",
@@ -7165,6 +8539,9 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.2"
+   ],
    "pci_dss_4_0_1": [
     "8.2.6",
     "8.3.9"
@@ -7196,6 +8573,9 @@
    "nist_csf_basis": "own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC6.2"
    ],
    "pci_dss_4_0_1": [
     "8.2.6",
@@ -7230,6 +8610,9 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.2"
+   ],
    "pci_dss_4_0_1": [
     "8.2.6",
     "8.3.9"
@@ -7261,6 +8644,9 @@
    "nist_csf_basis": "own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC6.2"
    ],
    "pci_dss_4_0_1": [
     "8.2.6",
@@ -7294,6 +8680,9 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.2"
+   ],
    "pci_dss_4_0_1": [
     "8.2.6",
     "8.3.9"
@@ -7326,6 +8715,11 @@
    "nist_csf_basis": "official+own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC3.3",
+    "CC6.1",
+    "CC6.3"
    ],
    "pci_dss_4_0_1": [
     "2.2.2",
@@ -7362,6 +8756,11 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC3.3",
+    "CC6.1",
+    "CC6.3"
+   ],
    "pci_dss_4_0_1": [
     "2.2.2",
     "7.2.2",
@@ -7396,6 +8795,11 @@
    "nist_csf_basis": "official+own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC3.3",
+    "CC6.1",
+    "CC6.3"
    ],
    "pci_dss_4_0_1": [
     "2.2.2",
@@ -7432,6 +8836,11 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC3.3",
+    "CC6.1",
+    "CC6.3"
+   ],
    "pci_dss_4_0_1": [
     "2.2.2",
     "7.2.2",
@@ -7462,6 +8871,11 @@
    "nist_csf_basis": "own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC3.3",
+    "CC6.1",
+    "CC6.3"
    ],
    "pci_dss_4_0_1": [
     "2.2.2",
@@ -7498,6 +8912,11 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC3.3",
+    "CC6.1",
+    "CC6.3"
+   ],
    "pci_dss_4_0_1": [
     "2.2.2",
     "7.2.2",
@@ -7532,6 +8951,11 @@
    "nist_csf_basis": "official+own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC3.3",
+    "CC6.1",
+    "CC6.3"
    ],
    "pci_dss_4_0_1": [
     "2.2.2",
@@ -7568,6 +8992,11 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC3.3",
+    "CC6.1",
+    "CC6.3"
+   ],
    "pci_dss_4_0_1": [
     "2.2.2",
     "7.2.2",
@@ -7602,6 +9031,10 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.1",
+    "CC6.6"
+   ],
    "pci_dss_4_0_1": [
     "8.2.8",
     "2.2.6"
@@ -7633,6 +9066,9 @@
    "nist_csf_basis": "official+own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC6.1"
    ],
    "pci_dss_4_0_1": [
     "8.2.8",
@@ -7667,6 +9103,11 @@
    "nist_csf_basis": "official+own",
    "nis2": [
     "b"
+   ],
+   "soc2": [
+    "CC2.1",
+    "CC3.3",
+    "CC7.2"
    ],
    "pci_dss_4_0_1": [
     "10.2.1",
@@ -7707,6 +9148,11 @@
    "nist_csf_basis": "own",
    "nis2": [
     "b"
+   ],
+   "soc2": [
+    "CC2.1",
+    "CC3.3",
+    "CC7.2"
    ],
    "pci_dss_4_0_1": [
     "10.2.1",
@@ -7751,6 +9197,11 @@
    "nis2": [
     "b"
    ],
+   "soc2": [
+    "CC2.1",
+    "CC3.3",
+    "CC7.2"
+   ],
    "pci_dss_4_0_1": [
     "10.2.1",
     "10.2.2",
@@ -7791,6 +9242,11 @@
    "nist_csf_basis": "official+own",
    "nis2": [
     "b"
+   ],
+   "soc2": [
+    "CC2.1",
+    "CC3.3",
+    "CC7.2"
    ],
    "pci_dss_4_0_1": [
     "10.2.1",
@@ -7833,6 +9289,11 @@
    "nis2": [
     "b"
    ],
+   "soc2": [
+    "CC2.1",
+    "CC3.3",
+    "CC7.2"
+   ],
    "pci_dss_4_0_1": [
     "10.2.1",
     "10.2.2",
@@ -7873,6 +9334,11 @@
    "nist_csf_basis": "official+own",
    "nis2": [
     "b"
+   ],
+   "soc2": [
+    "CC2.1",
+    "CC3.3",
+    "CC7.2"
    ],
    "pci_dss_4_0_1": [
     "10.2.1",
@@ -7917,6 +9383,11 @@
    "nis2": [
     "b"
    ],
+   "soc2": [
+    "CC2.1",
+    "CC3.3",
+    "CC7.2"
+   ],
    "pci_dss_4_0_1": [
     "10.2.1",
     "10.2.2",
@@ -7958,6 +9429,11 @@
    "nis2": [
     "b"
    ],
+   "soc2": [
+    "CC2.1",
+    "CC3.3",
+    "CC7.2"
+   ],
    "pci_dss_4_0_1": [
     "10.2.1",
     "10.2.2",
@@ -7998,6 +9474,11 @@
    "nist_csf_basis": "official+own",
    "nis2": [
     "b"
+   ],
+   "soc2": [
+    "CC2.1",
+    "CC3.3",
+    "CC7.2"
    ],
    "pci_dss_4_0_1": [
     "10.2.1",
@@ -8043,6 +9524,11 @@
    "nis2": [
     "b"
    ],
+   "soc2": [
+    "CC2.1",
+    "CC3.3",
+    "CC7.2"
+   ],
    "pci_dss_4_0_1": [
     "10.2.1",
     "10.2.2",
@@ -8083,6 +9569,11 @@
    "nist_csf_basis": "official+own",
    "nis2": [
     "b"
+   ],
+   "soc2": [
+    "CC2.1",
+    "CC3.3",
+    "CC7.2"
    ],
    "pci_dss_4_0_1": [
     "10.2.1",
@@ -8125,6 +9616,9 @@
    "nis2": [
     "b"
    ],
+   "soc2": [
+    "CC7.2"
+   ],
    "pci_dss_4_0_1": [
     "10.2.1",
     "10.2.2",
@@ -8165,6 +9659,11 @@
    "nis2": [
     "b"
    ],
+   "soc2": [
+    "CC2.1",
+    "CC3.3",
+    "CC7.2"
+   ],
    "pci_dss_4_0_1": [
     "10.2.1",
     "10.2.2",
@@ -8204,6 +9703,11 @@
    "nist_csf_basis": "own",
    "nis2": [
     "b"
+   ],
+   "soc2": [
+    "CC2.1",
+    "CC3.3",
+    "CC7.2"
    ],
    "pci_dss_4_0_1": [
     "10.2.1",
@@ -8246,6 +9750,11 @@
    "nis2": [
     "b"
    ],
+   "soc2": [
+    "CC2.1",
+    "CC3.3",
+    "CC7.2"
+   ],
    "pci_dss_4_0_1": [
     "10.2.1",
     "10.2.2",
@@ -8286,6 +9795,9 @@
    "nis2": [
     "b"
    ],
+   "soc2": [
+    "CC7.2"
+   ],
    "pci_dss_4_0_1": [
     "10.3.4",
     "11.5.2"
@@ -8319,6 +9831,9 @@
    "nis2": [
     "b"
    ],
+   "soc2": [
+    "CC7.2"
+   ],
    "pci_dss_4_0_1": [
     "10.3.4",
     "11.5.2"
@@ -8351,6 +9866,9 @@
    "nist_csf_basis": "official+own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC6.1"
    ],
    "pci_dss_4_0_1": [
     "2.2.6",
@@ -8386,6 +9904,9 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.1"
+   ],
    "pci_dss_4_0_1": [
     "2.2.6",
     "7.2.1"
@@ -8419,6 +9940,9 @@
    "nist_csf_basis": "official+own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC6.1"
    ],
    "pci_dss_4_0_1": [
     "2.2.6",
@@ -8454,6 +9978,9 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.1"
+   ],
    "pci_dss_4_0_1": [
     "2.2.6",
     "7.2.1"
@@ -8487,6 +10014,9 @@
    "nist_csf_basis": "official+own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC6.1"
    ],
    "pci_dss_4_0_1": [
     "2.2.6",
@@ -8522,6 +10052,9 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.1"
+   ],
    "pci_dss_4_0_1": [
     "2.2.6",
     "7.2.1"
@@ -8555,6 +10088,9 @@
    "nist_csf_basis": "official+own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC6.1"
    ],
    "pci_dss_4_0_1": [
     "2.2.6",
@@ -8590,6 +10126,9 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.1"
+   ],
    "pci_dss_4_0_1": [
     "2.2.6",
     "7.2.1"
@@ -8623,6 +10162,9 @@
    "nist_csf_basis": "official+own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC6.1"
    ],
    "pci_dss_4_0_1": [
     "2.2.6",
@@ -8658,6 +10200,9 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.1"
+   ],
    "pci_dss_4_0_1": [
     "2.2.6",
     "7.2.1"
@@ -8692,6 +10237,9 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.1"
+   ],
    "pci_dss_4_0_1": [
     "2.2.6",
     "7.2.1"
@@ -8724,6 +10272,11 @@
    "nist_csf_basis": "official+own",
    "nis2": [
     "e"
+   ],
+   "soc2": [
+    "CC5.2",
+    "CC7.1",
+    "CC8.1"
    ],
    "pci_dss_4_0_1": [
     "2.2.6",
@@ -8758,6 +10311,9 @@
    "nist_csf_basis": "official+own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC6.1"
    ],
    "pci_dss_4_0_1": [
     "2.2.6",
@@ -8794,6 +10350,9 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.2"
+   ],
    "pci_dss_4_0_1": [
     "7.2.1",
     "8.2.1"
@@ -8827,6 +10386,9 @@
    "nist_csf_basis": "own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC6.2"
    ],
    "pci_dss_4_0_1": [
     "7.2.1",
@@ -8862,6 +10424,9 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.2"
+   ],
    "pci_dss_4_0_1": [
     "7.2.1",
     "8.2.1"
@@ -8896,6 +10461,9 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.2"
+   ],
    "pci_dss_4_0_1": [
     "7.2.1",
     "8.2.1"
@@ -8925,6 +10493,9 @@
    "nist_csf_basis": "own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC6.2"
    ],
    "pci_dss_4_0_1": [
     "7.2.1",
@@ -8956,6 +10527,9 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.2"
+   ],
    "pci_dss_4_0_1": [
     "7.2.1",
     "8.2.1"
@@ -8986,6 +10560,9 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.2"
+   ],
    "pci_dss_4_0_1": [
     "7.2.1",
     "8.2.1"
@@ -9015,6 +10592,9 @@
    "nist_csf_basis": "own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC6.2"
    ],
    "pci_dss_4_0_1": [
     "7.2.1",
@@ -9050,6 +10630,9 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.1"
+   ],
    "pci_dss_4_0_1": [
     "7.2.1",
     "8.2.1"
@@ -9084,6 +10667,9 @@
    "nis2": [
     "i"
    ],
+   "soc2": [
+    "CC6.1"
+   ],
    "pci_dss_4_0_1": [
     "7.2.1",
     "8.2.1"
@@ -9117,6 +10703,9 @@
    "nist_csf_basis": "official+own",
    "nis2": [
     "i"
+   ],
+   "soc2": [
+    "CC6.1"
    ],
    "pci_dss_4_0_1": [
     "7.2.1",

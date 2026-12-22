@@ -316,7 +316,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Compare site/ and isms-templates/ with their pinned content
+      - name: Compare isms-templates/ with its pinned content
         run: python3 -B tools/check_frozen.py
 
       - name: Install pinned gitleaks (checksum-verified)

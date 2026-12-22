@@ -285,14 +285,9 @@ class OscalAssessmentResultsTests(unittest.TestCase):
         synthetic_doc = oscal.build_assessment_results(
             reg, register_sha256=hashlib.sha256(reg_bytes).hexdigest()
         )
-        published_path = (
-            Path(__file__).resolve().parent.parent
-            / "site" / "assets" / "learning-artifacts" / "applied-oscal" / "assessment-results-sample.json"
-        )
-        published_doc = json.loads(published_path.read_text(encoding="utf-8"))
         sample_path = Path(__file__).resolve().parent / "sample" / "oscal-assessment-results.json"
         sample_doc = json.loads(sample_path.read_text(encoding="utf-8"))
-        documents = [("synthetic", synthetic_doc), ("sample", sample_doc), ("site-sample", published_doc)]
+        documents = [("synthetic", synthetic_doc), ("sample", sample_doc)]
         if "MCP_OSCAL_PATH" in os.environ:
             path = Path(os.environ["MCP_OSCAL_PATH"])
             documents.append(("mcp-policy-gate", json.loads(path.read_bytes())))

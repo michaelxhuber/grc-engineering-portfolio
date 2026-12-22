@@ -18,10 +18,10 @@ class FrozenFolderTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
-        for name in ("site/index.html", "isms-templates/a.md", "other.md"):
+        for name in ("isms-templates/a.md", "isms-templates/c.md", "other.md"):
             (self.root / name).parent.mkdir(exist_ok=True)
             (self.root / name).write_text("one\n", encoding="utf-8")
-        (self.root / "traceability.json").write_text('{"frozen_trees": {"site": "", "isms-templates": ""}}', encoding="utf-8")
+        (self.root / "traceability.json").write_text('{"frozen_trees": {"isms-templates": ""}}', encoding="utf-8")
         self.git("init", "-q")
         self.commit()
         check.update(self.root)
@@ -42,7 +42,7 @@ class FrozenFolderTests(unittest.TestCase):
         self.assertEqual([], check.problems(self.root))
 
     def test_changed_added_and_removed_files_fail(self):
-        def change(): (self.root / "site/index.html").write_text("two\n", encoding="utf-8")
+        def change(): (self.root / "isms-templates/c.md").write_text("two\n", encoding="utf-8")
         def add(): (self.root / "isms-templates/b.md").write_text("new\n", encoding="utf-8")
         def remove(): (self.root / "isms-templates/a.md").unlink()
         for action in (change, add, remove):
@@ -56,7 +56,7 @@ class FrozenFolderTests(unittest.TestCase):
                 self.assertEqual([], check.problems(self.root))
 
     def test_missing_or_partial_pins_fail(self):
-        for value in ({}, {"frozen_trees": {}}, {"frozen_trees": {"site": "0"}}, {"frozen_trees": []}):
+        for value in ({}, {"frozen_trees": {}}, {"frozen_trees": {"other": "0"}}, {"frozen_trees": []}):
             (self.root / "traceability.json").write_text(json.dumps(value), encoding="utf-8")
             with self.subTest(value=value):
                 self.assertTrue(check.problems(self.root))
