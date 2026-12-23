@@ -900,8 +900,8 @@
           },
           {
             "uuid": "b1ad1c4f-3206-5dec-803a-d4b7d278b56a",
-            "title": "A.8.12 results of the secret scan workflow: pass",
-            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.8.12 (Data leakage prevention): results of the secret scan workflow. It does not show whether the whole control is effective. CI secret scan on main: 1 of 1 repos passed (example-config: pass 5 h ago)",
+            "title": "A.8.12 results of the secret scan: pass",
+            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.8.12 (Data leakage prevention): results of the secret scan. It does not show whether the whole control is effective. CI secret scan on main: 1 of 1 repos passed (example-config: pass 5 h ago)",
             "props": [
               {
                 "name": "control-id",
@@ -933,7 +933,7 @@
             "target": {
               "type": "objective-id",
               "target-id": "A.8.12.secret-scan-runs",
-              "title": "A.8.12 results of the secret scan workflow",
+              "title": "A.8.12 results of the secret scan",
               "status": {
                 "state": "satisfied",
                 "reason": "pass"

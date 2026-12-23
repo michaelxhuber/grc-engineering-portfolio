@@ -178,6 +178,24 @@ def _extract_collect_controls(collect_path: pathlib.Path) -> list[tuple[str, str
     return rows
 
 
+def _extract_oscal_objectives(oscal_path: pathlib.Path) -> dict[str, str]:
+    """Extract {control_id: '<control_id>.<objective-slug>'} from oscal.py CONTROL_OBJECTIVES via AST."""
+    if not oscal_path.is_file():
+        return {}
+    tree = ast.parse(oscal_path.read_text(encoding="utf-8"), filename=str(oscal_path))
+    for node in tree.body:
+        target_name = ""
+        value = None
+        if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+            target_name, value = node.target.id, node.value
+        elif isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            target_name, value = node.targets[0].id, node.value
+        if target_name == "CONTROL_OBJECTIVES" and isinstance(value, ast.Dict):
+            raw = ast.literal_eval(value)
+            return {cid: f"{cid}.{spec[0]}" for cid, spec in raw.items()}
+    return {}
+
+
 def validate_traceability(
     root: pathlib.Path,
     artefacts_by_id: dict[str, dict[str, object]],
@@ -192,12 +210,26 @@ def validate_traceability(
     except json.JSONDecodeError as exc:
         return [f"traceability.json invalid JSON: {exc}"]
 
+    data_sources = data.get("data_sources")
+    if not isinstance(data_sources, dict):
+        problems.append("traceability.json: missing top-level 'data_sources' object")
+    else:
+        if set(data_sources) != VALID_DATA_SOURCES:
+            problems.append(
+                f"traceability.json: data_sources keys {sorted(data_sources)} must equal {sorted(VALID_DATA_SOURCES)}"
+            )
+        for key, desc in data_sources.items():
+            if not isinstance(desc, str) or not desc.strip():
+                problems.append(f"traceability.json: data_sources[{key!r}] must be a non-empty string")
+
     mappings = data.get("mappings")
     if not isinstance(mappings, list) or not mappings:
-        return ["traceability.json must contain a non-empty 'mappings' list"]
+        return problems + ["traceability.json must contain a non-empty 'mappings' list"]
 
     mapped_impls: set[str] = set()
     mapped_collect_controls: dict[str, str] = {}
+    mapped_collect_evidence: dict[str, str] = {}
+    seen_evidence_ids: set[str] = set()
 
     for idx, row in enumerate(mappings):
         label = f"traceability.json[{idx}]"
@@ -249,13 +281,23 @@ def validate_traceability(
             elif not _symbol_exists(target_path, symbol):
                 problems.append(f"{label}: {field} symbol {symbol!r} not found in {rel_file}")
 
+        ev_id = row["evidence_id"]
+        if ev_id in seen_evidence_ids:
+            problems.append(f"{label}: duplicate evidence_id {ev_id!r}")
+        seen_evidence_ids.add(ev_id)
+
         impl = row["implementation"]
         mapped_impls.add(impl)
         if impl.startswith("evidence-collector/collect.py:"):
             mapped_collect_controls[cid] = art["title"]
+            mapped_collect_evidence[cid] = ev_id
 
     # Reconcile every evidence-collector/collect.py CONTROLS entry
     collect_rows = _extract_collect_controls(root / "evidence-collector" / "collect.py")
+    oscal_path = root / "evidence-collector" / "oscal.py"
+    oscal_objectives = _extract_oscal_objectives(oscal_path)
+    if oscal_path.is_file() and not oscal_objectives:
+        problems.append("traceability.json: could not read CONTROL_OBJECTIVES from evidence-collector/oscal.py")
     for cid, fn_name, tpl_title in collect_rows:
         expected_impl = f"evidence-collector/collect.py:{fn_name}"
         if expected_impl not in mapped_impls:
@@ -265,6 +307,13 @@ def validate_traceability(
                 f"traceability.json: {cid} template mismatch between collect.py ({tpl_title!r}) "
                 f"and traceability artefact ({mapped_collect_controls.get(cid)!r})"
             )
+        if oscal_objectives and cid in mapped_collect_evidence:
+            expected_ev = oscal_objectives.get(cid)
+            if mapped_collect_evidence[cid] != expected_ev:
+                problems.append(
+                    f"traceability.json: {cid} evidence_id {mapped_collect_evidence[cid]!r} "
+                    f"does not match oscal.py target-id {expected_ev!r}"
+                )
 
     # Reconcile every non-test Rego policy in engineering/compliance-pipeline/policies/
     policy_dir = root / "engineering" / "compliance-pipeline" / "policies"

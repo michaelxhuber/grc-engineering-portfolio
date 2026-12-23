@@ -253,7 +253,7 @@
       "control_id": "A.5.18",
       "operation": "Flag active IAM access keys that were not used for 90 days",
       "implementation": "engineering/grc-labs/iam-audit/iam_audit/evaluate.py:_users",
-      "test": "engineering/grc-labs/iam-audit/tests/test_evaluate.py:test_future_creation_and_use_dates_do_not_pass_age_checks",
+      "test": "engineering/grc-labs/iam-audit/tests/test_evaluate.py:test_access_key_unused_for_90_days_fails_and_within_90_days_passes",
       "evidence_id": "IAM-003",
       "coverage": "partial",
       "data_source": "synthetic"

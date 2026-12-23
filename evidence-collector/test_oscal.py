@@ -71,13 +71,41 @@ class OscalAssessmentResultsTests(unittest.TestCase):
         trace = json.loads((Path(__file__).resolve().parents[1] / "traceability.json").read_text(encoding="utf-8"))
         recorded = {r["control_id"]: r["evidence_id"] for r in trace["mappings"]
                     if r["implementation"].startswith("evidence-collector/")}
-        self.assertEqual(recorded, {f["props"][0]["value"]: f["target"]["target-id"] for f in result["findings"]})
+        emitted = {
+            {p["name"]: p["value"] for p in f["props"]}["control-id"]: f["target"]["target-id"]
+            for f in result["findings"]
+        }
+        self.assertEqual(recorded, emitted)
 
     def test_no_output_says_that_a_control_passed(self):
         """A check covers part of a control, so the outputs count checks and state the limit."""
-        claim = re.compile(r"\bcontrols?\b[^.|<>\n]{0,20}\b(?:pass(?:es|ed)?|satisfied|met|compliant)\b"
-                           r"|% of checks|controls-(?:total|pass|fail|stale)", re.I)
-        self.assertRegex("13 of 14 controls satisfied", claim)
+        claim = re.compile(
+            r"\bcontrols?\b[^.|<>\n]{0,20}\b(?:pass(?:es|ed)?|satisfied|met|compliant)\b"
+            r"|\b(?:pass(?:ed|ing)|satisfied|met|compliant)\b[^.|<>\n]{0,20}\bcontrols?\b"
+            r"|\b\d+\s*%\s*(?:of\s+(?:checks|controls)\b|pass(?:ed)?|satisfied|compliant)"
+            r"|% of checks|controls-(?:total|pass|fail|stale)",
+            re.I,
+        )
+        for bad_phrase in (
+            "13 of 14 controls satisfied",
+            "All 14 controls pass",
+            "13 satisfied controls",
+            "14 passed controls",
+            "COMPLIANT CONTROL",
+            "50 % of checks passed",
+            "100% passed",
+            "controls-pass",
+        ):
+            with self.subTest(bad_phrase=bad_phrase):
+                self.assertRegex(bad_phrase, claim)
+        for ok_phrase in (
+            "The checks test parts of 14 Annex A controls. A pass does not show that a whole control is effective.",
+            "13 of 14 checks passed (1 fail, 0 stale).",
+            "Each check tests part of a control. A pass does not show that the whole control is effective.",
+            "Wrote 14 checks: A.8.32 pass, A.8.29 pass",
+        ):
+            with self.subTest(ok_phrase=ok_phrase):
+                self.assertNotRegex(ok_phrase, claim)
         for all_pass in (True, False):
             register = _sample_register()
             if all_pass:
@@ -91,9 +119,22 @@ class OscalAssessmentResultsTests(unittest.TestCase):
                 (out / "history.log").write_text(history, encoding="utf-8")
                 dashboard.build(out)
                 now = dt.datetime.fromisoformat("2026-12-04T09:30:00+00:00")
-                with mock.patch.object(collect, "STATE", out), mock.patch.object(collect, "NOW", now):
-                    page = collect.markdown(register)
+                buf = io.StringIO()
+                with (
+                    mock.patch.object(collect, "STATE", out),
+                    mock.patch.object(collect, "OUT", out),
+                    mock.patch.object(collect, "NOW", now),
+                    mock.patch.object(collect, "collect", return_value=register),
+                    mock.patch.object(collect, "OSCAL", False),
+                    mock.patch.object(collect, "SBOM", False),
+                    mock.patch.object(collect, "HISTORY", False),
+                    mock.patch("sys.stdout", buf),
+                ):
+                    self.assertEqual(0, collect.main([]))
+                page = (out / "Evidence register.md").read_text(encoding="utf-8")
                 self.assertIn("checks passed in every run", page)
+                self.assertNotRegex(buf.getvalue(), claim)
+                self.assertIn("checks:", buf.getvalue())
                 texts = {
                     "markdown": page,
                     "dashboard": (out / "dashboard.html").read_text(encoding="utf-8"),
@@ -102,6 +143,8 @@ class OscalAssessmentResultsTests(unittest.TestCase):
                 for name, text in texts.items():
                     self.assertIsNone(claim.search(text), name)
                     self.assertIn("does not show that", text, name)
+        sample_oscal = (Path(__file__).resolve().parent / "sample" / "oscal-assessment-results.json").read_text(encoding="utf-8")
+        self.assertIsNone(claim.search(sample_oscal), "sample/oscal-assessment-results.json")
 
     def test_builds_valid_oscal_122_document_with_referential_integrity(self):
         reg = _sample_register()

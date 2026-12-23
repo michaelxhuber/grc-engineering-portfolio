@@ -127,7 +127,35 @@ class TraceabilityValidationTests(unittest.TestCase):
                 for wrong in {"live", "synthetic", "historical", "real", None} - {right}:
                     with self.subTest(evidence_id=evidence_id, data_source=wrong):
                         self.assertTrue(source_problems(evidence_id, wrong))
-            self.assertEqual(vt.VALID_DATA_SOURCES, set(trace["data_sources"]))
+
+            # Top-level data_sources legend must match VALID_DATA_SOURCES with non-empty descriptions.
+            legend_mutations = (
+                ("missing legend", lambda d: d.pop("data_sources")),
+                ("missing key", lambda d: d["data_sources"].pop("live")),
+                ("extra key", lambda d: d["data_sources"].__setitem__("extra", "nope")),
+                ("blank description", lambda d: d["data_sources"].__setitem__("live", "   ")),
+                ("non-string description", lambda d: d["data_sources"].__setitem__("live", 42)),
+            )
+            for label, mutate in legend_mutations:
+                with self.subTest(legend=label):
+                    mutated = copy.deepcopy(trace)
+                    mutate(mutated)
+                    (root / "traceability.json").write_text(json.dumps(mutated), encoding="utf-8")
+                    problems = vt.validate_traceability(root, artefacts)
+                    self.assertTrue(any("data_sources" in p for p in problems), problems)
+
+            # Duplicate evidence_id and collector evidence_id mismatch with oscal.py must fail.
+            dup = copy.deepcopy(trace)
+            dup["mappings"][index["IAM-008"]]["evidence_id"] = "IAM-010"
+            (root / "traceability.json").write_text(json.dumps(dup), encoding="utf-8")
+            problems = vt.validate_traceability(root, artefacts)
+            self.assertTrue(any("duplicate evidence_id" in p for p in problems), problems)
+
+            stale_ev = copy.deepcopy(trace)
+            stale_ev["mappings"][index["A.8.24.tls-certificates"]]["evidence_id"] = "A.8.24_obj"
+            (root / "traceability.json").write_text(json.dumps(stale_ev), encoding="utf-8")
+            problems = vt.validate_traceability(root, artefacts)
+            self.assertTrue(any("does not match oscal.py target-id" in p for p in problems), problems)
 
     def test_framework_patterns_accept_valid_soc2_and_iso42001_and_reject_titles_and_prose(self) -> None:
         soc2 = vt.FRAMEWORK_PATTERNS["SOC 2"]

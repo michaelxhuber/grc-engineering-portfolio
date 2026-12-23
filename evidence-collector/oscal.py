@@ -69,7 +69,7 @@ CONTROL_METHODS: dict[str, list[str]] = {
 CONTROL_OBJECTIVES: dict[str, tuple[str, str]] = {
     "A.8.32": ("pull-request-records", "pull request records for commits on main"),
     "A.8.29": ("ci-test-runs", "results of the CI test workflow"),
-    "A.8.12": ("secret-scan-runs", "results of the secret scan workflow"),
+    "A.8.12": ("secret-scan-runs", "results of the secret scan"),
     "A.8.20": ("firewall-and-listeners", "firewall configuration and public listeners"),
     "A.8.24": ("tls-certificates", "trust and expiry of served TLS certificates"),
     "A.8.9": ("tracked-systemd-units", "configuration repository CI and names of installed systemd units"),
