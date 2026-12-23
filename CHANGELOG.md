@@ -2,7 +2,7 @@
 
 All notable changes to this portfolio are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
-## [1.13.0] - 2026-12-23
+## [Unreleased]
 
 ### Added
 - Every entry in [`traceability.json`](traceability.json) now has a `data_source`: `live`, `synthetic` or `historical`. CI rejects an entry without one, and only the evidence collector's checks can be `live`.

@@ -49,7 +49,7 @@ CI (`.github/workflows/checks.yml`) runs the same checks on every pull request, 
 - **Framework mappings.** To find templates for a requirement, read `portfolio/framework-mappings.json` or run `python3 tools/framework_mappings.py --id "ISO 27002" 8.13`. The file is generated: after an agreed change to a template mapping, run `python3 tools/framework_mappings.py --update`.
 - **Write for public readers.** Docs, code comments and PR text in this repository are read by people outside it. Describe only what is in this repository; don't mention other repositories, hosts or internal workflows. `tools/private_mentions.py` finds many of these, in files as well as in commits and pull request texts. It stores the names as hashes. Don't write such a name down to explain a finding.
 - **Keep the counts true.** If you add tests, templates or controls, update the numbers in `README.md`, `evidence-collector/README.md` and `llms.txt`.
-- **Changelog.** Add a line under a new version in `CHANGELOG.md` for every user-visible change. Versions follow Semantic Versioning.
+- **Changelog.** Add a line under `## [Unreleased]` in `CHANGELOG.md` for every user-visible change. Cut a numbered version heading and Git tag only when shipping a release, following Semantic Versioning and the release checklist in [QA.md](QA.md).
 
 ## Commits
 
@@ -68,7 +68,7 @@ If a commit breaks a rule, fix it before you push. If you have already pushed it
 ## Pull requests
 
 - **Branch:** a type prefix and a short slug, for example `docs/readme-walkthrough-video`, `fix/collector-metric-prefix` or `feat/mcp-policy-gate-proxy`. Use `docs/`, `fix/`, `feat/`, `test/` or `chore/`. Don't name branches after the agent (`claude/`, `agy/`, `codex/`).
-- **Title:** an imperative sentence in sentence case. Add the version in parentheses when the PR ships one, for example `(v1.3.2)`.
+- **Title:** an imperative sentence in sentence case. Leave out a version number on normal PRs; add one in parentheses at the end only when the PR ships a release, for example `(v1.3.2)`.
 - **Body:** a short summary of what changed and why, then `## Verification` with what you ran and the results.
 - **Label:** add one of `documentation`, `bug`, `enhancement`, `evidence-collector` or `accessibility` when you open the PR.
 - Keep each pull request to one change. Link an issue (`Fixes #N`) and say how to reproduce a bug.
