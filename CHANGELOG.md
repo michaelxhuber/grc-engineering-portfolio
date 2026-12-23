@@ -12,6 +12,7 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 
 ### Fixed
 - Corrected the framework mapping of 51 templates. Every ID existed, but some didn't fit the text of the template. For example, eight templates about in-house development or access cited NIS2 Article 21(3), which is about suppliers. The capacity templates cited NIST CSF network monitoring instead of PR.IR-04, which covers capacity.
+- The Statement of Applicability now states 79 mapped control artefacts instead of 78, because Network Architecture Documentation Control gained an ISO 27002 mapping. A test compares the number with the mappings.
 - The GRC automation lab now cites ISO 22301 8.5 for continuity exercises, SOC 2 CC6.2 for access provisioning and CC6.3 for privileged access reviews.
 
 ## [1.11.1] - 2026-12-23

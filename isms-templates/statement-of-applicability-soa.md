@@ -196,7 +196,7 @@ The status shows implementation, not effectiveness. The test procedure in each c
 
 ### Control Library and Risk Traceability
 
-The control library has 78 control artefacts with ISO 27002 mappings in themes 5 to 8. Together, these mappings cover all 93 Annex A controls. This is the intended mapping of the control library. It is not one artefact for each control.
+The control library has 79 control artefacts with ISO 27002 mappings in themes 5 to 8. Together, these mappings cover all 93 Annex A controls. This is the intended mapping of the control library. It is not one artefact for each control.
 
 One artefact can cover several controls, and one control can appear on more than one artefact. This overlap is intended. Examples:
 

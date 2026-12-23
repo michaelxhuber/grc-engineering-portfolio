@@ -140,6 +140,13 @@ class MappingFileTests(unittest.TestCase):
         self.assertEqual(fm.render(fm.build()), (ROOT / fm.DATA).read_text(encoding="utf-8"))
         self.assertEqual(set(PATTERNS), set(self.data["frameworks"]))
 
+    def test_soa_states_the_number_of_mapped_controls(self):
+        text = (ROOT / "isms-templates/statement-of-applicability-soa.md").read_text(encoding="utf-8")
+        stated = re.search(r"has (\d+) control artefacts with ISO 27002 mappings", text)
+        self.assertIsNotNone(stated)
+        mapped = [t for t in self.data["templates"] if t["type"] == "control" and "ISO 27002" in t["mappings"]]
+        self.assertEqual(len(mapped), int(stated[1]))
+
     def test_a_changed_mapping_is_noticed(self):
         changed = json.loads(json.dumps(self.data))
         changed["templates"][0]["mappings"]["ISO 27002"].append("8.34")
