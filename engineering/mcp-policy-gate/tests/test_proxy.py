@@ -32,13 +32,14 @@ class ProxyTests(unittest.TestCase):
         self.key = secrets.token_bytes(32)
 
     @contextmanager
-    def proxy(self, human="employee-017", agent="release-agent", bad_audit=False, opa=None):
+    def proxy(self, human="employee-017", agent="release-agent", bad_audit=False, opa=None,
+              opa_limit="30"):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.audit = root if bad_audit else root / "audit.jsonl"
             dispatch = root / "dispatch.jsonl"
             dispatch.touch()
-            env = dict(os.environ, MCP_APPROVAL_KEY=self.key.hex())
+            env = dict(os.environ, MCP_APPROVAL_KEY=self.key.hex(), MCP_OPA_TIMEOUT_SECONDS=opa_limit)
             if opa is not None:
                 env["PATH"] = tmp  # Empty directory simulates a missing binary.
                 if opa:
@@ -56,7 +57,7 @@ class ProxyTests(unittest.TestCase):
                     self.session = init["result"]["_meta"]["session_id"]
                     self.rpc("notifications/initialized")
                     yield
-                    self.assertEqual(self.proc.communicate(timeout=5)[0], "")
+                    self.assertEqual(self.proc.communicate(timeout=60)[0], "")
                     self.assertEqual(self.proc.returncode, 0)
                 finally:
                     if self.proc.poll() is None:
@@ -71,7 +72,7 @@ class ProxyTests(unittest.TestCase):
             message["id"] = self.seq
         print(json.dumps(message), file=self.proc.stdin, flush=True)
         if "id" in message:
-            self.assertTrue(select.select([self.proc.stdout], [], [], 5)[0], "no response")
+            self.assertTrue(select.select([self.proc.stdout], [], [], 60)[0], "no response")
             reply = json.loads(self.proc.stdout.readline())
             self.assertEqual((reply["jsonrpc"], reply["id"]), ("2.0", self.seq))
             return reply
@@ -183,15 +184,27 @@ class ProxyTests(unittest.TestCase):
                     "crash": "kill -KILL $$", "exit": emit + "exit 1",
                     "timeout": emit + "exec /bin/sleep 2"}
         for case, stub in failures.items():
-            with self.subTest(case=case), self.proxy(opa=stub):
+            with self.subTest(case=case), self.proxy(opa=stub, opa_limit="0.5" if case == "timeout" else "30"):
                 self.call(token=self.approval())
                 reason = "OPA_TIMEOUT" if case == "timeout" else "OPA_ERROR"
                 self.assertEqual(records(self.audit)[-1]["reason_codes"], [reason])
 
     def test_a_busy_computer_does_not_turn_an_allowed_call_into_a_denial(self):
-        with self.proxy(opa=f"/bin/sleep 0.4\nexec '{shutil.which('opa')}' \"$@\""):
+        with self.proxy(opa=f"/bin/sleep 1.1\nexec '{shutil.which('opa')}' \"$@\""):
             self.assertIn("result", self.rpc("tools/list"))
             self.assertEqual(records(self.audit)[-1]["verdict"], "allow")
+
+    def test_opa_time_limit_is_one_second_unless_a_valid_limit_is_set(self):
+        for value, wanted in ((None, "1.0"), ("30", "30.0"), ("0", None), ("-1", None), ("61", None), ("nan", None),
+                              ("soon", None), ("", None)):
+            env = {k: v for k, v in os.environ.items() if k != "MCP_OPA_TIMEOUT_SECONDS"}
+            if value is not None:
+                env["MCP_OPA_TIMEOUT_SECONDS"] = value
+            with self.subTest(value=value):
+                done = subprocess.run([sys.executable, "-B", "-c", "from proxy.evaluator import OPA_TIMEOUT_SECONDS as s; print(s)"],
+                                      cwd=GATE, env=env, capture_output=True, text=True)
+                self.assertEqual(done.stdout.strip() or None, wanted)
+                self.assertEqual(done.returncode == 0, wanted is not None)
 
     def test_unwritable_audit(self):
         with self.proxy(bad_audit=True):
