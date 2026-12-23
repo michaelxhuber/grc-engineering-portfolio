@@ -190,6 +190,27 @@ class ReviewTests(unittest.TestCase):
         self.host.answers["apt-config"] = CONFIG + SAFE + 'Dir::Bin::methods "/usr/lib/apt/methods";\nRootDir "";\n'
         self.assertEqual(0, self.review()[0])
 
+    def test_every_value_of_a_repeated_setting_is_compared(self):
+        last = 'Acquire::gpgv::Options:: "--last";\n'
+        self.host.answers["apt-config"] = CONFIG + SAFE + last
+        self.approve()
+        self.host.answers["apt-config"] = CONFIG + SAFE + 'Acquire::gpgv::Options:: "--new";\n' + last
+        self.assert_change("package_sources", "--new")
+        self.host.answers["apt-config"] = 'Dir::Etc "/other";\n' + CONFIG + SAFE + last
+        self.assert_no_review("unusual place")
+
+    def test_a_missing_or_empty_key_is_no_review(self):
+        self.approve()
+        for name in ("usr/share/keyrings/editor.gpg", "etc/apt/keyrings/vendor.asc"):
+            with self.subTest(name=name):
+                path = self.host.root / name
+                content = path.read_text(encoding="utf-8")
+                path.write_text("", encoding="utf-8")
+                self.assert_no_review("is empty")
+                path.unlink()
+                self.assert_no_review("")
+                path.write_text(content, encoding="utf-8")
+
     def test_unusual_fields_of_a_source_are_not_dropped(self):
         path = "etc/apt/sources.list.d/new.sources"
         block = "Types: deb\nURIs: https://new.example.org\nSuites: stable\n"

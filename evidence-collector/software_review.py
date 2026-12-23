@@ -128,10 +128,11 @@ def source_entries(path):
 def package_sources(owned):
     """Where apt gets packages from, which keys it trusts, and settings that weaken or replace its signature checks."""
     config = host.output("apt-config", "dump")
-    settings = dict(re.findall(r'^(\S+) "(.*)";$', config, flags=re.MULTILINE))
-    if any(settings.get(name) != value for name, value in APT_PLACES.items()):
+    # Pairs, not a mapping: a setting with several values has one line for each of them.
+    settings = re.findall(r'^(\S+) "(.*)";$', config, flags=re.MULTILINE)
+    if any([value for name, value in settings if name == place] != [usual_value] for place, usual_value in APT_PLACES.items()):
         raise ValueError("apt reads its sources from an unusual place")
-    found = {f"{name} = {value}": "apt setting" if REPLACED.fullmatch(name) else "unsafe apt setting" for name, value in settings.items()
+    found = {f"{name} = {value}": "apt setting" if REPLACED.fullmatch(name) else "unsafe apt setting" for name, value in settings
              if (SWITCHED_ON.fullmatch(name) and value.lower() not in OFF)
              or (SWITCHED_OFF.fullmatch(name) and value.lower() in OFF[1:])
              or (REPLACED.fullmatch(name) and value and USUAL_SETTINGS.get(name) != value)}
@@ -149,9 +150,12 @@ def package_sources(owned):
     if not sources:
         raise ValueError("apt has no package source")
     for path in keys:
+        content = path.read_bytes()  # an error if the key is gone, whoever owns it
+        if not content:
+            raise ValueError(f"{name_of(path)} is empty")
         package = owned.get(name_of(path))
         # An update of the package may replace its key. Any other key is compared.
-        right = f"key from package {package}" if package else f"key {host.fingerprint([path.read_bytes().hex()])}"
+        right = f"key from package {package}" if package else f"key {host.fingerprint([content.hex()])}"
         found[name_of(path)] = host.note(right, path)
     return found
 
