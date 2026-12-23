@@ -27,6 +27,7 @@ As a systemd service, set `NoNewPrivileges=yes` and `User=`, and pass the settin
 |---|---|
 | A.8.32 | `ISMS_CHANGE_REPO` and a second person with write access who approves each pull request. GitHub answers the question about a reviewer's access only if the token has `Metadata: Read` and belongs to an account with push access to `ISMS_CHANGE_REPO`. Otherwise it returns HTTP 403, and the check fails. GitHub doesn't let authors approve their own pull requests, so a project with one maintainer can't get that approval. Such a project can set `ISMS_CHANGE_OWNER_MERGE` to the maintainer's login and document it as a compensating control: a pull request without an approval then counts only if that account merged it after every check on its final commit had passed. That proves less than an independent review, so record the deviation and its review date. Fine-grained personal access tokens cannot grant Checks read access; when `/check-runs` returns HTTP 403 for a fine-grained token, the collector falls back to Actions workflow runs and Commit Statuses (grant `Actions: Read` and `Commit statuses: Read`). |
 | A.8.29 | `ISMS_CHANGE_REPO` or `ISMS_TEST_REPO`, with a GitHub Actions workflow that contains the job `ISMS_TEST_JOB` |
+| A.8.4 | `ISMS_ACCESS_REQUIRED_CHECKS`, `ISMS_ACCESS_STAMP`, and `ISMS_CHANGE_REPO` or `ISMS_ACCESS_REPO`. The repository needs a ruleset for `main`. |
 | A.8.12 | `ISMS_DLP_REPOS`, or `ISMS_LEAK_GATE` together with a local checkout |
 | A.8.20 | Tailscale with at least one Serve endpoint, `ss`, and UFW with a default inbound policy of deny or reject. Other firewalls and VPNs aren't supported. |
 | A.8.24 | Tailscale with at least one Serve endpoint. The check connects to each one. |
@@ -55,7 +56,7 @@ As a systemd service, set `NoNewPrivileges=yes` and `User=`, and pass the settin
 | `ISMS_TREND_DAYS` | `7` | Days shown in the trend |
 | `ISMS_REGISTER_TOPICS` | `[]` | YAML value for the page's `topics` field |
 
-### Repositories (A.8.32, A.8.29, A.8.12, A.8.9)
+### Repositories (A.8.32, A.8.29, A.8.4, A.8.12, A.8.9)
 
 | Setting | Default | Meaning |
 |---|---|---|
@@ -66,6 +67,10 @@ As a systemd service, set `NoNewPrivileges=yes` and `User=`, and pass the settin
 | `ISMS_TEST_REPO` | not set | Repository for A.8.29, if not `ISMS_CHANGE_REPO` |
 | `ISMS_TEST_WORKFLOW` | not set | Workflow for A.8.29, if not `ISMS_CI_WORKFLOW` |
 | `ISMS_TEST_JOB` | `tests` | Job that must have passed. An empty string accepts any green run. |
+| `ISMS_ACCESS_REPO` | not set | Repository for A.8.4, if not `ISMS_CHANGE_REPO` |
+| `ISMS_ACCESS_REQUIRED_CHECKS` | not set | Comma-separated names of the checks that `main` must require |
+| `ISMS_ACCESS_STAMP` | not set | Result of the owner's access review, written by `access_review.py` |
+| `ISMS_ACCESS_STAMP_MAX_DAYS` | `92` | Highest age of that review |
 | `ISMS_CONFIG_REPO` | not set | Repository with the server configuration, for A.8.9 |
 | `ISMS_UNIT_DIR` | `/etc/systemd/system` | Folder with the units added on this host |
 | `ISMS_DLP_REPOS` | not set | Comma-separated `owner/name:workflow[:job]` entries with secret scans |

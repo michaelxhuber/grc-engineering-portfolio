@@ -1,6 +1,6 @@
 {
   "assessment-results": {
-    "uuid": "077b3e57-bf71-54dc-9099-99e4956bf5da",
+    "uuid": "5c115959-4402-5cf6-be38-412563f0e5bb",
     "metadata": {
       "title": "Synthetic example host Automated Assessment Results (ISO/IEC 27001:2022)",
       "published": "2026-01-15T12:00:00Z",
@@ -40,9 +40,9 @@
     },
     "results": [
       {
-        "uuid": "d8a7693d-8e60-578a-a02e-9e2985c35b53",
+        "uuid": "183b3f17-8fe8-5120-a443-fff8d7e06632",
         "title": "ISO/IEC 27001:2022 Annex A Automated Checks",
-        "description": "Automated checks for parts of ISO/IEC 27001:2022 Annex A controls at 2026-01-15T12:00:00Z: 13 of 14 checks passed (1 fail, 0 stale). A passed check does not show that the whole control is effective.",
+        "description": "Automated checks for parts of ISO/IEC 27001:2022 Annex A controls at 2026-01-15T12:00:00Z: 14 of 15 checks passed (1 fail, 0 stale). A passed check does not show that the whole control is effective.",
         "start": "2026-01-15T12:00:00Z",
         "end": "2026-01-15T12:00:00Z",
         "props": [
@@ -52,11 +52,11 @@
           },
           {
             "name": "checks-total",
-            "value": "14"
+            "value": "15"
           },
           {
             "name": "checks-pass",
-            "value": "13"
+            "value": "14"
           },
           {
             "name": "checks-fail",
@@ -97,6 +97,9 @@
                 },
                 {
                   "control-id": "A.8.29"
+                },
+                {
+                  "control-id": "A.8.4"
                 },
                 {
                   "control-id": "A.8.12"
@@ -232,6 +235,53 @@
             ],
             "collected": "2026-01-15T07:00:00Z",
             "expires": "2026-01-22T07:00:00Z"
+          },
+          {
+            "uuid": "087ca2dc-c887-5343-837f-2c9fc2c0e80a",
+            "title": "A.8.4 Access to source code automated check",
+            "description": "main: pull request required, force push blocked, deletion blocked, 1 named checks required; access review 20 days ago: 2 collaborators, 0 open invitations, 1 deploy keys, 0 bypass actors; 0 differences from the approved list",
+            "props": [
+              {
+                "name": "control-id",
+                "value": "A.8.4"
+              },
+              {
+                "name": "collector-status",
+                "value": "pass"
+              },
+              {
+                "name": "freshness-window-hours",
+                "value": "24"
+              },
+              {
+                "name": "applies-template",
+                "value": "Source Code Access Management"
+              }
+            ],
+            "methods": [
+              "EXAMINE"
+            ],
+            "types": [
+              "control-objective"
+            ],
+            "origins": [
+              {
+                "actors": [
+                  {
+                    "type": "assessment-platform",
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
+                  }
+                ]
+              }
+            ],
+            "relevant-evidence": [
+              {
+                "href": "#5612cab5-54f2-568d-876a-1a2260d1b97f",
+                "description": "Control A.8.4 (Access to source code) record in evidence-register.json; applies template Source Code Access Management."
+              }
+            ],
+            "collected": "2026-01-15T12:00:00Z",
+            "expires": "2026-01-16T12:00:00Z"
           },
           {
             "uuid": "f3499fdb-0039-5f9d-ad6e-d1789d7fb3a4",
@@ -899,6 +949,53 @@
             ]
           },
           {
+            "uuid": "0fc0068c-3b2c-530f-a167-0928a608d3fa",
+            "title": "A.8.4 rules on the main branch and the owner's access review: pass",
+            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.8.4 (Access to source code): rules on the main branch and the owner's access review. It does not show whether the whole control is effective. main: pull request required, force push blocked, deletion blocked, 1 named checks required; access review 20 days ago: 2 collaborators, 0 open invitations, 1 deploy keys, 0 bypass actors; 0 differences from the approved list",
+            "props": [
+              {
+                "name": "control-id",
+                "value": "A.8.4"
+              },
+              {
+                "name": "collector-status",
+                "value": "pass"
+              },
+              {
+                "name": "coverage",
+                "value": "partial"
+              },
+              {
+                "name": "applies-template",
+                "value": "Source Code Access Management"
+              }
+            ],
+            "origins": [
+              {
+                "actors": [
+                  {
+                    "type": "assessment-platform",
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
+                  }
+                ]
+              }
+            ],
+            "target": {
+              "type": "objective-id",
+              "target-id": "A.8.4.main-rules-and-access-review",
+              "title": "A.8.4 rules on the main branch and the owner's access review",
+              "status": {
+                "state": "satisfied",
+                "reason": "pass"
+              }
+            },
+            "related-observations": [
+              {
+                "observation-uuid": "087ca2dc-c887-5343-837f-2c9fc2c0e80a"
+              }
+            ]
+          },
+          {
             "uuid": "b1ad1c4f-3206-5dec-803a-d4b7d278b56a",
             "title": "A.8.12 results of the secret scan: pass",
             "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.8.12 (Data leakage prevention): results of the secret scan. It does not show whether the whole control is effective. CI secret scan on main: 1 of 1 repos passed (example-config: pass 5 h ago)",
@@ -1493,7 +1590,7 @@
               "hashes": [
                 {
                   "algorithm": "SHA-256",
-                  "value": "45c350b13bd1e665ad7ed3ce5f8216a52d01a9c2f5c90c80a2f89fa664a55d1b"
+                  "value": "9f838b7a17465ce957d61fc98bf35ee6ffa2bc152b1c60145f3d190b1a236457"
                 }
               ]
             }

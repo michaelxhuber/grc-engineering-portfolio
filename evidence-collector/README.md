@@ -1,8 +1,8 @@
 # Evidence collector and NIST OSCAL 1.2.2 generator (case study)
 
-A standard-library Python collector that checks parts of 14 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
+A standard-library Python collector that checks parts of 15 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
 
-The 171 collector tests use fixtures. Running them requires no access to the systems being assessed.
+The 185 collector tests use fixtures. Running them requires no access to the systems being assessed.
 
 The collector needs Linux and the Python version named in the [configuration guide](CONFIGURATION.md), which lists every setting and what each check needs. The [sample](sample/) shows its output for an invented host.
 
@@ -22,6 +22,7 @@ A check tests one part of a control. A pass doesn't show that the whole control 
 |---|---|
 | `A.8.32` Change management | Does each first-parent commit on `main` match a merged PR with an independent approval of its final head by someone with write access? |
 | `A.8.29` Security testing | Did the configured test job succeed in every completed, non-cancelled run of the selected workflow on `main` over the last 7 days? |
+| `A.8.4` Access to source code | Do active rules protect `main`, and did the owner's last access review find only approved access? |
 | `A.8.12` Data leakage prevention | Are tracked files and CI secret-scan runs free of secrets, hostnames, IPs, paths, or private emails? |
 | `A.8.20` Networks security | Does the UFW configuration enable a deny-by-default inbound policy, with only allowed public TCP listeners and no public Funnel entries? |
 | `A.8.24` Use of cryptography | Do served TLS certificates verify and remain valid for at least 14 days? |
@@ -45,6 +46,19 @@ The optional merge audit checks for failures of `ISMS_MERGE_AUDIT_JOB` (default 
 
 A project with one maintainer can't get an independent approval on GitHub. With `ISMS_CHANGE_OWNER_MERGE` set to the maintainer's login, a pull request without one still counts if that account merged it and the latest run of every check on its final commit had passed before the merge. A check already running at merge time must have finished successfully by then. Checks started afterward are excluded. At least one check must succeed. Neutral or skipped checks cannot establish success on their own. The detail line reports these pull requests separately, because a merge after green checks proves less than a second reviewer: it can't show who wrote the change. GitHub fine-grained personal access tokens cannot grant Checks read access and fail the check-runs endpoint with HTTP 403. When that happens, the collector falls back to GitHub Actions workflow runs and commit statuses for the final commit and notes this in the detail line; standalone third-party GitHub App check runs that do not publish via Actions or commit statuses cannot be verified through that fallback.
 
+**Source code access (A.8.4).** The check has two parts, and each has its own time limit.
+
+- **Every run:** the collector reads the rules that GitHub enforces on `main`. Pull requests and the checks named in `ISMS_ACCESS_REQUIRED_CHECKS` must be required, and force pushes and deletion must be blocked. The check reads rulesets, not classic branch protection. If GitHub offers no rulesets for the repository, for example for a private one on a free plan, the check fails.
+- **Every quarter:** the owner runs [`access_review.py`](access_review.py). It compares collaborators, open invitations, deploy keys and the actors that may bypass the rules with an approved list. Reading them needs administration rights, which the collector shouldn't have. The collector gets only the result as a stamp with counts and no names. The review counts for 92 days by default. After that, the check is `stale` if everything else still passes.
+
+```bash
+python3 access_review.py --repo example-org/example-config --draft > approved-access.json
+# Check each entry, remove what isn't justified, and set approved_on to today's date.
+python3 access_review.py --repo example-org/example-config --approved approved-access.json --stamp access-review.json
+```
+
+Keep the approved list private, because it names people. It expires after 366 days. A change between two reviews stays unseen, and so do installed GitHub apps, access tokens and local clones. The check also can't tell whether a person still needs the access. The stamp isn't signed, so anyone who can write the file can forge a review.
+
 **CI runs (A.8.29 and A.8.9).** With a named test job, the collector asks GitHub for the jobs of each qualifying run, even if the workflow is green. For the configuration repository it reads the current `main` SHA first and checks that revision’s tree and latest run per workflow ID. An absent run list, an unfinished workflow or a potentially truncated list fails. GitHub’s list cannot show that a workflow which never started was expected to run.
 
 **Sync client metrics (A.8.15, A.8.16).** Set `ISMS_SYNC_METRICS` to a Prometheus textfile with `sync_client_up`, `sync_client_restarts`, `sync_client_last_synced_timestamp_seconds` and `sync_client_metrics_last_run_timestamp_seconds`. If your exporter uses another prefix, set `ISMS_SYNC_METRIC_PREFIX` (default `sync_client_`). A missing metric under the configured prefix fails both checks.
@@ -57,7 +71,7 @@ A project with one maintainer can't get an independent approval on GitHub. With 
 
 ## Design choices
 
-- **Fail closed.** Collection errors and missing evidence return `fail`. A successful check with expired evidence returns `stale`, and so do A.8.32 and A.8.29 when nothing happened in their period. [One test](test_fail_closed.py) starts from a synthetic host on which all 14 checks pass, then breaks each command and removes each evidence file in turn. A host without `npm` may pass A.8.8, because it has no global npm packages to check.
+- **Fail closed.** Collection errors and missing evidence return `fail`. A successful check with expired evidence returns `stale`, and so do A.8.4 when only the access review is too old, and A.8.32 and A.8.29 when nothing happened in their period. [One test](test_fail_closed.py) starts from a synthetic host on which all 15 checks pass, then breaks each command and removes each evidence file in turn. A host without `npm` may pass A.8.8, because it has no global npm packages to check.
 - **Freshness over presence.** A pass expires automatically when its evidence ages past its freshness window.
 - **Least privilege.** Runs as an unprivileged user reading explicit stamps and metrics, noting visibility limits in the detail line.
 - **Configuration by environment.** Every path, repository, unit, and threshold uses an `ISMS_*` environment variable with generic defaults.

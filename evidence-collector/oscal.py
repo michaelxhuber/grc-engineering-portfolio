@@ -50,6 +50,7 @@ RFC3339_TZ_RE = re.compile(
 CONTROL_METHODS: dict[str, list[str]] = {
     "A.8.32": ["EXAMINE"],            # Git first-parent history + merge-audit inspection
     "A.8.29": ["EXAMINE"],            # CI test workflow history inspection
+    "A.8.4": ["EXAMINE"],             # Rules on main + the owner's access review stamp
     "A.8.12": ["EXAMINE", "TEST"],    # CI secret-scan status / leak-gate run
     "A.8.20": ["EXAMINE", "TEST"],    # UFW config + live socket & VPN reverse-proxy probe
     "A.8.24": ["TEST"],               # Live TLS handshake & expiry probe
@@ -69,6 +70,7 @@ CONTROL_METHODS: dict[str, list[str]] = {
 CONTROL_OBJECTIVES: dict[str, tuple[str, str]] = {
     "A.8.32": ("pull-request-records", "pull request records for commits on main"),
     "A.8.29": ("ci-test-runs", "results of the CI test workflow"),
+    "A.8.4": ("main-rules-and-access-review", "rules on the main branch and the owner's access review"),
     "A.8.12": ("secret-scan-runs", "results of the secret scan"),
     "A.8.20": ("firewall-and-listeners", "firewall configuration and public listeners"),
     "A.8.24": ("tls-certificates", "trust and expiry of served TLS certificates"),

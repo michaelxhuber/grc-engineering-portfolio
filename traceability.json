@@ -1,6 +1,8 @@
 {
   "schema_version": 1,
-  "frozen_trees": {"isms-templates": "186d5698dd480d6aa586fe3bff6e938f547cc0c5"},
+  "frozen_trees": {
+    "isms-templates": "186d5698dd480d6aa586fe3bff6e938f547cc0c5"
+  },
   "note": "Mechanical ISMS-to-code-to-evidence traceability. Enforced in CI by tools/validate_templates.py. Reference-only crosswalks (engineering/oscal-control-lookup/) are explicitly excluded from enforcement claims.",
   "data_sources": {
     "live": "The check reads a real system when you run it. The saved sample in evidence-collector/sample/ comes from an invented host.",
@@ -25,6 +27,16 @@
       "implementation": "evidence-collector/collect.py:security_testing",
       "test": "evidence-collector/test_collect.py:test_security_testing_uses_test_repo_and_judges_runs",
       "evidence_id": "A.8.29.ci-test-runs",
+      "coverage": "partial",
+      "data_source": "live"
+    },
+    {
+      "artefact_id": "ART-5215B959",
+      "control_id": "A.8.4",
+      "operation": "Enforced rules on main and the stamp of the owner's access review against an approved list",
+      "implementation": "evidence-collector/collect.py:source_code_access",
+      "test": "evidence-collector/test_source_code_access.py:test_active_rules_and_a_current_review_pass",
+      "evidence_id": "A.8.4.main-rules-and-access-review",
       "coverage": "partial",
       "data_source": "live"
     },

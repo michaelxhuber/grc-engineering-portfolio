@@ -20,6 +20,15 @@
       "template": "Secure Development and Testing Control"
     },
     {
+      "control": "A.8.4",
+      "name": "Access to source code",
+      "status": "pass",
+      "detail": "main: pull request required, force push blocked, deletion blocked, 1 named checks required; access review 20 days ago: 2 collaborators, 0 open invitations, 1 deploy keys, 0 bypass actors; 0 differences from the approved list",
+      "evidence_time": "2026-01-15T12:00:00+00:00",
+      "freshness_window_hours": 24,
+      "template": "Source Code Access Management"
+    },
+    {
       "control": "A.8.12",
       "name": "Data leakage prevention",
       "status": "pass",
