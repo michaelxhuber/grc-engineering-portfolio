@@ -2,7 +2,7 @@
 
 A standard-library Python collector that checks parts of 17 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
 
-The 246 collector tests use fixtures. Running them requires no access to the systems being assessed.
+The 250 collector tests use fixtures. Running them requires no access to the systems being assessed.
 
 The collector needs Linux and the Python version named in the [configuration guide](CONFIGURATION.md), which lists every setting and what each check needs. The [sample](sample/) shows its output for an invented host.
 
@@ -104,7 +104,7 @@ sudo python3 software_review.py --approved approved-software.json --stamp softwa
 The list has four parts:
 
 - packages that were installed on request, and whether a configured package source offers them
-- the package sources with their options and keys, and `apt` settings that switch off signature checks
+- the package sources with their options and keys, and `apt` settings that weaken or replace its signature checks
 - global packages from npm and pip, snaps and Flatpak apps
 - programs in `/usr/bin`, `/usr/sbin`, `/usr/games`, `/usr/local` and `/opt` that no package owns
 
@@ -114,7 +114,7 @@ The same rules apply as for the root access review: any difference fails A.8.19,
 
 The review doesn't see everything:
 
-- **Other places:** containers, virtual environments, home folders, `/srv`, and packages from other tools such as `gem`, `cargo` or `go`.
+- **Other places:** containers, virtual environments, home folders, `/srv`, Python modules and libraries that were copied by hand, and packages from other tools such as `gem`, `cargo` or `go`.
 - **Contents:** a new version of a program that no package owns, and new files inside an approved folder in `/opt`. A.8.7 covers changed files of packages.
 - **Hidden requests:** root can mark a package as a dependency, and then the review leaves it out.
 - **Approval:** whether somebody tested the software or approved the change before the installation.

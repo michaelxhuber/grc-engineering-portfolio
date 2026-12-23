@@ -28,7 +28,10 @@ PROGRAM_FOLDERS = ("usr/local/bin", "usr/local/sbin", "usr/bin", "usr/sbin", "us
 # Settings that let apt accept packages or package lists without a valid signature, or a server without a valid
 # certificate. The first kind is unsafe when it is on, the second when it is off.
 SWITCHED_ON = re.compile(r"(?:.*::)?(?:AllowUnauthenticated|AllowInsecure\w*|AllowWeak\w*|AllowDowngradeToInsecure\w*)", re.I)
-SWITCHED_OFF = re.compile(r"(?:.*::)?(?:Verify-Peer|Verify-Host|Check-Valid-Until|Check-Date)", re.I)
+SWITCHED_OFF = re.compile(r"(?:.*::)?(?:Verify-Peer|Verify-Host|Check-Valid-Until|Check-Date)|APT::Hashes::.*::(?:Weak|Untrusted)", re.I)
+# Settings that replace the program, folder or certificates that apt uses for these checks. Any value is listed.
+REPLACED = re.compile(r"Dir::Bin::(?:gpg\w*|sqv?|apt-key|methods)|APT::(?:Key|Sigv)::.*|Acquire::gpgv::.*|(?:.*::)?CaInfo|(?:.*::)?CaPath|RootDir", re.I)
+USUAL_SETTINGS = {"Dir::Bin::methods": "/usr/lib/apt/methods"}
 OFF = ("", "0", "no", "false", "without", "off", "disable")  # how apt spells it
 # The script reads the files in these places, so apt must use them too.
 APT_PLACES = {"Dir": "/", "Dir::Etc": "etc/apt", "Dir::Etc::sourcelist": "sources.list",
@@ -61,18 +64,22 @@ def owned_paths():
         if path.suffix == ".list":
             package = path.stem.split(":")[0]
             for line in path.read_text(encoding="utf-8").splitlines():
-                found[usual(line) if merged else line] = package
-    if "dpkg" not in found.values():
+                found.setdefault(usual(line) if merged else line, set()).add(package)
+    if {"dpkg"} not in found.values():
         raise ValueError("the package database is empty or incomplete")
-    # A diversion moves the file of a package to another name: three lines each, with the new name in the second.
+    # A diversion moves the file of a package to another name: three lines each, with the old name, the new name and
+    # the package that asked for it (":" if somebody did it by hand). Only that package still owns the old name.
     diversions = host.inside("var/lib/dpkg/diversions")
     if diversions.exists():
         lines = diversions.read_text(encoding="utf-8").splitlines()
-        for old, new in zip(lines[::3], lines[1::3], strict=False):
+        moved = {}
+        for old, new, by in zip(lines[::3], lines[1::3], lines[2::3], strict=True):
             old, new = (usual(path) if merged else path for path in (old, new))
-            if old in found:
-                found[new] = found[old]
-    return found
+            moved.setdefault(new, set()).update(found.get(old, set()) - {by})
+            found[old] = found.get(old, set()) & {by}
+        for new, packages in moved.items():
+            found[new] = found.get(new, set()) | packages
+    return {path: min(packages) for path, packages in found.items() if packages}
 
 
 def requested_packages():
@@ -100,13 +107,14 @@ def source_entries(path):
     text = "\n".join(line for line in text.splitlines() if not line.startswith("#"))
     blocks = []
     for block in re.split(r"\n[ \t]*\n", text):
-        fields = re.findall(r"^([\w-]+):[ \t]*(.*(?:\n[ \t].*)*)", block, flags=re.MULTILINE)
-        if not fields:
-            if block.strip():
-                raise ValueError(f"{name_of(path)} has an unknown format")
+        if not block.strip():
             continue
-        if any(name.lower() == "enabled" and value.strip().lower() in OFF[1:]
-               for name, value in fields):
+        block = block.strip("\n")
+        fields = re.findall(r"^([^\s:]+)[ \t]*:[ \t]*(.*(?:\n[ \t].*)*)", block, flags=re.MULTILINE)
+        if len(fields) != len(re.findall(r"^\S", block, flags=re.MULTILINE)) or block[0].isspace():
+            raise ValueError(f"{name_of(path)} has an unknown format")  # never drop a line that apt may use
+        enabled = [value.strip().lower() for name, value in fields if name.lower() == "enabled"]
+        if len(enabled) == 1 and enabled[0] in OFF[1:]:  # with two such fields, only apt knows which one counts
             continue
         shown = []
         for name, value in fields:
@@ -118,14 +126,15 @@ def source_entries(path):
 
 
 def package_sources(owned):
-    """Where apt gets packages from, which keys it trusts, and settings that switch off its signature checks."""
+    """Where apt gets packages from, which keys it trusts, and settings that weaken or replace its signature checks."""
     config = host.output("apt-config", "dump")
     settings = dict(re.findall(r'^(\S+) "(.*)";$', config, flags=re.MULTILINE))
     if any(settings.get(name) != value for name, value in APT_PLACES.items()):
         raise ValueError("apt reads its sources from an unusual place")
-    found = {f"{name} = {value}": "unsafe apt setting" for name, value in settings.items()
+    found = {f"{name} = {value}": "apt setting" if REPLACED.fullmatch(name) else "unsafe apt setting" for name, value in settings.items()
              if (SWITCHED_ON.fullmatch(name) and value.lower() not in OFF)
-             or (SWITCHED_OFF.fullmatch(name) and value.lower() in OFF[1:])}
+             or (SWITCHED_OFF.fullmatch(name) and value.lower() in OFF[1:])
+             or (REPLACED.fullmatch(name) and value and USUAL_SETTINGS.get(name) != value)}
     keys = [path for path in [host.inside("etc/apt/trusted.gpg"), *entries("etc/apt/trusted.gpg.d")] if path.exists()]
     files = [path for path in [host.inside("etc/apt/sources.list"), *entries("etc/apt/sources.list.d")]
              if path.exists() and path.suffix in (".list", ".sources")]
@@ -173,7 +182,7 @@ def other_packages(owned):
                 add("npm", str(package.relative_to(folder)), package)
     for folder in sorted({*host.ROOT.glob("usr/local/lib/python3*/*-packages"), *host.ROOT.glob("usr/lib/python3*/*-packages")}):
         for path in sorted(folder.iterdir()):
-            if path.suffix in (".dist-info", ".egg-info", ".egg-link"):
+            if path.suffix in (".dist-info", ".egg-info", ".egg-link", ".egg"):
                 add("pip", path.stem.split("-")[0], path)
     for path in entries("var/lib/snapd/snaps"):
         if path.suffix == ".snap":
@@ -185,7 +194,8 @@ def other_packages(owned):
 
 def unowned_programs(owned):
     """Files, links and folders in the program folders that belong to no package."""
-    npm = [folder.resolve() for folder in npm_folders()]
+    # Only packages that other_packages() lists, so nothing hidden and no loose file.
+    npm = [path.resolve() for folder in npm_folders() for path in folder.iterdir() if path.is_dir() and not path.name.startswith(".")]
     found = {}
     for folder in PROGRAM_FOLDERS:
         for path in entries(folder):

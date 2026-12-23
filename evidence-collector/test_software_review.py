@@ -31,6 +31,7 @@ class ExampleHost:
         self.write("var/lib/dpkg/info/dpkg.list", "/.\n/usr\n/usr/bin\n/usr/bin/dpkg\n")
         self.write("var/lib/dpkg/info/editor:amd64.list", "/bin/editor-basic\n/opt/editor\n/usr/share/keyrings/editor.gpg\n"
                    "/usr/lib/python3/dist-packages/packaged-1.0.dist-info\n")
+        self.write("var/lib/dpkg/info/server.list", "/usr/bin/editor-basic\n")
         self.write("var/lib/dpkg/diversions", "/bin/editor-basic\n/bin/editor-basic.old\nserver\n")
         (self.root / "bin").symlink_to("usr/bin")
         for name in ("dpkg", "editor-basic", "editor-basic.old"):
@@ -159,6 +160,48 @@ class ReviewTests(unittest.TestCase):
         self.host.write("usr/local/bin/deploy", "newer version")
         self.assertEqual(0, self.review()[0])
 
+    def test_a_program_that_replaces_a_packaged_one_is_found(self):
+        self.approve()
+        diversions = "var/lib/dpkg/diversions"
+        text = (self.host.root / diversions).read_text(encoding="utf-8")
+        self.host.write(diversions, text + "/usr/bin/dpkg\n/usr/bin/dpkg.real\n:\n")
+        self.host.write("usr/bin/dpkg.real", "x")  # the packaged program, moved by hand
+        self.assert_change("unowned_programs", "/usr/bin/dpkg (no package)")
+        self.host.write(diversions, text + "/usr/bin/dpkg\n")
+        self.assert_no_review("")
+
+    def test_a_link_into_an_npm_folder_hides_nothing(self):
+        for name in (".hidden/cli.js", "loose.js", ".loose.js"):
+            with self.subTest(name=name):
+                self.host.write(f"usr/lib/node_modules/{name}", "x")
+                self.host.link("usr/local/bin/new", f"../../lib/node_modules/{name}")
+                self.assertIn("/usr/local/bin/new", self.draft()["unowned_programs"])
+                (self.host.root / "usr/local/bin/new").unlink()
+
+    def test_settings_that_replace_the_signature_check_are_found(self):
+        self.approve()
+        for name, value in (("APT::Key::gpgvcommand", "/x"), ("Dir::Bin::gpgv", "/x"), ("Dir::Bin::gpg", "/x"), ("Dir::Bin::sqv", "/x"),
+                            ("Dir::Bin::apt-key", "/x"), ("Dir::Bin::methods", "/x"), ("Acquire::gpgv::Options::", "--x"),
+                            ("APT::Hashes::SHA1::Weak", "no"), ("APT::Hashes::MD5::Untrusted", "false"), ("RootDir", "/x"),
+                            ("Acquire::https::CaInfo", "/x"), ("Acquire::https::CaPath", "/x")):
+            with self.subTest(name=name):
+                self.host.answers["apt-config"] = f'{CONFIG}{SAFE}{name} "{value}";\n'
+                self.assert_change("package_sources", f"{name} = {value}")
+        self.host.answers["apt-config"] = CONFIG + SAFE + 'Dir::Bin::methods "/usr/lib/apt/methods";\nRootDir "";\n'
+        self.assertEqual(0, self.review()[0])
+
+    def test_unusual_fields_of_a_source_are_not_dropped(self):
+        path = "etc/apt/sources.list.d/new.sources"
+        block = "Types: deb\nURIs: https://new.example.org\nSuites: stable\n"
+        self.approve()
+        self.host.write(path, "Enabled: no\nEnabled: yes\n" + block)
+        self.assert_change("package_sources", "new.example.org")
+        self.host.write(path, block + "Trusted : yes\n")
+        self.assert_change("package_sources", "Trusted: yes")
+        for text in (block + "Trusted\n", " Trusted: yes\n" + block):
+            self.host.write(path, text)
+            self.assert_no_review("has an unknown format")
+
     def test_each_new_kind_of_software_is_found(self):
         new = {
             "npm": ("usr/lib/node_modules/new/cli.js", "other_packages", "npm: new"),
@@ -166,6 +209,7 @@ class ReviewTests(unittest.TestCase):
             "npm scope": ("usr/lib/node_modules/@example/new/cli.js", "other_packages", "npm: @example/new"),
             "pip": ("usr/local/lib/python3.12/dist-packages/new-1.dist-info/METADATA", "other_packages", "pip: new"),
             "pip beside packages": ("usr/lib/python3/dist-packages/new-1.dist-info/METADATA", "other_packages", "pip: new"),
+            "old pip format": ("usr/local/lib/python3.12/dist-packages/new-1.egg/x", "other_packages", "pip: new"),
             "snap": ("var/lib/snapd/snaps/new_12.snap", "other_packages", "snap: new"),
             "Flatpak": ("var/lib/flatpak/app/org.example.new/x", "other_packages", "Flatpak: org.example.new"),
             "program": ("usr/local/bin/new", "unowned_programs", "/usr/local/bin/new"),
