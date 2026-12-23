@@ -168,6 +168,8 @@ def risk_errors(risk: dict, criteria: dict, assessed: dt.date, scenarios: set[st
     inherent, residual, decision = risk["inherent"], risk["residual"], risk["treatment"]["decision"]
     if not (isinstance(risk["scenarios"], list) and risk["scenarios"] and all(s in scenarios for s in risk["scenarios"])):
         errors.append(f"scenarios must be a list of IDs from {CATALOGUE}")
+    elif len(set(risk["scenarios"])) != len(risk["scenarios"]):
+        errors.append("a scenario is listed twice")
     if not isinstance(decision, str) or decision not in DECISIONS:
         return [*errors, f"unknown decision {decision!r}, use one of: {', '.join(DECISIONS)}"]
     errors += text_errors("treatment ", risk["treatment"], ("reason",))
@@ -220,6 +222,8 @@ def check(root: Path, data: object) -> list[str]:
     errors = cr.wrong_keys("the risk register", data, DATA_KEYS)
     if errors:
         return errors
+    if type(data["schema_version"]) is not int or data["schema_version"] != 1:
+        errors.append("schema_version must be 1")
     if data["invented"] is not True:
         errors.append("invented must be true. This repository holds no real risks")
     errors += text_errors("", data, ("note", "organization")) + criteria_errors(data["criteria"])
@@ -381,20 +385,34 @@ def render(data: dict, records: dict[str, dict]) -> str:
 
 
 def soa_page(text: str, data: dict) -> str:
-    """The Statement of Applicability with a fresh last column. Everything else stays as it is."""
-    linked, lines = cr.applies_because(data), []
-    in_table = False
+    """The Statement of Applicability with a fresh last column. Everything else stays as it is.
+
+    Raises ValueError unless every control has exactly one row with the expected columns."""
+    linked, lines, updated = cr.applies_because(data), [], []
+    columns = 0  # columns of the current table, 0 outside of one
     for line in text.splitlines():
-        if line.startswith(SOA_HEADER):
-            in_table, line = True, f"{SOA_HEADER} {SOA_COLUMN} |"
-        elif in_table and line.startswith("|---"):
+        if line in (SOA_HEADER, f"{SOA_HEADER} {SOA_COLUMN} |"):
+            columns = 5 if line == SOA_HEADER else 6
+            line = f"{SOA_HEADER} {SOA_COLUMN} |"
+        elif columns and line.startswith("|---"):
             line = "|---" * 6 + "|"
-        elif in_table and line.startswith("| A."):
-            cells = re.split(r"(?<!\\)\|", line)[1:6]
-            line = "|" + "|".join(cells) + f"| {cr.reasons_cell(linked[cells[0].strip()], explain=True)} |"
+        elif columns and line.startswith("| A."):
+            cells = re.split(r"(?<!\\)\|", line)[1:-1]
+            control = cells[0].strip()
+            if len(cells) != columns:
+                raise ValueError(f"{cr.SOA}: the row of {control} has {len(cells)} columns, expected {columns}")
+            if control not in linked:
+                raise ValueError(f"{cr.SOA}: unknown control {control!r}")
+            updated.append(control)
+            line = "|" + "|".join(cells[:5]) + f"| {cr.reasons_cell(linked[control], explain=True)} |"
         else:
-            in_table = False
+            columns = 0
         lines.append(line)
+    if set(updated) != set(cr.CONTROL_IDS) or len(updated) != len(cr.CONTROL_IDS):
+        missing = [control for control in cr.CONTROL_IDS if control not in updated]
+        twice = sorted({control for control in updated if updated.count(control) > 1})
+        raise ValueError(f"{cr.SOA} needs one row for each control below the header {SOA_HEADER!r}. "
+                         f"Missing: {missing or 'none'}. Listed twice: {twice or 'none'}")
     return "\n".join(lines) + "\n"
 
 

@@ -38,7 +38,13 @@ class RiskRegister(unittest.TestCase):
         self.assertEqual(rr.check(ROOT, self.data), [])
         code, out, err = self.run_main("--check")
         self.assertEqual((code, err), (0, ""))
-        self.assertIn("15 example risks", out)
+        self.assertIn("16 example risks", out)
+
+    def test_the_documents_state_the_right_number_of_risks(self):
+        for path in ("README.md", "llms.txt", "portfolio/index.md"):
+            with self.subTest(path=path):
+                found = re.findall(r"(\d+) invented risks", (ROOT / path).read_text(encoding="utf-8"))
+                self.assertEqual(found, [str(len(self.data["risks"]))])
 
     def test_every_decision_and_theme_has_an_example(self):
         self.assertEqual({risk["treatment"]["decision"] for risk in self.data["risks"]}, set(rr.DECISIONS))
@@ -58,9 +64,12 @@ class RiskRegister(unittest.TestCase):
         self.setUp()
         self.risk()["scenarios"] = ["RS-99"]
         self.assert_error("EX-04: scenarios must be")
+        self.setUp()
+        self.risk()["scenarios"].append(self.risk()["scenarios"][0])
+        self.assert_error("EX-04: a scenario is listed twice")
 
     def test_a_treated_risk_without_a_control_fails(self):
-        for risk_id in ("EX-04", "EX-09", "EX-12"):  # reduce, share, avoid
+        for risk_id in ("EX-04", "EX-09", "EX-16"):  # reduce, share, avoid
             with self.subTest(risk=risk_id):
                 self.setUp()
                 self.risk(risk_id)["controls"] = []
@@ -145,6 +154,12 @@ class RiskRegister(unittest.TestCase):
         self.data["criteria"]["impact"].pop()
         self.assert_error("each of the 5 impact values")
 
+    def test_unknown_schema_versions_fail(self):
+        for value in (0, 2, True, 1.0, "1", None):
+            with self.subTest(value=value):
+                self.data["schema_version"] = value
+                self.assert_error("schema_version must be 1")
+
     def test_real_or_malformed_registers_fail(self):
         self.data["invented"] = False
         self.assert_error("invented must be true")
@@ -185,6 +200,32 @@ class RiskRegister(unittest.TestCase):
                 self.assertEqual(self.run_main("--update")[0], 0)
                 self.assertEqual(self.run_main("--check")[0], 0)
             self.assertEqual(soa.read_text(encoding="utf-8"), before)
+
+    def test_a_changed_statement_of_applicability_fails(self):
+        text = (ROOT / cr.SOA).read_text(encoding="utf-8")
+        row = next(line for line in text.splitlines() if line.startswith("| A.8.13 |"))
+        header = f"{rr.SOA_HEADER} {rr.SOA_COLUMN} |"
+        cases = {"missing row": (text.replace(row + "\n", ""), "Missing: ['A.8.13']"),
+                 "row twice": (text.replace(row, f"{row}\n{row}"), "Listed twice: ['A.8.13']"),
+                 "changed header": (text.replace(header, header.replace("Status", "State"), 1), "Missing: ['A.5.1',"),
+                 "row with another format": (text.replace("| A.8.13 |", "|A.8.13 |"), "Missing: ['A.8.13'"),
+                 "missing column": (text.replace("| A.8.13 | Information backup |", "| A.8.13 |"), "has 5 columns"),
+                 "extra column": (text.replace("| A.8.13 |", "| A.8.13 | Extra |"), "has 7 columns"),
+                 "unknown control": (text.replace("| A.8.13 |", "| A.8.35 |"), "unknown control 'A.8.35'")}
+        for name, (changed, error) in cases.items():
+            with self.subTest(case=name):
+                self.assertNotEqual(changed, text)
+                with self.assertRaises(ValueError) as caught:
+                    rr.soa_page(changed, self.data)
+                self.assertIn(error, str(caught.exception))
+        self.assertEqual(rr.soa_page(text, self.data), text)
+
+    def test_a_statement_of_applicability_without_the_column_gets_it(self):
+        text = (ROOT / cr.SOA).read_text(encoding="utf-8")
+        plain = text.replace(f" {rr.SOA_COLUMN} |", "").replace("|---" * 6 + "|", "|---" * 5 + "|")
+        plain = re.sub(r"^(\| A\..*\|) [^|]* \|$", r"\1", plain, flags=re.M)
+        self.assertNotEqual(plain, text)
+        self.assertEqual(rr.soa_page(plain, self.data), text)
 
     def test_lookup_reads_in_both_directions(self):
         code, out, _ = self.run_main("--id", "EX-04")

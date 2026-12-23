@@ -30,7 +30,7 @@ The [Change Control Procedure](../isms-templates/change-control-procedure.md) ra
 - The [artefact library](library.md) groups **205 templates** by document type, including **90 control templates**. It also includes policies, procedures and records. Each template lists related requirements, for example from ISO 27002, NIS2, NIST CSF, PCI DSS and SOC 2. A reference means that the topics are related. It does not show that a requirement is met.
 - The [framework mappings as data](framework-mappings.md) hold the same references as JSON, with a lookup by framework ID.
 - The [Statement of Applicability](soa.md) records decisions for **93 ISO/IEC 27001:2022 Annex A controls**. These entries describe the intended design. One template can address several controls, and one control can lead to several tests.
-- The [example risk register](risk-register.md) shows with 15 invented risks how a risk leads to a treatment decision and to controls. The Statement of Applicability links each control back to its risks or to another reason.
+- The [example risk register](risk-register.md) shows with 16 invented risks how a risk leads to a treatment decision and to controls. The Statement of Applicability links each control back to its risks or to another reason.
 - The [process for each control](controls.md) shows for all **93 controls** what a script checks, what it leaves open and which manual test covers the control.
 - The [18 ISMS processes](processes.md) describe owners, inputs, steps and outputs.
 - The [`adapt-isms-template` agent skill](../.agents/skills/adapt-isms-template/SKILL.md) tailors these templates to an organization's roles, governance, jurisdiction and scope, or reviews adapted documents against the originals with `check_adapted.py`.

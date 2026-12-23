@@ -5,7 +5,7 @@ This page shows how risks lead to controls: which risks were chosen, what was de
 
 > **Everything here is invented:** the company, the risks, the scores and the decisions. The page shows the method. It supports no conclusion about a control.
 
-**The company:** An invented software company in Germany with about 250 employees and two offices. It runs its customer portal in the cloud, develops the software itself and keeps a small server room in the main office. Half of the staff work from home for part of the week.
+**The company:** An invented B2B software company based in Germany with about 250 employees across two offices. It develops and runs its customer platform in the cloud, keeps a small on-site server room for internal systems, and lets half the staff work remotely part of the week. Teams also use modern developer and AI tools.
 
 ## When a risk must be treated
 
@@ -44,19 +44,20 @@ Assessed on 2026-12-01.
 |---|---|---|---|---|
 | [EX-01](#ex-01-an-attacker-takes-over-an-administrator-account) An attacker takes over an administrator account | 20 | Reduce | A.5.15, A.5.16, A.5.17, A.8.2, A.8.5, A.8.18 | 8 |
 | [EX-02](#ex-02-a-current-or-former-employee-takes-customer-data) A current or former employee takes customer data | 12 | Reduce | A.5.10, A.5.11, A.5.18, A.5.28, A.6.1, A.6.2, A.6.4, A.6.5, A.6.6, A.8.3 | 6 |
-| [EX-03](#ex-03-a-forged-request-diverts-a-payment) A forged request diverts a payment | 16 | Reduce | A.5.3, A.6.3, A.6.8, A.8.23 | 6 |
-| [EX-04](#ex-04-ransomware-encrypts-the-shared-files-and-systems) Ransomware encrypts the shared files and systems | 20 | Reduce | A.5.24, A.5.25, A.5.26, A.5.27, A.5.29, A.8.7, A.8.13, A.8.15, A.8.16, A.8.17 | 6 |
+| [EX-03](#ex-03-a-forged-request-diverts-a-payment) A forged request diverts a payment | 16 | Reduce | A.5.3, A.6.3, A.6.8, A.8.5, A.8.23 | 6 |
+| [EX-04](#ex-04-ransomware-encrypts-the-shared-files-and-systems) Ransomware encrypts the shared files and systems | 20 | Reduce | A.5.24, A.5.25, A.5.26, A.5.27, A.5.29, A.5.30, A.6.3, A.8.7, A.8.13, A.8.15, A.8.16, A.8.17, A.8.23 | 6 |
 | [EX-05](#ex-05-an-attacker-uses-a-known-vulnerability-before-it-is-fixed) An attacker uses a known vulnerability before it is fixed | 16 | Reduce | A.5.6, A.5.7, A.5.9, A.8.8, A.8.9, A.8.19, A.8.20, A.8.21, A.8.22 | 6 |
 | [EX-06](#ex-06-cloud-storage-with-customer-files-is-open-to-the-public) Cloud storage with customer files is open to the public | 15 | Reduce | A.5.12, A.5.23, A.8.9, A.8.12, A.8.24 | 4 |
-| [EX-07](#ex-07-a-faulty-or-insecure-change-reaches-the-live-product) A faulty or insecure change reaches the live product | 16 | Reduce | A.5.8, A.5.37, A.8.4, A.8.25, A.8.26, A.8.27, A.8.28, A.8.29, A.8.31, A.8.32, A.8.34 | 6 |
+| [EX-07](#ex-07-a-faulty-or-insecure-change-reaches-the-live-product) A faulty or insecure change reaches the live product | 16 | Reduce | A.5.8, A.5.37, A.8.4, A.8.25, A.8.26, A.8.27, A.8.28, A.8.29, A.8.31, A.8.32 | 6 |
 | [EX-08](#ex-08-a-supplier-or-software-library-brings-in-an-attacker) A supplier or software library brings in an attacker | 12 | Reduce | A.5.19, A.5.20, A.5.21, A.5.22, A.8.30 | 6 |
 | [EX-09](#ex-09-a-fire-water-damage-or-power-failure-stops-the-server-room) A fire, water damage or power failure stops the server room | 10 | Share | A.5.30, A.7.5, A.7.8, A.7.11, A.7.12, A.7.13 | 3 |
 | [EX-10](#ex-10-a-stranger-walks-into-the-office-and-takes-equipment-or-documents) A stranger walks into the office and takes equipment or documents | 12 | Reduce | A.7.1, A.7.2, A.7.3, A.7.4, A.7.6, A.7.7 | 4 |
-| [EX-11](#ex-11-a-laptop-or-storage-device-goes-missing-on-the-road) A laptop or storage device goes missing on the road | 16 | Reduce | A.6.7, A.7.9, A.7.10, A.7.14, A.8.1, A.8.24 | 3 |
-| [EX-12](#ex-12-real-customer-data-ends-up-in-a-test-system) Real customer data ends up in a test system | 12 | Avoid | A.5.34, A.8.11, A.8.31, A.8.33 | 3 |
+| [EX-11](#ex-11-a-laptop-or-storage-device-is-lost-stolen-or-disposed-of-with-data) A laptop or storage device is lost, stolen or disposed of with data | 16 | Reduce | A.6.7, A.7.9, A.7.10, A.7.14, A.8.1, A.8.24 | 3 |
+| [EX-12](#ex-12-real-customer-data-ends-up-in-a-test-system) Real customer data ends up in a test system | 12 | Reduce | A.5.34, A.8.11, A.8.31, A.8.33 | 6 |
 | [EX-13](#ex-13-confidential-information-goes-to-the-wrong-person-or-is-kept-too-long) Confidential information goes to the wrong person or is kept too long | 12 | Reduce | A.5.12, A.5.13, A.5.14, A.5.33, A.8.10, A.8.12 | 4 |
-| [EX-14](#ex-14-the-customer-portal-is-overloaded-or-fails-at-peak-times) The customer portal is overloaded or fails at peak times | 12 | Reduce | A.8.6, A.8.14 | 4 |
+| [EX-14](#ex-14-the-customer-platform-is-overloaded-or-fails-at-peak-times) The customer platform is overloaded or fails at peak times | 12 | Reduce | A.8.6, A.8.14 | 4 |
 | [EX-15](#ex-15-the-room-booking-tool-is-unavailable-for-a-day) The room booking tool is unavailable for a day | 6 | Accept | None | 6 |
+| [EX-16](#ex-16-staff-give-customer-data-or-production-access-to-ai-tools) Staff give customer data or production access to AI tools | 16 | Avoid | A.5.10, A.5.23, A.8.2, A.8.12, A.8.23 | 6 |
 
 ## Follow one risk from start to end
 
@@ -64,7 +65,7 @@ Assessed on 2026-12-01.
 2. **Score before treatment:** 4 × 5 = **20** (Critical). Companies of this size are attacked regularly, and without usable backups the company might not survive.
 3. **Compared with the criteria:** a score of 10 or more must be treated. 20 is above that limit.
 4. **Decision:** reduce. Paying a ransom guarantees nothing. The company stops most attacks early and prepares to restore its systems without the attacker.
-5. **Controls:** 10 controls are chosen. One of them is A.8.13, Information backup. Backups that the attacker can't change let the company restore its data without paying.
+5. **Controls:** 13 controls are chosen. One of them is A.8.13, Information backup. Backups that the attacker can't change let the company restore its data without paying.
 6. **Score after treatment:** 2 × 3 = **6** (Medium). An attack can still get through. With usable backups, it means days of disruption and no threat to the company's existence. 6 is below 10, so the IT Manager and the COO can accept what is left.
 7. **Statement of Applicability:** the row of A.8.13 in the [Statement of Applicability](soa.md) names EX-04 as a reason why the control applies.
 8. **Check of the control:** A script checks a part of the control: whether the backup job succeeded, or the age, size and format of the newest archive. The [record of A.8.13](controls.md#technological-controls) also says what the script leaves open: that everything important is in the backup, or that a whole system or site can be recovered.
@@ -72,7 +73,7 @@ Assessed on 2026-12-01.
 
 ## From a control back to its risks
 
-The [Statement of Applicability](soa.md) lists all 93 controls and says why each one applies. 85 controls treat at least one risk on this page. The other 8 apply for one of these reasons:
+The [Statement of Applicability](soa.md) lists all 93 controls and says why each one applies. 84 controls treat at least one risk on this page. The other 9 apply for one of these reasons:
 
 - **Law:** a law requires the control or a part of it.
 - **Contract:** a contract or licence requires it.
@@ -132,13 +133,14 @@ Because suppliers send invoices and new bank details by email, a criminal may po
 - **Decision: reduce.** Paying suppliers is unavoidable, so a second person and a second channel have to confirm each unusual payment.
 - **After treatment:** 2 × 3 = **6** (Medium). A well-prepared fraud can still succeed for a smaller amount below the release limit.
 - **Risk owner:** CFO. **Accepted by:** CFO and CEO. **Next review:** 2027-05-31
-- **Scenario in the [catalogue](../isms-templates/information-security-risk-scenario-catalogue.md):** RS-28
+- **Scenario in the [catalogue](../isms-templates/information-security-risk-scenario-catalogue.md):** RS-04, RS-28
 
 | Chosen control | Lowers | How |
 |---|---|---|
 | [A.5.3](controls.md#organizational-controls) Segregation of duties | Impact | One person enters a payment and another releases it, so one deceived employee can't send a large amount. |
 | [A.6.3](controls.md#people-controls) Information security awareness, education and training | Likelihood | Staff practise with realistic examples and learn to call back on a known number. |
 | [A.6.8](controls.md#people-controls) Information security event reporting | Impact | A simple way to report suspicious messages lets the bank stop a transfer in the first hours. |
+| [A.8.5](controls.md#technological-controls) Secure authentication | Likelihood | A second sign-in factor protects the mailboxes, so a criminal can't easily write from a real account. |
 | [A.8.23](controls.md#technological-controls) Web filtering | Likelihood | The web filter blocks known phishing sites that collect mailbox passwords. |
 
 **Compensating control for A.5.3**
@@ -156,7 +158,7 @@ Because one opened attachment can start malware on a laptop with access to share
 - **Decision: reduce.** Paying a ransom guarantees nothing. The company stops most attacks early and prepares to restore its systems without the attacker.
 - **After treatment:** 2 × 3 = **6** (Medium). An attack can still get through. With usable backups, it means days of disruption and no threat to the company's existence.
 - **Risk owner:** IT Manager. **Accepted by:** IT Manager and COO. **Next review:** 2027-05-31
-- **Scenario in the [catalogue](../isms-templates/information-security-risk-scenario-catalogue.md):** RS-10, RS-15, RS-20, RS-22
+- **Scenario in the [catalogue](../isms-templates/information-security-risk-scenario-catalogue.md):** RS-04, RS-10, RS-15, RS-20, RS-22
 
 | Chosen control | Lowers | How |
 |---|---|---|
@@ -165,15 +167,18 @@ Because one opened attachment can start malware on a laptop with access to share
 | [A.5.26](controls.md#organizational-controls) Response to information security incidents | Impact | A tested procedure isolates infected devices and sets the order in which systems return. |
 | [A.5.27](controls.md#organizational-controls) Learning from information security incidents | Likelihood | Each incident ends with a review that closes the way the attacker came in. |
 | [A.5.29](controls.md#organizational-controls) Information security during disruption | Impact | Teams know how to work securely with paper and spare devices while systems are down. |
+| [A.5.30](controls.md#organizational-controls) ICT readiness for business continuity | Impact | Tested recovery plans set the time in which each system has to be back, and the team has practised them. |
+| [A.6.3](controls.md#people-controls) Information security awareness, education and training | Likelihood | Staff learn to recognise suspicious attachments and links, so fewer of them are opened. |
 | [A.8.7](controls.md#technological-controls) Protection against malware | Likelihood | Malware protection stops known malware and suspicious behaviour on every device. |
 | [A.8.13](controls.md#technological-controls) Information backup | Impact | Backups that the attacker can't change let the company restore its data without paying. |
 | [A.8.15](controls.md#technological-controls) Logging | Impact | Central logs show which systems were touched, so only those have to be rebuilt. |
 | [A.8.16](controls.md#technological-controls) Monitoring activities | Impact | Alerts on mass file changes stop an attack while few files are affected. |
 | [A.8.17](controls.md#technological-controls) Clock synchronization | Impact | The same time on all systems lets the team reconstruct the attack in the right order. |
+| [A.8.23](controls.md#technological-controls) Web filtering | Likelihood | The web filter blocks sites that are known to spread malware. |
 
 ### EX-05: An attacker uses a known vulnerability before it is fixed
 
-Because the customer portal and the VPN are reachable from the internet, an attacker may use a published vulnerability before the update is installed, leading to a break-in through a public system that spreads to internal ones.
+Because the customer platform and the VPN are reachable from the internet, an attacker may use a published vulnerability before the update is installed, leading to a break-in through a public system that spreads to internal ones.
 
 - **Before treatment:** 4 × 4 = **16** (High). Attack code often appears within days after a vulnerability is published.
 - **Decision: reduce.** The services have to stay public, so the company shortens the time to an update and limits how far an intruder gets.
@@ -213,7 +218,7 @@ Because one wrong setting is enough to publish a cloud storage folder, customer 
 
 ### EX-07: A faulty or insecure change reaches the live product
 
-Because developers release changes to the customer portal every week, a change with an error or a security hole may go live, leading to an outage or the exposure of customer data.
+Because developers release changes to the customer platform every week, a change with an error or a security hole may go live, leading to an outage or the exposure of customer data.
 
 - **Before treatment:** 4 × 4 = **16** (High). Without checks, an error in a weekly release is expected at least once a year.
 - **Decision: reduce.** Fewer releases would only make each one bigger. The company checks every change before customers use it.
@@ -233,7 +238,6 @@ Because developers release changes to the customer portal every week, a change w
 | [A.8.29](controls.md#technological-controls) Security testing in development and acceptance | Likelihood | Security tests have to pass before a release. |
 | [A.8.31](controls.md#technological-controls) Separation of development, test and production environments | Likelihood | Developers try changes in a separate environment, never on the live system. |
 | [A.8.32](controls.md#technological-controls) Change management | Likelihood | A second person approves each change, and the approval is recorded. |
-| [A.8.34](controls.md#technological-controls) Protection of information systems during audit testing | Impact | Audits and scans of live systems are agreed in advance and use read-only access, so a test doesn't cause an outage. |
 
 ### EX-08: A supplier or software library brings in an attacker
 
@@ -258,7 +262,7 @@ Because the product contains software from many outside sources and suppliers ha
 Because file servers and network equipment are in one room of the main office, a fire, a burst pipe or a long power failure may destroy or stop them, leading to weeks of limited work at both offices.
 
 - **Before treatment:** 2 × 5 = **10** (High). Such events are rare, but one event would hit all local systems at the same time.
-- **Decision: share.** Insurance pays for new equipment and lost income. It can't bring back data or time, so the company also needs its own precautions.
+- **Decision: share.** Insurance pays for new equipment and lost income. It can't bring back data or time, so the company combines it with controls that protect the room and keep the services running.
 - **After treatment:** 1 × 3 = **3** (Low). A large fire remains possible. Insurance and the recovery plan limit the loss to days of reduced work.
 - **Risk owner:** Facilities Manager. **Accepted by:** Facilities Manager. **Next review:** 2027-11-30
 - **Scenario in the [catalogue](../isms-templates/information-security-risk-scenario-catalogue.md):** RS-14
@@ -291,9 +295,9 @@ Because visitors and delivery drivers enter the office every day, a stranger may
 | [A.7.6](controls.md#physical-controls) Working in secure areas | Likelihood | Nobody works alone or takes photos in the server room, and external technicians are supervised. |
 | [A.7.7](controls.md#physical-controls) Clear desk and clear screen | Impact | Locked screens and empty desks leave a visitor nothing to read or take. |
 
-### EX-11: A laptop or storage device goes missing on the road
+### EX-11: A laptop or storage device is lost, stolen or disposed of with data
 
-Because half of the staff work from home or travel with a laptop, a device with customer data may be lost, stolen or sold without being erased, leading to the disclosure of customer data to strangers.
+Because half of the staff work from home or travel with a laptop, a device with customer data may get lost, be stolen or be disposed of without being erased, leading to the disclosure of customer data to strangers.
 
 - **Before treatment:** 4 × 4 = **16** (High). With more than 100 laptops on the move, at least one gets lost every year.
 - **Decision: reduce.** The company wants to keep remote work. A lost device must be worth no more than its hardware.
@@ -315,17 +319,17 @@ Because half of the staff work from home or travel with a laptop, a device with 
 Because developers like to test with real data and test systems are less protected, a copy of the customer database may leak from a test system, leading to unlawful use of personal data and a reportable breach.
 
 - **Before treatment:** 3 × 4 = **12** (High). Copying the live database is the quickest way to get test data, so it happens without a clear rule.
-- **Decision: avoid.** Tests don't need real people. The company stops the activity: no real customer data in any test system.
-- **After treatment:** 1 × 3 = **3** (Low). Someone could still break the rule on purpose. The export would contain only masked data.
-- **Risk owner:** Head of Software Development. **Accepted by:** Head of Software Development. **Next review:** 2027-11-30
+- **Decision: reduce.** Developers need realistic data to find errors. Generated data is the default, and the rare exception needs approval and masking.
+- **After treatment:** 2 × 3 = **6** (Medium). Someone could still ignore the rule and copy real data without masking. That would stay a reportable issue, but in an isolated system with few users.
+- **Risk owner:** Head of Software Development. **Accepted by:** Head of Software Development and COO. **Next review:** 2027-05-31
 - **Scenario in the [catalogue](../isms-templates/information-security-risk-scenario-catalogue.md):** RS-12
 
 | Chosen control | Lowers | How |
 |---|---|---|
-| [A.5.34](controls.md#organizational-controls) Privacy and protection of personal identifiable information (PII) | Likelihood | The data protection officer has to agree before personal data is used for a new purpose. |
-| [A.8.11](controls.md#technological-controls) Data masking | Impact | If a case needs realistic data, names and contact details are replaced before the export. |
-| [A.8.31](controls.md#technological-controls) Separation of development, test and production environments | Likelihood | Test systems have no network access and no login to the live database. |
-| [A.8.33](controls.md#technological-controls) Test information | Likelihood | A generator creates invented test data, so there is no reason to copy real data. |
+| [A.5.34](controls.md#organizational-controls) Privacy and protection of personal identifiable information (PII) | Likelihood | The data protection officer has to review every request to use personal data in a test, so exceptions stay rare. |
+| [A.8.11](controls.md#technological-controls) Data masking | Impact | If a test needs a realistic export, names and contact details are masked before the data leaves the live database. |
+| [A.8.31](controls.md#technological-controls) Separation of development, test and production environments | Impact | Test systems are isolated and open only to the development team, so data in them reaches few people. |
+| [A.8.33](controls.md#technological-controls) Test information | Likelihood | A generator creates invented test data by default, so there is seldom a reason to copy real data. |
 
 ### EX-13: Confidential information goes to the wrong person or is kept too long
 
@@ -346,13 +350,13 @@ Because staff send many documents by email and rarely delete old ones, a confide
 | [A.8.10](controls.md#technological-controls) Information deletion | Impact | Data is deleted automatically when its retention period ends, so old files can't leak. |
 | [A.8.12](controls.md#technological-controls) Data leakage prevention | Likelihood | The mail system warns the sender when a message with customer data goes to an outside address. |
 
-### EX-14: The customer portal is overloaded or fails at peak times
+### EX-14: The customer platform is overloaded or fails at peak times
 
-Because all customers use the portal on the last days of the month, the portal may become slow or stop when demand is highest, leading to missed service commitments and contract penalties.
+Because all customers use the platform on the last days of the month, the platform may become slow or stop when demand is highest, leading to missed service commitments and contract penalties.
 
 - **Before treatment:** 3 × 4 = **12** (High). Demand grows every quarter, and one server used to carry the whole load.
 - **Decision: reduce.** The peak is predictable, so the company can prepare for it.
-- **After treatment:** 2 × 2 = **4** (Low). An unusual peak can still slow the portal down, but no longer stops it.
+- **After treatment:** 2 × 2 = **4** (Low). An unusual peak can still slow the platform down, but no longer stops it.
 - **Risk owner:** IT Operations Manager. **Accepted by:** IT Operations Manager. **Next review:** 2027-11-30
 - **Scenario in the [catalogue](../isms-templates/information-security-risk-scenario-catalogue.md):** RS-16
 
@@ -372,6 +376,24 @@ Because the tool for meeting rooms runs with a small provider without a guarante
 - **Scenario in the [catalogue](../isms-templates/information-security-risk-scenario-catalogue.md):** RS-14
 
 No control is chosen for this risk.
+
+### EX-16: Staff give customer data or production access to AI tools
+
+Because public AI tools are one click away and promise to save time, staff may paste customer data into an unapproved public AI tool or connect an autonomous AI agent with write access to production systems, leading to the disclosure of customer data or harmful changes to the live platform.
+
+- **Before treatment:** 4 × 4 = **16** (High). Without a rule, someone tries this at least once a year, and neither the pasted data nor an agent's change is under the company's control.
+- **Decision: avoid.** The time saved doesn't justify the possible harm. The company prohibits both activities: no customer data goes into unapproved external AI tools, and no autonomous agent has write access to production.
+- **After treatment:** 2 × 3 = **6** (Medium). Both activities have stopped. What remains is a person who breaks the rule, for example by typing a few customer details into a tool that the filter doesn't know yet.
+- **Risk owner:** IT Manager. **Accepted by:** IT Manager and COO. **Next review:** 2027-05-31
+- **Scenario in the [catalogue](../isms-templates/information-security-risk-scenario-catalogue.md):** RS-08, RS-23
+
+| Chosen control | Lowers | How |
+|---|---|---|
+| [A.5.10](controls.md#organizational-controls) Acceptable use of information and other associated assets | Likelihood | The rules for acceptable use name both prohibitions, so nobody has to guess what is allowed. |
+| [A.5.23](controls.md#organizational-controls) Information security for use of cloud services | Likelihood | Only cloud services on the approved list may be used, and an AI tool is not on it until it has been reviewed. |
+| [A.8.2](controls.md#technological-controls) Privileged access rights | Likelihood | Autonomous agents never receive an account with write access to production. |
+| [A.8.12](controls.md#technological-controls) Data leakage prevention | Impact | The data filter blocks large copies of customer data on the way to outside services, so a forbidden attempt exposes single records at most. |
+| [A.8.23](controls.md#technological-controls) Web filtering | Likelihood | The web filter blocks AI tools that aren't approved. |
 
 ## Use the data
 

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "invented": true,
   "note": "Every risk, score and decision in this file is invented. Edit the file by hand, then run: python3 tools/risk_register.py --update. An invented risk supports no conclusion about a control.",
-  "organization": "An invented software company in Germany with about 250 employees and two offices. It runs its customer portal in the cloud, develops the software itself and keeps a small server room in the main office. Half of the staff work from home for part of the week.",
+  "organization": "An invented B2B software company based in Germany with about 250 employees across two offices. It develops and runs its customer platform in the cloud, keeps a small on-site server room for internal systems, and lets half the staff work remotely part of the week. Teams also use modern developer and AI tools.",
   "assessed_on": "2026-12-01",
   "criteria": {
     "likelihood": [
@@ -211,6 +211,7 @@
       "id": "EX-03",
       "title": "A forged request diverts a payment",
       "scenarios": [
+        "RS-04",
         "RS-28"
       ],
       "because": "suppliers send invoices and new bank details by email",
@@ -242,6 +243,11 @@
           "how": "A simple way to report suspicious messages lets the bank stop a transfer in the first hours."
         },
         {
+          "control": "A.8.5",
+          "lowers": "likelihood",
+          "how": "A second sign-in factor protects the mailboxes, so a criminal can't easily write from a real account."
+        },
+        {
           "control": "A.8.23",
           "lowers": "likelihood",
           "how": "The web filter blocks known phishing sites that collect mailbox passwords."
@@ -271,6 +277,7 @@
       "id": "EX-04",
       "title": "Ransomware encrypts the shared files and systems",
       "scenarios": [
+        "RS-04",
         "RS-10",
         "RS-15",
         "RS-20",
@@ -315,6 +322,16 @@
           "how": "Teams know how to work securely with paper and spare devices while systems are down."
         },
         {
+          "control": "A.5.30",
+          "lowers": "impact",
+          "how": "Tested recovery plans set the time in which each system has to be back, and the team has practised them."
+        },
+        {
+          "control": "A.6.3",
+          "lowers": "likelihood",
+          "how": "Staff learn to recognise suspicious attachments and links, so fewer of them are opened."
+        },
+        {
           "control": "A.8.7",
           "lowers": "likelihood",
           "how": "Malware protection stops known malware and suspicious behaviour on every device."
@@ -338,6 +355,11 @@
           "control": "A.8.17",
           "lowers": "impact",
           "how": "The same time on all systems lets the team reconstruct the attack in the right order."
+        },
+        {
+          "control": "A.8.23",
+          "lowers": "likelihood",
+          "how": "The web filter blocks sites that are known to spread malware."
         }
       ],
       "compensating_control": null,
@@ -360,7 +382,7 @@
         "RS-09",
         "RS-25"
       ],
-      "because": "the customer portal and the VPN are reachable from the internet",
+      "because": "the customer platform and the VPN are reachable from the internet",
       "event": "an attacker may use a published vulnerability before the update is installed",
       "leading_to": "a break-in through a public system that spreads to internal ones",
       "inherent": {
@@ -496,7 +518,7 @@
         "RS-17",
         "RS-18"
       ],
-      "because": "developers release changes to the customer portal every week",
+      "because": "developers release changes to the customer platform every week",
       "event": "a change with an error or a security hole may go live",
       "leading_to": "an outage or the exposure of customer data",
       "inherent": {
@@ -558,11 +580,6 @@
           "control": "A.8.32",
           "lowers": "likelihood",
           "how": "A second person approves each change, and the approval is recorded."
-        },
-        {
-          "control": "A.8.34",
-          "lowers": "impact",
-          "how": "Audits and scans of live systems are agreed in advance and use read-only access, so a test doesn't cause an outage."
         }
       ],
       "compensating_control": null,
@@ -653,7 +670,7 @@
       },
       "treatment": {
         "decision": "share",
-        "reason": "Insurance pays for new equipment and lost income. It can't bring back data or time, so the company also needs its own precautions."
+        "reason": "Insurance pays for new equipment and lost income. It can't bring back data or time, so the company combines it with controls that protect the room and keep the services running."
       },
       "controls": [
         {
@@ -763,13 +780,13 @@
     },
     {
       "id": "EX-11",
-      "title": "A laptop or storage device goes missing on the road",
+      "title": "A laptop or storage device is lost, stolen or disposed of with data",
       "scenarios": [
         "RS-24",
         "RS-13"
       ],
       "because": "half of the staff work from home or travel with a laptop",
-      "event": "a device with customer data may be lost, stolen or sold without being erased",
+      "event": "a device with customer data may get lost, be stolen or be disposed of without being erased",
       "leading_to": "the disclosure of customer data to strangers",
       "inherent": {
         "likelihood": 4,
@@ -839,42 +856,43 @@
         "reason": "Copying the live database is the quickest way to get test data, so it happens without a clear rule."
       },
       "treatment": {
-        "decision": "avoid",
-        "reason": "Tests don't need real people. The company stops the activity: no real customer data in any test system."
+        "decision": "reduce",
+        "reason": "Developers need realistic data to find errors. Generated data is the default, and the rare exception needs approval and masking."
       },
       "controls": [
         {
           "control": "A.5.34",
           "lowers": "likelihood",
-          "how": "The data protection officer has to agree before personal data is used for a new purpose."
+          "how": "The data protection officer has to review every request to use personal data in a test, so exceptions stay rare."
         },
         {
           "control": "A.8.11",
           "lowers": "impact",
-          "how": "If a case needs realistic data, names and contact details are replaced before the export."
+          "how": "If a test needs a realistic export, names and contact details are masked before the data leaves the live database."
         },
         {
           "control": "A.8.31",
-          "lowers": "likelihood",
-          "how": "Test systems have no network access and no login to the live database."
+          "lowers": "impact",
+          "how": "Test systems are isolated and open only to the development team, so data in them reaches few people."
         },
         {
           "control": "A.8.33",
           "lowers": "likelihood",
-          "how": "A generator creates invented test data, so there is no reason to copy real data."
+          "how": "A generator creates invented test data by default, so there is seldom a reason to copy real data."
         }
       ],
       "compensating_control": null,
       "residual": {
-        "likelihood": 1,
+        "likelihood": 2,
         "impact": 3,
-        "reason": "Someone could still break the rule on purpose. The export would contain only masked data."
+        "reason": "Someone could still ignore the rule and copy real data without masking. That would stay a reportable issue, but in an isolated system with few users."
       },
       "owner": "Head of Software Development",
       "accepted_by": [
-        "Head of Software Development"
+        "Head of Software Development",
+        "COO"
       ],
-      "next_review": "2027-11-30"
+      "next_review": "2027-05-31"
     },
     {
       "id": "EX-13",
@@ -941,12 +959,12 @@
     },
     {
       "id": "EX-14",
-      "title": "The customer portal is overloaded or fails at peak times",
+      "title": "The customer platform is overloaded or fails at peak times",
       "scenarios": [
         "RS-16"
       ],
-      "because": "all customers use the portal on the last days of the month",
-      "event": "the portal may become slow or stop when demand is highest",
+      "because": "all customers use the platform on the last days of the month",
+      "event": "the platform may become slow or stop when demand is highest",
       "leading_to": "missed service commitments and contract penalties",
       "inherent": {
         "likelihood": 3,
@@ -973,7 +991,7 @@
       "residual": {
         "likelihood": 2,
         "impact": 2,
-        "reason": "An unusual peak can still slow the portal down, but no longer stops it."
+        "reason": "An unusual peak can still slow the platform down, but no longer stops it."
       },
       "owner": "IT Operations Manager",
       "accepted_by": [
@@ -1009,6 +1027,65 @@
       "owner": "Facilities Manager",
       "accepted_by": [
         "Facilities Manager",
+        "COO"
+      ],
+      "next_review": "2027-05-31"
+    },
+    {
+      "id": "EX-16",
+      "title": "Staff give customer data or production access to AI tools",
+      "scenarios": [
+        "RS-08",
+        "RS-23"
+      ],
+      "because": "public AI tools are one click away and promise to save time",
+      "event": "staff may paste customer data into an unapproved public AI tool or connect an autonomous AI agent with write access to production systems",
+      "leading_to": "the disclosure of customer data or harmful changes to the live platform",
+      "inherent": {
+        "likelihood": 4,
+        "impact": 4,
+        "reason": "Without a rule, someone tries this at least once a year, and neither the pasted data nor an agent's change is under the company's control."
+      },
+      "treatment": {
+        "decision": "avoid",
+        "reason": "The time saved doesn't justify the possible harm. The company prohibits both activities: no customer data goes into unapproved external AI tools, and no autonomous agent has write access to production."
+      },
+      "controls": [
+        {
+          "control": "A.5.10",
+          "lowers": "likelihood",
+          "how": "The rules for acceptable use name both prohibitions, so nobody has to guess what is allowed."
+        },
+        {
+          "control": "A.5.23",
+          "lowers": "likelihood",
+          "how": "Only cloud services on the approved list may be used, and an AI tool is not on it until it has been reviewed."
+        },
+        {
+          "control": "A.8.2",
+          "lowers": "likelihood",
+          "how": "Autonomous agents never receive an account with write access to production."
+        },
+        {
+          "control": "A.8.12",
+          "lowers": "impact",
+          "how": "The data filter blocks large copies of customer data on the way to outside services, so a forbidden attempt exposes single records at most."
+        },
+        {
+          "control": "A.8.23",
+          "lowers": "likelihood",
+          "how": "The web filter blocks AI tools that aren't approved."
+        }
+      ],
+      "compensating_control": null,
+      "residual": {
+        "likelihood": 2,
+        "impact": 3,
+        "reason": "Both activities have stopped. What remains is a person who breaks the rule, for example by typing a few customer details into a tool that the filter doesn't know yet."
+      },
+      "owner": "IT Manager",
+      "accepted_by": [
+        "IT Manager",
         "COO"
       ],
       "next_review": "2027-05-31"
@@ -1079,6 +1156,11 @@
       "control": "A.8.10",
       "type": "legal",
       "justification": "GDPR Article 5(1)(e) limits how long the company may keep personal data."
+    },
+    {
+      "control": "A.8.34",
+      "type": "isms_baseline",
+      "justification": "ISO/IEC 27001 clause 9.2 requires internal audits. Audits and technical assessments of live systems have an agreed scope and read-only access, so the verification doesn't disrupt operations."
     }
   ]
 }
