@@ -65,6 +65,8 @@ The [Statement of Applicability](portfolio/soa.md) records design decisions for 
 
 The [traceability records](traceability.json) show which parts I've tested. Each entry links a requirement to its implementation, test, evidence ID, coverage and data source. The data source is `live` for checks that read a real system, `synthetic` for invented data and `historical` for an AWS environment that no longer exists. No entry claims full coverage: each check tests a part of its control. For example, A.8.2 has separate entries for the agent's policy and the runtime test that checks whether the tool received a call. [CI checks these links](tools/validate_templates.py).
 
+The [process page](portfolio/controls.md) has a record for every one of the 93 controls: what a script checks, what the script leaves open and which manual test covers the control. A script result never sets a conclusion, and no control has one yet.
+
 The [framework mappings](portfolio/framework-mappings.md) of all templates are also available as JSON, with a lookup command for scripts and AI agents.
 
 The [seven engineering labs](engineering/grc-labs/README.md) include IAM auditing and an IT general controls workbook. I use the [offline NIST lookup](engineering/oscal-control-lookup/README.md) to find related requirements.

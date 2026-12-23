@@ -1,0 +1,2302 @@
+{
+  "schema_version": 1,
+  "note": "One process record for each Annex A control. Edit this file by hand, then run: python3 tools/control_records.py --update. The page portfolio/controls.md is generated from it. A script result never sets a conclusion.",
+  "controls": [
+    {
+      "control": "A.5.1",
+      "title": "Policies for information security",
+      "template": "isms-templates/information-security-policy-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "That the policy is suitable, was really approved by management or is followed"
+      },
+      "manual": {
+        "test": "isms-templates/information-security-policy-control.md#test-procedure",
+        "steps": [
+          1,
+          2,
+          3,
+          5
+        ],
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.5.2",
+      "title": "Information security roles and responsibilities",
+      "template": "isms-templates/roles-and-responsibilities.md",
+      "script": {
+        "checks_now": null,
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "That people know and carry out their responsibilities"
+      },
+      "manual": {
+        "test": "portfolio/control-tests.md#a52-information-security-roles-and-responsibilities",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.5.3",
+      "title": "Segregation of duties",
+      "template": "isms-templates/segregation-of-duties-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": "Compare role assignments with a list of forbidden pairs; flag self-approved changes",
+        "waits_for_real_system": true,
+        "not_proven": "Conflicts outside the listed systems, or two accounts used by one person"
+      },
+      "manual": {
+        "test": "isms-templates/segregation-of-duties-control.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.5.4",
+      "title": "Management responsibilities",
+      "template": "isms-templates/management-responsibilities-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "How managers behave in practice"
+      },
+      "manual": {
+        "test": "isms-templates/management-responsibilities-control.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.5.5",
+      "title": "Contact with authorities",
+      "template": "isms-templates/authority-contact-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "That the contacts are right or would be used in an incident"
+      },
+      "manual": {
+        "test": "isms-templates/authority-contact-control.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.5.6",
+      "title": "Contact with special interest groups",
+      "template": "isms-templates/engagement-with-special-interest-groups.md",
+      "script": {
+        "checks_now": null,
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "That anyone reads the information and acts on it"
+      },
+      "manual": {
+        "test": "isms-templates/engagement-with-special-interest-groups.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.5.7",
+      "title": "Threat intelligence",
+      "template": "isms-templates/threat-intelligence-management.md",
+      "script": {
+        "checks_now": null,
+        "planned": "Whether known exploited vulnerabilities (CISA KEV) were matched against the software inventory within a set time",
+        "waits_for_real_system": false,
+        "not_proven": "That the intelligence is relevant, or that wider threats were analysed"
+      },
+      "manual": {
+        "test": "isms-templates/threat-intelligence-management.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.5.8",
+      "title": "Information security in project management",
+      "template": "isms-templates/information-security-integration-in-project-management.md",
+      "script": {
+        "checks_now": null,
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "That risks were understood and treated in the project"
+      },
+      "manual": {
+        "test": "isms-templates/information-security-integration-in-project-management.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.5.9",
+      "title": "Inventory of information and other associated assets",
+      "template": "isms-templates/asset-inventory-management.md",
+      "script": {
+        "checks_now": null,
+        "planned": "Compare discovered hosts, cloud resources and packages with the inventory, in both directions",
+        "waits_for_real_system": true,
+        "not_proven": "Assets that discovery cannot see, and whether owner and classification are right"
+      },
+      "manual": {
+        "test": "isms-templates/asset-inventory-management.md#test-procedure",
+        "steps": [
+          1,
+          2,
+          3,
+          5
+        ],
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.5.10",
+      "title": "Acceptable use of information and other associated assets",
+      "template": "isms-templates/information-and-asset-use-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "That people follow the rules"
+      },
+      "manual": {
+        "test": "isms-templates/information-and-asset-use-control.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.5.11",
+      "title": "Return of assets",
+      "template": "isms-templates/asset-inventory-management.md",
+      "script": {
+        "checks_now": null,
+        "planned": "Compare leavers with the asset register for devices that are still assigned",
+        "waits_for_real_system": true,
+        "not_proven": "That the device was physically returned, or that a missing record is noticed"
+      },
+      "manual": {
+        "test": "isms-templates/asset-inventory-management.md#test-procedure",
+        "steps": [
+          4
+        ],
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.5.12",
+      "title": "Classification of information",
+      "template": "isms-templates/information-classification-and-labelling-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "That the classification is correct"
+      },
+      "manual": {
+        "test": "isms-templates/information-classification-and-labelling-control.md#test-procedure",
+        "steps": [
+          1,
+          2,
+          4,
+          5
+        ],
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.5.13",
+      "title": "Labelling of information",
+      "template": "isms-templates/information-classification-and-labelling-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": "Whether files or cloud resources carry a valid label",
+        "waits_for_real_system": true,
+        "not_proven": "That the label fits the content; paper is not covered"
+      },
+      "manual": {
+        "test": "isms-templates/information-classification-and-labelling-control.md#test-procedure",
+        "steps": [
+          2,
+          3
+        ],
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.5.14",
+      "title": "Information transfer",
+      "template": "isms-templates/information-transfer-security-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": "Whether mail and file transfer endpoints enforce TLS and block anonymous sharing",
+        "waits_for_real_system": true,
+        "not_proven": "Transfers over other channels, agreements with recipients and verbal transfers"
+      },
+      "manual": {
+        "test": "isms-templates/information-transfer-security-control.md#test-procedure",
+        "steps": null,
+        "extra_step": "Interview a sample of staff about sensitive conversations in public places and by phone, because no template step covers verbal transfer.",
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.5.15",
+      "title": "Access control",
+      "template": "isms-templates/access-and-identity-security-management.md",
+      "script": {
+        "checks_now": "Whether a planned IAM policy gives the report reader only the approved action on the approved object",
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "Bucket policies, trust policies that already exist outside the plan, or whether the approved access is justified"
+      },
+      "manual": {
+        "test": "isms-templates/access-and-identity-security-management.md#test-procedure",
+        "steps": null,
+        "extra_step": "Check that the owner of each sampled system approved its access rules, and that a business need supports them.",
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.5.16",
+      "title": "Identity management",
+      "template": "isms-templates/access-and-identity-security-management.md",
+      "script": {
+        "checks_now": "IAM users without recorded activity for 90 days",
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "That an identity belongs to the right person, or accounts in systems outside the export"
+      },
+      "manual": {
+        "test": "isms-templates/access-and-identity-security-management.md#test-procedure",
+        "steps": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.5.17",
+      "title": "Authentication information",
+      "template": "isms-templates/authentication-information-allocation-and-management-process.md",
+      "script": {
+        "checks_now": "Whether the IAM password policy requires at least 14 characters",
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "MFA, key age, password sharing or the safe handover of credentials"
+      },
+      "manual": {
+        "test": "portfolio/control-tests.md#a517-authentication-information",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.5.18",
+      "title": "Access rights",
+      "template": "isms-templates/access-and-identity-security-management.md",
+      "script": {
+        "checks_now": "Active IAM access keys without use for 90 days",
+        "planned": "Find leavers whose access is still active",
+        "waits_for_real_system": true,
+        "not_proven": "That the approval was sensible or that the remaining access is needed"
+      },
+      "manual": {
+        "test": "isms-templates/access-and-identity-security-management.md#test-procedure",
+        "steps": [
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.5.19",
+      "title": "Information security in supplier relationships",
+      "template": "isms-templates/supplier-security-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "That the supplier is secure"
+      },
+      "manual": {
+        "test": "isms-templates/supplier-security-control.md#test-procedure",
+        "steps": [
+          1,
+          3,
+          5
+        ],
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.5.20",
+      "title": "Addressing information security within supplier agreements",
+      "template": "isms-templates/supplier-security-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "That the clauses are adequate, agreed and enforceable"
+      },
+      "manual": {
+        "test": "isms-templates/supplier-security-control.md#test-procedure",
+        "steps": [
+          2
+        ],
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.5.21",
+      "title": "Managing information security in the ICT supply chain",
+      "template": "isms-templates/supplier-security-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": "CI actions and tools are pinned, dependencies have no known advisories, and an SBOM exists",
+        "waits_for_real_system": false,
+        "not_proven": "That a pinned component is free of malicious code, or that suppliers work securely"
+      },
+      "manual": {
+        "test": "isms-templates/supplier-security-control.md#test-procedure",
+        "steps": [
+          2,
+          3
+        ],
+        "extra_step": "Sample ICT products and services. Check that security requirements reach subcontractors, and that the origin and integrity of components were verified.",
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.5.22",
+      "title": "Monitoring, review and change management of supplier services",
+      "template": "isms-templates/supplier-security-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "That someone assessed the report and followed up on its exceptions"
+      },
+      "manual": {
+        "test": "isms-templates/supplier-security-control.md#test-procedure",
+        "steps": [
+          4
+        ],
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.5.23",
+      "title": "Information security for use of cloud services",
+      "template": "isms-templates/cloud-service-management.md",
+      "script": {
+        "checks_now": "Whether a Terraform plan blocks public access to S3 buckets",
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "Buckets in child modules, bucket policies, a running AWS account, and other cloud duties such as exit planning"
+      },
+      "manual": {
+        "test": "isms-templates/cloud-service-management.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.5.24",
+      "title": "Information security incident management planning and preparation",
+      "template": "isms-templates/incident-management-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "That the team can handle an incident, which an exercise shows"
+      },
+      "manual": {
+        "test": "isms-templates/incident-management-control.md#test-procedure",
+        "steps": [
+          1,
+          6
+        ],
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.5.25",
+      "title": "Assessment and decision on information security events",
+      "template": "isms-templates/incident-management-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": "Whether events were triaged within the time limit, from ticket timestamps",
+        "waits_for_real_system": true,
+        "not_proven": "That the decision was right"
+      },
+      "manual": {
+        "test": "isms-templates/incident-management-control.md#test-procedure",
+        "steps": [
+          2
+        ],
+        "extra_step": "Sample events that were not classified as incidents. Check that the decision and its reason are recorded.",
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.5.26",
+      "title": "Response to information security incidents",
+      "template": "isms-templates/incident-management-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": "Whether incidents met their response times, from ticket timestamps",
+        "waits_for_real_system": true,
+        "not_proven": "That the response worked, or that all incidents were logged"
+      },
+      "manual": {
+        "test": "isms-templates/incident-management-control.md#test-procedure",
+        "steps": [
+          2,
+          4
+        ],
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.5.27",
+      "title": "Learning from information security incidents",
+      "template": "isms-templates/incident-management-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": "Whether closed incidents have a review and completed actions",
+        "waits_for_real_system": true,
+        "not_proven": "That the root cause was found"
+      },
+      "manual": {
+        "test": "isms-templates/incident-management-control.md#test-procedure",
+        "steps": [
+          5
+        ],
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.5.28",
+      "title": "Collection of evidence",
+      "template": "isms-templates/incident-management-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": "Whether stored evidence still matches its recorded hash and custody entries have no gap",
+        "waits_for_real_system": false,
+        "not_proven": "That the evidence was collected lawfully, completely and before it changed"
+      },
+      "manual": {
+        "test": "isms-templates/incident-management-control.md#test-procedure",
+        "steps": [
+          3
+        ],
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.5.29",
+      "title": "Information security during disruption",
+      "template": "isms-templates/information-security-continuity-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "That security holds during a disruption"
+      },
+      "manual": {
+        "test": "isms-templates/information-security-continuity-control.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.5.30",
+      "title": "ICT readiness for business continuity",
+      "template": "isms-templates/ict-continuity-readiness-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": "Whether the recovery time measured in a drill meets the target",
+        "waits_for_real_system": false,
+        "not_proven": "That dependencies, people and full-site recovery work"
+      },
+      "manual": {
+        "test": "isms-templates/ict-continuity-readiness-control.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.5.31",
+      "title": "Legal, statutory, regulatory and contractual requirements",
+      "template": "isms-templates/legal-compliance-verification.md",
+      "script": {
+        "checks_now": null,
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "That the register is complete and correctly interpreted"
+      },
+      "manual": {
+        "test": "isms-templates/legal-compliance-verification.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.5.32",
+      "title": "Intellectual property rights",
+      "template": "isms-templates/intellectual-property-rights-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": "Whether package licences in the SBOM are on the approved list",
+        "waits_for_real_system": false,
+        "not_proven": "Commercial licence counts, copied content, or licences with missing metadata"
+      },
+      "manual": {
+        "test": "isms-templates/intellectual-property-rights-control.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.5.33",
+      "title": "Protection of records",
+      "template": "isms-templates/records-protection-and-management-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": "Whether records exist for the full retention period, are write-protected and match their hashes",
+        "waits_for_real_system": false,
+        "not_proven": "That the right records were kept, or that the retention period is legally correct"
+      },
+      "manual": {
+        "test": "isms-templates/records-protection-and-management-control.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.5.34",
+      "title": "Privacy and protection of personal identifiable information (PII)",
+      "template": "isms-templates/protection-of-pii-procedure.md",
+      "script": {
+        "checks_now": null,
+        "planned": "Whether personal data patterns appear in places where they are not allowed",
+        "waits_for_real_system": false,
+        "not_proven": "Lawful basis, purpose, transparency and data subject rights"
+      },
+      "manual": {
+        "test": "portfolio/control-tests.md#a534-privacy-and-protection-of-pii",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.5.35",
+      "title": "Independent review of information security",
+      "template": "isms-templates/information-security-policy-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "That the reviewer was independent and competent"
+      },
+      "manual": {
+        "test": "isms-templates/information-security-policy-control.md#test-procedure",
+        "steps": [
+          4
+        ],
+        "extra_step": "Check that the reviewer didn't work on or manage the reviewed area, and that they have the competence for it. Inspect the evidence behind sampled findings.",
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.5.36",
+      "title": "Compliance with policies, rules and standards for information security",
+      "template": "isms-templates/compliance-review-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": "Summarise failed technical checks against the policy that sets each threshold",
+        "waits_for_real_system": false,
+        "not_proven": "Compliance with rules that no check covers"
+      },
+      "manual": {
+        "test": "isms-templates/compliance-review-control.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.5.37",
+      "title": "Documented operating procedures",
+      "template": "isms-templates/documented-procedures-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "That the procedure is correct and used"
+      },
+      "manual": {
+        "test": "isms-templates/documented-procedures-control.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.6.1",
+      "title": "Screening",
+      "template": "isms-templates/personnel-screening-and-verification-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "That the screening was adequate and lawful"
+      },
+      "manual": {
+        "test": "isms-templates/personnel-screening-and-verification-control.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.6.2",
+      "title": "Terms and conditions of employment",
+      "template": "isms-templates/employment-agreement-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "That the terms cover security duties"
+      },
+      "manual": {
+        "test": "isms-templates/employment-agreement-control.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.6.3",
+      "title": "Information security awareness, education and training",
+      "template": "isms-templates/information-security-training-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": "Training completion and phishing simulation rates",
+        "waits_for_real_system": true,
+        "not_proven": "That people learned something or act differently"
+      },
+      "manual": {
+        "test": "isms-templates/information-security-training-control.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.6.4",
+      "title": "Disciplinary process",
+      "template": "isms-templates/disciplinary-process-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "That cases were handled fairly and consistently, which needs a case review"
+      },
+      "manual": {
+        "test": "isms-templates/disciplinary-process-control.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.6.5",
+      "title": "Responsibilities after termination or change of employment",
+      "template": "isms-templates/post-termination-information-security-responsibilities.md",
+      "script": {
+        "checks_now": null,
+        "planned": "Join two separate exports, HR leavers and the account list, and compare each leaver with the account status and disable time",
+        "waits_for_real_system": true,
+        "not_proven": "Leavers that HR did not record, shared credentials, and duties that continue after leaving"
+      },
+      "manual": {
+        "test": "isms-templates/post-termination-information-security-responsibilities.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.6.6",
+      "title": "Confidentiality or non-disclosure agreements",
+      "template": "isms-templates/confidentiality-agreement-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "That its terms are adequate and enforceable"
+      },
+      "manual": {
+        "test": "isms-templates/confidentiality-agreement-control.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.6.7",
+      "title": "Remote working",
+      "template": "isms-templates/remote-work-security-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": "Whether remote access requires MFA and a managed device",
+        "waits_for_real_system": true,
+        "not_proven": "How people work at home, or who can see the screen"
+      },
+      "manual": {
+        "test": "isms-templates/remote-work-security-control.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.6.8",
+      "title": "Information security event reporting",
+      "template": "isms-templates/security-event-reporting-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "That people report events, because a low number can be good or bad"
+      },
+      "manual": {
+        "test": "isms-templates/security-event-reporting-control.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.7.1",
+      "title": "Physical security perimeters",
+      "template": "isms-templates/physical-security-perimeter-audit.md",
+      "script": {
+        "checks_now": null,
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "The condition of the perimeter, which needs a site visit"
+      },
+      "manual": {
+        "test": "isms-templates/physical-security-perimeter-audit.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.7.2",
+      "title": "Physical entry",
+      "template": "isms-templates/physical-entry-security-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": "Compare badge permissions with current staff, and badge log entries with leavers",
+        "waits_for_real_system": true,
+        "not_proven": "Tailgating, lent badges and doors without a reader"
+      },
+      "manual": {
+        "test": "isms-templates/physical-entry-security-control.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.7.3",
+      "title": "Securing offices, rooms and facilities",
+      "template": "isms-templates/secure-facility-management.md",
+      "script": {
+        "checks_now": null,
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "The protection of rooms, which needs a site visit"
+      },
+      "manual": {
+        "test": "isms-templates/secure-facility-management.md#test-procedure",
+        "steps": [
+          3,
+          4
+        ],
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.7.4",
+      "title": "Physical security monitoring",
+      "template": "isms-templates/physical-security-monitoring-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": "Whether cameras and door sensors are online and recording",
+        "waits_for_real_system": true,
+        "not_proven": "That the coverage is right or that anyone watches and responds"
+      },
+      "manual": {
+        "test": "isms-templates/physical-security-monitoring-control.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.7.5",
+      "title": "Protecting against physical and environmental threats",
+      "template": "isms-templates/secure-facility-management.md",
+      "script": {
+        "checks_now": null,
+        "planned": "Whether temperature, water and smoke sensors report and alarm",
+        "waits_for_real_system": true,
+        "not_proven": "Flood, fire and break-in protection, which need inspection"
+      },
+      "manual": {
+        "test": "isms-templates/secure-facility-management.md#test-procedure",
+        "steps": [
+          1,
+          2,
+          5
+        ],
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.7.6",
+      "title": "Working in secure areas",
+      "template": "isms-templates/secure-area-access-and-activity-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "How people behave in secure areas, which needs observation"
+      },
+      "manual": {
+        "test": "isms-templates/secure-area-access-and-activity-control.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.7.7",
+      "title": "Clear desk and clear screen",
+      "template": "isms-templates/clear-desk-and-screen-compliance-check.md",
+      "script": {
+        "checks_now": null,
+        "planned": "Whether the screen lock is enforced on managed devices",
+        "waits_for_real_system": true,
+        "not_proven": "Paper on desks, and whether users lock the screen when they leave"
+      },
+      "manual": {
+        "test": "isms-templates/clear-desk-and-screen-compliance-check.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.7.8",
+      "title": "Equipment siting and protection",
+      "template": "isms-templates/equipment-security-and-protection.md",
+      "script": {
+        "checks_now": null,
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "The location and protection of equipment, which needs a site visit"
+      },
+      "manual": {
+        "test": "isms-templates/equipment-security-and-protection.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.7.9",
+      "title": "Security of assets off-premises",
+      "template": "isms-templates/off-premises-asset-security-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": "Whether portable devices are encrypted and checked in recently",
+        "waits_for_real_system": true,
+        "not_proven": "Physical care of the device, or unmanaged devices"
+      },
+      "manual": {
+        "test": "isms-templates/off-premises-asset-security-control.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.7.10",
+      "title": "Storage media",
+      "template": "isms-templates/storage-media-lifecycle-management.md",
+      "script": {
+        "checks_now": null,
+        "planned": "Whether managed devices block or encrypt removable media",
+        "waits_for_real_system": true,
+        "not_proven": "Media outside managed devices, and transport or destruction"
+      },
+      "manual": {
+        "test": "isms-templates/storage-media-lifecycle-management.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.7.11",
+      "title": "Supporting utilities",
+      "template": "isms-templates/utility-protection-and-resilience.md",
+      "script": {
+        "checks_now": null,
+        "planned": "UPS battery state and the last self-test",
+        "waits_for_real_system": true,
+        "not_proven": "That power holds under real load for the required time"
+      },
+      "manual": {
+        "test": "isms-templates/utility-protection-and-resilience.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.7.12",
+      "title": "Cabling security",
+      "template": "isms-templates/cabling-security-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "The protection of cables, which needs a site visit"
+      },
+      "manual": {
+        "test": "isms-templates/cabling-security-control.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.7.13",
+      "title": "Equipment maintenance",
+      "template": "isms-templates/equipment-maintenance-procedure.md",
+      "script": {
+        "checks_now": null,
+        "planned": "Whether maintenance dates are met; disk health values",
+        "waits_for_real_system": true,
+        "not_proven": "Quality of the maintenance and control over the technician"
+      },
+      "manual": {
+        "test": "portfolio/control-tests.md#a713-equipment-maintenance",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.7.14",
+      "title": "Secure disposal or re-use of equipment",
+      "template": "isms-templates/secure-equipment-disposal-and-reuse-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": "Compare disposed assets with erasure certificates by serial number",
+        "waits_for_real_system": true,
+        "not_proven": "That the data is gone, which needs a sample read of the media"
+      },
+      "manual": {
+        "test": "isms-templates/secure-equipment-disposal-and-reuse-control.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.8.1",
+      "title": "User end point devices",
+      "template": "isms-templates/endpoint-device-security-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": "Compare an MDM export with the inventory: encryption, OS version, screen lock and last check-in",
+        "waits_for_real_system": true,
+        "not_proven": "Devices that were never enrolled, and user behaviour"
+      },
+      "manual": {
+        "test": "isms-templates/endpoint-device-security-control.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.8.2",
+      "title": "Privileged access rights",
+      "template": "isms-templates/privileged-access-rights-management.md",
+      "script": {
+        "checks_now": "Privileges of the collector process, and authorization of a simulated AI agent",
+        "planned": "Compare the main routes to root with an approved list",
+        "waits_for_real_system": false,
+        "not_proven": "Other accounts on the host, whether each right is justified, or what administrators do"
+      },
+      "manual": {
+        "test": "isms-templates/privileged-access-rights-management.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.8.3",
+      "title": "Information access restriction",
+      "template": "isms-templates/sensitive-information-access-management.md",
+      "script": {
+        "checks_now": "Whether a planned IAM policy lets the report role read only one approved S3 object",
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "Bucket policies, existing trust policies, access inside applications and databases, or live permissions"
+      },
+      "manual": {
+        "test": "isms-templates/sensitive-information-access-management.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.8.4",
+      "title": "Access to source code",
+      "template": "isms-templates/source-code-access-management.md",
+      "script": {
+        "checks_now": null,
+        "planned": "Whether the rules on main are active, and whether collaborators, invitations and deploy keys match an approved list",
+        "waits_for_real_system": false,
+        "not_proven": "Who may bypass the rules between quarterly checks, local clones, stolen sessions, installed apps, or whether each person still needs access"
+      },
+      "manual": {
+        "test": "isms-templates/source-code-access-management.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.8.5",
+      "title": "Secure authentication",
+      "template": "isms-templates/secure-authentication-control.md",
+      "script": {
+        "checks_now": "Effective SSH configuration: password and keyboard-interactive login off, public key login on",
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "Root login (reported, not judged), MFA, key protection, or logins to other services"
+      },
+      "manual": {
+        "test": "isms-templates/secure-authentication-control.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.8.6",
+      "title": "Capacity management",
+      "template": "isms-templates/capacity-management-oversight.md",
+      "script": {
+        "checks_now": null,
+        "planned": "Disk, inode and memory use against a threshold, and days until full",
+        "waits_for_real_system": false,
+        "not_proven": "Whether the forecast fits business plans; other bottlenecks"
+      },
+      "manual": {
+        "test": "isms-templates/capacity-management-oversight.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.8.7",
+      "title": "Protection against malware",
+      "template": "isms-templates/malware-protection-control.md",
+      "script": {
+        "checks_now": "Package integrity and unknown set-ID files",
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "Absence of malware; changed configuration files (reported, not judged); separate mounts, file capabilities and files outside packages"
+      },
+      "manual": {
+        "test": "isms-templates/malware-protection-control.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.8.8",
+      "title": "Management of technical vulnerabilities",
+      "template": "isms-templates/vulnerability-management-control.md",
+      "script": {
+        "checks_now": "Ubuntu or Debian security updates that an automatic run left pending, and known vulnerabilities in global npm packages",
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "Flaws without a published fix, other package types and containers, or whether an accepted risk is still justified"
+      },
+      "manual": {
+        "test": "isms-templates/vulnerability-management-control.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.8.9",
+      "title": "Configuration management",
+      "template": "isms-templates/configuration-management-control.md",
+      "script": {
+        "checks_now": "CI results and names of local systemd units against the repository, and required tags in a Terraform plan",
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "File contents, drop-in overrides, linked units, other configuration, or that the repository version is deployed"
+      },
+      "manual": {
+        "test": "isms-templates/configuration-management-control.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.8.10",
+      "title": "Information deletion",
+      "template": "isms-templates/information-deletion-verification.md",
+      "script": {
+        "checks_now": null,
+        "planned": "Whether any record in a named store is older than its retention limit",
+        "waits_for_real_system": true,
+        "not_proven": "Copies in backups, exports or other systems, and whether deleted data can be recovered"
+      },
+      "manual": {
+        "test": "isms-templates/information-deletion-verification.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.8.11",
+      "title": "Data masking",
+      "template": "isms-templates/data-masking-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": "Whether known production values appear in a masked dataset",
+        "waits_for_real_system": true,
+        "not_proven": "That people can't be re-identified by combining fields"
+      },
+      "manual": {
+        "test": "isms-templates/data-masking-control.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.8.12",
+      "title": "Data leakage prevention",
+      "template": "isms-templates/data-leakage-prevention.md",
+      "script": {
+        "checks_now": "Result and age of the newest secret scan run in CI, or a direct scan of the tracked files",
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "That the scan ran on the newest commit, secrets in the Git history (direct scan), or leaks by mail, chat or upload"
+      },
+      "manual": {
+        "test": "isms-templates/data-leakage-prevention.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.8.13",
+      "title": "Information backup",
+      "template": "isms-templates/information-backup-verification.md",
+      "script": {
+        "checks_now": "Whether the backup job succeeded, or the age, size and format of the newest archive",
+        "planned": "Restore data on a separate machine and check that it can be used",
+        "waits_for_real_system": false,
+        "not_proven": "That everything important is in the backup, or that a whole system or site can be recovered"
+      },
+      "manual": {
+        "test": "isms-templates/information-backup-verification.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.8.14",
+      "title": "Redundancy of information processing facilities",
+      "template": "isms-templates/redundancy-for-information-processing-facilities.md",
+      "script": {
+        "checks_now": null,
+        "planned": "Whether a second instance exists and is healthy",
+        "waits_for_real_system": true,
+        "not_proven": "That failover works, which only a failover test shows"
+      },
+      "manual": {
+        "test": "isms-templates/redundancy-for-information-processing-facilities.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.8.15",
+      "title": "Logging",
+      "template": "isms-templates/logging-management.md",
+      "script": {
+        "checks_now": "Whether the journal service is active and the sync client still writes its heartbeat",
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "That login and security events are logged, kept after a restart, protected from change and stored long enough"
+      },
+      "manual": {
+        "test": "isms-templates/logging-management.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.8.16",
+      "title": "Monitoring activities",
+      "template": "isms-templates/anomalous-activity-monitoring-control.md",
+      "script": {
+        "checks_now": "Whether the sync client is up and its last sync and metrics are recent",
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "Restarts (reported, not judged), alerts for attacks, or that anyone responds"
+      },
+      "manual": {
+        "test": "isms-templates/anomalous-activity-monitoring-control.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.8.17",
+      "title": "Clock synchronization",
+      "template": "isms-templates/clock-synchronization-control.md",
+      "script": {
+        "checks_now": "Whether NTP is enabled and synchronised",
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "That the time source is trustworthy, or the state of other hosts"
+      },
+      "manual": {
+        "test": "isms-templates/clock-synchronization-control.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.8.18",
+      "title": "Use of privileged utility programs",
+      "template": "isms-templates/privileged-utility-program-management.md",
+      "script": {
+        "checks_now": null,
+        "planned": "Which accounts may run privileged tools through sudo, compared with an approved list",
+        "waits_for_real_system": false,
+        "not_proven": "What was done with a tool, or tools that need no sudo rule"
+      },
+      "manual": {
+        "test": "isms-templates/privileged-utility-program-management.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.8.19",
+      "title": "Installation of software on operational systems",
+      "template": "isms-templates/software-installation-management.md",
+      "script": {
+        "checks_now": null,
+        "planned": "Compare manually installed packages, package sources, global npm packages and unowned programs with an approved baseline",
+        "waits_for_real_system": false,
+        "not_proven": "Containers and virtual environments, or whether the installation was approved and tested"
+      },
+      "manual": {
+        "test": "isms-templates/software-installation-management.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.8.20",
+      "title": "Networks security",
+      "template": "isms-templates/network-security-control.md",
+      "script": {
+        "checks_now": "Firewall configuration, public TCP listeners and public tunnel entries",
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "UDP, allow rules, container rules that bypass the firewall, provider firewalls and what an outsider can reach"
+      },
+      "manual": {
+        "test": "isms-templates/network-security-control.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.8.21",
+      "title": "Security of network services",
+      "template": "isms-templates/network-services-security.md",
+      "script": {
+        "checks_now": null,
+        "planned": "Whether DNS, VPN and similar services use the required protocol versions",
+        "waits_for_real_system": false,
+        "not_proven": "Provider security and service agreements"
+      },
+      "manual": {
+        "test": "isms-templates/network-services-security.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.8.22",
+      "title": "Segregation of networks",
+      "template": "isms-templates/network-segregation-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": "Try connections between zones and compare them with the allowed list",
+        "waits_for_real_system": true,
+        "not_proven": "Paths that were not tried"
+      },
+      "manual": {
+        "test": "isms-templates/network-segregation-control.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.8.23",
+      "title": "Web filtering",
+      "template": "isms-templates/web-filtering-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": "Whether a harmless test domain is blocked from a managed device",
+        "waits_for_real_system": true,
+        "not_proven": "That new or uncategorised malicious sites are blocked; bypass by another resolver"
+      },
+      "manual": {
+        "test": "isms-templates/web-filtering-control.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.8.24",
+      "title": "Use of cryptography",
+      "template": "isms-templates/cryptography-management-and-key-control.md",
+      "script": {
+        "checks_now": "Trust and expiry of served TLS certificates, and whether a Terraform plan encrypts the S3 buckets",
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "Key handling, the encryption settings themselves, buckets in child modules, stored data in a live account, or whether the right data is encrypted"
+      },
+      "manual": {
+        "test": "isms-templates/cryptography-management-and-key-control.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.8.25",
+      "title": "Secure development life cycle",
+      "template": "isms-templates/secure-development-lifecycle-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": "The required tests run in CI, and main accepts a change only after they pass",
+        "waits_for_real_system": false,
+        "not_proven": "That security was considered in design"
+      },
+      "manual": {
+        "test": "isms-templates/secure-development-lifecycle-control.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.8.26",
+      "title": "Application security requirements",
+      "template": "isms-templates/application-security-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "That the requirements are complete and right for the risk"
+      },
+      "manual": {
+        "test": "isms-templates/application-security-control.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.8.27",
+      "title": "Secure system architecture and engineering principles",
+      "template": "isms-templates/secure-system-engineering-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "That the architecture is sound"
+      },
+      "manual": {
+        "test": "isms-templates/secure-system-engineering-control.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.8.28",
+      "title": "Secure coding",
+      "template": "isms-templates/secure-coding-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": "Whether static analysis ran on the merged commit and has no open high findings",
+        "waits_for_real_system": false,
+        "not_proven": "Logic errors and everything the scanner has no rule for"
+      },
+      "manual": {
+        "test": "isms-templates/secure-coding-control.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.8.29",
+      "title": "Security testing in development and acceptance",
+      "template": "isms-templates/secure-development-and-testing-control.md",
+      "script": {
+        "checks_now": "Whether the named test job succeeded in every run on main in the last 7 days",
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "That the newest commit was tested, or that the tests cover the relevant risks"
+      },
+      "manual": {
+        "test": "isms-templates/secure-development-and-testing-control.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.8.30",
+      "title": "Outsourced development",
+      "template": "isms-templates/outsourced-development-oversight.md",
+      "script": {
+        "checks_now": null,
+        "planned": "Whether commits from suppliers passed the same review and tests",
+        "waits_for_real_system": true,
+        "not_proven": "That the supplier develops securely"
+      },
+      "manual": {
+        "test": "isms-templates/outsourced-development-oversight.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.8.31",
+      "title": "Separation of development, test and production environments",
+      "template": "isms-templates/environment-segregation-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": "Whether test and production use separate accounts, networks and credentials in the Terraform plan",
+        "waits_for_real_system": true,
+        "not_proven": "Shared admin accounts and manual connections made later"
+      },
+      "manual": {
+        "test": "isms-templates/environment-segregation-control.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.8.32",
+      "title": "Change management",
+      "template": "isms-templates/change-management-oversight.md",
+      "script": {
+        "checks_now": "Whether each change on main has a pull request with an independent approval, or an owner merge after all checks passed",
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "Quality of the review, a second person when the owner merges, or changes made directly on a host"
+      },
+      "manual": {
+        "test": "isms-templates/change-management-oversight.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.8.33",
+      "title": "Test information",
+      "template": "isms-templates/test-information-security-management.md",
+      "script": {
+        "checks_now": null,
+        "planned": "Whether known production values or personal data patterns appear in test data",
+        "waits_for_real_system": true,
+        "not_proven": "Personal data in a form that the patterns don't match"
+      },
+      "manual": {
+        "test": "isms-templates/test-information-security-management.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    },
+    {
+      "control": "A.8.34",
+      "title": "Protection of information systems during audit testing",
+      "template": "isms-templates/audit-testing-security-control.md",
+      "script": {
+        "checks_now": null,
+        "planned": "Whether audit accounts are read-only and expired after the audit",
+        "waits_for_real_system": true,
+        "not_proven": "That the audit was agreed, timed and supervised"
+      },
+      "manual": {
+        "test": "isms-templates/audit-testing-security-control.md#test-procedure",
+        "steps": null,
+        "extra_step": null,
+        "max_age_days": 365
+      },
+      "conclusion": {
+        "status": "not concluded",
+        "reason": null,
+        "test": null,
+        "review": null
+      },
+      "follow_up": []
+    }
+  ]
+}
