@@ -1,14 +1,14 @@
 # Evidence collector and NIST OSCAL 1.2.2 generator (case study)
 
-A standard-library Python collector that checks parts of 15 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
+A standard-library Python collector that checks parts of 16 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
 
-The 185 collector tests use fixtures. Running them requires no access to the systems being assessed.
+The 206 collector tests use fixtures. Running them requires no access to the systems being assessed.
 
 The collector needs Linux and the Python version named in the [configuration guide](CONFIGURATION.md), which lists every setting and what each check needs. The [sample](sample/) shows its output for an invented host.
 
 ## How it works
 
-1. **Collect (`collect.py`).** Each check returns pass or fail, a detail line, and the timestamp of its newest underlying evidence.
+1. **Collect (`collect.py`).** Each check returns pass or fail, a detail line, and the timestamp of its newest underlying evidence. A check that also reads something live, such as A.8.2, reports the time of the run, as long as its review isn't too old.
 2. **Judge freshness.** Each control has a freshness window. Evidence older than the window becomes stale, even if the check last passed. Evidence dated more than 15 minutes in the future fails, because the clock or the file time must be wrong. Collection errors fail closed as fail, never as skipped.
 3. **Emit NIST OSCAL 1.2.2 (`oscal.py`).** Translates the register into a schema-conformant OSCAL 1.2.2 `assessment-results` document with deterministic UUIDv5 identifiers, Annex A control mappings, assessment methods (`EXAMINE` / `TEST`), and a SHA-256 back-matter hash binding the OSCAL document to the source register.
 4. **Emit CycloneDX 1.6 SBOM (`sbom.py`).** Produces a deterministic `sbom.cdx.json` inventory of installed Debian packages (`dpkg-query`) and global npm packages across the default and configured `ISMS_NPM_PREFIXES` prefixes, bound by SHA-256 to `evidence-register.json` without writing hostnames or paths.
@@ -29,7 +29,8 @@ A check tests one part of a control. A pass doesn't show that the whole control 
 | `A.8.9` Configuration management | Did each reported workflow succeed on the current `main` commit of the configuration repo, and does the repository hold a unit file with the same name for each locally added systemd unit? |
 | `A.8.16` Monitoring activities | Is the sync service running, logging, and succeeding within its freshness window? |
 | `A.8.13` Information backup | Did the backup job report success recently, or is the newest local archive fresh, large enough and in age format? |
-| `A.8.2` Privileged access rights | Does the collector process run without root, capabilities, administrator groups or a way to gain privileges? |
+| `A.8.2` Privileged access rights | Does the collector process run without special rights, and did the last review find only approved ways to become root? |
+| `A.8.18` Privileged utility programs | Did the last review find only approved `sudo` rights? |
 | `A.8.15` Logging | Are operational logs and journald heartbeats actively written? |
 | `A.8.5` Secure authentication | Does effective `sshd` configuration prohibit password login? |
 | `A.8.8` Technical vulnerabilities | Are unattended security updates current, and are global tooling packages checked against OSV? |
@@ -59,11 +60,43 @@ python3 access_review.py --repo example-org/example-config --approved approved-a
 
 Keep the approved list private, because it names people. It expires after 366 days. A change between two reviews stays unseen, and so do installed GitHub apps, access tokens and local clones. The check also can't tell whether a person still needs the access. The stamp isn't signed, so anyone who can write the file can forge a review.
 
+**Root access (A.8.2 and A.8.18).** Only root can read every way to become root, and the collector must not run as root. A root timer therefore runs [`root_access_review.py`](root_access_review.py) once a day. The script compares the host with a list that you approved:
+
+- accounts with user ID 0
+- members of administrator groups, such as `sudo` and `docker`
+- SSH keys that may log in as root, with their restrictions
+- cron jobs and systemd timers that run as root or with root rights, with a fingerprint of their commands
+- the `sudo` rights of every local account and the settings that apply to them, as `sudo` itself reports them. `sudo-rs` doesn't report the settings, so the script reads the `Defaults` lines from the sudoers files instead.
+
+It also reports a key file, cron file or unit file that somebody other than root can change, directly or through one of its folders. The approved list and the folder of the stamp must meet the same rule, or the review fails.
+
+```bash
+sudo python3 root_access_review.py --draft > approved-root-access.json
+# Check each entry, remove what isn't justified, and set approved_on to today's date.
+sudo python3 root_access_review.py --approved approved-root-access.json --stamp root-access.json
+```
+
+If you run it as a systemd service, don't set `NoNewPrivileges=yes` there. `sudo` can refuse to run with it, and the review then fails.
+
+Any difference fails A.8.2, and a difference in the `sudo` rights also fails A.8.18. The collector gets only a stamp with counts and no names. The stamp counts for 26 hours by default. After that, both checks are `stale` if everything else still passes. The approved list expires after 366 days. Keep it private, readable only by root, and keep a copy outside the host, because root can change both the list and the stamp.
+
+If the review finds a difference, it prints the entry with account names and rules. In a systemd service that text goes to the journal, so only administrators should be able to read it.
+
+The review doesn't see everything:
+
+- **Other ways to start something as root:** `at` jobs, services without a timer, timers that aren't loaded, path and socket units, `udev` rules, package hooks, and boot scripts.
+- **Other ways to gain root rights:** `polkit` rules, `doas`, `su` and PAM rules, the password of root, file capabilities, and groups that the script doesn't list as administrator groups.
+- **Contents:** changes inside a script or program that a root job starts, including the scripts in folders such as `/etc/cron.daily`. A package update changes them too, so comparing them would lead to blind approvals.
+- **SSH:** keys that apply only under a condition (`Match`). The review lists that setting, but doesn't read the keys.
+- **Directory services:** accounts that exist only there.
+
+It can't tell whether a right is justified or how somebody used it. For A.8.18 it covers only tools that need `sudo`.
+
 **CI runs (A.8.29 and A.8.9).** With a named test job, the collector asks GitHub for the jobs of each qualifying run, even if the workflow is green. For the configuration repository it reads the current `main` SHA first and checks that revision’s tree and latest run per workflow ID. An absent run list, an unfinished workflow or a potentially truncated list fails. GitHub’s list cannot show that a workflow which never started was expected to run.
 
 **Sync client metrics (A.8.15, A.8.16).** Set `ISMS_SYNC_METRICS` to a Prometheus textfile with `sync_client_up`, `sync_client_restarts`, `sync_client_last_synced_timestamp_seconds` and `sync_client_metrics_last_run_timestamp_seconds`. If your exporter uses another prefix, set `ISMS_SYNC_METRIC_PREFIX` (default `sync_client_`). A missing metric under the configured prefix fails both checks.
 
-**Host checks.** A.8.20 reads UFW configuration files and inspects listening sockets. Live firewall rules remain outside this check. A.8.2 judges the collector's own process, so it says nothing about other accounts or sudoers rules. It needs `NoNewPrivileges=yes` in the systemd unit, or `setpriv --no-new-privs python3 collect.py` in a shell. The collector does not probe `sudo`: with that flag set, `sudo` refuses even a user who may run everything. A.8.9 compares unit names. It does not compare file contents and does not see drop-in overrides. A.8.7 compares installed files with their packages and searches the root filesystem for set-ID files that no package owns. An unprivileged user cannot open every file and folder, so the detail line counts what was not checked because permission was denied. A pass says nothing about those files and folders. Missing files, files that are unreadable for another reason, other search errors and an empty search result fail the check. Changes to package configuration files are reported separately.
+**Host checks.** A.8.20 reads UFW configuration files and inspects listening sockets. Live firewall rules remain outside this check. For A.8.2, the collector judges its own process. It needs `NoNewPrivileges=yes` in the systemd unit, or `setpriv --no-new-privs python3 collect.py` in a shell. The collector does not probe `sudo`: with that flag set, `sudo` refuses even a user who may run everything. A.8.9 compares unit names. It does not compare file contents and does not see drop-in overrides. A.8.7 compares installed files with their packages and searches the root filesystem for set-ID files that no package owns. An unprivileged user cannot open every file and folder, so the detail line counts what was not checked because permission was denied. A pass says nothing about those files and folders. Missing files, files that are unreadable for another reason, other search errors and an empty search result fail the check. Changes to package configuration files are reported separately.
 
 **Backups (A.8.13).** The check reads one of three sources: a status file that the backup job writes (`ISMS_BACKUP_STAMP`), the result of its systemd unit (`ISMS_BACKUP_UNIT`) or a folder of archives (`ISMS_BACKUP_DIR`). A configured unit must be loaded and a configured timer must be active. A service exit cannot renew an expired status file. The first two sources rely on what the job reports about itself. For a folder, the check reads the header of a `.age` file and states when it did not check the encryption of another format. It never decrypts, restores or looks for the off-site copy, so keep restore tests as separate evidence.
 
@@ -71,7 +104,7 @@ Keep the approved list private, because it names people. It expires after 366 da
 
 ## Design choices
 
-- **Fail closed.** Collection errors and missing evidence return `fail`. A successful check with expired evidence returns `stale`, and so do A.8.4 when only the access review is too old, and A.8.32 and A.8.29 when nothing happened in their period. [One test](test_fail_closed.py) starts from a synthetic host on which all 15 checks pass, then breaks each command and removes each evidence file in turn. A host without `npm` may pass A.8.8, because it has no global npm packages to check.
+- **Fail closed.** Collection errors and missing evidence return `fail`. A successful check with expired evidence returns `stale`, and so do A.8.4, A.8.2 and A.8.18 when only their review is too old, and A.8.32 and A.8.29 when nothing happened in their period. [One test](test_fail_closed.py) starts from a synthetic host on which all 16 checks pass, then breaks each command and removes each evidence file in turn. A host without `npm` may pass A.8.8, because it has no global npm packages to check.
 - **Freshness over presence.** A pass expires automatically when its evidence ages past its freshness window.
 - **Least privilege.** Runs as an unprivileged user reading explicit stamps and metrics, noting visibility limits in the detail line.
 - **Configuration by environment.** Every path, repository, unit, and threshold uses an `ISMS_*` environment variable with generic defaults.

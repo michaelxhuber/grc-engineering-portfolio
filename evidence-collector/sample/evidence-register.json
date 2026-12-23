@@ -86,10 +86,19 @@
       "control": "A.8.2",
       "name": "Privileged access rights",
       "status": "pass",
-      "detail": "collector process: no-new-privileges set; not root; capabilities none; administrator groups: none",
+      "detail": "collector process: no-new-privileges set; not root; capabilities none; administrator groups: none; root access review 7 hours ago: 1 accounts with user ID 0, 1 members of administrator groups, 2 SSH keys of root, 9 scheduled root jobs, 3 sudo rights; 0 differences from the approved list",
       "evidence_time": "2026-01-15T12:00:00+00:00",
       "freshness_window_hours": 24,
       "template": "Privileged Access Rights Management"
+    },
+    {
+      "control": "A.8.18",
+      "name": "Use of privileged utility programs",
+      "status": "pass",
+      "detail": "root access review 7 hours ago: 3 sudo rights; 0 differences from the approved list",
+      "evidence_time": "2026-01-15T05:00:00+00:00",
+      "freshness_window_hours": 26.0,
+      "template": "Privileged Utility Program Management"
     },
     {
       "control": "A.8.15",

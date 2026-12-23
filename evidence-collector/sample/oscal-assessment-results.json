@@ -1,6 +1,6 @@
 {
   "assessment-results": {
-    "uuid": "5c115959-4402-5cf6-be38-412563f0e5bb",
+    "uuid": "70097f21-dcf1-5673-b186-8a71a3f89442",
     "metadata": {
       "title": "Synthetic example host Automated Assessment Results (ISO/IEC 27001:2022)",
       "published": "2026-01-15T12:00:00Z",
@@ -40,9 +40,9 @@
     },
     "results": [
       {
-        "uuid": "183b3f17-8fe8-5120-a443-fff8d7e06632",
+        "uuid": "ab6c54b4-3f5a-509f-a653-f65bc4f57dfa",
         "title": "ISO/IEC 27001:2022 Annex A Automated Checks",
-        "description": "Automated checks for parts of ISO/IEC 27001:2022 Annex A controls at 2026-01-15T12:00:00Z: 14 of 15 checks passed (1 fail, 0 stale). A passed check does not show that the whole control is effective.",
+        "description": "Automated checks for parts of ISO/IEC 27001:2022 Annex A controls at 2026-01-15T12:00:00Z: 15 of 16 checks passed (1 fail, 0 stale). A passed check does not show that the whole control is effective.",
         "start": "2026-01-15T12:00:00Z",
         "end": "2026-01-15T12:00:00Z",
         "props": [
@@ -52,11 +52,11 @@
           },
           {
             "name": "checks-total",
-            "value": "15"
+            "value": "16"
           },
           {
             "name": "checks-pass",
-            "value": "14"
+            "value": "15"
           },
           {
             "name": "checks-fail",
@@ -121,6 +121,9 @@
                 },
                 {
                   "control-id": "A.8.2"
+                },
+                {
+                  "control-id": "A.8.18"
                 },
                 {
                   "control-id": "A.8.15"
@@ -569,9 +572,9 @@
             "expires": "2026-01-22T04:00:00Z"
           },
           {
-            "uuid": "e5d85a19-be2c-5042-a5fe-01b5ed6eb144",
+            "uuid": "e1aea11d-0c72-55b3-9b81-6d628791b9b2",
             "title": "A.8.2 Privileged access rights automated check",
-            "description": "collector process: no-new-privileges set; not root; capabilities none; administrator groups: none",
+            "description": "collector process: no-new-privileges set; not root; capabilities none; administrator groups: none; root access review 7 hours ago: 1 accounts with user ID 0, 1 members of administrator groups, 2 SSH keys of root, 9 scheduled root jobs, 3 sudo rights; 0 differences from the approved list",
             "props": [
               {
                 "name": "control-id",
@@ -615,6 +618,53 @@
             ],
             "collected": "2026-01-15T12:00:00Z",
             "expires": "2026-01-16T12:00:00Z"
+          },
+          {
+            "uuid": "096b2326-3101-53e8-98b0-f8ba730ae597",
+            "title": "A.8.18 Use of privileged utility programs automated check",
+            "description": "root access review 7 hours ago: 3 sudo rights; 0 differences from the approved list",
+            "props": [
+              {
+                "name": "control-id",
+                "value": "A.8.18"
+              },
+              {
+                "name": "collector-status",
+                "value": "pass"
+              },
+              {
+                "name": "freshness-window-hours",
+                "value": "26.0"
+              },
+              {
+                "name": "applies-template",
+                "value": "Privileged Utility Program Management"
+              }
+            ],
+            "methods": [
+              "EXAMINE"
+            ],
+            "types": [
+              "control-objective"
+            ],
+            "origins": [
+              {
+                "actors": [
+                  {
+                    "type": "assessment-platform",
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
+                  }
+                ]
+              }
+            ],
+            "relevant-evidence": [
+              {
+                "href": "#5612cab5-54f2-568d-876a-1a2260d1b97f",
+                "description": "Control A.8.18 (Use of privileged utility programs) record in evidence-register.json; applies template Privileged Utility Program Management."
+              }
+            ],
+            "collected": "2026-01-15T05:00:00Z",
+            "expires": "2026-01-16T07:00:00Z"
           },
           {
             "uuid": "0fc5c53a-4ab6-59fe-93ec-239d4dbd5a0e",
@@ -1278,9 +1328,9 @@
             ]
           },
           {
-            "uuid": "13fb0005-242a-5502-82f4-3e629f339a55",
-            "title": "A.8.2 privileges of the collector process: pass",
-            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.8.2 (Privileged access rights): privileges of the collector process. It does not show whether the whole control is effective. collector process: no-new-privileges set; not root; capabilities none; administrator groups: none",
+            "uuid": "f9085d6c-a02d-5bfe-8cac-c7add3fa1b0e",
+            "title": "A.8.2 privileges of the collector process and the review of root access: pass",
+            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.8.2 (Privileged access rights): privileges of the collector process and the review of root access. It does not show whether the whole control is effective. collector process: no-new-privileges set; not root; capabilities none; administrator groups: none; root access review 7 hours ago: 1 accounts with user ID 0, 1 members of administrator groups, 2 SSH keys of root, 9 scheduled root jobs, 3 sudo rights; 0 differences from the approved list",
             "props": [
               {
                 "name": "control-id",
@@ -1311,8 +1361,8 @@
             ],
             "target": {
               "type": "objective-id",
-              "target-id": "A.8.2.collector-privileges",
-              "title": "A.8.2 privileges of the collector process",
+              "target-id": "A.8.2.collector-privileges-and-root-access",
+              "title": "A.8.2 privileges of the collector process and the review of root access",
               "status": {
                 "state": "satisfied",
                 "reason": "pass"
@@ -1320,7 +1370,54 @@
             },
             "related-observations": [
               {
-                "observation-uuid": "e5d85a19-be2c-5042-a5fe-01b5ed6eb144"
+                "observation-uuid": "e1aea11d-0c72-55b3-9b81-6d628791b9b2"
+              }
+            ]
+          },
+          {
+            "uuid": "e4c6c253-74a5-5872-a283-510305051356",
+            "title": "A.8.18 sudo rights compared with an approved list: pass",
+            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.8.18 (Use of privileged utility programs): sudo rights compared with an approved list. It does not show whether the whole control is effective. root access review 7 hours ago: 3 sudo rights; 0 differences from the approved list",
+            "props": [
+              {
+                "name": "control-id",
+                "value": "A.8.18"
+              },
+              {
+                "name": "collector-status",
+                "value": "pass"
+              },
+              {
+                "name": "coverage",
+                "value": "partial"
+              },
+              {
+                "name": "applies-template",
+                "value": "Privileged Utility Program Management"
+              }
+            ],
+            "origins": [
+              {
+                "actors": [
+                  {
+                    "type": "assessment-platform",
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
+                  }
+                ]
+              }
+            ],
+            "target": {
+              "type": "objective-id",
+              "target-id": "A.8.18.sudo-rights",
+              "title": "A.8.18 sudo rights compared with an approved list",
+              "status": {
+                "state": "satisfied",
+                "reason": "pass"
+              }
+            },
+            "related-observations": [
+              {
+                "observation-uuid": "096b2326-3101-53e8-98b0-f8ba730ae597"
               }
             ]
           },
@@ -1590,7 +1687,7 @@
               "hashes": [
                 {
                   "algorithm": "SHA-256",
-                  "value": "9f838b7a17465ce957d61fc98bf35ee6ffa2bc152b1c60145f3d190b1a236457"
+                  "value": "b6a850d3aceb6982f5d8d60ec5022e8aebac5b60138ffe1829aa9c27fa2d750b"
                 }
               ]
             }

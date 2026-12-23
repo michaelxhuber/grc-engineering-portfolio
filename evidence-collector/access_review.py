@@ -78,21 +78,27 @@ def unique(pairs):
     return dict(pairs)
 
 
-def read_approved(path, repo, today):
-    """The approved list. A list that is incomplete, for another repository or out of date raises ValueError."""
+def read_list(path, today, parts, extra=()):
+    """An approved list with these parts. One that is incomplete or out of date raises ValueError."""
     data = json.loads(Path(path).read_text(encoding="utf-8"), object_pairs_hook=unique)
-    if not isinstance(data, dict) or set(data) != {"schema", "repository", "approved_on", *PARTS} \
-            or data["schema"] != SCHEMA:
+    if not isinstance(data, dict) or set(data) != {"schema", "approved_on", *extra, *parts} \
+            or type(data["schema"]) is not int or data["schema"] != SCHEMA:
         raise ValueError("the approved list has an unknown format")
-    if not isinstance(data["repository"], str) or data["repository"].lower() != repo.lower():
-        raise ValueError("the approved list belongs to another repository")
     if not isinstance(data["approved_on"], str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", data["approved_on"]):
         raise ValueError("the approved list has no approval date")
     if not 0 <= (today - dt.date.fromisoformat(data["approved_on"])).days <= APPROVAL_MAX_DAYS:
         raise ValueError("the approval date is in the future or out of date")
-    for part in PARTS:
+    for part in parts:
         if not isinstance(data[part], dict) or not all(isinstance(right, str) for right in data[part].values()):
             raise ValueError(f"{part} must be an object with one right for each entry")
+    return data
+
+
+def read_approved(path, repo, today):
+    """The approved list for this repository."""
+    data = read_list(path, today, PARTS, extra=("repository",))
+    if not isinstance(data["repository"], str) or data["repository"].lower() != repo.lower():
+        raise ValueError("the approved list belongs to another repository")
     # GitHub logins ignore case, so "Example" and "example" are one account and may have only one right.
     names = ("collaborators", "invitations")
     return {part: unique([(who.lower() if part in names else who, right) for who, right in data[part].items()])
@@ -102,8 +108,8 @@ def read_approved(path, repo, today):
 def differences(approved, current):
     """Per part: entries that nobody approved, that have another right than approved, and that no longer exist."""
     found = {}
-    for part in PARTS:
-        want, have = approved[part], current[part]
+    for part, have in current.items():
+        want = approved[part]
         found[part] = ([f"not approved: {who} ({have[who]})" for who in sorted(have.keys() - want.keys())]
                        + [f"approved as {want[who]}, has {have[who]}: {who}"
                           for who in sorted(have.keys() & want.keys()) if have[who] != want[who]]
@@ -120,32 +126,32 @@ def write_stamp(path, stamp):
     os.replace(new.name, target)
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--repo", required=True, metavar="OWNER/NAME")
+def add_arguments(parser):
     parser.add_argument("--draft", action="store_true", help="print the current access as a draft list")
     parser.add_argument("--approved", metavar="FILE")
     parser.add_argument("--stamp", metavar="FILE")
-    args = parser.parse_args(argv)
+
+
+def run_review(parser, args, head, read_list_file, read_current):
+    """Print a draft list, or compare the current access with the approved list and write the stamp."""
     if args.draft == bool(args.approved and args.stamp) or (args.draft and (args.approved or args.stamp)):
         parser.error("use either --draft, or --approved together with --stamp")
     if args.draft:
         try:
-            access = current_access(args.repo)
+            access = read_current()
         except Exception as exc:  # no draft at all is better than one that leaves out a part
             print(f"Can't read the current access: {exc}", file=sys.stderr)
             return 1
-        print(json.dumps({"schema": SCHEMA, "repository": args.repo, "approved_on": None, **access}, indent=2))
+        print(json.dumps({"schema": SCHEMA, **head, "approved_on": None, **access}, indent=2))
         return 0
-    stamp = {"schema": SCHEMA, "repository": args.repo, "ok": False,
-             "generated_at": collect.NOW.isoformat(timespec="seconds")}
+    stamp = {"schema": SCHEMA, **head, "ok": False, "generated_at": collect.NOW.isoformat(timespec="seconds")}
     try:
-        approved = read_approved(args.approved, args.repo, collect.NOW.date())
-        current = current_access(args.repo)
+        approved = read_list_file(args.approved)
+        current = read_current()
         found = differences(approved, current)
-        stamp.update(ok=not any(found.values()), counts={part: len(current[part]) for part in PARTS},
-                     differences={part: len(found[part]) for part in PARTS})
-        for part in PARTS:
+        stamp.update(ok=not any(found.values()), counts={part: len(current[part]) for part in current},
+                     differences={part: len(found[part]) for part in current})
+        for part in current:
             print(f"{part}: {len(current[part])} found, {len(found[part])} differences")
             for line in found[part]:
                 print(f"  {line}")
@@ -153,6 +159,16 @@ def main(argv=None):
         print(f"Review failed: {exc}", file=sys.stderr)
     write_stamp(args.stamp, stamp)
     return 0 if stamp["ok"] else 1
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--repo", required=True, metavar="OWNER/NAME")
+    add_arguments(parser)
+    args = parser.parse_args(argv)
+    return run_review(parser, args, {"repository": args.repo},
+                      lambda path: read_approved(path, args.repo, collect.NOW.date()),
+                      lambda: current_access(args.repo))
 
 
 if __name__ == "__main__":

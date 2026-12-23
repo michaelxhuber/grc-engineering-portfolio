@@ -14,8 +14,10 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 - The evidence collector checks part of A.8.4: whether active rules protect `main`, and whether the owner's quarterly access review found only approved access. [`access_review.py`](evidence-collector/access_review.py) runs that review. The check fails until you set `ISMS_ACCESS_REQUIRED_CHECKS` and `ISMS_ACCESS_STAMP`.
 - The [example risk register](portfolio/risk-register.md) shows how risks lead to controls, with 16 invented risks for an invented company. It covers the acceptance limit, the scores before and after treatment, the decision, the chosen controls and one compensating control. The [Statement of Applicability](portfolio/soa.md) and the [process page](portfolio/controls.md) name for each of the 93 controls the risks it treats, or a law, a contract or a requirement of the management system.
 - [`tools/risk_register.py`](tools/risk_register.py) creates the page and the links. CI rejects a broken link, a treated risk without a control, a score that is higher after treatment, and a control without a reason.
+- The evidence collector compares the main ways to become root with an approved list for A.8.2, and the `sudo` rights for A.8.18. [`root_access_review.py`](evidence-collector/root_access_review.py) does the comparison as root and gives the collector only counts. Both checks fail until you set `ISMS_ROOT_ACCESS_STAMP`.
 
 ### Changed
+- The OSCAL target ID for A.8.2 is now `A.8.2.collector-privileges-and-root-access`, because the check covers more than the collector process.
 - The OSCAL target IDs of the evidence collector name the tested part of a control, for example `A.8.24.tls-certificates` instead of `A.8.24_obj`. The properties `controls-total`, `controls-pass`, `controls-fail` and `controls-stale` are now `checks-total`, `checks-pass`, `checks-fail` and `checks-stale`. Update any script that reads the old names.
 
 ### Fixed
