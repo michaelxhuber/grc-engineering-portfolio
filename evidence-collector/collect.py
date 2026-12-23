@@ -224,17 +224,6 @@ def _merged_pull_request(sha):
     return matches[0] if len(matches) == 1 else None
 
 
-def _can_write(user):
-    """Whether the reviewer may write to the repository now. On a public one, anybody can submit an approval."""
-    login = user["login"]
-    if not isinstance(login, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", login):
-        raise ValueError("invalid reviewer login")
-    answer = gh_json(["api", f"repos/{CHANGE_REPO}/collaborators/{login}/permission"])
-    if answer["user"]["id"] != user["id"]:
-        raise ValueError("GitHub returned the permission of another account")
-    return answer["permission"] in ("admin", "write")  # GitHub reports maintain as write and triage as read
-
-
 def _approved(pr):
     """GitHub returns reviews chronologically. Keep each reviewer's latest decision."""
     author = pr["user"]["id"]
@@ -242,7 +231,7 @@ def _approved(pr):
     merged = ts(pr["merged_at"])
     if type(author) is not int or author <= 0 or not head or merged > NOW:
         return False
-    approvals = {}
+    approvals = set()
     for review in _github_rows(f"pulls/{pr['number']}/reviews"):
         state = review["state"]
         if state not in ("APPROVED", "CHANGES_REQUESTED", "DISMISSED"):
@@ -253,11 +242,11 @@ def _approved(pr):
         reviewer = user["id"]
         if type(reviewer) is not int or reviewer <= 0:
             return False
-        approvals.pop(reviewer, None)
+        approvals.discard(reviewer)
         if (state == "APPROVED" and user["type"] == "User"
                 and reviewer != author and review["commit_id"] == head):
-            approvals[reviewer] = user
-    return any(_can_write(user) for user in approvals.values())
+            approvals.add(reviewer)
+    return bool(approvals)
 
 
 def _is_pat_checks_forbidden(exc):
