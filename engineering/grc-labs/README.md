@@ -9,7 +9,7 @@ Seven runnable GRC engineering projects covering Python automation, policy-as-co
 | [`itgc-workbook/`](itgc-workbook/README.md) | ITGC testing workbook (based on a GRC Engineering Club project brief): CIS and Lynis Linux parsers, manual sampling sheets, risk-acceptance exception handling, multi-framework mappings (ISO 27001 Annex A, BSI C5:2026, DSGVO Art. 32, ISO 22301), optional KaitoSec public REST API push (dry-run by default), and 62 unit tests |
 | [`grc-automation/`](grc-automation/README.md) | Python tools for evidence freshness, access reviews, risk scoring, supplier triage, and control tests |
 | [`grc-policy-as-code/`](grc-policy-as-code/README.md) | Terraform, Rego, Conftest, and browser Wasm policy checks (including an AI-agent policy with CLI/browser parity checks) |
-| [`iam-audit/`](iam-audit/README.md) | 12-check IAM fixture audit and response-lifecycle state machine (37 unit tests) |
+| [`iam-audit/`](iam-audit/README.md) | 12-check IAM fixture audit and response-lifecycle state machine (39 unit tests) |
 | [`compliance-reporter/`](compliance-reporter/README.md) | Rollup of IAM, Security Hub, and CloudTrail inputs into CSV and Markdown reports |
 | [`gitlab-ci-gate/`](gitlab-ci-gate/README.md) | GitLab CI fixture pipeline chaining IAM audit and compliance reporter gates |
 | [`assurance-dashboard/`](assurance-dashboard/README.md) | Snapshot dashboard, evidence refresh, and local HTTP server |

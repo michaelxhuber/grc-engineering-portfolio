@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import ast
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -36,6 +38,10 @@ class EvaluateFixtureTests(unittest.TestCase):
             "arn:aws:iam::123456789012:user/alice/access-key/AKIAIOSFODNN7EXAMPLE",
             fails(self.findings, "IAM-002"),
         )
+        self.assertIn(
+            "arn:aws:iam::123456789012:user/alice/access-key/AKIAIOSFODNN7EXAMPLE",
+            fails(self.findings, "IAM-003"),
+        )
         self.assertIn("arn:aws:iam::123456789012:user/alice", fails(self.findings, "IAM-004"))
         self.assertIn(
             "arn:aws:iam::123456789012:user/svc-deploy/inline/deploy",
@@ -47,6 +53,83 @@ class EvaluateFixtureTests(unittest.TestCase):
         self.assertIn("arn:aws:iam::123456789012:role/open-admin", fails(self.findings, "IAM-009"))
         self.assertIn("arn:aws:iam::123456789012:user/bob", fails(self.findings, "IAM-010"))
         self.assertIn("arn:aws:iam::123456789012:policy/WideS3", fails(self.findings, "IAM-012"))
+
+    def test_traceability_records_match_the_checks(self) -> None:
+        rows = json.loads((ROOT.parents[2] / "traceability.json").read_text(encoding="utf-8"))["mappings"]
+        rows = [row for row in rows if "/iam-audit/" in row["implementation"]]
+        self.assertEqual({"A.5.16", "A.5.17", "A.5.18"}, {row["control_id"] for row in rows})
+
+        eval_tree = ast.parse((ROOT / "iam_audit" / "evaluate.py").read_text(encoding="utf-8"))
+        defined_ids = {
+            node.args[0].value
+            for node in ast.walk(eval_tree)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == "_finding"
+            and node.args
+            and isinstance(node.args[0], ast.Constant)
+            and isinstance(node.args[0].value, str)
+        }
+        self.assertTrue(defined_ids)
+        failed_in_demo = {f.check_id for f in self.findings if f.status == "FAIL"}
+        self.assertEqual(defined_ids - {"AUDIT-001"}, failed_in_demo)
+
+        test_tree = ast.parse(Path(__file__).read_text(encoding="utf-8"))
+        test_methods = {
+            node.name: {
+                c.value
+                for c in ast.walk(node)
+                if isinstance(c, ast.Constant) and isinstance(c.value, str)
+            }
+            for node in ast.walk(test_tree)
+            if isinstance(node, ast.FunctionDef) and node.name.startswith("test_")
+        }
+        tested_ids = {
+            val
+            for name, strings in test_methods.items()
+            if name != "test_traceability_records_match_the_checks"
+            for val in strings
+        }
+        self.assertEqual(set(), defined_ids - tested_ids)
+
+        for row in rows:
+            with self.subTest(control=row["control_id"]):
+                self.assertEqual("synthetic", row["data_source"])
+                mapped = [f.iso_27001 for f in self.findings if f.check_id == row["evidence_id"]]
+                self.assertTrue(mapped)
+                self.assertTrue(all(row["control_id"] in controls for controls in mapped))
+                test_rel, test_sym = row["test"].rsplit(":", 1)
+                target_tree = ast.parse((ROOT.parents[2] / test_rel).read_text(encoding="utf-8"))
+                target_methods = {
+                    node.name: {
+                        c.value
+                        for c in ast.walk(node)
+                        if isinstance(c, ast.Constant) and isinstance(c.value, str)
+                    }
+                    for node in ast.walk(target_tree)
+                    if isinstance(node, ast.FunctionDef)
+                }
+                self.assertIn(test_sym, target_methods)
+                self.assertIn(row["evidence_id"], target_methods[test_sym])
+
+    def test_access_key_unused_for_90_days_fails_and_within_90_days_passes(self) -> None:
+        # collected_at is 2026-08-18; 90 days earlier is 2026-05-20.
+        cases = (
+            ("used at 90-day boundary", "2025-01-01", "2026-05-20", "Active", 0),
+            ("used 91 days ago", "2025-01-01", "2026-05-19", "Active", 1),
+            ("never used, created 90 days ago", "2026-05-20", None, "Active", 0),
+            ("never used, created 91 days ago", "2026-05-19", None, "Active", 1),
+            ("inactive key unused 500 days ago", "2025-01-01", "2025-01-02", "Inactive", 0),
+        )
+        for label, created, used, status, expected_fails in cases:
+            with self.subTest(case=label):
+                key = {"access_key_id": "AKIAEXAMPLE000000001", "status": status, "create_date": created, "last_used": used}
+                user = {"user_name": "u", "create_date": "2025-01-01", "access_keys": [key]}
+                findings = self.check(users=[user])
+                self.assertEqual(expected_fails, len(fails(findings, "IAM-003")))
+                if status == "Active" and expected_fails == 0:
+                    passes = [f for f in findings if f.check_id == "IAM-003" and f.status == "PASS"]
+                    self.assertEqual(1, len(passes))
 
     def test_healthy_identities_pass(self) -> None:
         carol_mfa = [
@@ -62,6 +145,13 @@ class EvaluateFixtureTests(unittest.TestCase):
             if item.check_id == "IAM-009" and item.resource.endswith(":role/lambda-reader")
         ]
         self.assertEqual(lambda_trust[0].status, "PASS")
+        active_key = [
+            item
+            for item in self.findings
+            if item.check_id == "IAM-003" and item.resource.endswith(":user/svc-deploy/access-key/AKIAI44QH8DHBEXAMPLE")
+        ]
+        self.assertEqual(len(active_key), 1)
+        self.assertEqual(active_key[0].status, "PASS")
 
     def test_fail_on_high_counts_critical_and_high_only(self) -> None:
         high = fail_count(self.findings, "high")

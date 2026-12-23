@@ -2,6 +2,11 @@
   "schema_version": 1,
   "frozen_trees": {"isms-templates": "186d5698dd480d6aa586fe3bff6e938f547cc0c5"},
   "note": "Mechanical ISMS-to-code-to-evidence traceability. Enforced in CI by tools/validate_templates.py. Reference-only crosswalks (engineering/oscal-control-lookup/) are explicitly excluded from enforcement claims.",
+  "data_sources": {
+    "live": "The check reads a real system when you run it. The saved sample in evidence-collector/sample/ comes from an invented host.",
+    "synthetic": "The evidence comes from invented accounts, plans or requests. It shows that the check works, not that a real control does.",
+    "historical": "The evidence comes from a real environment that no longer exists."
+  },
   "mappings": [
     {
       "artefact_id": "ART-AEDD4A08",
@@ -9,8 +14,9 @@
       "operation": "Verify main changes against merged PRs and independent approvals of the final PR head",
       "implementation": "evidence-collector/collect.py:change_management",
       "test": "evidence-collector/test_collect.py:test_squash_merge_requires_independent_approval",
-      "evidence_id": "A.8.32_obj",
-      "coverage": "partial"
+      "evidence_id": "A.8.32.pull-request-records",
+      "coverage": "partial",
+      "data_source": "live"
     },
     {
       "artefact_id": "ART-EBAAF566",
@@ -18,8 +24,9 @@
       "operation": "Security testing CI workflow verification on tracked repository",
       "implementation": "evidence-collector/collect.py:security_testing",
       "test": "evidence-collector/test_collect.py:test_security_testing_uses_test_repo_and_judges_runs",
-      "evidence_id": "A.8.29_obj",
-      "coverage": "partial"
+      "evidence_id": "A.8.29.ci-test-runs",
+      "coverage": "partial",
+      "data_source": "live"
     },
     {
       "artefact_id": "ART-46A0D9FF",
@@ -27,8 +34,9 @@
       "operation": "Secret-scan CI workflow verification across tracked repositories",
       "implementation": "evidence-collector/collect.py:data_leakage",
       "test": "evidence-collector/test_collect.py:test_all_repos_passing_and_fresh_pass",
-      "evidence_id": "A.8.12_obj",
-      "coverage": "partial"
+      "evidence_id": "A.8.12.secret-scan-runs",
+      "coverage": "partial",
+      "data_source": "live"
     },
     {
       "artefact_id": "ART-736F5EFF",
@@ -36,8 +44,9 @@
       "operation": "UFW configuration, public TCP listeners and Funnel exposure",
       "implementation": "evidence-collector/collect.py:network_security",
       "test": "evidence-collector/test_collect.py:test_network_security_firewall_and_listeners",
-      "evidence_id": "A.8.20_obj",
-      "coverage": "partial"
+      "evidence_id": "A.8.20.firewall-and-listeners",
+      "coverage": "partial",
+      "data_source": "live"
     },
     {
       "artefact_id": "ART-63572055",
@@ -45,8 +54,9 @@
       "operation": "TLS certificate trust and expiry for served endpoints",
       "implementation": "evidence-collector/collect.py:cryptography",
       "test": "evidence-collector/test_collect.py:test_cryptography_tls_trust_and_expiry",
-      "evidence_id": "A.8.24_obj",
-      "coverage": "partial"
+      "evidence_id": "A.8.24.tls-certificates",
+      "coverage": "partial",
+      "data_source": "live"
     },
     {
       "artefact_id": "ART-387A6D6B",
@@ -54,8 +64,9 @@
       "operation": "Compare the names of locally added systemd units with the configuration repository",
       "implementation": "evidence-collector/collect.py:configuration_management",
       "test": "evidence-collector/test_collect.py:test_all_units_tracked_pass",
-      "evidence_id": "A.8.9_obj",
-      "coverage": "partial"
+      "evidence_id": "A.8.9.tracked-systemd-units",
+      "coverage": "partial",
+      "data_source": "live"
     },
     {
       "artefact_id": "ART-2163ADB2",
@@ -63,8 +74,9 @@
       "operation": "Sync client liveness and heartbeat monitoring check",
       "implementation": "evidence-collector/collect.py:monitoring",
       "test": "evidence-collector/test_collect.py:test_monitoring_passes_when_client_up_and_fresh",
-      "evidence_id": "A.8.16_obj",
-      "coverage": "partial"
+      "evidence_id": "A.8.16.sync-client-health",
+      "coverage": "partial",
+      "data_source": "live"
     },
     {
       "artefact_id": "ART-3AD06D7B",
@@ -72,8 +84,9 @@
       "operation": "Backup job status or local archive freshness, without decryption or restore",
       "implementation": "evidence-collector/collect.py:backup",
       "test": "evidence-collector/test_collect.py:test_stamp_and_unit_pass_and_survive_reboot_idle_unit",
-      "evidence_id": "A.8.13_obj",
-      "coverage": "partial"
+      "evidence_id": "A.8.13.backup-freshness",
+      "coverage": "partial",
+      "data_source": "live"
     },
     {
       "artefact_id": "ART-2AEF3F48",
@@ -81,8 +94,9 @@
       "operation": "Privileges of the collector process: no-new-privileges, root, capabilities and administrator groups",
       "implementation": "evidence-collector/collect.py:privileged_access",
       "test": "evidence-collector/test_fail_closed.py:test_each_source_of_privilege_fails",
-      "evidence_id": "A.8.2_obj",
-      "coverage": "partial"
+      "evidence_id": "A.8.2.collector-privileges",
+      "coverage": "partial",
+      "data_source": "live"
     },
     {
       "artefact_id": "ART-E38B68AB",
@@ -90,8 +104,9 @@
       "operation": "Systemd journald liveness and metric writer heartbeat check",
       "implementation": "evidence-collector/collect.py:logging_control",
       "test": "evidence-collector/test_collect.py:test_logging_passes_when_journald_active_and_heartbeat_fresh",
-      "evidence_id": "A.8.15_obj",
-      "coverage": "partial"
+      "evidence_id": "A.8.15.journal-and-heartbeat",
+      "coverage": "partial",
+      "data_source": "live"
     },
     {
       "artefact_id": "ART-F0C3ABEF",
@@ -99,8 +114,9 @@
       "operation": "Effective sshd key-only authentication verification via root stamp",
       "implementation": "evidence-collector/collect.py:secure_authentication",
       "test": "evidence-collector/test_collect.py:test_fresh_key_only_stamp_passes_without_reading_the_files",
-      "evidence_id": "A.8.5_obj",
-      "coverage": "partial"
+      "evidence_id": "A.8.5.ssh-key-only-login",
+      "coverage": "partial",
+      "data_source": "live"
     },
     {
       "artefact_id": "ART-37DF5690",
@@ -108,8 +124,9 @@
       "operation": "Pending security package update SLA and reboot-required check",
       "implementation": "evidence-collector/collect.py:vulnerabilities",
       "test": "evidence-collector/test_collect.py:test_nothing_pending_passes",
-      "evidence_id": "A.8.8_obj",
-      "coverage": "partial"
+      "evidence_id": "A.8.8.updates-and-advisories",
+      "coverage": "partial",
+      "data_source": "live"
     },
     {
       "artefact_id": "ART-E328C310",
@@ -117,8 +134,9 @@
       "operation": "Host NTP clock synchronization check",
       "implementation": "evidence-collector/collect.py:clock_sync",
       "test": "evidence-collector/test_collect.py:test_clock_sync_requires_enabled_and_synchronised",
-      "evidence_id": "A.8.17_obj",
-      "coverage": "partial"
+      "evidence_id": "A.8.17.clock-sync",
+      "coverage": "partial",
+      "data_source": "live"
     },
     {
       "artefact_id": "ART-89094017",
@@ -126,8 +144,9 @@
       "operation": "Package integrity and root-filesystem set-ID file ownership",
       "implementation": "evidence-collector/collect.py:malware_protection",
       "test": "evidence-collector/test_collect.py:test_malware_protection_integrity_and_ownership",
-      "evidence_id": "A.8.7_obj",
-      "coverage": "partial"
+      "evidence_id": "A.8.7.package-integrity",
+      "coverage": "partial",
+      "data_source": "live"
     },
     {
       "artefact_id": "ART-63572055",
@@ -136,7 +155,8 @@
       "implementation": "engineering/compliance-pipeline/policies/sc28_encryption_aws.rego:deny",
       "test": "engineering/compliance-pipeline/policies/sc28_encryption_aws_test.rego:test_empty_plan_fails_closed",
       "evidence_id": "compliance.sc28_aws",
-      "coverage": "historical-demo"
+      "coverage": "historical-demo",
+      "data_source": "historical"
     },
     {
       "artefact_id": "ART-9EC7C160",
@@ -145,7 +165,8 @@
       "implementation": "engineering/compliance-pipeline/policies/ac3_no_public_aws.rego:deny",
       "test": "engineering/compliance-pipeline/policies/ac3_no_public_aws_test.rego:test_empty_plan_fails_closed",
       "evidence_id": "compliance.ac3_aws",
-      "coverage": "historical-demo"
+      "coverage": "historical-demo",
+      "data_source": "historical"
     },
     {
       "artefact_id": "ART-387A6D6B",
@@ -154,7 +175,8 @@
       "implementation": "engineering/compliance-pipeline/policies/cm6_required_tags_aws.rego:deny",
       "test": "engineering/compliance-pipeline/policies/cm6_required_tags_aws_test.rego:test_empty_plan_fails_closed",
       "evidence_id": "compliance.cm6_aws",
-      "coverage": "historical-demo"
+      "coverage": "historical-demo",
+      "data_source": "historical"
     },
     {
       "artefact_id": "ART-931BFFED",
@@ -163,7 +185,8 @@
       "implementation": "engineering/compliance-pipeline/policies/iam_aws.rego:deny",
       "test": "engineering/compliance-pipeline/policies/iam_aws_test.rego:test_wildcard_action",
       "evidence_id": "ART-931BFFED.iam-plan",
-      "coverage": "partial"
+      "coverage": "partial",
+      "data_source": "synthetic"
     },
     {
       "artefact_id": "ART-A8767683",
@@ -172,7 +195,8 @@
       "implementation": "engineering/compliance-pipeline/policies/iam_aws.rego:deny",
       "test": "engineering/compliance-pipeline/policies/iam_aws_test.rego:test_wildcard_resource",
       "evidence_id": "ART-A8767683.iam-plan",
-      "coverage": "partial"
+      "coverage": "partial",
+      "data_source": "synthetic"
     },
     {
       "artefact_id": "ART-AF60662E",
@@ -181,7 +205,8 @@
       "implementation": "engineering/grc-labs/grc-policy-as-code/agent/policies/decision.rego:outcome",
       "test": "engineering/grc-labs/grc-policy-as-code/agent/policies/decision_test.rego:test_denial_overrides_valid_approval",
       "evidence_id": "nsl.agent.decision",
-      "coverage": "policy-only"
+      "coverage": "policy-only",
+      "data_source": "synthetic"
     },
     {
       "artefact_id": "ART-AF60662E",
@@ -190,7 +215,8 @@
       "implementation": "engineering/mcp-policy-gate/proxy/server.py:dispatch",
       "test": "engineering/mcp-policy-gate/tests/test_demo.py:test_demo_matches_dispatch_and_traceability",
       "evidence_id": "ART-AF60662E.mcp-gate",
-      "coverage": "partial"
+      "coverage": "partial",
+      "data_source": "synthetic"
     },
     {
       "artefact_id": "ART-AF60662E",
@@ -199,7 +225,38 @@
       "implementation": "engineering/mcp-policy-gate/policy/mcp_gate.rego:verdict",
       "test": "engineering/mcp-policy-gate/policy/mcp_gate_test.rego:test_approval_arg_swap_toctou_denied",
       "evidence_id": "mcp.gate.result",
-      "coverage": "policy-only"
+      "coverage": "policy-only",
+      "data_source": "synthetic"
+    },
+    {
+      "artefact_id": "ART-990C7F2A",
+      "control_id": "A.5.16",
+      "operation": "Flag IAM users with no recorded activity for 90 days. Creating an access key counts as activity.",
+      "implementation": "engineering/grc-labs/iam-audit/iam_audit/evaluate.py:_users",
+      "test": "engineering/grc-labs/iam-audit/tests/test_evaluate.py:test_user_unused_for_90_days_fails_even_if_used_before",
+      "evidence_id": "IAM-010",
+      "coverage": "partial",
+      "data_source": "synthetic"
+    },
+    {
+      "artefact_id": "ART-990C7F2A",
+      "control_id": "A.5.17",
+      "operation": "Require a minimum password length of 14 in the IAM account password policy",
+      "implementation": "engineering/grc-labs/iam-audit/iam_audit/evaluate.py:_password_policy",
+      "test": "engineering/grc-labs/iam-audit/tests/test_evaluate.py:test_password_policy_requires_a_reported_integer_length",
+      "evidence_id": "IAM-008",
+      "coverage": "partial",
+      "data_source": "synthetic"
+    },
+    {
+      "artefact_id": "ART-990C7F2A",
+      "control_id": "A.5.18",
+      "operation": "Flag active IAM access keys that were not used for 90 days",
+      "implementation": "engineering/grc-labs/iam-audit/iam_audit/evaluate.py:_users",
+      "test": "engineering/grc-labs/iam-audit/tests/test_evaluate.py:test_access_key_unused_for_90_days_fails_and_within_90_days_passes",
+      "evidence_id": "IAM-003",
+      "coverage": "partial",
+      "data_source": "synthetic"
     }
   ]
 }

@@ -51,7 +51,7 @@ A reporting job needs one CSV file. In the [IAM access review](engineering/compl
 
 I set a renewal threshold of 14 days for HTTPS certificates. In the [offline test](evidence-collector/test_collect.py#L704-L724 "test_cryptography_tls_trust_and_expiry"), a trusted certificate with exactly 14 days left passes. Move its expiry one second earlier and it fails. Even during the 24-hour evidence window, a certificate can cross that threshold.
 
-The [collector](evidence-collector/README.md) checks 14 Annex A controls using Linux and GitHub data, including approval of merged changes. [Configure it](evidence-collector/CONFIGURATION.md) for your own host. It writes NIST OSCAL 1.2.2 Assessment Results and a CycloneDX 1.6 SBOM. All 167 collector tests run offline. [Run the certificate and approval tests](evidence-collector/CASE-STUDY.md#reproduce-the-boundary-offline) with Python 3.
+The [collector](evidence-collector/README.md) checks parts of 14 Annex A controls using Linux and GitHub data, including approval of merged changes. [Configure it](evidence-collector/CONFIGURATION.md) for your own host. It writes NIST OSCAL 1.2.2 Assessment Results and a CycloneDX 1.6 SBOM. All 169 collector tests run offline. [Run the certificate and approval tests](evidence-collector/CASE-STUDY.md#reproduce-the-boundary-offline) with Python 3.
 
 ### [AI agent authorization](engineering/mcp-policy-gate/CASE-STUDY.md) · A.8.2
 
@@ -63,7 +63,7 @@ An analyst asks a release agent to deploy a change. The agent has deployment rig
 
 The [Statement of Applicability](portfolio/soa.md) records design decisions for all 93 Annex A controls in ISO/IEC 27001:2022. The [ISMS library](portfolio/library.md) contains 205 templates, and [18 processes](portfolio/processes.md) describe who performs the work.
 
-The [traceability records](traceability.json) show which parts I've tested. Each entry links a requirement to its implementation, test, evidence ID and coverage. No entry claims full coverage: each check tests a part of its control. For example, A.8.2 has separate entries for the agent's policy and the runtime test that checks whether the tool received a call. [CI checks these links](tools/validate_templates.py).
+The [traceability records](traceability.json) show which parts I've tested. Each entry links a requirement to its implementation, test, evidence ID, coverage and data source. The data source is `live` for checks that read a real system, `synthetic` for invented data and `historical` for an AWS environment that no longer exists. No entry claims full coverage: each check tests a part of its control. For example, A.8.2 has separate entries for the agent's policy and the runtime test that checks whether the tool received a call. [CI checks these links](tools/validate_templates.py).
 
 The [framework mappings](portfolio/framework-mappings.md) of all templates are also available as JSON, with a lookup command for scripts and AI agents.
 

@@ -6,8 +6,14 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 
 ### Added
 - The MCP proxy reads its time limit for OPA from `MCP_OPA_TIMEOUT_SECONDS`. The default is still one second.
+- Every entry in [`traceability.json`](traceability.json) now has a `data_source`: `live`, `synthetic` or `historical`. CI rejects an entry without one, and only the evidence collector's checks can be `live`.
+- `traceability.json` records the [IAM audit lab](engineering/grc-labs/iam-audit/README.md) for A.5.16, A.5.17 and A.5.18. The lab uses an invented AWS account.
+
+### Changed
+- The OSCAL target IDs of the evidence collector name the tested part of a control, for example `A.8.24.tls-certificates` instead of `A.8.24_obj`. The properties `controls-total`, `controls-pass`, `controls-fail` and `controls-stale` are now `checks-total`, `checks-pass`, `checks-fail` and `checks-stale`. Update any script that reads the old names.
 
 ### Fixed
+- The collector's outputs said that controls passed or were satisfied, although each check tests only part of a control. The OSCAL report, the Markdown page and the dashboard now count checks and state this limit. The Markdown page no longer shows a percentage of passed checks.
 - The MCP demo and its tests could fail on a slow computer, because the proxy denies a call when OPA needs more than one second. They now allow 30 seconds, and a test runs the demo with a slow OPA.
 
 ## [1.12.0] - 2026-12-23

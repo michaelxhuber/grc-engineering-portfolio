@@ -19,6 +19,9 @@ POLICY_LAB = f"{LABS}/grc-policy-as-code"
 COUNTS = (
     (f"{LABS}/itgc-workbook/tests", f"{LABS}/README.md", "{} unit tests |"),
     (f"{LABS}/iam-audit/tests", f"{LABS}/README.md", "({} unit tests)"),
+    ("evidence-collector", "README.md", "{} collector tests"),
+    ("evidence-collector", "evidence-collector/README.md", "{} collector tests"),
+    ("evidence-collector", "llms.txt", "{} collector tests"),
 )
 
 
@@ -178,6 +181,7 @@ class QaGateTests(unittest.TestCase):
                 count = subprocess.check_output([
                     sys.executable, "-B", "-c",
                     "import sys, unittest\n"
+                    "sys.path.insert(0, sys.argv[1])\n"
                     "loader = unittest.TestLoader()\n"
                     "suite = loader.discover(sys.argv[1], pattern='test_*.py')\n"
                     "if loader.errors: sys.exit(loader.errors)\n"
