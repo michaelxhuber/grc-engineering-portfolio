@@ -17,7 +17,7 @@ The [engineering projects](../engineering/README.md#how-the-three-reviews-work) 
 | Does the plan configure encryption for the primary and log buckets? | [AWS case study](../engineering/compliance-pipeline/CASE-STUDY.md) · Compare the passing plan with two SC-28 failures. | The encryption state of deployed resources and stored objects. |
 | Did the listed TLS endpoints present trusted certificates with at least 14 days left? | [Collector case study](../evidence-collector/CASE-STUDY.md) · Compare the certificate lifetime with the observation's expiry. | The condition of those endpoints after collection. |
 
-Search [traceability.json](../traceability.json) for `ART-63572055`. The evidence IDs are `compliance.sc28_aws` for the historical plan check and `A.8.24_obj` for the collector's partial assessment. A reviewer can follow each record to its implementation and test.
+Search [traceability.json](../traceability.json) for `ART-63572055`. The evidence IDs are `compliance.sc28_aws` for the historical plan check and `A.8.24.tls-certificates` for the collector's partial assessment. A reviewer can follow each record to its implementation and test.
 
 ## Applying the same method to authority
 

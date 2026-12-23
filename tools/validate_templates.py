@@ -22,6 +22,7 @@ VALID_REQUIREMENTS = {"required", "supporting"}
 VALID_PDCA = {"plan", "do", "check", "act"}
 # No check here covers a whole control, so there is no value for full coverage.
 VALID_COVERAGE = {"partial", "historical-demo", "policy-only"}
+VALID_DATA_SOURCES = {"live", "synthetic", "historical"}
 ARTEFACT_ID_RE = re.compile(r"^ART-[0-9A-F]{8}$")
 REQUIRED_TRACE_KEYS = (
     "artefact_id",
@@ -31,6 +32,7 @@ REQUIRED_TRACE_KEYS = (
     "test",
     "evidence_id",
     "coverage",
+    "data_source",
 )
 
 def _numbered(spec: str) -> re.Pattern[str]:
@@ -225,6 +227,15 @@ def validate_traceability(
 
         if row["coverage"] not in VALID_COVERAGE:
             problems.append(f"{label}: invalid coverage {row['coverage']!r}")
+
+        # Evidence from an invented or former system must not look like evidence from a running one.
+        source = row["data_source"]
+        if source not in VALID_DATA_SOURCES:
+            problems.append(f"{label}: invalid data_source {source!r}")
+        elif (source == "live") != row["implementation"].startswith("evidence-collector/collect.py:"):
+            problems.append(f"{label}: data_source 'live' is for checks in evidence-collector/collect.py, and only for them")
+        elif (source == "historical") != (row["coverage"] == "historical-demo"):
+            problems.append(f"{label}: data_source 'historical' and coverage 'historical-demo' belong together")
 
         for field in ("implementation", "test"):
             spec = row[field]

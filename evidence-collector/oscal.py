@@ -64,6 +64,25 @@ CONTROL_METHODS: dict[str, list[str]] = {
     "A.8.7": ["TEST"],                # dpkg --verify integrity + SUID/SGID package check
 }
 
+# The part of each control that its check tests: objective name for the target ID, and a short description.
+# A finding is about this part only, never about the whole control.
+CONTROL_OBJECTIVES: dict[str, tuple[str, str]] = {
+    "A.8.32": ("pull-request-records", "pull request records for commits on main"),
+    "A.8.29": ("ci-test-runs", "results of the CI test workflow"),
+    "A.8.12": ("secret-scan-runs", "results of the secret scan workflow"),
+    "A.8.20": ("firewall-and-listeners", "firewall configuration and public listeners"),
+    "A.8.24": ("tls-certificates", "trust and expiry of served TLS certificates"),
+    "A.8.9": ("tracked-systemd-units", "configuration repository CI and names of installed systemd units"),
+    "A.8.16": ("sync-client-health", "health of the sync client"),
+    "A.8.13": ("backup-freshness", "result and age of the newest backup"),
+    "A.8.2": ("collector-privileges", "privileges of the collector process"),
+    "A.8.15": ("journal-and-heartbeat", "journal service and metric writer heartbeat"),
+    "A.8.5": ("ssh-key-only-login", "SSH server login settings"),
+    "A.8.8": ("updates-and-advisories", "pending security updates and package advisories"),
+    "A.8.17": ("clock-sync", "clock synchronization of the host"),
+    "A.8.7": ("package-integrity", "integrity of installed packages and set-ID files"),
+}
+
 
 def _iso_utc(value: str) -> str:
     """Normalize an ISO-8601 timestamp string to RFC 3339 UTC with explicit timezone."""
@@ -83,8 +102,12 @@ def _expires_utc(evidence_time: str, window_hours: int | float) -> str:
     return expires.isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
+def _objective_for(control_id: str) -> tuple[str, str]:
+    return CONTROL_OBJECTIVES.get(control_id, ("automated-check", "automated check"))
+
+
 def _target_id(control_id: str) -> str:
-    candidate = f"{control_id}_obj"
+    candidate = f"{control_id}.{_objective_for(control_id)[0]}"
     if not TOKEN_RE.fullmatch(candidate):
         raise ValueError(f"Control identifier cannot form a valid OSCAL token: {control_id!r}")
     return candidate
@@ -166,6 +189,7 @@ def build_assessment_results(
             stale_count += 1
 
         include_controls.append({"control-id": cid})
+        tested = _objective_for(cid)[1]
 
         obs_uuid = str(uuid.uuid5(_NAMESPACE, f"observation:{collected_at}:{cid}:{status}:{detail}"))
         finding_uuid = str(uuid.uuid5(_NAMESPACE, f"finding:{collected_at}:{cid}:{status}:{detail}"))
@@ -217,6 +241,7 @@ def build_assessment_results(
         finding_props: list[dict[str, str]] = [
             {"name": "control-id", "value": cid},
             {"name": "collector-status", "value": status},
+            {"name": "coverage", "value": "partial"},
         ]
         if template:
             finding_props.append({"name": "applies-template", "value": template})
@@ -224,9 +249,10 @@ def build_assessment_results(
         findings.append(
             {
                 "uuid": finding_uuid,
-                "title": f"{cid} {name}: {status}",
+                "title": f"{cid} {tested}: {status}",
                 "description": (
-                    f"ISO/IEC 27001:2022 {cid} ({name}) evaluated as {status}. "
+                    f"Check result: {status}. The check covers one part of ISO/IEC 27001:2022 {cid} ({name}): "
+                    f"{tested}. It does not show whether the whole control is effective. "
                     f"{detail or 'No detail provided.'}"
                 ),
                 "props": finding_props,
@@ -234,7 +260,7 @@ def build_assessment_results(
                 "target": {
                     "type": "objective-id",
                     "target-id": _target_id(cid),
-                    "title": f"{cid} {name}",
+                    "title": f"{cid} {tested}",
                     "status": target_status,
                 },
                 "related-observations": [{"observation-uuid": obs_uuid}],
@@ -274,8 +300,9 @@ def build_assessment_results(
 
     total = len(controls)
     summary_desc = (
-        f"Automated ISO/IEC 27001:2022 Annex A assessment run at {collected_at}: "
-        f"{pass_count} of {total} controls satisfied ({fail_count} fail, {stale_count} stale)."
+        f"Automated checks for parts of ISO/IEC 27001:2022 Annex A controls at {collected_at}: "
+        f"{pass_count} of {total} checks passed ({fail_count} fail, {stale_count} stale). "
+        "A passed check does not show that the whole control is effective."
     )
 
     return {
@@ -319,16 +346,16 @@ def build_assessment_results(
             "results": [
                 {
                     "uuid": result_uuid,
-                    "title": "ISO/IEC 27001:2022 Annex A Continuous Control Check",
+                    "title": "ISO/IEC 27001:2022 Annex A Automated Checks",
                     "description": summary_desc,
                     "start": collected_at,
                     "end": collected_at,
                     "props": [
                         {"name": "framework", "value": "ISO/IEC 27001:2022"},
-                        {"name": "controls-total", "value": str(total)},
-                        {"name": "controls-pass", "value": str(pass_count)},
-                        {"name": "controls-fail", "value": str(fail_count)},
-                        {"name": "controls-stale", "value": str(stale_count)},
+                        {"name": "checks-total", "value": str(total)},
+                        {"name": "checks-pass", "value": str(pass_count)},
+                        {"name": "checks-fail", "value": str(fail_count)},
+                        {"name": "checks-stale", "value": str(stale_count)},
                     ],
                     "local-definitions": {
                         "assessment-assets": {
@@ -346,8 +373,8 @@ def build_assessment_results(
                     },
                     "reviewed-controls": {
                         "description": (
-                            "ISO/IEC 27001:2022 Annex A technical controls verified automatically "
-                            "during this collection run."
+                            "ISO/IEC 27001:2022 Annex A controls that this collection run checked in part. "
+                            "Each finding names the part."
                         ),
                         "control-selections": [
                             {

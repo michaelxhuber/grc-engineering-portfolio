@@ -1,8 +1,8 @@
 # Evidence collector and NIST OSCAL 1.2.2 generator (case study)
 
-A standard-library Python collector that checks 14 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
+A standard-library Python collector that checks parts of 14 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
 
-The 167 collector tests use fixtures. Running them requires no access to the systems being assessed.
+The 169 collector tests use fixtures. Running them requires no access to the systems being assessed.
 
 The collector needs Linux and the Python version named in the [configuration guide](CONFIGURATION.md), which lists every setting and what each check needs. The [sample](sample/) shows its output for an invented host.
 
@@ -15,6 +15,8 @@ The collector needs Linux and the Python version named in the [configuration gui
 5. **Render offline dashboard (`dashboard.py`).** Generates a self-contained HTML dashboard using design-system tokens (`design_tokens.py`, no hardcoded hex colors, 12 px minimum font size) plus a Markdown status page with a 7-day trend (`history.log`).
 
 ## What it checks
+
+A check tests one part of a control. A pass doesn't show that the whole control is effective. The Markdown page and the dashboard count passed checks, not controls. Each OSCAL finding names the tested part, for example `A.8.24.tls-certificates`, and has the property `coverage: partial`. A person decides whether a control is effective.
 
 | Control | Question checked |
 |---|---|

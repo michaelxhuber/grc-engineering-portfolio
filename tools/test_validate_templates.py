@@ -24,6 +24,8 @@ class TraceabilityValidationTests(unittest.TestCase):
                         root / "engineering" / "compliance-pipeline" / "policies")
         shutil.copytree(REPO_ROOT / "engineering" / "grc-labs" / "grc-policy-as-code" / "agent" / "policies",
                         root / "engineering" / "grc-labs" / "grc-policy-as-code" / "agent" / "policies")
+        shutil.copytree(REPO_ROOT / "engineering" / "grc-labs" / "iam-audit",
+                        root / "engineering" / "grc-labs" / "iam-audit")
         trace = json.loads((REPO_ROOT / "traceability.json").read_text(encoding="utf-8"))
         (root / "traceability.json").write_text(json.dumps(trace), encoding="utf-8")
 
@@ -103,6 +105,29 @@ class TraceabilityValidationTests(unittest.TestCase):
             problems = vt.validate_traceability(root, artefacts)
             self.assertTrue(any("test_does_not_exist" in p for p in problems), problems)
             self.assertTrue(any("unmapped evidence-collector check A.8.15" in p for p in problems), problems)
+
+    def test_wrong_or_missing_data_source_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root, artefacts, trace = self._stage_minimal_root(td)
+            index = {r["evidence_id"]: i for i, r in enumerate(trace["mappings"])}
+
+            def source_problems(evidence_id: str, value: str | None) -> list[str]:
+                mutated = copy.deepcopy(trace)
+                row = mutated["mappings"][index[evidence_id]]
+                if value is None:
+                    del row["data_source"]
+                else:
+                    row["data_source"] = value
+                (root / "traceability.json").write_text(json.dumps(mutated), encoding="utf-8")
+                return [p for p in vt.validate_traceability(root, artefacts) if "data_source" in p]
+
+            for evidence_id, right in (("A.8.24.tls-certificates", "live"), ("IAM-010", "synthetic"),
+                                       ("compliance.sc28_aws", "historical")):
+                self.assertEqual([], source_problems(evidence_id, right))
+                for wrong in {"live", "synthetic", "historical", "real", None} - {right}:
+                    with self.subTest(evidence_id=evidence_id, data_source=wrong):
+                        self.assertTrue(source_problems(evidence_id, wrong))
+            self.assertEqual(vt.VALID_DATA_SOURCES, set(trace["data_sources"]))
 
     def test_framework_patterns_accept_valid_soc2_and_iso42001_and_reject_titles_and_prose(self) -> None:
         soc2 = vt.FRAMEWORK_PATTERNS["SOC 2"]

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -47,6 +48,17 @@ class EvaluateFixtureTests(unittest.TestCase):
         self.assertIn("arn:aws:iam::123456789012:role/open-admin", fails(self.findings, "IAM-009"))
         self.assertIn("arn:aws:iam::123456789012:user/bob", fails(self.findings, "IAM-010"))
         self.assertIn("arn:aws:iam::123456789012:policy/WideS3", fails(self.findings, "IAM-012"))
+
+    def test_traceability_records_match_the_checks(self) -> None:
+        rows = json.loads((ROOT.parents[2] / "traceability.json").read_text(encoding="utf-8"))["mappings"]
+        rows = [row for row in rows if "/iam-audit/" in row["implementation"]]
+        self.assertEqual({"A.5.16", "A.5.17", "A.5.18"}, {row["control_id"] for row in rows})
+        for row in rows:
+            with self.subTest(control=row["control_id"]):
+                self.assertEqual("synthetic", row["data_source"])
+                mapped = [f.iso_27001 for f in self.findings if f.check_id == row["evidence_id"]]
+                self.assertTrue(mapped)
+                self.assertTrue(all(row["control_id"] in controls for controls in mapped))
 
     def test_healthy_identities_pass(self) -> None:
         carol_mfa = [

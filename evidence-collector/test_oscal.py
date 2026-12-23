@@ -1,14 +1,18 @@
 """Unit and schema-conformance tests for evidence/oscal.py (NIST OSCAL 1.2.2 AR)."""
+import datetime as dt
 import hashlib
 import io
 import json
 import os
 from pathlib import Path
+import re
 import tempfile
 import unittest
+from unittest import mock
 from unittest.mock import patch
 
 import collect
+import dashboard
 import oscal
 
 
@@ -50,6 +54,55 @@ class OscalAssessmentResultsTests(unittest.TestCase):
             self.assertTrue(methods, f"{cid} has no OSCAL methods")
             self.assertTrue(set(methods).issubset(oscal.VALID_OSCAL_METHODS))
 
+    def test_findings_name_the_tested_part_and_match_the_traceability_records(self):
+        self.assertEqual({cid for cid, *_ in collect.CONTROLS}, set(oscal.CONTROL_OBJECTIVES))
+        result = oscal.build_assessment_results(_sample_register())["assessment-results"]["results"][0]
+        names = {cid: name for cid, name, *_ in collect.CONTROLS}
+        for finding in result["findings"]:
+            props = {p["name"]: p["value"] for p in finding["props"]}
+            cid = props["control-id"]
+            with self.subTest(control=cid):
+                tested = oscal.CONTROL_OBJECTIVES[cid][1]
+                self.assertEqual("partial", props["coverage"])
+                self.assertEqual(f"{cid} {tested}", finding["target"]["title"])
+                self.assertEqual(f"{cid} {tested}: {props['collector-status']}", finding["title"])
+                self.assertNotEqual(names[cid], tested)
+                self.assertIn("does not show whether the whole control is effective", finding["description"])
+        trace = json.loads((Path(__file__).resolve().parents[1] / "traceability.json").read_text(encoding="utf-8"))
+        recorded = {r["control_id"]: r["evidence_id"] for r in trace["mappings"]
+                    if r["implementation"].startswith("evidence-collector/")}
+        self.assertEqual(recorded, {f["props"][0]["value"]: f["target"]["target-id"] for f in result["findings"]})
+
+    def test_no_output_says_that_a_control_passed(self):
+        """A check covers part of a control, so the outputs count checks and state the limit."""
+        claim = re.compile(r"\bcontrols?\b[^.|<>\n]{0,20}\b(?:pass(?:es|ed)?|satisfied|met|compliant)\b"
+                           r"|% of checks|controls-(?:total|pass|fail|stale)", re.I)
+        self.assertRegex("13 of 14 controls satisfied", claim)
+        for all_pass in (True, False):
+            register = _sample_register()
+            if all_pass:
+                for row in register["controls"]:
+                    row.update(status="pass", evidence_time=row["evidence_time"] or register["collected_at"])
+            with self.subTest(all_pass=all_pass), tempfile.TemporaryDirectory() as td:
+                out = Path(td)
+                (out / "evidence-register.json").write_text(json.dumps(register), encoding="utf-8")
+                history = "2026-12-04T08:00:00+00:00 " + " ".join(
+                    f"{r['control']}={r['status']}" for r in register["controls"]) + "\n"
+                (out / "history.log").write_text(history, encoding="utf-8")
+                dashboard.build(out)
+                now = dt.datetime.fromisoformat("2026-12-04T09:30:00+00:00")
+                with mock.patch.object(collect, "STATE", out), mock.patch.object(collect, "NOW", now):
+                    page = collect.markdown(register)
+                self.assertIn("checks passed in every run", page)
+                texts = {
+                    "markdown": page,
+                    "dashboard": (out / "dashboard.html").read_text(encoding="utf-8"),
+                    "oscal": json.dumps(oscal.build_assessment_results(register)),
+                }
+                for name, text in texts.items():
+                    self.assertIsNone(claim.search(text), name)
+                    self.assertIn("does not show that", text, name)
+
     def test_builds_valid_oscal_122_document_with_referential_integrity(self):
         reg = _sample_register()
         raw_bytes = (json.dumps(reg, indent=2) + "\n").encode("utf-8")
@@ -66,10 +119,10 @@ class OscalAssessmentResultsTests(unittest.TestCase):
         res = ar["results"][0]
         props = {p["name"]: p["value"] for p in res["props"]}
         self.assertEqual(props["framework"], "ISO/IEC 27001:2022")
-        self.assertEqual(props["controls-total"], str(len(collect.CONTROLS)))
-        self.assertEqual(props["controls-fail"], "1")
-        self.assertEqual(props["controls-stale"], "1")
-        self.assertEqual(props["controls-pass"], str(len(collect.CONTROLS) - 2))
+        self.assertEqual(props["checks-total"], str(len(collect.CONTROLS)))
+        self.assertEqual(props["checks-fail"], "1")
+        self.assertEqual(props["checks-stale"], "1")
+        self.assertEqual(props["checks-pass"], str(len(collect.CONTROLS) - 2))
 
         selected = [c["control-id"] for c in res["reviewed-controls"]["control-selections"][0]["include-controls"]]
         self.assertEqual(selected, [c["control"] for c in reg["controls"]])
@@ -258,8 +311,9 @@ class OscalAssessmentResultsTests(unittest.TestCase):
         findings = doc["assessment-results"]["results"][0]["findings"]
         emitted_targets = {f["target"]["target-id"] for f in findings}
         for cid, _, _, _, template in collect.CONTROLS:
-            self.assertIn(f"{cid}_obj", emitted_targets)
-            match = [f for f in findings if f["target"]["target-id"] == f"{cid}_obj"][0]
+            target = f"{cid}.{oscal.CONTROL_OBJECTIVES[cid][0]}"
+            self.assertIn(target, emitted_targets)
+            match = [f for f in findings if f["target"]["target-id"] == target][0]
             props = {p["name"]: p["value"] for p in match["props"]}
             self.assertEqual(props["control-id"], cid)
             self.assertEqual(props["applies-template"], template)

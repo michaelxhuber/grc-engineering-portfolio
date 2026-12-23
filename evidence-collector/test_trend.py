@@ -43,8 +43,8 @@ class TrendTests(unittest.TestCase):
         runs = [run(25, 8, A_8_1="fail", A_8_2="pass")]
         text = self.render(runs)
         self.assertNotIn("| A.8.2 |", text)
-        self.assertIn("1 of 2 controls passed in every run", text)
-        self.assertIn("50 % of checks passed", text)
+        self.assertIn("1 of 2 checks passed in every run", text)
+        self.assertNotIn(" % ", text)  # a rate would read like a compliance score
 
     def test_all_green_has_no_grid(self):
         text = self.render([run(25, 8, A_8_1="pass", A_8_2="pass")])
@@ -66,7 +66,7 @@ class TrendTests(unittest.TestCase):
 
     def test_runs_outside_window_are_ignored(self):
         text = self.render([run(20, 8, A_8_1="fail"), run(25, 8, A_8_1="pass")], ["A.8.1"])
-        self.assertIn("1 run, 100 % of checks passed", text)
+        self.assertIn("1 run. 1 of 1 checks passed in every run.", text)
 
     def test_no_runs(self):
         self.assertIn("No runs recorded", self.render([]))

@@ -41,8 +41,8 @@
     "results": [
       {
         "uuid": "d8a7693d-8e60-578a-a02e-9e2985c35b53",
-        "title": "ISO/IEC 27001:2022 Annex A Continuous Control Check",
-        "description": "Automated ISO/IEC 27001:2022 Annex A assessment run at 2026-01-15T12:00:00Z: 13 of 14 controls satisfied (1 fail, 0 stale).",
+        "title": "ISO/IEC 27001:2022 Annex A Automated Checks",
+        "description": "Automated checks for parts of ISO/IEC 27001:2022 Annex A controls at 2026-01-15T12:00:00Z: 13 of 14 checks passed (1 fail, 0 stale). A passed check does not show that the whole control is effective.",
         "start": "2026-01-15T12:00:00Z",
         "end": "2026-01-15T12:00:00Z",
         "props": [
@@ -51,19 +51,19 @@
             "value": "ISO/IEC 27001:2022"
           },
           {
-            "name": "controls-total",
+            "name": "checks-total",
             "value": "14"
           },
           {
-            "name": "controls-pass",
+            "name": "checks-pass",
             "value": "13"
           },
           {
-            "name": "controls-fail",
+            "name": "checks-fail",
             "value": "1"
           },
           {
-            "name": "controls-stale",
+            "name": "checks-stale",
             "value": "0"
           }
         ],
@@ -88,7 +88,7 @@
           }
         },
         "reviewed-controls": {
-          "description": "ISO/IEC 27001:2022 Annex A technical controls verified automatically during this collection run.",
+          "description": "ISO/IEC 27001:2022 Annex A controls that this collection run checked in part. Each finding names the part.",
           "control-selections": [
             {
               "include-controls": [
@@ -806,8 +806,8 @@
         "findings": [
           {
             "uuid": "9fa704f0-e7f9-5d63-b5ca-30d053def6ac",
-            "title": "A.8.32 Change management: pass",
-            "description": "ISO/IEC 27001:2022 A.8.32 (Change management) evaluated as pass. 1 first-parent changes to main in 30 days: 1 via merged PR, 0 without verified PR, PRs without verified approval: 0",
+            "title": "A.8.32 pull request records for commits on main: pass",
+            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.8.32 (Change management): pull request records for commits on main. It does not show whether the whole control is effective. 1 first-parent changes to main in 30 days: 1 via merged PR, 0 without verified PR, PRs without verified approval: 0",
             "props": [
               {
                 "name": "control-id",
@@ -816,6 +816,10 @@
               {
                 "name": "collector-status",
                 "value": "pass"
+              },
+              {
+                "name": "coverage",
+                "value": "partial"
               },
               {
                 "name": "applies-template",
@@ -834,8 +838,8 @@
             ],
             "target": {
               "type": "objective-id",
-              "target-id": "A.8.32_obj",
-              "title": "A.8.32 Change management",
+              "target-id": "A.8.32.pull-request-records",
+              "title": "A.8.32 pull request records for commits on main",
               "status": {
                 "state": "satisfied",
                 "reason": "pass"
@@ -849,8 +853,8 @@
           },
           {
             "uuid": "556ea459-52f8-5975-9124-62412e1bfaba",
-            "title": "A.8.29 Security testing in development and acceptance: pass",
-            "description": "ISO/IEC 27001:2022 A.8.29 (Security testing in development and acceptance) evaluated as pass. CI test job on main (example-config), last 7 days: 1 of 1 completed runs passed; 0 cancelled by a newer run",
+            "title": "A.8.29 results of the CI test workflow: pass",
+            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.8.29 (Security testing in development and acceptance): results of the CI test workflow. It does not show whether the whole control is effective. CI test job on main (example-config), last 7 days: 1 of 1 completed runs passed; 0 cancelled by a newer run",
             "props": [
               {
                 "name": "control-id",
@@ -859,6 +863,10 @@
               {
                 "name": "collector-status",
                 "value": "pass"
+              },
+              {
+                "name": "coverage",
+                "value": "partial"
               },
               {
                 "name": "applies-template",
@@ -877,8 +885,8 @@
             ],
             "target": {
               "type": "objective-id",
-              "target-id": "A.8.29_obj",
-              "title": "A.8.29 Security testing in development and acceptance",
+              "target-id": "A.8.29.ci-test-runs",
+              "title": "A.8.29 results of the CI test workflow",
               "status": {
                 "state": "satisfied",
                 "reason": "pass"
@@ -892,8 +900,8 @@
           },
           {
             "uuid": "b1ad1c4f-3206-5dec-803a-d4b7d278b56a",
-            "title": "A.8.12 Data leakage prevention: pass",
-            "description": "ISO/IEC 27001:2022 A.8.12 (Data leakage prevention) evaluated as pass. CI secret scan on main: 1 of 1 repos passed (example-config: pass 5 h ago)",
+            "title": "A.8.12 results of the secret scan workflow: pass",
+            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.8.12 (Data leakage prevention): results of the secret scan workflow. It does not show whether the whole control is effective. CI secret scan on main: 1 of 1 repos passed (example-config: pass 5 h ago)",
             "props": [
               {
                 "name": "control-id",
@@ -902,6 +910,10 @@
               {
                 "name": "collector-status",
                 "value": "pass"
+              },
+              {
+                "name": "coverage",
+                "value": "partial"
               },
               {
                 "name": "applies-template",
@@ -920,8 +932,8 @@
             ],
             "target": {
               "type": "objective-id",
-              "target-id": "A.8.12_obj",
-              "title": "A.8.12 Data leakage prevention",
+              "target-id": "A.8.12.secret-scan-runs",
+              "title": "A.8.12 results of the secret scan workflow",
               "status": {
                 "state": "satisfied",
                 "reason": "pass"
@@ -935,8 +947,8 @@
           },
           {
             "uuid": "6f8f9938-f89e-5026-8682-b4bc90f5dbc5",
-            "title": "A.8.20 Networks security: pass",
-            "description": "ISO/IEC 27001:2022 A.8.20 (Networks security) evaluated as pass. host firewall on, default inbound DROP; TCP ports bound beyond the VPN: 22 (allowed: 22); 1 HTTPS services on the VPN only; public Funnel entries: 0",
+            "title": "A.8.20 firewall configuration and public listeners: pass",
+            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.8.20 (Networks security): firewall configuration and public listeners. It does not show whether the whole control is effective. host firewall on, default inbound DROP; TCP ports bound beyond the VPN: 22 (allowed: 22); 1 HTTPS services on the VPN only; public Funnel entries: 0",
             "props": [
               {
                 "name": "control-id",
@@ -945,6 +957,10 @@
               {
                 "name": "collector-status",
                 "value": "pass"
+              },
+              {
+                "name": "coverage",
+                "value": "partial"
               },
               {
                 "name": "applies-template",
@@ -963,8 +979,8 @@
             ],
             "target": {
               "type": "objective-id",
-              "target-id": "A.8.20_obj",
-              "title": "A.8.20 Networks security",
+              "target-id": "A.8.20.firewall-and-listeners",
+              "title": "A.8.20 firewall configuration and public listeners",
               "status": {
                 "state": "satisfied",
                 "reason": "pass"
@@ -978,8 +994,8 @@
           },
           {
             "uuid": "f742dc8a-be12-5907-9c75-f1d4ab1508f5",
-            "title": "A.8.24 Use of cryptography: pass",
-            "description": "ISO/IEC 27001:2022 A.8.24 (Use of cryptography) evaluated as pass. 1 TLS endpoints verified against the system trust store; fewest days to expiry: 60",
+            "title": "A.8.24 trust and expiry of served TLS certificates: pass",
+            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.8.24 (Use of cryptography): trust and expiry of served TLS certificates. It does not show whether the whole control is effective. 1 TLS endpoints verified against the system trust store; fewest days to expiry: 60",
             "props": [
               {
                 "name": "control-id",
@@ -988,6 +1004,10 @@
               {
                 "name": "collector-status",
                 "value": "pass"
+              },
+              {
+                "name": "coverage",
+                "value": "partial"
               },
               {
                 "name": "applies-template",
@@ -1006,8 +1026,8 @@
             ],
             "target": {
               "type": "objective-id",
-              "target-id": "A.8.24_obj",
-              "title": "A.8.24 Use of cryptography",
+              "target-id": "A.8.24.tls-certificates",
+              "title": "A.8.24 trust and expiry of served TLS certificates",
               "status": {
                 "state": "satisfied",
                 "reason": "pass"
@@ -1021,8 +1041,8 @@
           },
           {
             "uuid": "f11723a8-a558-5ec9-b06d-659928d99399",
-            "title": "A.8.9 Configuration management: pass",
-            "description": "ISO/IEC 27001:2022 A.8.9 (Configuration management) evaluated as pass. latest config-repo CI on main: success (configuration validation and tests); 1 locally added units, 0 in no reviewed repository",
+            "title": "A.8.9 configuration repository CI and names of installed systemd units: pass",
+            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.8.9 (Configuration management): configuration repository CI and names of installed systemd units. It does not show whether the whole control is effective. latest config-repo CI on main: success (configuration validation and tests); 1 locally added units, 0 in no reviewed repository",
             "props": [
               {
                 "name": "control-id",
@@ -1031,6 +1051,10 @@
               {
                 "name": "collector-status",
                 "value": "pass"
+              },
+              {
+                "name": "coverage",
+                "value": "partial"
               },
               {
                 "name": "applies-template",
@@ -1049,8 +1073,8 @@
             ],
             "target": {
               "type": "objective-id",
-              "target-id": "A.8.9_obj",
-              "title": "A.8.9 Configuration management",
+              "target-id": "A.8.9.tracked-systemd-units",
+              "title": "A.8.9 configuration repository CI and names of installed systemd units",
               "status": {
                 "state": "satisfied",
                 "reason": "pass"
@@ -1064,8 +1088,8 @@
           },
           {
             "uuid": "2ea57c34-08d3-58e2-a8e3-b10561253830",
-            "title": "A.8.16 Monitoring activities: pass",
-            "description": "ISO/IEC 27001:2022 A.8.16 (Monitoring activities) evaluated as pass. sync client up (unit active), 0 restart(s); last synced 1 min ago; metrics updated 1 min ago",
+            "title": "A.8.16 health of the sync client: pass",
+            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.8.16 (Monitoring activities): health of the sync client. It does not show whether the whole control is effective. sync client up (unit active), 0 restart(s); last synced 1 min ago; metrics updated 1 min ago",
             "props": [
               {
                 "name": "control-id",
@@ -1074,6 +1098,10 @@
               {
                 "name": "collector-status",
                 "value": "pass"
+              },
+              {
+                "name": "coverage",
+                "value": "partial"
               },
               {
                 "name": "applies-template",
@@ -1092,8 +1120,8 @@
             ],
             "target": {
               "type": "objective-id",
-              "target-id": "A.8.16_obj",
-              "title": "A.8.16 Monitoring activities",
+              "target-id": "A.8.16.sync-client-health",
+              "title": "A.8.16 health of the sync client",
               "status": {
                 "state": "satisfied",
                 "reason": "pass"
@@ -1107,8 +1135,8 @@
           },
           {
             "uuid": "1b27ea76-bb2f-5c09-a177-98612fd0aedf",
-            "title": "A.8.13 Information backup: pass",
-            "description": "ISO/IEC 27001:2022 A.8.13 (Information backup) evaluated as pass. off-site encrypted backup (restic): last success 8.0 h ago; unit result: success; timer: active",
+            "title": "A.8.13 result and age of the newest backup: pass",
+            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.8.13 (Information backup): result and age of the newest backup. It does not show whether the whole control is effective. off-site encrypted backup (restic): last success 8.0 h ago; unit result: success; timer: active",
             "props": [
               {
                 "name": "control-id",
@@ -1117,6 +1145,10 @@
               {
                 "name": "collector-status",
                 "value": "pass"
+              },
+              {
+                "name": "coverage",
+                "value": "partial"
               },
               {
                 "name": "applies-template",
@@ -1135,8 +1167,8 @@
             ],
             "target": {
               "type": "objective-id",
-              "target-id": "A.8.13_obj",
-              "title": "A.8.13 Information backup",
+              "target-id": "A.8.13.backup-freshness",
+              "title": "A.8.13 result and age of the newest backup",
               "status": {
                 "state": "satisfied",
                 "reason": "pass"
@@ -1150,8 +1182,8 @@
           },
           {
             "uuid": "13fb0005-242a-5502-82f4-3e629f339a55",
-            "title": "A.8.2 Privileged access rights: pass",
-            "description": "ISO/IEC 27001:2022 A.8.2 (Privileged access rights) evaluated as pass. collector process: no-new-privileges set; not root; capabilities none; administrator groups: none",
+            "title": "A.8.2 privileges of the collector process: pass",
+            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.8.2 (Privileged access rights): privileges of the collector process. It does not show whether the whole control is effective. collector process: no-new-privileges set; not root; capabilities none; administrator groups: none",
             "props": [
               {
                 "name": "control-id",
@@ -1160,6 +1192,10 @@
               {
                 "name": "collector-status",
                 "value": "pass"
+              },
+              {
+                "name": "coverage",
+                "value": "partial"
               },
               {
                 "name": "applies-template",
@@ -1178,8 +1214,8 @@
             ],
             "target": {
               "type": "objective-id",
-              "target-id": "A.8.2_obj",
-              "title": "A.8.2 Privileged access rights",
+              "target-id": "A.8.2.collector-privileges",
+              "title": "A.8.2 privileges of the collector process",
               "status": {
                 "state": "satisfied",
                 "reason": "pass"
@@ -1193,8 +1229,8 @@
           },
           {
             "uuid": "a8d5d9aa-5632-529f-a690-36c8e6317c52",
-            "title": "A.8.15 Logging: pass",
-            "description": "ISO/IEC 27001:2022 A.8.15 (Logging) evaluated as pass. systemd-journald active; sync client journal heartbeat 1 min ago; metrics updated 1 min ago",
+            "title": "A.8.15 journal service and metric writer heartbeat: pass",
+            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.8.15 (Logging): journal service and metric writer heartbeat. It does not show whether the whole control is effective. systemd-journald active; sync client journal heartbeat 1 min ago; metrics updated 1 min ago",
             "props": [
               {
                 "name": "control-id",
@@ -1203,6 +1239,10 @@
               {
                 "name": "collector-status",
                 "value": "pass"
+              },
+              {
+                "name": "coverage",
+                "value": "partial"
               },
               {
                 "name": "applies-template",
@@ -1221,8 +1261,8 @@
             ],
             "target": {
               "type": "objective-id",
-              "target-id": "A.8.15_obj",
-              "title": "A.8.15 Logging",
+              "target-id": "A.8.15.journal-and-heartbeat",
+              "title": "A.8.15 journal service and metric writer heartbeat",
               "status": {
                 "state": "satisfied",
                 "reason": "pass"
@@ -1236,8 +1276,8 @@
           },
           {
             "uuid": "b799888c-4421-5b92-afdc-5773452adb3a",
-            "title": "A.8.5 Secure authentication: fail",
-            "description": "ISO/IEC 27001:2022 A.8.5 (Secure authentication) evaluated as fail. SSH login: password yes, keyboard-interactive no, public key yes; root login no; source: sshd -T stamp 30 min old",
+            "title": "A.8.5 SSH server login settings: fail",
+            "description": "Check result: fail. The check covers one part of ISO/IEC 27001:2022 A.8.5 (Secure authentication): SSH server login settings. It does not show whether the whole control is effective. SSH login: password yes, keyboard-interactive no, public key yes; root login no; source: sshd -T stamp 30 min old",
             "props": [
               {
                 "name": "control-id",
@@ -1246,6 +1286,10 @@
               {
                 "name": "collector-status",
                 "value": "fail"
+              },
+              {
+                "name": "coverage",
+                "value": "partial"
               },
               {
                 "name": "applies-template",
@@ -1264,8 +1308,8 @@
             ],
             "target": {
               "type": "objective-id",
-              "target-id": "A.8.5_obj",
-              "title": "A.8.5 Secure authentication",
+              "target-id": "A.8.5.ssh-key-only-login",
+              "title": "A.8.5 SSH server login settings",
               "status": {
                 "state": "not-satisfied",
                 "reason": "fail"
@@ -1279,8 +1323,8 @@
           },
           {
             "uuid": "d05cd823-c9c5-523d-988d-a1970eddc929",
-            "title": "A.8.8 Management of technical vulnerabilities: pass",
-            "description": "ISO/IEC 27001:2022 A.8.8 (Management of technical vulnerabilities) evaluated as pass. automatic security updates on; last run 2026-01-15T06:00+00:00 (6 h ago); 0 security updates pending (0 new since the last run, 0 left pending by a run); 0 other updates pending; reboot not required; npm tooling: 1 packages, 0 with known vulnerabilities",
+            "title": "A.8.8 pending security updates and package advisories: pass",
+            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.8.8 (Management of technical vulnerabilities): pending security updates and package advisories. It does not show whether the whole control is effective. automatic security updates on; last run 2026-01-15T06:00+00:00 (6 h ago); 0 security updates pending (0 new since the last run, 0 left pending by a run); 0 other updates pending; reboot not required; npm tooling: 1 packages, 0 with known vulnerabilities",
             "props": [
               {
                 "name": "control-id",
@@ -1289,6 +1333,10 @@
               {
                 "name": "collector-status",
                 "value": "pass"
+              },
+              {
+                "name": "coverage",
+                "value": "partial"
               },
               {
                 "name": "applies-template",
@@ -1307,8 +1355,8 @@
             ],
             "target": {
               "type": "objective-id",
-              "target-id": "A.8.8_obj",
-              "title": "A.8.8 Management of technical vulnerabilities",
+              "target-id": "A.8.8.updates-and-advisories",
+              "title": "A.8.8 pending security updates and package advisories",
               "status": {
                 "state": "satisfied",
                 "reason": "pass"
@@ -1322,8 +1370,8 @@
           },
           {
             "uuid": "a31ddf21-01ca-54d0-a234-1f6cc6c062c6",
-            "title": "A.8.17 Clock synchronization: pass",
-            "description": "ISO/IEC 27001:2022 A.8.17 (Clock synchronization) evaluated as pass. NTP enabled; clock synchronised",
+            "title": "A.8.17 clock synchronization of the host: pass",
+            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.8.17 (Clock synchronization): clock synchronization of the host. It does not show whether the whole control is effective. NTP enabled; clock synchronised",
             "props": [
               {
                 "name": "control-id",
@@ -1332,6 +1380,10 @@
               {
                 "name": "collector-status",
                 "value": "pass"
+              },
+              {
+                "name": "coverage",
+                "value": "partial"
               },
               {
                 "name": "applies-template",
@@ -1350,8 +1402,8 @@
             ],
             "target": {
               "type": "objective-id",
-              "target-id": "A.8.17_obj",
-              "title": "A.8.17 Clock synchronization",
+              "target-id": "A.8.17.clock-sync",
+              "title": "A.8.17 clock synchronization of the host",
               "status": {
                 "state": "satisfied",
                 "reason": "pass"
@@ -1365,8 +1417,8 @@
           },
           {
             "uuid": "b9fa98ae-8753-5661-a4c1-8ab6db26b4dc",
-            "title": "A.8.7 Protection against malware: pass",
-            "description": "ISO/IEC 27001:2022 A.8.7 (Protection against malware) evaluated as pass. dpkg verify 0 h ago: 0 changed program files, 0 changed config files, 0 missing, 0 unreadable, 0 not checked (permission denied); 1 SUID/SGID files, 0 from no package",
+            "title": "A.8.7 integrity of installed packages and set-ID files: pass",
+            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.8.7 (Protection against malware): integrity of installed packages and set-ID files. It does not show whether the whole control is effective. dpkg verify 0 h ago: 0 changed program files, 0 changed config files, 0 missing, 0 unreadable, 0 not checked (permission denied); 1 SUID/SGID files, 0 from no package",
             "props": [
               {
                 "name": "control-id",
@@ -1375,6 +1427,10 @@
               {
                 "name": "collector-status",
                 "value": "pass"
+              },
+              {
+                "name": "coverage",
+                "value": "partial"
               },
               {
                 "name": "applies-template",
@@ -1393,8 +1449,8 @@
             ],
             "target": {
               "type": "objective-id",
-              "target-id": "A.8.7_obj",
-              "title": "A.8.7 Protection against malware",
+              "target-id": "A.8.7.package-integrity",
+              "title": "A.8.7 integrity of installed packages and set-ID files",
               "status": {
                 "state": "satisfied",
                 "reason": "pass"
