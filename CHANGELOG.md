@@ -2,6 +2,14 @@
 
 All notable changes to this portfolio are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- The MCP proxy reads its time limit for OPA from `MCP_OPA_TIMEOUT_SECONDS`. The default is still one second.
+
+### Fixed
+- The MCP demo and its tests could fail on a slow computer, because the proxy denies a call when OPA needs more than one second. They now allow 30 seconds, and a test runs the demo with a slow OPA.
+
 ## [1.12.0] - 2026-12-23
 
 ### Added

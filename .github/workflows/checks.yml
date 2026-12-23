@@ -84,7 +84,7 @@ jobs:
           opa version
 
       - name: Generate MCP evidence from a live stdio run
-        run: timeout 60s make -C engineering/mcp-policy-gate demo OUT="$RUNNER_TEMP/mcp"
+        run: timeout 300s make -C engineering/mcp-policy-gate demo OUT="$RUNNER_TEMP/mcp"
 
       - &install-conftest
         name: Install pinned Conftest (checksum-verified)
