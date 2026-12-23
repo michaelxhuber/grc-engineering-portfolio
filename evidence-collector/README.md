@@ -2,7 +2,7 @@
 
 A standard-library Python collector that checks parts of 16 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
 
-The 206 collector tests use fixtures. Running them requires no access to the systems being assessed.
+The 221 collector tests use fixtures. Running them requires no access to the systems being assessed.
 
 The collector needs Linux and the Python version named in the [configuration guide](CONFIGURATION.md), which lists every setting and what each check needs. The [sample](sample/) shows its output for an invented host.
 
@@ -28,7 +28,7 @@ A check tests one part of a control. A pass doesn't show that the whole control 
 | `A.8.24` Use of cryptography | Do served TLS certificates verify and remain valid for at least 14 days? |
 | `A.8.9` Configuration management | Did each reported workflow succeed on the current `main` commit of the configuration repo, and does the repository hold a unit file with the same name for each locally added systemd unit? |
 | `A.8.16` Monitoring activities | Is the sync service running, logging, and succeeding within its freshness window? |
-| `A.8.13` Information backup | Did the backup job report success recently, or is the newest local archive fresh, large enough and in age format? |
+| `A.8.13` Information backup | Did the backup job report success recently, or is the newest local archive fresh, large enough and in age format? If a restore drill is set up, did the last one find usable data? |
 | `A.8.2` Privileged access rights | Does the collector process run without special rights, and did the last review find only approved ways to become root? |
 | `A.8.18` Privileged utility programs | Did the last review find only approved `sudo` rights? |
 | `A.8.15` Logging | Are operational logs and journald heartbeats actively written? |
@@ -98,13 +98,46 @@ It can't tell whether a right is justified or how somebody used it. For A.8.18 i
 
 **Host checks.** A.8.20 reads UFW configuration files and inspects listening sockets. Live firewall rules remain outside this check. For A.8.2, the collector judges its own process. It needs `NoNewPrivileges=yes` in the systemd unit, or `setpriv --no-new-privs python3 collect.py` in a shell. The collector does not probe `sudo`: with that flag set, `sudo` refuses even a user who may run everything. A.8.9 compares unit names. It does not compare file contents and does not see drop-in overrides. A.8.7 compares installed files with their packages and searches the root filesystem for set-ID files that no package owns. An unprivileged user cannot open every file and folder, so the detail line counts what was not checked because permission was denied. A pass says nothing about those files and folders. Missing files, files that are unreadable for another reason, other search errors and an empty search result fail the check. Changes to package configuration files are reported separately.
 
-**Backups (A.8.13).** The check reads one of three sources: a status file that the backup job writes (`ISMS_BACKUP_STAMP`), the result of its systemd unit (`ISMS_BACKUP_UNIT`) or a folder of archives (`ISMS_BACKUP_DIR`). A configured unit must be loaded and a configured timer must be active. A service exit cannot renew an expired status file. The first two sources rely on what the job reports about itself. For a folder, the check reads the header of a `.age` file and states when it did not check the encryption of another format. It never decrypts, restores or looks for the off-site copy, so keep restore tests as separate evidence.
+**Backups (A.8.13).** The check reads one of three sources: a status file that the backup job writes (`ISMS_BACKUP_STAMP`), the result of its systemd unit (`ISMS_BACKUP_UNIT`) or a folder of archives (`ISMS_BACKUP_DIR`). A configured unit must be loaded and a configured timer must be active. A service exit cannot renew an expired status file. The first two sources rely on what the job reports about itself. For a folder, the check reads the header of a `.age` file and states when it did not check the encryption of another format. The collector itself never decrypts, restores or looks for the off-site copy.
+
+**Restore drill (A.8.13).** A backup job can report success for months while nobody could restore the data. [`restore_drill.py`](restore_drill.py) restores the newest [restic](https://restic.net) snapshot and checks that the data can be used. Run it about every three months on another machine, because the original one may be the thing you lose. It needs credentials that can only read the repository, and the repository password.
+
+```bash
+export RESTIC_REPOSITORY=s3:https://storage.example.com/example-backups
+export RESTIC_PASSWORD_COMMAND="your-password-manager read example-backups"
+python3 restore_drill.py --plan restore-plan.json --stamp restore-drill.json
+```
+
+The plan says what a good restore must contain. A `*` in a path matches any text:
+
+```json
+{
+  "schema": 1,
+  "max_backup_age_hours": 36,
+  "max_restore_bytes": 5000000000,
+  "min_files": 1000,
+  "files": ["/srv/notes/index.md"],
+  "databases": [{"path": "*/app.sqlite3", "table": "orders", "min_rows": 100}]
+}
+```
+
+The drill passes only if all of this is true:
+
+- The newest snapshot is recent and comes from another machine.
+- The data fits the size limit and the free disk space. The script checks this before it restores anything.
+- `restic` confirms the contents of all restored files, and every file of the snapshot is there with its size.
+- The named files aren't empty. Each SQLite database opens, passes its integrity check and has enough rows.
+- The restored data is deleted again, also after an error.
+
+Copy only the stamp to the collector and set `ISMS_RESTORE_STAMP`. It holds counts and times, no names. The drill counts for 92 days and doesn't replace the limit of 36 hours for the daily backup. When only the drill is too old, the check is `stale`. Without the setting, A.8.13 judges only the backup job, and the detail line says that no drill is configured.
+
+The measured time covers only the restore of the data. It doesn't prove a recovery time objective, because a full recovery also needs a new system. The drill can't tell whether everything important is in the backup. It compares machine names, so a renamed copy of the same machine would count as another one. A disk that ignores upper and lower case in names, as on most Macs, fails the drill if two files in one folder differ only in that. The stamp isn't signed.
 
 **No malware scanner, by design.** For a small, single-purpose Linux server, I judged that a signature scanner adds too little detection to justify running it. A.8.7 therefore checks program integrity and unexpected privileged files. This detects signs of tampering, not malware itself, and covers the control only in part. If you run a scanner or EDR, use its coverage and alert reports as your main evidence for A.8.7.
 
 ## Design choices
 
-- **Fail closed.** Collection errors and missing evidence return `fail`. A successful check with expired evidence returns `stale`, and so do A.8.4, A.8.2 and A.8.18 when only their review is too old, and A.8.32 and A.8.29 when nothing happened in their period. [One test](test_fail_closed.py) starts from a synthetic host on which all 16 checks pass, then breaks each command and removes each evidence file in turn. A host without `npm` may pass A.8.8, because it has no global npm packages to check.
+- **Fail closed.** Collection errors and missing evidence return `fail`. A successful check with expired evidence returns `stale`, and so do A.8.4, A.8.2 and A.8.18 when only their review is too old, A.8.13 when only its restore drill is too old, and A.8.32 and A.8.29 when nothing happened in their period. [One test](test_fail_closed.py) starts from a synthetic host on which all 16 checks pass, then breaks each command and removes each evidence file in turn. A host without `npm` may pass A.8.8, because it has no global npm packages to check.
 - **Freshness over presence.** A pass expires automatically when its evidence ages past its freshness window.
 - **Least privilege.** Runs as an unprivileged user reading explicit stamps and metrics, noting visibility limits in the detail line.
 - **Configuration by environment.** Every path, repository, unit, and threshold uses an `ISMS_*` environment variable with generic defaults.

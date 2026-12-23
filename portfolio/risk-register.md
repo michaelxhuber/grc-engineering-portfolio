@@ -68,7 +68,7 @@ Assessed on 2026-12-01.
 5. **Controls:** 13 controls are chosen. One of them is A.8.13, Information backup. Backups that the attacker can't change let the company restore its data without paying.
 6. **Score after treatment:** 2 × 3 = **6** (Medium). An attack can still get through. With usable backups, it means days of disruption and no threat to the company's existence. 6 is below 10, so the IT Manager and the COO can accept what is left.
 7. **Statement of Applicability:** the row of A.8.13 in the [Statement of Applicability](soa.md) names EX-04 as a reason why the control applies.
-8. **Check of the control:** A script checks a part of the control: whether the backup job succeeded, or the age, size and format of the newest archive. The [record of A.8.13](controls.md#technological-controls) also says what the script leaves open: that everything important is in the backup, or that a whole system or site can be recovered.
+8. **Check of the control:** A script checks a part of the control: whether the backup job succeeded, or the age, size and format of the newest archive, and whether the last restore drill on another machine found usable data. The [record of A.8.13](controls.md#technological-controls) also says what the script leaves open: that everything important is in the backup, that a whole system or site can be recovered, or that this happens within the recovery time objective.
 9. **And back:** the same record links to EX-04. If the check fails, the reader sees which risk grows.
 
 ## From a control back to its risks

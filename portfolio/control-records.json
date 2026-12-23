@@ -1775,10 +1775,10 @@
       "title": "Information backup",
       "template": "isms-templates/information-backup-verification.md",
       "script": {
-        "checks_now": "Whether the backup job succeeded, or the age, size and format of the newest archive",
-        "planned": "Restore data on a separate machine and check that it can be used",
+        "checks_now": "Whether the backup job succeeded, or the age, size and format of the newest archive, and whether the last restore drill on another machine found usable data",
+        "planned": null,
         "waits_for_real_system": false,
-        "not_proven": "That everything important is in the backup, or that a whole system or site can be recovered"
+        "not_proven": "That everything important is in the backup, that a whole system or site can be recovered, or that this happens within the recovery time objective"
       },
       "manual": {
         "test": "isms-templates/information-backup-verification.md#test-procedure",

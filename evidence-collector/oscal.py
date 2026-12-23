@@ -77,7 +77,7 @@ CONTROL_OBJECTIVES: dict[str, tuple[str, str]] = {
     "A.8.24": ("tls-certificates", "trust and expiry of served TLS certificates"),
     "A.8.9": ("tracked-systemd-units", "configuration repository CI and names of installed systemd units"),
     "A.8.16": ("sync-client-health", "health of the sync client"),
-    "A.8.13": ("backup-freshness", "result and age of the newest backup"),
+    "A.8.13": ("backup-freshness", "result and age of the newest backup, and the last restore drill if one is configured"),
     "A.8.2": ("collector-privileges-and-root-access", "privileges of the collector process and the review of root access"),
     "A.8.18": ("sudo-rights", "sudo rights compared with an approved list"),
     "A.8.15": ("journal-and-heartbeat", "journal service and metric writer heartbeat"),

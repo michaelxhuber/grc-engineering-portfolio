@@ -18,7 +18,7 @@ import collect
 
 REPO = "example-org/example-config"
 NOW = dt.datetime(2026, 1, 15, 12, 0, tzinfo=dt.timezone.utc)
-FILES = ("ufw.conf", "ufw-default", "20auto-upgrades", "apt-stamp", "sync.prom", "backup.json", "sshd.json",
+FILES = ("ufw.conf", "ufw-default", "20auto-upgrades", "apt-stamp", "sync.prom", "backup.json", "restore.json", "sshd.json",
          "access.json", "root-access.json", "status")
 
 
@@ -45,6 +45,9 @@ class SyntheticHost:
                    f"sync_client_last_synced_timestamp_seconds {minute}\n"
                    f"sync_client_metrics_last_run_timestamp_seconds {minute}\n")
         self.write("backup.json", json.dumps({"ok": True, "completed_at": ago(8), "backend": "restic"}))
+        self.write("restore.json", json.dumps({
+            "schema": 1, "ok": True, "generated_at": ago(24 * 30), "backup_time": ago(24 * 30 + 6), "files": 1840,
+            "bytes": 52_428_800, "databases": 1, "restore_seconds": 41}))
         self.write("sshd.json", json.dumps({"schema": 1, "ok": True, "generated_at": ago(0.5), "settings": {
             "passwordauthentication": "no", "kbdinteractiveauthentication": "no",
             "pubkeyauthentication": "yes", "permitrootlogin": "no"}, "match_overrides": []}))
@@ -72,6 +75,7 @@ class SyntheticHost:
                 SYNC_METRICS=str(self.dir / "sync.prom"), SYNC_METRIC_PREFIX="sync_client_",
                 SYNC_UNIT="sync-client.service", BACKUP_DIR="", BACKUP_UNIT="backup.service",
                 BACKUP_TIMER="backup.timer", BACKUP_STAMP=str(self.dir / "backup.json"),
+                RESTORE_STAMP=str(self.dir / "restore.json"),
                 SSHD_STAMP=str(self.dir / "sshd.json"), PUBLIC_PORTS={"22"}, UNIT_DIR=self.dir / "units",
                 UFW_CONF=self.dir / "ufw.conf", UFW_DEFAULT=self.dir / "ufw-default",
                 APT_CONF_DIR=self.dir / "apt.conf.d", APT_STAMP=self.dir / "apt-stamp",

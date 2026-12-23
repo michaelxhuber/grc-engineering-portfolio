@@ -77,7 +77,7 @@
       "control": "A.8.13",
       "name": "Information backup",
       "status": "pass",
-      "detail": "off-site encrypted backup (restic): last success 8.0 h ago; unit result: success; timer: active",
+      "detail": "off-site encrypted backup (restic): last success 8.0 h ago; unit result: success; timer: active; restore drill 30 days ago: 1840 files and 1 databases usable, data restored in 41 seconds",
       "evidence_time": "2026-01-15T04:00:00+00:00",
       "freshness_window_hours": 168,
       "template": "Information Backup Verification"
