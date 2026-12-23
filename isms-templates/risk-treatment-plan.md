@@ -11,7 +11,7 @@ This plan records how the organization treats each information security risk.
 
 - ISO 27001: 6.1.1, 6.1.3, 8.3, 5.3, 9.1
 - NIS2: Article 21(2)(a), Article 21(1)
-- NIST CSF: ID.RA-06, ID.RA-05, GV.RM-02, DE.CM, RS.MA-01
+- NIST CSF: ID.RA-06, ID.RA-05, GV.RM-02
 - NIST RMF: Select
 - SOC 2: CC5.1, CC9.1
 

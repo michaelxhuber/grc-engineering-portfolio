@@ -11,7 +11,7 @@ This procedure implements ISO/IEC 27002 8.19 (installation of software on operat
 
 - ISO 27002: 8.19, 8.8, 5.9
 - NIS2: Article 21(2)(e)
-- NIST CSF: DE.CM, ID.AM-02, PR.AA-05, PR.PS-01, PR.PS-05
+- NIST CSF: DE.CM-09, ID.AM-02, PR.AA-05, PR.PS-01, PR.PS-05
 - SOC 2: CC6.8, CC7.1
 
 ## Template

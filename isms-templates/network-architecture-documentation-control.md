@@ -9,7 +9,9 @@ Ensure network architecture diagrams and supporting system documentation accurat
 
 ## Framework mapping
 
+- ISO 27002: 8.20
 - PCI DSS: 1.2.3, 1.2.4
+- NIST CSF: ID.AM-03
 - SOC 2: CC2.1, CC6.1, CC6.6
 
 ## Template

@@ -14,7 +14,7 @@ This policy sets how the organization prepares for, reports, assesses, responds 
 - NIST CSF: RS
 - NIS2: Article 21(2)(b), Article 23
 - PCI DSS: 12.10
-- GDPR: Article 32
+- GDPR: Article 32, Article 33, Article 34
 - SOC 2: CC7.3, CC7.4, CC7.5
 
 ## Template

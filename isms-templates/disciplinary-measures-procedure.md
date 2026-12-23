@@ -11,7 +11,7 @@ This procedure implements Human Resources Security Policy for the organization.
 
 - ISO 27002: 6.4, 6.2, 6.3, 5.36, 6.8
 - NIS2: Article 21(2)(i)
-- NIST CSF: ID.IM-01
+- NIST CSF: GV.RR-04
 - SOC 2: CC1.1, CC1.5
 
 ## Template

@@ -10,9 +10,8 @@ This register records the nature of each nonconformity in the Information Securi
 ## Framework mapping
 
 - ISO 27001: 7.5, 10.2
-- NIS2: Article 21(2)(f), Article 23
-- CIS Controls v8: 18.4, 18.5
-- NIST CSF: RS.AN, ID.IM
+- NIS2: Article 21(2)(f), Article 21(4)
+- NIST CSF: ID.IM
 - NIST RMF: Monitor
 - ISO 22301: 10.1
 - SOC 2: CC4.2

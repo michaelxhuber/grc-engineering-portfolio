@@ -10,7 +10,7 @@ This register holds the capacity baselines, thresholds, usage, and forecasts of 
 ## Framework mapping
 
 - ISO 27002: 8.6, 8.16
-- NIST CSF: DE.CM, PR.PS-06
+- NIST CSF: PR.IR-04
 - SOC 2: A1.1
 
 ## Template

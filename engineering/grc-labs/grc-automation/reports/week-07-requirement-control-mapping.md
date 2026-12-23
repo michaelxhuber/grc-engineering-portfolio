@@ -11,7 +11,7 @@
 | REQ-AC-01 | SOC 2 CC6.1 | 3 | Mapped | IAM Team |
 | REQ-LOG-01 | ISO 27001 A.8.15 | 1 | Mapped | Security Operations |
 | REQ-SUP-01 | ISO 27001 A.5.19 | 1 | Mapped | Procurement |
-| REQ-BCM-01 | ISO 22301 8.4 | 0 | Gap | BCMS Owner |
+| REQ-BCM-01 | ISO 22301 8.5 | 0 | Gap | BCMS Owner |
 
 ## REQ-AC-01 - SOC 2 CC6.1
 
@@ -39,7 +39,7 @@ Supplier relationships are managed for information security
 | --- | --- | --- | --- | --- | --- |
 | SUP-01 | Supplier security review | Administrative | Needs Review | Supplier due diligence packet | Procurement |
 
-## REQ-BCM-01 - ISO 22301 8.4
+## REQ-BCM-01 - ISO 22301 8.5
 
 Business continuity procedures are exercised
 

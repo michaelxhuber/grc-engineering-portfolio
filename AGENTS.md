@@ -24,7 +24,7 @@ Run everything with one command before you open a pull request:
 
 It runs:
 - `tools/check_repo.py`: links, privacy and binary checks.
-- `tools/validate_templates.py`: template structure and framework clause IDs.
+- `tools/validate_templates.py`: template structure, and that each framework ID exists.
 - `tools/check_commits.py`: addresses, AI lines, session links and task IDs in commits you have not merged yet.
 - All the Python unit test suites.
 - OPA/Conftest checks, if `opa` is installed.
@@ -45,7 +45,8 @@ CI (`.github/workflows/checks.yml`) runs the same checks on every pull request, 
   - secrets.
 
   The privacy gate and gitleaks block these.
-- **Framework references by ID only.** Cite ISO, CIS, PCI DSS and other standards by clause or control ID and short title. Never copy normative text. `tools/validate_templates.py` holds the allowed ID formats for all 11 frameworks.
+- **Framework references by ID only.** Cite ISO, CIS, PCI DSS and other standards by clause or control ID and short title. Never copy normative text. `tools/validate_templates.py` holds the IDs that exist in all 11 frameworks.
+- **Framework mappings.** To find templates for a requirement, read `portfolio/framework-mappings.json` or run `python3 tools/framework_mappings.py --id "ISO 27002" 8.13`. The file is generated: after an agreed change to a template mapping, run `python3 tools/framework_mappings.py --update`.
 - **Write for public readers.** Docs, code comments and PR text in this repository are read by people outside it. Describe only what is in this repository; don't mention other repositories, hosts or internal workflows. `tools/private_mentions.py` finds many of these, in files as well as in commits and pull request texts. It stores the names as hashes. Don't write such a name down to explain a finding.
 - **Keep the counts true.** If you add tests, templates or controls, update the numbers in `README.md`, `evidence-collector/README.md` and `llms.txt`.
 - **Changelog.** Add a line under a new version in `CHANGELOG.md` for every user-visible change. Versions follow Semantic Versioning.

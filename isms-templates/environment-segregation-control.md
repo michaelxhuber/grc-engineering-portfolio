@@ -10,7 +10,7 @@ Ensure development, test, and production environments are separated so that deve
 ## Framework mapping
 
 - ISO 27002: 8.31
-- NIS2: Article 21(3)
+- NIS2: Article 21(2)(e)
 - SOC 2: CC8.1
 
 ## Template

@@ -73,7 +73,7 @@ class TraceabilityValidationTests(unittest.TestCase):
             self.assertTrue(any("test_does_not_exist" in p for p in problems), problems)
             self.assertTrue(any("unmapped evidence-collector check A.8.15" in p for p in problems), problems)
 
-    def test_framework_patterns_accept_valid_soc2_and_iso42001_and_reject_normative_prose(self) -> None:
+    def test_framework_patterns_accept_valid_soc2_and_iso42001_and_reject_titles_and_prose(self) -> None:
         soc2 = vt.FRAMEWORK_PATTERNS["SOC 2"]
         for valid in (
             "Security (CC)",
@@ -102,15 +102,14 @@ class TraceabilityValidationTests(unittest.TestCase):
             "10.2",
             "A.2",
             "A.6.1.2",
-            "A.6 AI system life cycle",
-            "A.7 Data for AI systems",
-            "A.9 Use of AI systems",
-            "A.10 Third-party/customer relationships",
+            "A.6",
+            "A.10",
         ):
             self.assertIsNotNone(iso42001.match(valid), f"ISO 42001 should accept {valid!r}")
         for invalid in (
             "A.1",
             "A.11",
+            "A.6 AI system life cycle",
             "A.2 The organization shall document AI policies",
             "A.6.1.2 trailing prose",
             "A.2 " + "x" * 50,

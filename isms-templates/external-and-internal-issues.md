@@ -12,7 +12,7 @@ This register captures the internal and external context factors relevant to the
 - ISO 27001: 4.1, 4.2, 4.3
 - NIS2: Article 20
 - NIST RMF: Prepare
-- NIST CSF: GV.PO-01, GV.RR-02
+- NIST CSF: GV.OC
 - SOC 2: CC3.1, CC3.4
 
 ## Template

@@ -10,7 +10,7 @@ Ensure software and system development follows a defined secure development life
 ## Framework mapping
 
 - ISO 27002: 8.25
-- NIS2: Article 21(3)
+- NIS2: Article 21(2)(e)
 - NIST CSF: PR.PS-06
 - CIS Controls v8: 16
 - PCI DSS: 6.2, 6.5

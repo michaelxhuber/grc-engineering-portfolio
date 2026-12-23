@@ -11,7 +11,7 @@ This record holds the role-based education and training programme of the organiz
 
 - ISO 27002: 6.3
 - ISO 27001: 7.2
-- CIS Controls v8: 14.2
+- CIS Controls v8: 14.1, 14.9
 - NIST CSF: PR.AT-01, PR.AT-02
 - NIS2: Article 20(2)
 - PCI DSS: 12.6

@@ -11,7 +11,7 @@ This record captures all information security events and incidents within the IS
 
 - ISO 27002: 5.26, 5.27, 5.28
 - NIS2: Article 23
-- CIS Controls v8: 17.6, 17.7
+- CIS Controls v8: 17.3, 17.8
 - NIST CSF: RS.AN, RS.AN-03, RS.MA-01
 - SOC 2: CC7.3, CC7.4, CC7.5
 

@@ -10,7 +10,7 @@ This policy sets the security requirements for the development of software and w
 ## Framework mapping
 
 - ISO 27002: 5.8, 8.25, 8.26, 8.27, 8.28, 8.29, 8.31, 8.33
-- NIS2: Article 21(3)
+- NIS2: Article 21(2)(e), Article 21(3)
 - NIST CSF: PR.PS-06
 - CIS Controls v8: 16
 - PCI DSS: 6.1, 6.2, 6.5

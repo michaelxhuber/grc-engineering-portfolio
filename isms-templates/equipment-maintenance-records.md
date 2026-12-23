@@ -10,7 +10,7 @@ This record captures actual maintenance work performed on IT equipment within th
 ## Framework mapping
 
 - ISO 27002: 7.13, 8.8, 5.20
-- NIST CSF: RS.MI-02, PR.PS-03
+- NIST CSF: PR.PS-03
 - SOC 2: A1.2
 
 ## Template

@@ -12,7 +12,7 @@ This record is the internal ISMS audit programme for the organization.
 - ISO 27001: 9.2.2, 9.3.2, 10.1, 10.2
 - ISO 22301: 9.2.2
 - NIS2: Article 21(1)
-- NIST CSF: DE.CM-01
+- NIST CSF: ID.IM-01
 - NIST RMF: Assess
 - SOC 2: CC1.2, CC4.1
 

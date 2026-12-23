@@ -10,7 +10,7 @@ Ensure changes to information processing facilities and systems follow change ma
 ## Framework mapping
 
 - ISO 27002: 8.32
-- NIS2: Article 21(3)
+- NIS2: Article 21(2)(e)
 - SOC 2: CC8.1
 
 ## Template

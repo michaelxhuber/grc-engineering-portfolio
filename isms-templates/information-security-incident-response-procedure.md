@@ -13,7 +13,7 @@ This procedure implements Incident Management Policy for the organization.
 - NIS2: Article 23
 - NIST CSF: RS.MI-01, RC.RP-01, RS.MA-01
 - PCI DSS: 12.10
-- GDPR: Article 32
+- GDPR: Article 32, Article 33, Article 34
 - SOC 2: CC7.3, CC7.4, CC7.5
 
 ## Template

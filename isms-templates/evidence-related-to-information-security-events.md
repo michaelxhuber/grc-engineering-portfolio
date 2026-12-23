@@ -10,8 +10,8 @@ This record documents the collection, preservation, and chain of custody of evid
 ## Framework mapping
 
 - ISO 27002: 5.28, 8.15, 5.33
-- CIS Controls v8: 17.6
-- NIST CSF: RS.AN-03
+- CIS Controls v8: 17
+- NIST CSF: RS.AN-06, RS.AN-07
 - SOC 2: CC7.4
 
 ## Template

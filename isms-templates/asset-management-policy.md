@@ -10,7 +10,7 @@ This policy sets how the organization identifies, owns, uses, protects, returns,
 ## Framework mapping
 
 - ISO 27002: 5.9, 5.10, 5.11, 8.3
-- NIS2: Article 21(2)(i), Article 21(3)
+- NIS2: Article 21(2)(i)
 - SOC 2: CC2.1, CC3.2, CC6.1, C1.1
 
 ## Template

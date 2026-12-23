@@ -2,6 +2,18 @@
 
 All notable changes to this portfolio are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.12.0] - 2026-12-23
+
+### Added
+- [`portfolio/framework-mappings.json`](portfolio/framework-mappings.json) holds the framework mappings of all 205 templates for scripts and AI agents. [`tools/framework_mappings.py`](tools/framework_mappings.py) searches it by framework ID or by template, and CI checks that it matches the templates. The [guide](portfolio/framework-mappings.md) explains both.
+
+### Changed
+- `tools/validate_templates.py` and `check_adapted.py` now reject framework IDs that don't exist, such as NIS2 Article 99 or CIS safeguard 17.10. Before, they only checked the format. They also reject titles after ISO 42001 IDs, so write `A.6` instead of `A.6 AI system life cycle`.
+
+### Fixed
+- Corrected the framework mapping of 50 templates. Every ID existed, but some didn't fit the text of the template. For example, eight templates about in-house development or access cited NIS2 Article 21(3), which is about suppliers. The capacity templates cited NIST CSF network monitoring instead of PR.IR-04, which covers capacity.
+- The GRC automation lab now cites ISO 22301 8.5 for continuity exercises, SOC 2 CC6.2 for access provisioning and CC6.3 for privileged access reviews.
+
 ## [1.11.1] - 2026-12-23
 
 ### Changed

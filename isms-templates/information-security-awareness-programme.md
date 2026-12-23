@@ -10,7 +10,7 @@ This record holds the annual information security awareness programme of the org
 ## Framework mapping
 
 - ISO 27002: 6.3
-- CIS Controls v8: 14.2
+- CIS Controls v8: 14.1, 14.2
 - NIST CSF: PR.AT-01
 - SOC 2: CC1.4, CC2.2
 

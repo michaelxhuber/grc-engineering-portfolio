@@ -10,7 +10,7 @@ Ensure secure coding practices are consistently applied so that common, preventa
 ## Framework mapping
 
 - ISO 27002: 8.28
-- NIS2: Article 21(3)
+- NIS2: Article 21(2)(e)
 - SOC 2: CC8.1
 
 ## Template

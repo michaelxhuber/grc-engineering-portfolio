@@ -10,8 +10,8 @@ This record gives the results of each corrective action in the Information Secur
 ## Framework mapping
 
 - ISO 27001: 9.2, 9.3.2, 7.5, 10.2
-- NIS2: Article 21(4), Article 20, Article 20(1), Article 23
-- NIST CSF: DE.AE, GV.PO, ID.IM, ID.IM-01
+- NIS2: Article 21(4)
+- NIST CSF: ID.IM, ID.IM-01
 - ISO 22301: 10.1
 - SOC 2: CC4.2
 
