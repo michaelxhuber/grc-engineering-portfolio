@@ -1,5 +1,4 @@
 """Run one fixed Rego query per request. Undefined or malformed results deny."""
-import os
 from pathlib import Path
 import subprocess
 
@@ -15,10 +14,7 @@ OPA = ["opa", "eval", "--stdin-input", "--fail", "--format=values",
        "-d", AGENT / "policies", "-d", DATA, "-d", GATE / "policy/mcp_gate.rego", "-d", TOOLS]
 
 # An evaluation takes about 50 ms, but a busy computer can need several hundred.
-# The demo and the tests allow more time, so that their result doesn't depend on the speed of the computer.
-OPA_TIMEOUT_SECONDS = float(os.environ.get("MCP_OPA_TIMEOUT_SECONDS", "1"))
-if not 0 < OPA_TIMEOUT_SECONDS <= 60:
-    raise ValueError("MCP_OPA_TIMEOUT_SECONDS must be more than 0 and at most 60")
+OPA_TIMEOUT_SECONDS = 1.0
 
 
 def strings(value):
