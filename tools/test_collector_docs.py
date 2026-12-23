@@ -37,6 +37,21 @@ class CollectorDocumentationTests(unittest.TestCase):
             with self.subTest(path=path.name, directory=path.parent.name):
                 self.assertRegex(path.read_text(encoding="utf-8"), rf"\b{count} collector tests\b")
 
+    def test_published_number_of_checks(self):
+        code = (COLLECTOR / "collect.py").read_text(encoding="utf-8")
+        table = re.search(r"^CONTROLS = \[\n(.*?)^\]", code, flags=re.M | re.S)[1]
+        count = len(re.findall(r'^    \("A\.', table, flags=re.M))
+        self.assertGreater(count, 10)
+        for name, phrase in (("README.md", "parts of {} Annex A controls"), ("llms.txt", "Review {} Annex A checks"),
+                             ("portfolio/soa.md", "part of {} controls"), ("evidence-collector/CASE-STUDY.md", "All {} collector checks"),
+                             ("evidence-collector/README.md", "parts of {} ISO/IEC 27001:2022 Annex A controls"),
+                             ("evidence-collector/README.md", "on which all {} checks pass")):
+            with self.subTest(document=name, phrase=phrase):
+                self.assertIn(phrase.format(count), (ROOT / name).read_text(encoding="utf-8"))
+        guide = (COLLECTOR / "README.md").read_text(encoding="utf-8")
+        self.assertEqual(sorted(re.findall(r'^    \("(A\.[\d.]+)"', table, flags=re.M)),
+                         sorted(re.findall(r"^\| `(A\.[\d.]+)` ", guide, flags=re.M)))
+
     def test_every_setting_is_documented_with_its_default(self):
         code, mentioned = settings_in_code()
         docs = settings_in_docs((COLLECTOR / "CONFIGURATION.md").read_text(encoding="utf-8"))

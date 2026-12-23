@@ -1,8 +1,8 @@
 # Evidence collector and NIST OSCAL 1.2.2 generator (case study)
 
-A standard-library Python collector that checks parts of 16 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
+A standard-library Python collector that checks parts of 17 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
 
-The 226 collector tests use fixtures. Running them requires no access to the systems being assessed.
+The 246 collector tests use fixtures. Running them requires no access to the systems being assessed.
 
 The collector needs Linux and the Python version named in the [configuration guide](CONFIGURATION.md), which lists every setting and what each check needs. The [sample](sample/) shows its output for an invented host.
 
@@ -31,6 +31,7 @@ A check tests one part of a control. A pass doesn't show that the whole control 
 | `A.8.13` Information backup | Did the backup job report success recently, or is the newest local archive fresh, large enough and in age format? If a restore drill is set up, did the last one find usable data? |
 | `A.8.2` Privileged access rights | Does the collector process run without special rights, and did the last review find only approved ways to become root? |
 | `A.8.18` Privileged utility programs | Did the last review find only approved `sudo` rights? |
+| `A.8.19` Installation of software | Did the last review find only approved software and package sources? |
 | `A.8.15` Logging | Are operational logs and journald heartbeats actively written? |
 | `A.8.5` Secure authentication | Does effective `sshd` configuration prohibit password login? |
 | `A.8.8` Technical vulnerabilities | Are unattended security updates current, and are global tooling packages checked against OSV? |
@@ -92,6 +93,32 @@ The review doesn't see everything:
 
 It can't tell whether a right is justified or how somebody used it. For A.8.18 it covers only tools that need `sudo`.
 
+**Installed software (A.8.19).** [`software_review.py`](software_review.py) compares what somebody chose to install with an approved list. It works like the root access review: a root timer runs it once a day, and the collector gets only a stamp with counts.
+
+```bash
+sudo python3 software_review.py --draft > approved-software.json
+# Check each entry, remove what isn't justified, and set approved_on to today's date.
+sudo python3 software_review.py --approved approved-software.json --stamp software.json
+```
+
+The list has four parts:
+
+- packages that were installed on request, and whether a configured package source offers them
+- the package sources with their options and keys, and `apt` settings that switch off signature checks
+- global packages from npm and pip, snaps and Flatpak apps
+- programs in `/usr/bin`, `/usr/sbin`, `/usr/games`, `/usr/local` and `/opt` that no package owns
+
+It also reports a source, key, npm or pip package or unowned program that somebody other than root can change. The list has no versions, and it leaves out packages that came along as a dependency. Both change with normal updates, and comparing them would lead to blind approvals.
+
+The same rules apply as for the root access review: any difference fails A.8.19, the stamp counts for 26 hours, and the list expires after 366 days. Keep the list readable only by root, with a copy outside the host.
+
+The review doesn't see everything:
+
+- **Other places:** containers, virtual environments, home folders, `/srv`, and packages from other tools such as `gem`, `cargo` or `go`.
+- **Contents:** a new version of a program that no package owns, and new files inside an approved folder in `/opt`. A.8.7 covers changed files of packages.
+- **Hidden requests:** root can mark a package as a dependency, and then the review leaves it out.
+- **Approval:** whether somebody tested the software or approved the change before the installation.
+
 **CI runs (A.8.29 and A.8.9).** With a named test job, the collector asks GitHub for the jobs of each qualifying run, even if the workflow is green. For the configuration repository it reads the current `main` SHA first and checks that revision’s tree and latest run per workflow ID. An absent run list, an unfinished workflow or a potentially truncated list fails. GitHub’s list cannot show that a workflow which never started was expected to run.
 
 **Sync client metrics (A.8.15, A.8.16).** Set `ISMS_SYNC_METRICS` to a Prometheus textfile with `sync_client_up`, `sync_client_restarts`, `sync_client_last_synced_timestamp_seconds` and `sync_client_metrics_last_run_timestamp_seconds`. If your exporter uses another prefix, set `ISMS_SYNC_METRIC_PREFIX` (default `sync_client_`). A missing metric under the configured prefix fails both checks.
@@ -137,7 +164,7 @@ The measured time covers only the restore of the data. It doesn't prove a recove
 
 ## Design choices
 
-- **Fail closed.** Collection errors and missing evidence return `fail`. A successful check with expired evidence returns `stale`, and so do A.8.4, A.8.2 and A.8.18 when only their review is too old, A.8.13 when only its restore drill is too old, and A.8.32 and A.8.29 when nothing happened in their period. [One test](test_fail_closed.py) starts from a synthetic host on which all 16 checks pass, then breaks each command and removes each evidence file in turn. A host without `npm` may pass A.8.8, because it has no global npm packages to check.
+- **Fail closed.** Collection errors and missing evidence return `fail`. A successful check with expired evidence returns `stale`, and so do A.8.4, A.8.2, A.8.18 and A.8.19 when only their review is too old, A.8.13 when only its restore drill is too old, and A.8.32 and A.8.29 when nothing happened in their period. [One test](test_fail_closed.py) starts from a synthetic host on which all 17 checks pass, then breaks each command and removes each evidence file in turn. A host without `npm` may pass A.8.8, because it has no global npm packages to check.
 - **Freshness over presence.** A pass expires automatically when its evidence ages past its freshness window.
 - **Least privilege.** Runs as an unprivileged user reading explicit stamps and metrics, noting visibility limits in the detail line.
 - **Configuration by environment.** Every path, repository, unit, and threshold uses an `ISMS_*` environment variable with generic defaults.

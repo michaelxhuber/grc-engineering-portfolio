@@ -122,6 +122,16 @@
       "data_source": "live"
     },
     {
+      "artefact_id": "ART-07CBCF8A",
+      "control_id": "A.8.19",
+      "operation": "Compare requested packages, package sources, packages from other tools and programs without a package with an approved list, using the stamp of the software review",
+      "implementation": "evidence-collector/collect.py:software_installation",
+      "test": "evidence-collector/test_software_review.py:test_each_new_kind_of_software_is_found",
+      "evidence_id": "A.8.19.chosen-software",
+      "coverage": "partial",
+      "data_source": "live"
+    },
+    {
       "artefact_id": "ART-E38B68AB",
       "control_id": "A.8.15",
       "operation": "Systemd journald liveness and metric writer heartbeat check",

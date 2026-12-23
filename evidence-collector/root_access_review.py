@@ -342,11 +342,11 @@ def current_root_access():
             "sudo_rights": sudo_rights(users)}
 
 
-def read_list(approved, stamp):
+def read_list(approved, stamp, parts=PARTS):
     """The approved list. Its own file and the stamp are worth nothing if somebody else can change them."""
     if any(changeable(Path(path).absolute(), Path("/")) for path in (approved, Path(stamp).absolute().parent)):
         raise ValueError("others can change the approved list or the folder of the stamp")
-    return access_review.read_list(approved, collect.NOW.date(), PARTS)
+    return access_review.read_list(approved, collect.NOW.date(), parts)
 
 
 def main(argv=None):

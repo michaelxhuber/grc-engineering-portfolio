@@ -92,6 +92,10 @@ ROOT_ACCESS_STAMP = ENV("ISMS_ROOT_ACCESS_STAMP", "")  # JSON stamp of root_acce
 ROOT_ACCESS_STAMP_MAX_HOURS = float(ENV("ISMS_ROOT_ACCESS_STAMP_MAX_HOURS", "26"))
 ROOT_ACCESS_PARTS = {"root_accounts": "accounts with user ID 0", "admin_group_members": "members of administrator groups",
                      "root_ssh_keys": "SSH keys of root", "root_jobs": "scheduled root jobs", "sudo_rights": "sudo rights"}
+SOFTWARE_STAMP = ENV("ISMS_SOFTWARE_STAMP", "")  # JSON stamp of software_review.py (A.8.19)
+SOFTWARE_STAMP_MAX_HOURS = float(ENV("ISMS_SOFTWARE_STAMP_MAX_HOURS", "26"))
+SOFTWARE_PARTS = {"requested_packages": "requested packages", "package_sources": "package sources, keys and settings",
+                  "other_packages": "npm, pip, snap and Flatpak packages", "unowned_programs": "programs without a package"}
 SAVE_STATE = True  # False with --check: collect and print, write no state file
 DPKG_VERIFY_HOURS = float(ENV("ISMS_DPKG_VERIFY_HOURS", "24"))  # rerun dpkg --verify at most this often
 NPM_GLOBAL = ENV("ISMS_NPM_GLOBAL", "1") == "1"   # also check globally installed npm packages against OSV
@@ -1057,6 +1061,13 @@ def privileged_utilities():
     return ok, detail, current
 
 
+def software_installation():
+    """Software that somebody chose to install, compared with the approved list (A.8.19)."""
+    ok, current, detail = read_review(SOFTWARE_STAMP, "ISMS_SOFTWARE_STAMP", "software review", SOFTWARE_PARTS,
+                                      SOFTWARE_STAMP_MAX_HOURS)
+    return ok, detail, current
+
+
 def privileged_access():
     """The collector's own process and the review of all ways to become root (A.8.2)."""
     process_ok, process = collector_privileges()
@@ -1673,6 +1684,7 @@ CONTROLS = [
     ("A.8.13", "Information backup", backup, 24 * 7, "Information Backup Verification"),
     ("A.8.2", "Privileged access rights", privileged_access, 24, "Privileged Access Rights Management"),
     ("A.8.18", "Use of privileged utility programs", privileged_utilities, ROOT_ACCESS_STAMP_MAX_HOURS, "Privileged Utility Program Management"),
+    ("A.8.19", "Installation of software on operational systems", software_installation, SOFTWARE_STAMP_MAX_HOURS, "Software Installation Management"),
     ("A.8.15", "Logging", logging_control, 1, "Logging Management"),
     ("A.8.5", "Secure authentication", secure_authentication, 24, "Secure Authentication Control"),
     ("A.8.8", "Management of technical vulnerabilities", vulnerabilities, 48, "Vulnerability Management Control"),

@@ -36,6 +36,7 @@ As a systemd service, set `NoNewPrivileges=yes` and `User=`, and pass the settin
 | A.8.13 | One of `ISMS_BACKUP_STAMP`, `ISMS_BACKUP_UNIT` or `ISMS_BACKUP_DIR`. `ISMS_RESTORE_STAMP` adds the restore drill. |
 | A.8.2 | The no-new-privileges flag, a user without administrator groups, and `ISMS_ROOT_ACCESS_STAMP` |
 | A.8.18 | `ISMS_ROOT_ACCESS_STAMP` |
+| A.8.19 | `ISMS_SOFTWARE_STAMP` |
 | A.8.15 | systemd-journald and the same source as A.8.16 |
 | A.8.5 | A readable `sshd_config`, or `ISMS_SSHD_STAMP` |
 | A.8.8 | `unattended-upgrades`, `apt`, and access to the OSV service if npm is installed |
@@ -107,12 +108,14 @@ As a systemd service, set `NoNewPrivileges=yes` and `User=`, and pass the settin
 | `ISMS_RESTORE_STAMP` | not set | Result of the last restore drill, written by `restore_drill.py` on another machine |
 | `ISMS_RESTORE_STAMP_MAX_DAYS` | `92` | Highest age of that drill |
 
-### Host (A.8.2, A.8.18, A.8.5, A.8.7, A.8.8, A.8.20)
+### Host (A.8.2, A.8.18, A.8.19, A.8.5, A.8.7, A.8.8, A.8.20)
 
 | Setting | Default | Meaning |
 |---|---|---|
 | `ISMS_ROOT_ACCESS_STAMP` | not set | Result of the root access review, written by `root_access_review.py` |
 | `ISMS_ROOT_ACCESS_STAMP_MAX_HOURS` | `26` | Highest age of that review |
+| `ISMS_SOFTWARE_STAMP` | not set | Result of the software review, written by `software_review.py` |
+| `ISMS_SOFTWARE_STAMP_MAX_HOURS` | `26` | Highest age of that review |
 | `ISMS_SSHD_CONFIG` | `/etc/ssh/sshd_config` | SSH server configuration |
 | `ISMS_SSHD_STAMP` | not set | Root-written SSH settings stamp. Include `schema` (1), `generated_at`, `ok`, `settings` from `sshd -T` and a `match_overrides` list of directives. Use `[]` only after checking for exceptions. |
 | `ISMS_SSHD_STAMP_MAX_HOURS` | `2` | Highest age of that copy |
@@ -124,7 +127,7 @@ As a systemd service, set `NoNewPrivileges=yes` and `User=`, and pass the settin
 | `ISMS_APT_RUN_MAX_HOURS` | `26` | Highest age of that run |
 | `ISMS_REBOOT_FLAG` | `/var/run/reboot-required` | File that marks a pending restart |
 | `ISMS_NPM_GLOBAL` | `1` | `1` checks global npm packages against OSV |
-| `ISMS_NPM_PREFIXES` | not set | Comma-separated extra global npm prefixes (absolute paths) to scan in addition to the default global prefix |
+| `ISMS_NPM_PREFIXES` | not set | Comma-separated extra global npm prefixes (absolute paths) to scan in addition to the default global prefix. The software review for A.8.19 uses them too. |
 | `ISMS_OSV_URL` | `https://api.osv.dev/v1/querybatch` | OSV service. It receives package names and versions. |
 | `ISMS_VULN_IGNORE` | not set | Comma-separated vulnerability IDs that you accept. Append `@YYYY-MM-DD` (inclusive UTC date) to expire an acceptance automatically; expired, duplicate or malformed entries fail A.8.8. |
 | `ISMS_DPKG_VERIFY_HOURS` | `24` | Hours before the package check runs again |
