@@ -39,10 +39,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Run repository, ISMS template/clause, privacy, and Wasm binary checks
+      - name: Run repository, ISMS template/clause, privacy, Wasm binary and pipeline checks
         run: |
           python3 -B tools/check_repo.py
           python3 -B tools/validate_templates.py
+          python3 -B tools/pipeline_check.py
 
       - name: Run Python stdlib test suites
         run: |

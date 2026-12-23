@@ -525,10 +525,10 @@
       "title": "Managing information security in the ICT supply chain",
       "template": "isms-templates/supplier-security-control.md",
       "script": {
-        "checks_now": null,
-        "planned": "CI actions and tools are pinned, dependencies have no known advisories, and an SBOM exists",
+        "checks_now": "Whether the CI actions, tools and dependencies of this repository have fixed versions, and whether CI audits the dependencies for known advisories",
+        "planned": null,
         "waits_for_real_system": false,
-        "not_proven": "That a pinned component is free of malicious code, or that suppliers work securely"
+        "not_proven": "That a pinned component is free of malicious code, that suppliers work securely, or the versions of indirect Python dependencies, Python, Node.js and the CI machine"
       },
       "manual": {
         "test": "isms-templates/supplier-security-control.md#test-procedure",
@@ -2063,10 +2063,10 @@
       "title": "Secure development life cycle",
       "template": "isms-templates/secure-development-lifecycle-control.md",
       "script": {
-        "checks_now": null,
-        "planned": "The required tests run in CI, and main accepts a change only after they pass",
+        "checks_now": "Whether every test suite runs in CI for each pull request, and whether the final gate passes only after every job succeeded",
+        "planned": null,
         "waits_for_real_system": false,
-        "not_proven": "That security was considered in design"
+        "not_proven": "That security was considered in design, that the tests find every weakness, or that GitHub blocks a merge without the gate (part of the A.8.4 check)"
       },
       "manual": {
         "test": "isms-templates/secure-development-lifecycle-control.md#test-procedure",

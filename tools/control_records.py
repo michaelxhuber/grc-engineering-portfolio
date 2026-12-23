@@ -39,7 +39,7 @@ STATUSES = ("not concluded", "effective", "not effective", "needs review")
 REASON_TYPES = {"legal": ("Law", "a law requires the control or a part of it."),
                 "contractual": ("Contract", "a contract or licence requires it."),
                 "isms_baseline": ("ISMS", "ISO/IEC 27001 itself requires it to run the management system.")}
-DATA_SOURCES = ("live", "synthetic", "historical")
+DATA_SOURCES = ("live", "repository", "synthetic", "historical")
 MAX_TEST_AGE_DAYS = 365
 REGISTER_MAX_AGE = dt.timedelta(hours=24)
 
@@ -440,6 +440,8 @@ def render(data: dict, checks: dict[str, list[dict]], reasons: dict[str, dict]) 
         "The existing checks use different data. One control can have checks of more than one kind:", "",
         "| Data | Meaning | Controls |", "|---|---|---|",
         f"| Live | The check reads a real system when you run it | {by_source['live']} |",
+        "| Repository | The check reads the files of this repository. CI runs it for every change "
+        f"| {by_source['repository']} |",
         f"| Synthetic | The check uses invented data and shows only that the check works | {by_source['synthetic']} |",
         f"| Historical | The evidence comes from a real environment that no longer exists | {by_source['historical']} |",
         "", "| Conclusion | Controls |", "|---|---|",

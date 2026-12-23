@@ -25,6 +25,7 @@ Run everything with one command before you open a pull request:
 It runs:
 - `tools/check_repo.py`: links, privacy and binary checks.
 - `tools/validate_templates.py`: template structure, and that each framework ID exists.
+- `tools/pipeline_check.py`: pinned actions, tools and dependencies, and that CI requires every test suite.
 - `tools/check_commits.py`: addresses, AI lines, session links and task IDs in commits you have not merged yet.
 - All the Python unit test suites.
 - OPA/Conftest checks, if `opa` is installed.
@@ -36,7 +37,7 @@ CI (`.github/workflows/checks.yml`) runs the same checks on every pull request, 
 ## Rules
 
 - **Stay fail-closed.** In `evidence-collector/` and the policy code, a missing configuration, file or permission must produce `fail` or `error`, never `pass`. Add a test for every new check, covering both the passing and the failing case.
-- **New test folders and tools.** Add a new test folder to `checks.yml` and `verify-all.sh`, and pin every new tool. Add each Python requirements file to the dependency audit and every new QA job to the final gate. `tools/test_qa_gates.py` checks the lists.
+- **New test folders and tools.** Add a new test folder to `checks.yml` and `verify-all.sh`, and pin every new tool. Add each Python requirements file to the dependency audit and every new QA job to the final gate. `tools/pipeline_check.py` checks the lists.
 - **Standard library only** for the Python in `evidence-collector/`, `engineering/oscal-control-lookup/`, `tools/` and `.agents/skills/`. Don't add dependencies without asking.
 - **No private data.** Don't commit:
   - real hostnames or tailnet names;
