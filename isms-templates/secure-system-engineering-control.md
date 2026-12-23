@@ -10,7 +10,7 @@ Ensure systems are designed and built on established secure engineering principl
 ## Framework mapping
 
 - ISO 27002: 8.27
-- NIS2: Article 21(3)
+- NIS2: Article 21(2)(e)
 - SOC 2: CC8.1
 
 ## Template

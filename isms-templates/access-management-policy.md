@@ -10,7 +10,7 @@ This policy sets how the organization identifies users and non-person entities a
 ## Framework mapping
 
 - ISO 27002: 5.3, 5.15, 5.16, 5.17, 5.18, 8.2, 8.4, 8.5, 8.11, 8.12, 8.18
-- NIS2: Article 21(2)(c), Article 21(2)(e), Article 21(2)(i), Article 21(2)(j)
+- NIS2: Article 21(2)(e), Article 21(2)(i), Article 21(2)(j)
 - NIST CSF: PR.AA
 - CIS Controls v8: 6
 - PCI DSS: 7.1, 7.2, 7.3, 8.1

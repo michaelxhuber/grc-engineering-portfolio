@@ -9,7 +9,8 @@ This policy sets how the organization declares, manages, communicates, and close
 
 ## Framework mapping
 
-- ISO 22301: 8.1
+- ISO 22301: 8.1, 8.4.2, 8.4.3
+- NIS2: Article 21(2)(c)
 - SOC 2: CC7.4, CC7.5, CC9.1
 
 ## Template

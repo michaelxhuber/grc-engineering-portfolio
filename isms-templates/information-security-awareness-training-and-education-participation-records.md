@@ -10,7 +10,7 @@ This record holds, for each person, the completion of information security aware
 ## Framework mapping
 
 - ISO 27002: 6.3, 5.33
-- CIS Controls v8: 14.7
+- CIS Controls v8: 14.1
 - NIST CSF: PR.AT-01, GV.RR-04
 - SOC 2: CC1.4, CC2.2
 

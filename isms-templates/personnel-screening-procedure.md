@@ -12,7 +12,7 @@ This procedure implements Human Resources Security Policy for the organization.
 - ISO 27002: 6.1, 6.2, 5.34
 - NIS2: Article 21(2)(i)
 - GDPR: Article 13, Article 14, Article 10
-- NIST CSF: PR.AA-01, PR.AA-02
+- NIST CSF: GV.RR-04, PR.AA-02
 - PCI DSS: 12.7
 - SOC 2: CC1.4
 

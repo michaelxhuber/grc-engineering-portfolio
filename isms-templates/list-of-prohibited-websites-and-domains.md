@@ -10,8 +10,8 @@ This record is the authorised register of website categories and specific domain
 ## Framework mapping
 
 - ISO 27002: 8.23, 5.10
-- CIS Controls v8: 9.2
-- NIST CSF: PR.AA-05
+- CIS Controls v8: 9.2, 9.3
+- NIST CSF: PR.IR-01
 - SOC 2: CC6.6
 
 ## Template

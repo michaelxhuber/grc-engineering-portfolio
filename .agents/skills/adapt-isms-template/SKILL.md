@@ -74,8 +74,8 @@ For each template:
    - keep the relative `.md` link if that template is being adapted in the same folder;
    - point it at the user's existing document (never leave a link escaping `adapted/<org-slug>/` back to `isms-templates/`);
    - or list it under documents still needed, and flag load-bearing dependencies that make the document incomplete until adopted or summarized inline.
-7. **Framework mapping.** Keep only frameworks in scope, using clean `- Framework: ID, ID` bullets in the formats `tools/validate_templates.py` accepts — never copy normative text and never put prose or `{Confirm: ...}` notes inside `## Framework mapping` (place any verification note in the introduction or `change-log.md`).
-   - **ISO 27001-only trap:** 147 of 205 templates map Annex A controls under `ISO 27002` (without `A.`) and have no `ISO 27001` line. Do **not** leave `## Framework mapping` empty: either retain `ISO 27002` or convert its Annex A numbers to `ISO 27001: A.x.y` (for example `ISO 27002: 5.15` -> `ISO 27001: A.5.15`).
+7. **Framework mapping.** Keep only frameworks in scope, using clean `- Framework: ID, ID` bullets with IDs that `tools/validate_templates.py` accepts — never copy normative text and never put prose or `{Confirm: ...}` notes inside `## Framework mapping` (place any verification note in the introduction or `change-log.md`).
+   - **ISO 27001-only trap:** 148 of 205 templates map Annex A controls under `ISO 27002` (without `A.`) and have no `ISO 27001` line. Do **not** leave `## Framework mapping` empty: either retain `ISO 27002` or convert its Annex A numbers to `ISO 27001: A.x.y` (for example `ISO 27002: 5.15` -> `ISO 27001: A.5.15`).
    - For frameworks outside the 11 built-in patterns (such as HIPAA, DORA, UK GDPR or BSI C5), use clause IDs only and pass `--allow-framework <NAME>` to `check_adapted.py`.
 8. **Organization name, placeholders and template markers.**
    - Replace generic `"the organization"` with the user's organization name and fix redaction grammar (for example `"no the organization information"` -> `"no Acme information"`).

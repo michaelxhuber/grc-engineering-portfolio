@@ -49,6 +49,37 @@ class TraceabilityValidationTests(unittest.TestCase):
             }
         return root, artefacts, trace
 
+    def test_malformed_mapping_lines_are_reported(self) -> None:
+        good = "- ISO 27002: 8.13, 8.14"
+        cases = {
+            "": "no framework mappings",
+            "- ISO 27002: ": "malformed",
+            "- ISO 27002: \n- SOC 2: CC6.1": "invalid ISO 27002",
+            "- ISO 27002: ,": "invalid ISO 27002",
+            "- ISO 27002: 8.13,": "invalid ISO 27002",
+            "- ISO 27002: 8.13, , 8.14": "invalid ISO 27002",
+            "- ISO 27002: 8.13, 8.13": "lists an ID twice",
+            "- ISO 27002: 8.13\n- ISO 27002: 8.14": "two framework mapping lines",
+        }
+        with tempfile.TemporaryDirectory() as td:
+            root = pathlib.Path(td)
+            for name in ("isms-templates", "portfolio"):
+                (root / name).mkdir()
+            source = (REPO_ROOT / "isms-templates" / "backup-policy.md").read_text(encoding="utf-8")
+            head, rest = source.split("\n## Framework mapping\n\n", 1)
+            body = rest.split("\n\n## Template\n", 1)[1]
+            words = ("malformed", "invalid ISO", "twice", "two framework", "no framework mappings")
+
+            def mapping_problems(block: str) -> list[str]:
+                (root / "isms-templates" / "backup-policy.md").write_text(
+                    f"{head}\n## Framework mapping\n\n{block}\n\n## Template\n{body}", encoding="utf-8")
+                return [p for p in vt.validate_templates(root) if any(word in p for word in words)]
+
+            self.assertEqual([], mapping_problems(good))
+            for block, expected in cases.items():
+                with self.subTest(block=block):
+                    self.assertTrue(any(expected in p for p in mapping_problems(block)), mapping_problems(block))
+
     def test_mutation_mismatched_clause_like_a829_to_a834_fails(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             root, artefacts, trace = self._stage_minimal_root(td)
@@ -73,7 +104,7 @@ class TraceabilityValidationTests(unittest.TestCase):
             self.assertTrue(any("test_does_not_exist" in p for p in problems), problems)
             self.assertTrue(any("unmapped evidence-collector check A.8.15" in p for p in problems), problems)
 
-    def test_framework_patterns_accept_valid_soc2_and_iso42001_and_reject_normative_prose(self) -> None:
+    def test_framework_patterns_accept_valid_soc2_and_iso42001_and_reject_titles_and_prose(self) -> None:
         soc2 = vt.FRAMEWORK_PATTERNS["SOC 2"]
         for valid in (
             "Security (CC)",
@@ -102,15 +133,14 @@ class TraceabilityValidationTests(unittest.TestCase):
             "10.2",
             "A.2",
             "A.6.1.2",
-            "A.6 AI system life cycle",
-            "A.7 Data for AI systems",
-            "A.9 Use of AI systems",
-            "A.10 Third-party/customer relationships",
+            "A.6",
+            "A.10",
         ):
             self.assertIsNotNone(iso42001.match(valid), f"ISO 42001 should accept {valid!r}")
         for invalid in (
             "A.1",
             "A.11",
+            "A.6 AI system life cycle",
             "A.2 The organization shall document AI policies",
             "A.6.1.2 trailing prose",
             "A.2 " + "x" * 50,

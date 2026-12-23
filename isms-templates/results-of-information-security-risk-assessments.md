@@ -10,9 +10,8 @@ This record holds the results of the information security risk assessments of th
 ## Framework mapping
 
 - ISO 27001: 6.1.2, 8.2
-- CIS Controls v8: 2
-- NIS2: Article 21(2)(a), Article 20, Article 21(4)
-- NIST CSF: ID.AM, ID.RA, ID.RA-03, ID.RA-04, ID.RA-05, GV.RR, ID.RA-06
+- NIS2: Article 21(2)(a)
+- NIST CSF: ID.RA, ID.RA-03, ID.RA-04, ID.RA-05, ID.RA-06
 - SOC 2: CC3.2, CC3.3
 
 ## Template

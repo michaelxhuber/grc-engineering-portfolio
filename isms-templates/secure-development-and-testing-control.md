@@ -10,7 +10,7 @@ Ensure new systems, upgrades, and new versions undergo defined security testing 
 ## Framework mapping
 
 - ISO 27002: 8.29
-- NIS2: Article 21(3)
+- NIS2: Article 21(2)(e)
 - SOC 2: CC8.1
 
 ## Template

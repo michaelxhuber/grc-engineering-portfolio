@@ -10,10 +10,10 @@ This procedure implements Incident Management Policy for the organization.
 ## Framework mapping
 
 - ISO 27002: 5.24, 5.25, 5.26, 5.27, 5.28
-- NIS2: Article 23
+- NIS2: Article 21(2)(b), Article 23
 - NIST CSF: RS.MI-01, RC.RP-01, RS.MA-01
 - PCI DSS: 12.10
-- GDPR: Article 32
+- GDPR: Article 32, Article 33, Article 34
 - SOC 2: CC7.3, CC7.4, CC7.5
 
 ## Template

@@ -10,7 +10,7 @@ This procedure implements Privacy Policy for the organization.
 ## Framework mapping
 
 - ISO 27002: 5.34, 5.12, 5.33, 8.10
-- GDPR: Article 5, Article 6, Article 7, Article 9, Article 12, Article 15, Article 16, Article 18, Article 20, Article 21, Article 22, Article 17, Article 19, Article 25, Article 28, Article 30, Article 32, Article 33, Article 34, Article 35, Article 36, Article 44, Article 48
+- GDPR: Article 5, Article 6, Article 7, Article 9, Article 12, Article 13, Article 14, Article 15, Article 16, Article 17, Article 18, Article 19, Article 20, Article 21, Article 22, Article 25, Article 28, Article 30, Article 32, Article 33, Article 34, Article 35, Article 36, Article 44, Article 48, Article 49
 - CIS Controls v8: 3.7
 - NIST CSF: PR.DS-01, PR.DS
 

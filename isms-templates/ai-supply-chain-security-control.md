@@ -10,7 +10,7 @@ Ensure the organization's use of artificial intelligence in the AI supply chain 
 ## Framework mapping
 
 - ISO 27002: 5.7, 5.19, 5.20, 5.21, 5.22, 5.23, 5.30, 5.34, 8.2, 8.3, 8.9, 8.16, 8.25, 8.28
-- ISO 42001: A.6 AI system life cycle, A.7 Data for AI systems, A.9 Use of AI systems, A.10 Third-party/customer relationships
+- ISO 42001: A.6, A.7, A.9, A.10
 - SOC 2: Security (CC), Availability (A1), Confidentiality (C1), Processing Integrity (PI1)
 
 ## Template

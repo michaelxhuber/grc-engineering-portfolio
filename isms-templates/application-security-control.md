@@ -10,7 +10,7 @@ Ensure applications — developed in-house or acquired — have their informatio
 ## Framework mapping
 
 - ISO 27002: 8.26
-- NIS2: Article 21(3)
+- NIS2: Article 21(2)(e), Article 21(3)
 - NIST CSF: PR.PS-06
 - CIS Controls v8: 16
 - PCI DSS: 6.2, 6.4

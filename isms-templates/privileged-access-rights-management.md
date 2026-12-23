@@ -10,7 +10,7 @@ Restrict privileged access to authorised, attributable, least-privileged, and ti
 ## Framework mapping
 
 - ISO 27002: 8.2
-- NIS2: Article 21(2)(e), Article 21(2)(i)
+- NIS2: Article 21(2)(i)
 - SOC 2: CC6.1, CC6.3
 
 ## Template

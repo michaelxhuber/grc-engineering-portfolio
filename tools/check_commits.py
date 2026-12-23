@@ -30,6 +30,10 @@ AGENT_ATTRIBUTION = re.compile(
     rf"(?:[ \t*_`~:\"'(\[\]-]|(?:the|github|anthropic|openai|google)\b){{1,24}}{AGENT_BRANDS}\b",
     re.I | re.M,
 )
+AGENT_COMMENT = re.compile(
+    rf"<!--\s*(?:[a-z0-9_-]*[-_])?{AGENT_BRANDS}[a-z0-9_-]*(?:attribution|session)\b.*?(?:-->|\Z)",
+    re.I | re.S,
+)
 PERSON_TRAILER = re.compile(r"^[ \t]*[a-z-]+-by[ \t]*:(.*)$", re.I | re.M)
 ADDRESS = re.compile(r"[^\s<>\"'()]+@[^\s<>\"'()]+\.[^\s<>\"'()]+")
 SESSION_LINK = re.compile(r"claude\.ai/\S*(?:session|project|chat|share|thread|cse_|chan_|cmsg_)", re.I)
@@ -51,7 +55,7 @@ def has_task_id(text: str) -> bool:
 def message_problems(message: str) -> list[str]:
     message = message.replace("\r", "\n")
     errors = []
-    if AGENT_TRAILER.search(message) or AGENT_ATTRIBUTION.search(message):
+    if AGENT_TRAILER.search(message) or AGENT_ATTRIBUTION.search(message) or AGENT_COMMENT.search(message):
         errors.append("remove the AI attribution, co-author or session line")
     if SESSION_LINK.search(message):
         errors.append("remove the link to an AI session")
@@ -95,7 +99,7 @@ def title_problems(title: str) -> list[str]:
 def body_problems(body: str) -> list[str]:
     body = body.replace("\r", "\n")
     errors = []
-    if AGENT_TRAILER.search(body) or AGENT_ATTRIBUTION.search(body):
+    if AGENT_TRAILER.search(body) or AGENT_ATTRIBUTION.search(body) or AGENT_COMMENT.search(body):
         errors.append("Remove the AI attribution, co-author or session line from the description.")
     if REQUEST_LINE.search(body):
         errors.append("Remove the line about who requested the change in which thread from the description.")
