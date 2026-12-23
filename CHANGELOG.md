@@ -10,6 +10,7 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 - The [process page](portfolio/controls.md) shows for all 93 Annex A controls what a script checks, what the script leaves open and which manual test covers the control. The records are also available as [JSON](portfolio/control-records.json). No control has a conclusion yet.
 - [Manual tests](portfolio/control-tests.md) for A.5.2, A.5.17, A.5.34 and A.7.13. No control template had a fitting test procedure for them.
 - [`tools/control_records.py`](tools/control_records.py) creates the page and checks the records. CI rejects a missing record, a record that doesn't say what the script leaves open, and a conclusion without a complete manual test from the last 365 days. With `--check-register`, the script lists effective controls that need a review because their live check failed or is stale.
+- The evidence collector checks part of A.8.4: whether active rules protect `main`, and whether the owner's quarterly access review found only approved access. [`access_review.py`](evidence-collector/access_review.py) runs that review. The check fails until you set `ISMS_ACCESS_REQUIRED_CHECKS` and `ISMS_ACCESS_STAMP`.
 
 ### Changed
 - The OSCAL target IDs of the evidence collector name the tested part of a control, for example `A.8.24.tls-certificates` instead of `A.8.24_obj`. The properties `controls-total`, `controls-pass`, `controls-fail` and `controls-stale` are now `checks-total`, `checks-pass`, `checks-fail` and `checks-stale`. Update any script that reads the old names.

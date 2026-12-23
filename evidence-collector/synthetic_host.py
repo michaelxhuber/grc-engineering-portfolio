@@ -19,7 +19,7 @@ import collect
 REPO = "example-org/example-config"
 NOW = dt.datetime(2026, 1, 15, 12, 0, tzinfo=dt.timezone.utc)
 FILES = ("ufw.conf", "ufw-default", "20auto-upgrades", "apt-stamp", "sync.prom", "backup.json", "sshd.json",
-         "status")
+         "access.json", "status")
 
 
 def ago(hours):
@@ -48,6 +48,10 @@ class SyntheticHost:
         self.write("sshd.json", json.dumps({"schema": 1, "ok": True, "generated_at": ago(0.5), "settings": {
             "passwordauthentication": "no", "kbdinteractiveauthentication": "no",
             "pubkeyauthentication": "yes", "permitrootlogin": "no"}, "match_overrides": []}))
+        parts = ("collaborators", "invitations", "deploy_keys", "bypass_actors")
+        self.write("access.json", json.dumps({
+            "schema": 1, "repository": REPO, "ok": True, "generated_at": ago(24 * 20),
+            "counts": dict(zip(parts, (2, 0, 1, 0), strict=True)), "differences": dict.fromkeys(parts, 0)}))
         self.write("status", "Uid:\t1500\t1500\t1500\t1500\nGid:\t4294967000\t4294967000\t4294967000\t4294967000\nGroups:\t4294967000 \n"
                    "CapPrm:\t0000000000000000\nCapEff:\t0000000000000000\nNoNewPrivs:\t1\n")
         tls = MagicMock()
@@ -57,7 +61,8 @@ class SyntheticHost:
         self.patches = [
             patch.multiple(
                 collect, NOW=NOW, STATE=self.dir / "state", OUT=self.dir / "out", SAVE_STATE=True, run=self.run,
-                GIT_DIR="", WORK_TREE="", CHANGE_REPO=REPO, CONFIG_REPO=REPO, TEST_REPO=REPO, TEST_WORKFLOW="ci.yml",
+                GIT_DIR="", WORK_TREE="", CHANGE_REPO=REPO,
+                ACCESS_REPO="", ACCESS_CHECKS={"tests"}, ACCESS_STAMP=str(self.dir / "access.json"), CONFIG_REPO=REPO, TEST_REPO=REPO, TEST_WORKFLOW="ci.yml",
                 CI_WORKFLOW="ci.yml", TEST_JOB="tests", MERGE_AUDIT_JOB="", DLP_REPOS=f"{REPO}:ci.yml:secret-scan",
                 SYNC_METRICS=str(self.dir / "sync.prom"), SYNC_METRIC_PREFIX="sync_client_",
                 SYNC_UNIT="sync-client.service", BACKUP_DIR="", BACKUP_UNIT="backup.service",
@@ -148,6 +153,11 @@ class SyntheticHost:
         if args[:2] == ["run", "view"]:
             return {"jobs": [{"name": n, "conclusion": "success"} for n in ("tests", "secret-scan")]}
         resource = args[1].split("?")[0]
+        if resource.endswith("/rules/branches/main"):
+            return [[{"type": "deletion", "ruleset_id": 1}, {"type": "non_fast_forward", "ruleset_id": 1},
+                     {"type": "pull_request", "ruleset_id": 1, "parameters": {}},
+                     {"type": "required_status_checks", "ruleset_id": 1,
+                      "parameters": {"required_status_checks": [{"context": "tests"}]}}]]
         if resource.endswith("/commits"):
             return [[{"sha": "merge1", "parents": [], "commit": {"committer": {"date": ago(5)}}}]]
         if resource.endswith("/pulls"):
