@@ -173,6 +173,15 @@ class AccessReviewTests(unittest.TestCase):
         self.assertEqual(1, self.review(draft)[0])
         self.assertEqual(0, self.review({**draft, "approved_on": "2026-01-15"})[0])
 
+    def test_draft_prints_an_error_and_no_list_if_github_refuses_a_call(self):
+        def refuse(args):
+            raise RuntimeError("Upgrade to enable this feature. (HTTP 403)")
+        with patch.object(collect, "gh_json", refuse), contextlib.redirect_stdout(io.StringIO()) as out, \
+                contextlib.redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(1, access_review.main(["--repo", REPO, "--draft"]))
+        self.assertEqual("", out.getvalue())
+        self.assertIn("HTTP 403", err.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()

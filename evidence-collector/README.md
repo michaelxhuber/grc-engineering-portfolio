@@ -2,7 +2,7 @@
 
 A standard-library Python collector that checks parts of 15 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
 
-The 180 collector tests use fixtures. Running them requires no access to the systems being assessed.
+The 181 collector tests use fixtures. Running them requires no access to the systems being assessed.
 
 The collector needs Linux and the Python version named in the [configuration guide](CONFIGURATION.md), which lists every setting and what each check needs. The [sample](sample/) shows its output for an invented host.
 
@@ -48,7 +48,7 @@ A project with one maintainer can't get an independent approval on GitHub. With 
 
 **Source code access (A.8.4).** The check has two parts, and each has its own time limit.
 
-- **Every run:** the collector reads the rules that GitHub enforces on `main`. Pull requests and the checks named in `ISMS_ACCESS_REQUIRED_CHECKS` must be required, and force pushes and deletion must be blocked. The check reads rulesets, not classic branch protection.
+- **Every run:** the collector reads the rules that GitHub enforces on `main`. Pull requests and the checks named in `ISMS_ACCESS_REQUIRED_CHECKS` must be required, and force pushes and deletion must be blocked. The check reads rulesets, not classic branch protection. If GitHub offers no rulesets for the repository, for example for a private one on a free plan, the check fails.
 - **Every quarter:** the owner runs [`access_review.py`](access_review.py). It compares collaborators, open invitations, deploy keys and the actors that may bypass the rules with an approved list. Reading them needs administration rights, which the collector shouldn't have. The collector gets only the result as a stamp with counts and no names. The review counts for 92 days by default.
 
 ```bash

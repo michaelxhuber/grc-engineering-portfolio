@@ -121,8 +121,12 @@ def main(argv=None):
     if args.draft == bool(args.approved and args.stamp) or (args.draft and (args.approved or args.stamp)):
         parser.error("use either --draft, or --approved together with --stamp")
     if args.draft:
-        print(json.dumps({"schema": SCHEMA, "repository": args.repo, "approved_on": None,
-                          **current_access(args.repo)}, indent=2))
+        try:
+            access = current_access(args.repo)
+        except Exception as exc:  # no draft at all is better than one that leaves out a part
+            print(f"Can't read the current access: {exc}", file=sys.stderr)
+            return 1
+        print(json.dumps({"schema": SCHEMA, "repository": args.repo, "approved_on": None, **access}, indent=2))
         return 0
     stamp = {"schema": SCHEMA, "repository": args.repo, "ok": False,
              "generated_at": collect.NOW.isoformat(timespec="seconds")}
