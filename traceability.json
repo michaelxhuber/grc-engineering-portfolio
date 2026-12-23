@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "frozen_trees": {"isms-templates": "2b655e996f3a6e0d9685ebdd8d34a4d7f4090e7f"},
+  "frozen_trees": {"isms-templates": "43e8d10f4ea6090e437a2270244e981d522b585f"},
   "note": "Mechanical ISMS-to-code-to-evidence traceability. Enforced in CI by tools/validate_templates.py. Reference-only crosswalks (engineering/oscal-control-lookup/) are explicitly excluded from enforcement claims.",
   "mappings": [
     {
