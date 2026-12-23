@@ -74,6 +74,8 @@ sudo python3 root_access_review.py --draft > approved-root-access.json
 sudo python3 root_access_review.py --approved approved-root-access.json --stamp root-access.json
 ```
 
+If you run it as a systemd service, don't set `NoNewPrivileges=yes` there. `sudo` can refuse to run with it, and the review then fails.
+
 Any difference fails A.8.2, and a difference in the `sudo` rights also fails A.8.18. The collector gets only a stamp with counts and no names. The stamp counts for 26 hours by default. After that, both checks are `stale` if everything else still passes. The approved list expires after 366 days. Keep it private, readable only by root, and keep a copy outside the host, because root can change both the list and the stamp.
 
 The review doesn't see everything. It misses `polkit` rules, `at` jobs, services that run as root without a timer, scripts that a root job calls, and accounts that exist only in a directory service. It can't tell whether a right is justified or how somebody used it. For A.8.18 it covers only tools that need `sudo`.
