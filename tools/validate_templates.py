@@ -39,7 +39,7 @@ def _numbered(spec: str) -> re.Pattern[str]:
     for item in spec.split():
         parent, _, count = item.partition(":")
         ids += [parent, *(f"{parent}.{n}" for n in range(1, int(count or 0) + 1))]
-    return re.compile("^(?:" + "|".join(re.escape(i) for i in dict.fromkeys(ids)) + ")$")
+    return re.compile(r"\A(?:" + "|".join(re.escape(i) for i in dict.fromkeys(ids)) + r")\Z")
 
 
 # The IDs that exist in each framework, without titles or text. NIS2 and GDPR are checked down to the article,
@@ -48,24 +48,25 @@ _ANNEX_A = r"5\.(?:[1-9]|[12]\d|3[0-7])|6\.[1-8]|7\.(?:[1-9]|1[0-4])|8\.(?:[1-9]
 FRAMEWORK_PATTERNS: dict[str, re.Pattern[str]] = {
     # ISO/IEC 27001:2022, clauses and Annex A
     "ISO 27001": re.compile(
-        _numbered("4:4 5:3 6:3 6.1:3 7:5 7.5:3 8:3 9:3 9.2:2 9.3:3 10:2").pattern + rf"|^A\.(?:{_ANNEX_A})$"
+        _numbered("4:4 5:3 6:3 6.1:3 7:5 7.5:3 8:3 9:3 9.2:2 9.3:3 10:2").pattern + rf"|\AA\.(?:{_ANNEX_A})\Z"
     ),
     # ISO/IEC 27002:2022
-    "ISO 27002": re.compile(rf"^(?:{_ANNEX_A})$"),
+    "ISO 27002": re.compile(rf"\A(?:{_ANNEX_A})\Z"),
     # ISO 22301:2019
     "ISO 22301": _numbered(
         "4:4 4.2:2 4.3:2 5:3 5.2:2 6:3 6.1:2 6.2:2 7:5 7.5:3 8:6 8.2:3 8.3:5 8.4:5 8.4.2:4 8.4.3:2 8.4.4:3 "
-        "9:3 9.2:2 9.3:3 10:2"
+        "9:3 9.2:2 9.3:3 9.3.3:2 10:2"
     ),
     # ISO/IEC 42001:2023, clauses and Annex A. Annex A numbering starts at A.2 and at .2 inside each objective.
     "ISO 42001": re.compile(
         _numbered("4:4 5:3 6:3 6.1:4 7:5 7.5:3 8:4 9:3 9.2:2 9.3:3 10:2").pattern
-        + r"|^A\.(?:[2-9]|10|2\.[2-4]|3\.[23]|4\.[2-6]|5\.[2-5]|6\.[12]|6\.1\.[23]|6\.2\.[2-8]|7\.[2-6]|8\.[2-5]|9\.[2-4]|10\.[2-4])$"
+        + r"|\AA\.(?:[2-9]|10|2\.[2-4]|3\.[23]|4\.[2-6]|5\.[2-5]|6\.[12]|6\.1\.[23]|6\.2\.[2-8]|7\.[2-6]|8\.[2-5]|9\.[2-4]|10\.[2-4])\Z"
     ),
     # Directive (EU) 2022/2555
     "NIS2": re.compile(
-        r"^Article (?:20(?:\([12]\))?|21(?:\([1-5]\))?|21\(2\)\([a-j]\)|23(?:\((?:[1-9]|1[01])\)(?:\([a-e]\))?)?"
-        r"|(?:[1-9]|1\d|22|2[4-9]|3\d|4[0-6])(?:\(\d{1,2}\))?(?:\([a-z]\))?)$"
+        r"\AArticle (?:20(?:\([12]\))?|21(?:\([1-5]\))?|21\(2\)\([a-j]\)"
+        r"|23(?:\((?:[1-9]|1[01])\)|\(3\)\([ab]\)|\(4\)\([a-e]\))?"
+        r"|(?:[1-9]|1\d|22|2[4-9]|3\d|4[0-6])(?:\([1-9]\d?\)(?:\([a-z]\))?)?)\Z"
     ),
     # PCI DSS v4.0.1, without the appendices
     "PCI DSS": _numbered(
@@ -81,28 +82,28 @@ FRAMEWORK_PATTERNS: dict[str, re.Pattern[str]] = {
     ),
     # NIST CSF 2.0. Gaps in the numbers are IDs that NIST withdrew after version 1.1.
     "NIST CSF": re.compile(
-        r"^(?:GV|ID|PR|DE|RS|RC|(?:GV\.(?:OC|RM|RR|PO|OV|SC)|ID\.(?:AM|RA|IM)|PR\.(?:AA|AT|DS|PS|IR)|DE\.(?:CM|AE)"
+        r"\A(?:GV|ID|PR|DE|RS|RC|(?:GV\.(?:OC|RM|RR|PO|OV|SC)|ID\.(?:AM|RA|IM)|PR\.(?:AA|AT|DS|PS|IR)|DE\.(?:CM|AE)"
         r"|RS\.(?:MA|AN|CO|MI)|RC\.(?:RP|CO))|GV\.OC-0[1-5]|GV\.RM-0[1-7]|GV\.RR-0[1-4]|GV\.PO-0[12]|GV\.OV-0[1-3]"
         r"|GV\.SC-(?:0[1-9]|10)|ID\.AM-0[1-578]|ID\.RA-(?:0[1-9]|10)|ID\.IM-0[1-4]|PR\.AA-0[1-6]|PR\.AT-0[12]"
         r"|PR\.DS-(?:0[12]|1[01])|PR\.PS-0[1-6]|PR\.IR-0[1-4]|DE\.CM-0[12369]|DE\.AE-0[2-4678]|RS\.MA-0[1-5]"
-        r"|RS\.AN-0[3678]|RS\.CO-0[23]|RS\.MI-0[12]|RC\.RP-0[1-6]|RC\.CO-0[34])$"
+        r"|RS\.AN-0[3678]|RS\.CO-0[23]|RS\.MI-0[12]|RC\.RP-0[1-6]|RC\.CO-0[34])\Z"
     ),
     # NIST SP 800-37 Rev. 2, steps and tasks
     "NIST RMF": re.compile(
-        r"^(?:Prepare|Categorize|Select|Implement|Assess|Authorize|Monitor"
-        r"|P-(?:[1-9]|1[0-8])|C-[1-3]|S-[1-6]|I-[12]|A-[1-6]|R-[1-5]|M-[1-7])$"
+        r"\A(?:Prepare|Categorize|Select|Implement|Assess|Authorize|Monitor"
+        r"|P-(?:[1-9]|1[0-8])|C-[1-3]|S-[1-6]|I-[12]|A-[1-6]|R-[1-5]|M-[1-7])\Z"
     ),
     # Regulation (EU) 2016/679
-    "GDPR": re.compile(r"^Article (?:[1-9]|[1-9]\d)(?:\(\d{1,2}\))?(?:\([a-z]\))?$"),
+    "GDPR": re.compile(r"\AArticle (?:[1-9]|[1-9]\d)(?:\([1-9]\d?\)(?:\([a-z]\))?)?\Z"),
     # CIS Controls v8 and v8.1, controls and safeguards
     "CIS Controls v8": _numbered(
         "1:5 2:7 3:14 4:12 5:6 6:8 7:7 8:12 9:7 10:7 11:5 12:8 13:11 14:9 15:7 16:14 17:9 18:5"
     ),
     # AICPA TSP section 100, 2017 criteria with the 2022 points of focus, and whole categories
     "SOC 2": re.compile(
-        r"^(?:Security \(CC\)|Availability \(A1\)|Confidentiality \(C1\)|Processing Integrity \(PI1\)|Privacy \(P[1-8]\)"
+        r"\A(?:Security \(CC\)|Availability \(A1\)|Confidentiality \(C1\)|Processing Integrity \(PI1\)|Privacy \(P[1-8]\)"
         r"|CC1\.[1-5]|CC2\.[1-3]|CC3\.[1-4]|CC4\.[12]|CC5\.[1-3]|CC6\.[1-8]|CC7\.[1-5]|CC8\.1|CC9\.[12]"
-        r"|A1\.[1-3]|C1\.[12]|PI1\.[1-5]|P[1278]\.1|P3\.[12]|P4\.[1-3]|P5\.[12]|P6\.[1-7])$"
+        r"|A1\.[1-3]|C1\.[12]|PI1\.[1-5]|P[1278]\.1|P3\.[12]|P4\.[1-3]|P5\.[12]|P6\.[1-7])\Z"
     ),
 }
 

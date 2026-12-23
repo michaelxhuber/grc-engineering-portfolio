@@ -12,9 +12,9 @@ python3 tools/framework_mappings.py --id "NIS2" "Article 21(2)(c)"
 python3 tools/framework_mappings.py --template backup-policy
 ```
 
-Both commands print JSON and need only Python 3. A lookup marks each result:
+Both commands print JSON and need only Python 3. Each matching template appears once, with its strongest match type and the IDs it cites:
 - `exact`: the template cites this ID.
-- `broader`: the template cites its parent, for example `16` when you ask for `16.1`.
+- `broader`: the template cites its parent, for example `16` when you ask for `16.1` or `Prepare` when you ask for `P-1`.
 - `narrower`: the template cites a part of it, for example `Article 21(2)(c)` when you ask for `Article 21(2)`.
 
 You can also read the file directly:
@@ -35,7 +35,7 @@ The templates list Annex A controls under `ISO 27002`. A lookup for `ISO 27001` 
 | NIS2, GDPR | Official EU texts. GDPR IDs are checked to the article, and NIS2 IDs to the article or, for Articles 20, 21 and 23, to the paragraph. |
 | PCI DSS v4.0.1 | PCI SSC standard |
 | SOC 2 | AICPA TSP section 100 |
-| ISO 22301:2019 | Published table of contents, to the third level. The nine references below 8.4.2, 8.4.3 and 8.4.4 are not in it. |
+| ISO 22301:2019 | Published table of contents, to the third level. The 11 fourth-level references below 8.4.2, 8.4.3, 8.4.4 and 9.3.3 are not in it. |
 | ISO/IEC 27001, 27002 and 42001 | Public control and clause lists from other publishers. The standards themselves are not free to read. |
 | CIS Controls v8 | Public copy of the safeguard list, not the CIS download |
 

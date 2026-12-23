@@ -9,7 +9,7 @@ This document has two parts in one text.
 
 ## Framework mapping
 
-- GDPR: Article 5, Article 6, Article 7, Article 9, Article 12, Article 13, Article 14, Article 15, Article 16, Article 17, Article 18, Article 19, Article 20, Article 21, Article 22, Article 25, Article 28, Article 30, Article 32, Article 33, Article 34, Article 35, Article 44, Article 45, Article 46, Article 47, Article 48, Article 49
+- GDPR: Article 5, Article 6, Article 7, Article 9, Article 12, Article 13, Article 14, Article 15, Article 16, Article 17, Article 18, Article 19, Article 20, Article 21, Article 22, Article 25, Article 28, Article 30, Article 32, Article 33, Article 34, Article 35, Article 44, Article 45, Article 46, Article 47, Article 48, Article 49, Article 77
 - ISO 27002: 5.34, 8.25, 6.8, 5.19, 5.20
 
 ## Template

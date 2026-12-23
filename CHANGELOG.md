@@ -11,7 +11,7 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 - `tools/validate_templates.py` and `check_adapted.py` now reject framework IDs that don't exist, such as NIS2 Article 99 or CIS safeguard 17.10. Before, they only checked the format. They also reject titles after ISO 42001 IDs, so write `A.6` instead of `A.6 AI system life cycle`.
 
 ### Fixed
-- Corrected the framework mapping of 50 templates. Every ID existed, but some didn't fit the text of the template. For example, eight templates about in-house development or access cited NIS2 Article 21(3), which is about suppliers. The capacity templates cited NIST CSF network monitoring instead of PR.IR-04, which covers capacity.
+- Corrected the framework mapping of 51 templates. Every ID existed, but some didn't fit the text of the template. For example, eight templates about in-house development or access cited NIS2 Article 21(3), which is about suppliers. The capacity templates cited NIST CSF network monitoring instead of PR.IR-04, which covers capacity.
 - The GRC automation lab now cites ISO 22301 8.5 for continuity exercises, SOC 2 CC6.2 for access provisioning and CC6.3 for privileged access reviews.
 
 ## [1.11.1] - 2026-12-23

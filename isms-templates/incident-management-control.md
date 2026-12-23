@@ -14,7 +14,7 @@ Ensure information security incidents are managed through a defined lifecycle â€
 - NIST CSF: RS.MA
 - CIS Controls v8: 17
 - PCI DSS: 12.10
-- GDPR: Article 32
+- GDPR: Article 32, Article 33, Article 34
 - SOC 2: CC7.3, CC7.4, CC7.5
 
 ## Template

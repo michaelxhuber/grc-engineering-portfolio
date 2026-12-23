@@ -24,17 +24,28 @@ NEAR_MISSES = {
 }
 # How framework IDs are written in the code, data and body texts of this repository.
 IN_TEXT = {
-    "ISO 27001": r"\b(A\.\d{1,2}\.\d{1,2})\b(?!\.)",
-    "ISO 22301": r"\bISO 22301 (\d+(?:\.\d+)+)",
+    "ISO 22301": r"\bISO 22301(?::2019)? (?:clause )?(\d+(?:\.\d+)+)",
     "SOC 2": r"\bSOC 2 (CC\d+\.\d+)",
     "GDPR": r"\bGDPR (Article \d+)",
     "NIST CSF": r"\b((?:GV|ID|PR|DE|RS|RC)\.[A-Z]{2}-\d+)\b",
 }
+ANNEX_A_IN_TEXT = re.compile(r"\b(A\.\d{1,2}\.\d{1,2}(?:\.\d+)?)\b(?!\.\d)")
+ISO_CONTEXT = re.compile(r"\b(?:27001|42001)\b")
 
 
 def unknown_in_text(text: str) -> list[str]:
-    return [f"{framework} {item}" for framework, shape in IN_TEXT.items()
-            for item in re.findall(shape, text) if not PATTERNS[framework].match(item)]
+    unknown = [f"{framework} {item}" for framework, shape in IN_TEXT.items()
+               for item in re.findall(shape, text) if not PATTERNS[framework].match(item)]
+    for line in text.splitlines():
+        for match in ANNEX_A_IN_TEXT.finditer(line):
+            item = match.group(1)
+            prior = ISO_CONTEXT.findall(line[:match.start()])
+            if prior and prior[-1] == "42001":
+                if not PATTERNS["ISO 42001"].match(item):
+                    unknown.append(f"ISO 42001 {item}")
+            elif item.count(".") == 2 and not PATTERNS["ISO 27001"].match(item):
+                unknown.append(f"ISO 27001 {item}")
+    return unknown
 
 
 class FrameworkIdTests(unittest.TestCase):
@@ -44,6 +55,26 @@ class FrameworkIdTests(unittest.TestCase):
             with self.subTest(framework=framework):
                 self.assertTrue(PATTERNS[framework].match(real))
                 self.assertFalse(PATTERNS[framework].match(unreal))
+                self.assertFalse(PATTERNS[framework].match(real + "\n"))
+
+    def test_paragraph_and_fourth_level_edge_cases(self):
+        valid = [
+            ("ISO 22301", "9.3.3.1"), ("ISO 22301", "9.3.3.2"),
+            ("NIS2", "Article 23(3)(b)"), ("NIS2", "Article 23(4)(e)"), ("NIS2", "Article 22(1)"),
+            ("GDPR", "Article 5(1)(e)"), ("GDPR", "Article 32(1)"),
+        ]
+        invalid = [
+            ("ISO 22301", "9.3.3.3"),
+            ("NIS2", "Article 23(1)(e)"), ("NIS2", "Article 23(3)(c)"), ("NIS2", "Article 23(11)(e)"),
+            ("NIS2", "Article 22(0)"), ("NIS2", "Article 22(00)"), ("NIS2", "Article 22(01)"), ("NIS2", "Article 22(a)"),
+            ("GDPR", "Article 32(0)"), ("GDPR", "Article 32(00)"), ("GDPR", "Article 32(01)"), ("GDPR", "Article 32(a)"),
+        ]
+        for framework, item in valid:
+            with self.subTest(valid=(framework, item)):
+                self.assertTrue(PATTERNS[framework].match(item))
+        for framework, item in invalid:
+            with self.subTest(invalid=(framework, item)):
+                self.assertFalse(PATTERNS[framework].match(item))
 
     def test_id_lists_have_the_published_size(self):
         def count(framework, names):
@@ -74,8 +105,14 @@ class FrameworkIdTests(unittest.TestCase):
         for path in files:
             with self.subTest(file=path.relative_to(ROOT).as_posix()):
                 self.assertEqual([], unknown_in_text(path.read_text(encoding="utf-8")))
-        self.assertEqual(["ISO 27001 A.8.35", "ISO 22301 8.7", "SOC 2 CC1.6"],
-                         unknown_in_text("A.8.35, ISO 22301 8.7, SOC 2 CC1.6, A.8.34, GDPR Article 32"))
+        self.assertEqual(
+            ["ISO 22301 8.7", "ISO 22301 9.3.3.3", "SOC 2 CC1.6", "ISO 27001 A.8.35", "ISO 42001 A.2.9", "ISO 42001 A.6.2.9"],
+            unknown_in_text(
+                "A.8.35., ISO 22301 8.7, ISO 22301:2019 9.3.3.2, ISO 22301:2019 9.3.3.3, "
+                "SOC 2 CC1.6, A.8.34, GDPR Article 32\n"
+                "ISO/IEC 42001:2023 A.2.2, A.4.2, A.6.2.8, A.2.9, A.6.2.9"
+            ),
+        )
 
     def test_workbook_references_exist(self):
         names = {"ISO/IEC 27002": "ISO 27002", "ISO 22301": "ISO 22301"}
@@ -124,7 +161,7 @@ class MappingFileTests(unittest.TestCase):
 
     def test_lookup_finds_exact_broader_and_narrower_references(self):
         def matches(framework, item):
-            return {(row["match"], row["cited"]) for row in fm.find(self.data, framework, item)}
+            return {(row["match"], cited) for row in fm.find(self.data, framework, item) for cited in row["cited"]}
 
         self.assertIn(("exact", "16"), matches("CIS Controls v8", "16"))
         self.assertIn(("broader", "16"), matches("CIS Controls v8", "16.1"))
@@ -133,6 +170,28 @@ class MappingFileTests(unittest.TestCase):
         self.assertNotIn(("broader", "Confidentiality (C1)"), matches("SOC 2", "CC1.1"))
         self.assertEqual({("exact", "8.1")}, matches("ISO 27002", "8.1"))  # not 8.13
         self.assertEqual(matches("ISO 27002", "8.13"), matches("ISO 27001", "A.8.13"))
+        self.assertIn(("broader", "Prepare"), matches("NIST RMF", "P-1"))
+        self.assertIn(("broader", "Authorize"), matches("NIST RMF", "R-4"))
+
+        # Each template appears once per lookup, with its strongest match and all matching cited IDs.
+        for framework, item in (("ISO 22301", "8.4"), ("NIST CSF", "DE.CM-01"), ("NIS2", "Article 21(2)")):
+            with self.subTest(lookup=(framework, item)):
+                rows = fm.find(self.data, framework, item)
+                self.assertEqual(len(rows), len({row["path"] for row in rows}))
+        monitoring = [row for row in fm.find(self.data, "NIST CSF", "DE.CM-01") if row["path"] == "isms-templates/monitoring-procedure.md"]
+        self.assertEqual(1, len(monitoring))
+        self.assertEqual(("exact", ["DE.CM-01", "DE.CM"]), (monitoring[0]["match"], monitoring[0]["cited"]))
+
+        # Direct ISO 27001 Annex A citations and NIST RMF task citations are matched too.
+        synth = {"templates": [
+            {"artefact_id": "ART-00000001", "title": "Direct", "type": "control", "path": "isms-templates/direct.md",
+             "mappings": {"ISO 27001": ["A.8.13"], "NIST RMF": ["P-1", "P-10"]}},
+        ]}
+        self.assertEqual([("exact", "ISO 27001", ["A.8.13"])],
+                         [(r["match"], r["framework"], r["cited"]) for r in fm.find(synth, "ISO 27001", "A.8.13")])
+        self.assertEqual([("narrower", ["P-1", "P-10"])],
+                         [(r["match"], r["cited"]) for r in fm.find(synth, "NIST RMF", "Prepare")])
+        self.assertEqual([("exact", ["P-1"])], [(r["match"], r["cited"]) for r in fm.find(synth, "NIST RMF", "P-1")])
 
     def test_command_line(self):
         def run(*args):
@@ -143,9 +202,12 @@ class MappingFileTests(unittest.TestCase):
         code, out, _ = run("--id", "ISO 22301", "8.5")
         self.assertEqual(0, code)
         self.assertIn("isms-templates/business-continuity-exercise-programme.md", {row["path"] for row in json.loads(out)})
-        code, out, _ = run("--template", "backup-policy.md")
-        self.assertEqual((0, "Backup Policy"), (code, json.loads(out)["title"]))
-        for args in (("--id", "NIS2", "Article 99"), ("--id", "HIPAA", "1"), ("--template", "missing")):
+        for name in ("backup-policy", "backup-policy.md", "isms-templates/backup-policy.md", "./isms-templates/backup-policy.md"):
+            with self.subTest(template=name):
+                code, out, _ = run("--template", name)
+                self.assertEqual((0, "Backup Policy"), (code, json.loads(out)["title"]))
+        for args in (("--id", "NIS2", "Article 99"), ("--id", "HIPAA", "1"), ("--template", "missing"),
+                     ("--template", "backup-policy.txt"), ("--template", "other/backup-policy.md")):
             with self.subTest(args=args):
                 code, out, err = run(*args)
                 self.assertEqual((2, ""), (code, out))

@@ -83,10 +83,20 @@ def render(data: dict[str, object]) -> str:
     return f'{head[:-2]},\n  "templates": [\n{rows}\n  ]\n}}\n'
 
 
-def parts(item: str) -> list[str]:
-    """`PR.AA-05` becomes PR, AA, 05. `Security (CC)` becomes CC, so it covers CC6.1."""
+RMF_STEPS = {
+    "P": "Prepare", "C": "Categorize", "S": "Select", "I": "Implement",
+    "A": "Assess", "R": "Authorize", "M": "Monitor",
+}
+MATCH_KINDS = ("exact", "broader", "narrower")
+
+
+def parts(item: str, framework: str = "") -> list[str]:
+    """`PR.AA-05` becomes PR, AA, 05. `Security (CC)` becomes CC, so it covers CC6.1. `P-1` becomes Prepare, 1."""
     category = re.fullmatch(r"[A-Z][A-Za-z ]+ \(([A-Z]+\d?)\)", item)
-    return re.findall(r"[A-Za-z]+|\d+", category[1] if category else item)
+    tokens = re.findall(r"[A-Za-z]+|\d+", category[1] if category else item)
+    if framework == "NIST RMF" and len(tokens) == 2 and tokens[0] in RMF_STEPS:
+        return [RMF_STEPS[tokens[0]], tokens[1]]
+    return tokens
 
 
 def find(data: dict[str, object], framework: str, item: str) -> list[dict[str, object]]:
@@ -94,23 +104,31 @@ def find(data: dict[str, object], framework: str, item: str) -> list[dict[str, o
         raise ValueError(f"unknown framework {framework!r}, use one of: {', '.join(FRAMEWORK_PATTERNS)}")
     if not FRAMEWORK_PATTERNS[framework].match(item):
         raise ValueError(f"{framework} has no ID {item!r}")
+    targets = [(framework, parts(item, framework))]
     if framework == "ISO 27001" and item.startswith("A."):  # the templates list Annex A controls under ISO 27002
-        framework, item = "ISO 27002", item.removeprefix("A.")
-    wanted, rows = parts(item), []
+        targets.append(("ISO 27002", parts(item.removeprefix("A."), "ISO 27002")))
+    rows = []
     for row in data["templates"]:
-        for cited in row["mappings"].get(framework, []):
-            have = parts(cited)
-            if have == wanted:
-                match = "exact"
-            elif have == wanted[:len(have)]:
-                match = "broader"  # the template cites the parent of the ID
-            elif wanted == have[:len(wanted)]:
-                match = "narrower"  # the template cites a part of the ID
-            else:
-                continue
-            rows.append({"match": match, "framework": framework, "cited": cited,
+        hits: list[tuple[int, str, str]] = []
+        for target_fw, wanted in targets:
+            for cited in row["mappings"].get(target_fw, []):
+                have = parts(cited, target_fw)
+                if have == wanted:
+                    rank = 0
+                elif have == wanted[:len(have)]:
+                    rank = 1  # the template cites the parent of the ID
+                elif wanted == have[:len(wanted)]:
+                    rank = 2  # the template cites a part of the ID
+                else:
+                    continue
+                hits.append((rank, target_fw, cited))
+        if hits:
+            hits.sort(key=lambda hit: hit[0])
+            best_rank, best_fw, _ = hits[0]
+            cited_ids = list(dict.fromkeys(cited for _, fw, cited in hits if fw == best_fw))
+            rows.append({"match": MATCH_KINDS[best_rank], "framework": best_fw, "cited": cited_ids,
                          **{key: row[key] for key in ("artefact_id", "title", "type", "path")}})
-    return sorted(rows, key=lambda row: ("exact", "broader", "narrower").index(row["match"]))
+    return sorted(rows, key=lambda row: MATCH_KINDS.index(row["match"]))
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -135,10 +153,14 @@ def main(argv: list[str] | None = None) -> int:
         if args.id:
             result: object = find(data, *args.id)
         else:
-            name = args.template.removesuffix(".md")
-            result = next((row for row in data["templates"] if Path(row["path"]).stem == name), None)
+            raw = args.template.removeprefix("./")
+            result = next(
+                (row for row in data["templates"]
+                 if raw in {row["path"], Path(row["path"]).name, Path(row["path"]).stem}),
+                None,
+            )
             if result is None:
-                raise ValueError(f"no template {name!r} in {DATA}")
+                raise ValueError(f"no template {args.template!r} in {DATA}")
     except (OSError, ValueError) as error:
         print(error, file=sys.stderr)
         return 2 if args.id or args.template else 1

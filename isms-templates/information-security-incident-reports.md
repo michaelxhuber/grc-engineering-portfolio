@@ -13,6 +13,7 @@ This record captures all information security events and incidents within the IS
 - NIS2: Article 23
 - CIS Controls v8: 17.3, 17.8
 - NIST CSF: RS.AN, RS.AN-03, RS.MA-01
+- GDPR: Article 33, Article 34
 - SOC 2: CC7.3, CC7.4, CC7.5
 
 ## Template
