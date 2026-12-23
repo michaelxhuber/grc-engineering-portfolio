@@ -71,9 +71,16 @@ def current_access(repo):
     return access
 
 
+def unique(pairs):
+    """A JSON object without repeated names. json.loads would silently keep only the last one."""
+    if len(dict(pairs)) != len(pairs):
+        raise ValueError("the approved list names an entry twice")
+    return dict(pairs)
+
+
 def read_approved(path, repo, today):
     """The approved list. A list that is incomplete, for another repository or out of date raises ValueError."""
-    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    data = json.loads(Path(path).read_text(encoding="utf-8"), object_pairs_hook=unique)
     if not isinstance(data, dict) or set(data) != {"schema", "repository", "approved_on", *PARTS} \
             or data["schema"] != SCHEMA:
         raise ValueError("the approved list has an unknown format")
@@ -86,8 +93,10 @@ def read_approved(path, repo, today):
     for part in PARTS:
         if not isinstance(data[part], dict) or not all(isinstance(right, str) for right in data[part].values()):
             raise ValueError(f"{part} must be an object with one right for each entry")
+    # GitHub logins ignore case, so "Example" and "example" are one account and may have only one right.
     names = ("collaborators", "invitations")
-    return {part: {who.lower() if part in names else who: right for who, right in data[part].items()} for part in PARTS}
+    return {part: unique([(who.lower() if part in names else who, right) for who, right in data[part].items()])
+            for part in PARTS}
 
 
 def differences(approved, current):

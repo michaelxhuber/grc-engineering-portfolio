@@ -65,12 +65,26 @@ class DailyCheckTests(unittest.TestCase):
                 self.assertFalse(ok)
                 self.assertIn("not configured", detail)
 
-    def test_review_limit_is_separate_from_the_daily_rules(self):
-        self.assertTrue(self.result(stamp={"generated_at": ago(24 * 92)})[0])
-        ok, detail, _ = self.result(stamp={"generated_at": ago(24 * 92 + 1)})
-        self.assertFalse(ok)
+    def test_only_a_clean_review_that_is_too_old_is_stale(self):
+        """True without an evidence time is what collect() reports as stale."""
+        old = {"generated_at": ago(24 * 92 + 1)}
+        self.assertEqual((True, NOW), self.result(stamp={"generated_at": ago(24 * 92)})[::2])
+        ok, detail, when = self.result(stamp=old)
+        self.assertEqual((True, None), (ok, when))
         self.assertIn("TOO OLD", detail)
+        self.assertEqual((True, None), self.result(stamp={"generated_at": ago(13)}, ACCESS_STAMP_MAX_DAYS=0.5)[::2])
+        parts = dict.fromkeys(access_review.PARTS, 0)
+        self.assertFalse(self.result([], stamp=old)[0])
+        self.assertFalse(self.result(stamp={**old, "ok": False})[0])
+        self.assertFalse(self.result(stamp={**old, "differences": {**parts, "deploy_keys": 1}})[0])
         self.assertFalse(self.result(stamp={"generated_at": ago(-1)})[0])
+
+    def test_the_register_shows_an_old_review_as_stale(self):
+        with SyntheticHost() as host:
+            data = json.loads((host.dir / "access.json").read_text(encoding="utf-8"))
+            host.write("access.json", json.dumps({**data, "generated_at": ago(24 * 93)}))
+            status = {row["control"]: row["status"] for row in collect.collect()["controls"]}
+        self.assertEqual("stale", status["A.8.4"])
 
     def test_failed_foreign_or_damaged_reviews_fail(self):
         parts = dict.fromkeys(access_review.PARTS, 0)
@@ -149,6 +163,16 @@ class AccessReviewTests(unittest.TestCase):
                 self.assertEqual((1, False), (code, stamp["ok"]))
                 self.assertIn("Review failed", printed)
         self.assertEqual(0, self.review({**APPROVED, "approved_on": "2025-01-14"})[0])
+
+    def test_an_approved_list_with_a_repeated_entry_fails(self):
+        for part, twice in (("collaborators", '{"Example-Dev": "admin", "example-dev": "write", "example-owner": "admin"}'),
+                            ("invitations", '{"Example-Guest": "read", "example-guest": "read"}'),
+                            ("collaborators", '{"example-dev": "admin", "example-dev": "write", "example-owner": "admin"}')):
+            with self.subTest(part=part, twice=twice), tempfile.TemporaryDirectory() as tmp:
+                listed = Path(tmp) / "approved.json"
+                listed.write_text(json.dumps({**APPROVED, part: "PLACE"}).replace('"PLACE"', twice), encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "twice"):
+                    access_review.read_approved(listed, REPO, NOW.date())
 
     def test_unreadable_access_fails_and_the_collector_rejects_the_stamp(self):
         for label, change in {

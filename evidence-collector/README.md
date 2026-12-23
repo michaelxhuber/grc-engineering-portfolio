@@ -2,7 +2,7 @@
 
 A standard-library Python collector that checks parts of 15 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
 
-The 181 collector tests use fixtures. Running them requires no access to the systems being assessed.
+The 183 collector tests use fixtures. Running them requires no access to the systems being assessed.
 
 The collector needs Linux and the Python version named in the [configuration guide](CONFIGURATION.md), which lists every setting and what each check needs. The [sample](sample/) shows its output for an invented host.
 
@@ -49,7 +49,7 @@ A project with one maintainer can't get an independent approval on GitHub. With 
 **Source code access (A.8.4).** The check has two parts, and each has its own time limit.
 
 - **Every run:** the collector reads the rules that GitHub enforces on `main`. Pull requests and the checks named in `ISMS_ACCESS_REQUIRED_CHECKS` must be required, and force pushes and deletion must be blocked. The check reads rulesets, not classic branch protection. If GitHub offers no rulesets for the repository, for example for a private one on a free plan, the check fails.
-- **Every quarter:** the owner runs [`access_review.py`](access_review.py). It compares collaborators, open invitations, deploy keys and the actors that may bypass the rules with an approved list. Reading them needs administration rights, which the collector shouldn't have. The collector gets only the result as a stamp with counts and no names. The review counts for 92 days by default.
+- **Every quarter:** the owner runs [`access_review.py`](access_review.py). It compares collaborators, open invitations, deploy keys and the actors that may bypass the rules with an approved list. Reading them needs administration rights, which the collector shouldn't have. The collector gets only the result as a stamp with counts and no names. The review counts for 92 days by default. After that, the check is `stale` if everything else still passes.
 
 ```bash
 python3 access_review.py --repo example-org/example-config --draft > approved-access.json
@@ -71,7 +71,7 @@ Keep the approved list private, because it names people. It expires after 366 da
 
 ## Design choices
 
-- **Fail closed.** Collection errors and missing evidence return `fail`. A successful check with expired evidence returns `stale`, and so do A.8.32 and A.8.29 when nothing happened in their period. [One test](test_fail_closed.py) starts from a synthetic host on which all 15 checks pass, then breaks each command and removes each evidence file in turn. A host without `npm` may pass A.8.8, because it has no global npm packages to check.
+- **Fail closed.** Collection errors and missing evidence return `fail`. A successful check with expired evidence returns `stale`, and so do A.8.4 when only the access review is too old, and A.8.32 and A.8.29 when nothing happened in their period. [One test](test_fail_closed.py) starts from a synthetic host on which all 15 checks pass, then breaks each command and removes each evidence file in turn. A host without `npm` may pass A.8.8, because it has no global npm packages to check.
 - **Freshness over presence.** A pass expires automatically when its evidence ages past its freshness window.
 - **Least privilege.** Runs as an unprivileged user reading explicit stamps and metrics, noting visibility limits in the detail line.
 - **Configuration by environment.** Every path, repository, unit, and threshold uses an `ISMS_*` environment variable with generic defaults.

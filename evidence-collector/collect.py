@@ -435,35 +435,35 @@ def change_management():
 
 
 def access_review(repo):
-    """The owner's access review: (ok, detail). A missing, malformed, failed or old stamp fails."""
+    """The owner's access review: (ok, current, detail). A missing, malformed or failed stamp isn't ok."""
     if not ACCESS_STAMP:
-        return False, "access review not configured (ISMS_ACCESS_STAMP)"
+        return False, False, "access review not configured (ISMS_ACCESS_STAMP)"
     path = Path(ACCESS_STAMP)
     if path.is_symlink() or not path.is_file():
-        return False, "access review stamp missing or not a regular file"
+        return False, False, "access review stamp missing or not a regular file"
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return False, "access review stamp unreadable or malformed"
+        return False, False, "access review stamp unreadable or malformed"
     if not isinstance(data, dict) or data.get("schema") != 1:
-        return False, "access review stamp has an unknown format"
+        return False, False, "access review stamp has an unknown format"
     if str(data.get("repository", "")).lower() != repo.lower():
-        return False, "access review stamp belongs to another repository"
+        return False, False, "access review stamp belongs to another repository"
     when = _parse_systemd_ts(str(data.get("generated_at", "")))
     if when is None:
-        return False, "access review stamp has no valid generated_at time"
+        return False, False, "access review stamp has no valid generated_at time"
     parts = {"collaborators": "collaborators", "invitations": "open invitations", "deploy_keys": "deploy keys",
              "bypass_actors": "bypass actors"}
     counts, differences = data.get("counts"), data.get("differences")
     if not all(isinstance(d, dict) and set(d) == set(parts) and all(type(n) is int and n >= 0 for n in d.values())
                for d in (counts, differences)):
-        return False, "access review did not finish"
+        return False, False, "access review did not finish"
     current = fresh(when, ACCESS_STAMP_MAX_DAYS * 24)
     different = sum(differences.values())
     detail = (f"access review {max(0.0, age_h(when)) / 24:.0f} days ago: "
               + ", ".join(f"{counts[key]} {name}" for key, name in parts.items())
               + f"; {different} differences from the approved list" + ("" if current else not_fresh(when)))
-    return data.get("ok") is True and not different and current, detail
+    return data.get("ok") is True and not different and not in_future(when), current, detail
 
 
 def source_code_access():
@@ -482,11 +482,12 @@ def source_code_access():
                 for check in rule["parameters"]["required_status_checks"]}
     missing = [name for key, name in names.items() if key not in types]
     missing += [f"check {name!r}" for name in sorted(ACCESS_CHECKS - required)]
-    review_ok, review = access_review(repo)
+    review_ok, review_current, review = access_review(repo)
     detail = ("main: " + ("MISSING " + ", ".join(missing) if missing else
                           f"{', '.join(names.values())}, {len(ACCESS_CHECKS)} named checks required")
               + f"; {review}")
-    return not missing and review_ok, detail, NOW
+    # A clean review that is only too old has no current evidence time, so collect() reports "stale".
+    return not missing and review_ok, detail, NOW if review_current else None
 
 
 def failed_jobs(run_id, repo=None):
