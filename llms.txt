@@ -30,6 +30,7 @@ Risk → Requirement → Implementation → Test → Evidence → Assessment →
 - [Artefact library](portfolio/library.md) — 205 ISMS templates including 90 control templates.
 - [Framework mappings as JSON](portfolio/framework-mappings.json) — Related IDs from 11 frameworks for each template. Search it with `python3 tools/framework_mappings.py --id "NIST CSF" PR.AA-05` ([guide](portfolio/framework-mappings.md)).
 - [Statement of Applicability](portfolio/soa.md) — Target design for 93 Annex A controls.
+- [Example risk register](portfolio/risk-register.md) — 15 invented risks with scores, treatment decisions and chosen controls. Read one risk, or the reasons for one control, with `python3 tools/risk_register.py --id A.8.13` ([JSON](portfolio/risk-register.json)).
 - [Process for each control](portfolio/controls.md) — Script check, its limits, manual test and conclusion for 93 Annex A controls. Read one record with `python3 tools/control_records.py --id A.8.13` ([JSON](portfolio/control-records.json)).
 - [ISMS processes](portfolio/processes.md) — Owners, inputs, steps and outputs for 18 processes.
 - [Template adaptation skill](.agents/skills/adapt-isms-template/SKILL.md) — Adapt ISMS templates to a real organization or review adapted documents against upstream templates, with `check_adapted.py`.

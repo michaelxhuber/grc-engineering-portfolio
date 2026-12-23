@@ -27,12 +27,18 @@ MANUAL_TESTS = "portfolio/control-tests.md"
 SOA = "portfolio/soa.md"
 MAPPINGS = "portfolio/framework-mappings.json"
 TRACEABILITY = "traceability.json"
+RISKS = "portfolio/risk-register.json"
+RISK_PAGE = "risk-register.md"
 ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 THEMES = {"A.5": ("Organizational controls", 37), "A.6": ("People controls", 8),
           "A.7": ("Physical controls", 14), "A.8": ("Technological controls", 34)}
 CONTROL_IDS = [f"{theme}.{number}" for theme, (_, count) in THEMES.items() for number in range(1, count + 1)]
 STATUSES = ("not concluded", "effective", "not effective", "needs review")
+# Reasons why a control applies without a risk: label and meaning. tools/risk_register.py checks them.
+REASON_TYPES = {"legal": ("Law", "a law requires the control or a part of it."),
+                "contractual": ("Contract", "a contract or licence requires it."),
+                "isms_baseline": ("ISMS", "ISO/IEC 27001 itself requires it to run the management system.")}
 DATA_SOURCES = ("live", "synthetic", "historical")
 MAX_TEST_AGE_DAYS = 365
 REGISTER_MAX_AGE = dt.timedelta(hours=24)
@@ -342,6 +348,31 @@ def cell(text: str) -> str:
     return text.replace("|", "\\|").replace("\n", " ")
 
 
+def risk_anchor(risk: dict) -> str:
+    return slug(f"{risk['id']}: {risk['title']}")
+
+
+def applies_because(register: dict) -> dict[str, dict]:
+    """For each control with a reason: the example risks it treats and the other reasons."""
+    found: dict[str, dict] = {}
+    for risk in register["risks"]:
+        for item in risk["controls"]:
+            found.setdefault(item["control"], {"risks": [], "other": []})["risks"].append(risk)
+    for reason in register["other_reasons"]:
+        found.setdefault(reason["control"], {"risks": [], "other": []})["other"].append(reason)
+    return found
+
+
+def reasons_cell(reasons: dict, *, explain: bool = False) -> str:
+    """Links to the example risks and the other reasons, with their justification if explain is set."""
+    risks = ", ".join(f"[{risk['id']}]({RISK_PAGE}#{risk_anchor(risk)})" for risk in reasons["risks"])
+    parts = [f"Risk {risks}"] if risks else []
+    for reason in reasons["other"]:
+        label = REASON_TYPES[reason["type"]][0]
+        parts.append(f"**{label}:** {cell(reason['justification'])}" if explain else label)
+    return "<br>".join(parts) if explain else ", ".join(parts)
+
+
 def sources(checks: list[dict]) -> str:
     found = {row["data_source"] for row in checks}
     return ", ".join(source for source in DATA_SOURCES if source in found)
@@ -368,7 +399,7 @@ def script_cell(record: dict, checks: list[dict]) -> str:
     return "<br>".join(lines) or "None"
 
 
-def render(data: dict, checks: dict[str, list[dict]]) -> str:
+def render(data: dict, checks: dict[str, list[dict]], reasons: dict[str, dict]) -> str:
     records = data["controls"]
     by_source = {source: sum(any(c["data_source"] == source for c in rows) for rows in checks.values())
                  for source in DATA_SOURCES}
@@ -383,6 +414,8 @@ def render(data: dict, checks: dict[str, list[dict]]) -> str:
         f"Each of the {len(records)} controls in ISO/IEC 27001:2022 Annex A has one record. It says what a script "
         "checks, what the script leaves open and which manual test covers the control. The "
         "[Statement of Applicability](soa.md) explains why each control applies.", "",
+        f"**Applies because** links each control to the risks it treats in the [example risk register]({RISK_PAGE}). "
+        "Those risks are invented and support no conclusion.", "",
         "## How a control is tested", "",
         "1. **Requirement:** a [template](library.md) states what the organization has to do.",
         "2. **Script:** where possible, a script checks a part of the control.",
@@ -419,7 +452,8 @@ def render(data: dict, checks: dict[str, list[dict]]) -> str:
             open_part = cell(record["script"]["not_proven"])
             if script_cell(record, []) == "None":
                 open_part = f"The whole control, for example {open_part[0].lower()}{open_part[1:]}"
-            lines.append(f"| **{record['control']}** [{cell(record['title'])}](../{record['template']}) "
+            lines.append(f"| **{record['control']}** [{cell(record['title'])}](../{record['template']})"
+                         f"<br>Applies because: {reasons_cell(reasons[record['control']])} "
                          f"| {script_cell(record, checks.get(record['control'], []))} | {open_part} "
                          f"| {manual_cell(record)} | {record['conclusion']['status'].capitalize()} |")
         lines.append("")
@@ -459,13 +493,16 @@ def main(argv: list[str] | None = None) -> int:
             record = next((r for r in data["controls"] if r["control"] == args.id), None)
             if record is None:
                 raise ValueError(f"no control {args.id!r} in {DATA}")
-            print(json.dumps({**record, "recorded_checks": checks.get(args.id, [])}, indent=2, ensure_ascii=False))
+            reasons = applies_because(read_json(ROOT / RISKS)).get(args.id, {"risks": [], "other": []})
+            print(json.dumps({**record, "recorded_checks": checks.get(args.id, []),
+                              "example_risks": [risk["id"] for risk in reasons["risks"]],
+                              "other_reasons": reasons["other"]}, indent=2, ensure_ascii=False))
         elif args.check_register:
             findings = register_findings(ROOT, data, read_json(args.check_register), now)
             print("\n".join(findings) or "No effective control needs a review because of its live check.")
             return 1 if findings else 0
         else:
-            page = render(data, checks)
+            page = render(data, checks, applies_because(read_json(ROOT / RISKS)))
             if args.update:
                 (ROOT / PAGE).write_text(page, encoding="utf-8")
             elif (ROOT / PAGE).read_text(encoding="utf-8") != page:
