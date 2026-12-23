@@ -86,7 +86,7 @@ class DrillTests(unittest.TestCase):
         example_data(self.dir / "source")
         self.restic = ExampleRestic(self.dir / "source")
         for number in restore_drill.STOP_SIGNALS:
-            self.addCleanup(signal.signal, number, signal.getsignal(number))
+            self.addCleanup(signal.signal, number, signal.signal(number, signal.SIG_DFL))  # nohup ignores some
         for change in (patch.multiple(collect, NOW=NOW, run=self.restic.run),
                        patch.object(restore_drill.socket, "gethostname", return_value="example-laptop.local")):
             change.start()
