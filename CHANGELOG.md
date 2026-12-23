@@ -5,6 +5,7 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 ## [Unreleased]
 
 ### Added
+- The MCP proxy reads its time limit for OPA from `MCP_OPA_TIMEOUT_SECONDS`. The default is still one second.
 - Every entry in [`traceability.json`](traceability.json) now has a `data_source`: `live`, `synthetic` or `historical`. CI rejects an entry without one, and only the evidence collector's checks can be `live`.
 - `traceability.json` records the [IAM audit lab](engineering/grc-labs/iam-audit/README.md) for A.5.16, A.5.17 and A.5.18. The lab uses an invented AWS account.
 - The [process page](portfolio/controls.md) shows for all 93 Annex A controls what a script checks, what the script leaves open and which manual test covers the control. The records are also available as [JSON](portfolio/control-records.json). No control has a conclusion yet.
@@ -16,6 +17,7 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 
 ### Fixed
 - The collector's outputs said that controls passed or were satisfied, although each check tests only part of a control. The OSCAL report, the Markdown page and the dashboard now count checks and state this limit. The Markdown page no longer shows a percentage of passed checks.
+- The MCP demo and its tests could fail on a slow computer, because the proxy denies a call when OPA needs more than one second. They now allow 30 seconds, and a test runs the demo with a slow OPA.
 
 ## [1.12.0] - 2026-12-23
 
