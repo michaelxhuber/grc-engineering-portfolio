@@ -2,7 +2,7 @@
 
 A standard-library Python collector that checks parts of 16 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
 
-The 205 collector tests use fixtures. Running them requires no access to the systems being assessed.
+The 206 collector tests use fixtures. Running them requires no access to the systems being assessed.
 
 The collector needs Linux and the Python version named in the [configuration guide](CONFIGURATION.md), which lists every setting and what each check needs. The [sample](sample/) shows its output for an invented host.
 
@@ -66,7 +66,7 @@ Keep the approved list private, because it names people. It expires after 366 da
 - members of administrator groups, such as `sudo` and `docker`
 - SSH keys that may log in as root, with their restrictions
 - cron jobs and systemd timers that run as root or with root rights, with a fingerprint of their commands
-- the `sudo` rights of every local account and the settings that apply to them, as `sudo` itself reports them
+- the `sudo` rights of every local account and the settings that apply to them, as `sudo` itself reports them. `sudo-rs` doesn't report the settings, so the script reads the `Defaults` lines from the sudoers files instead.
 
 It also reports a key file, cron file or unit file that somebody other than root can change, directly or through one of its folders. The approved list and the folder of the stamp must meet the same rule, or the review fails.
 

@@ -283,11 +283,35 @@ def timers(root_accounts):
     return found
 
 
+def sudo_settings(path, depth=0):
+    """The Defaults lines of the sudoers files. sudo-rs applies them, but doesn't show them with "sudo -l"."""
+    if depth > 16:
+        raise ValueError("the sudoers files include each other")
+    found = []
+    for line in path.read_text(encoding="utf-8").replace("\\\n", " ").splitlines():
+        line = line.strip()
+        if re.match(r"Defaults(?:[\s:@!>]|$)", line):
+            found.append(" ".join(line.split()))
+        include = re.match(r"[@#](include|includedir)\s+(.+)", line)
+        if include:
+            target = include[2].strip().strip('"')
+            if "%" in target or "\\" in target:
+                raise ValueError("a sudoers file includes a path that the script can't resolve")
+            target = inside(str(Path("/etc") / target))
+            others = [target] if include[1] == "include" else [
+                other for other in files(target.relative_to(ROOT)) if "." not in other.name and other.name[-1] != "~"]
+            for other in others:
+                found += sudo_settings(other, depth + 1)
+    return found
+
+
 def sudo_rights(users):
     """What sudo itself allows each account. Reading the sudoers files by hand could miss a rule."""
     if not installed("sudo", "etc/sudoers"):
         return {}
     found = {}
+    own_file = inside("/etc/sudoers-rs")  # sudo-rs prefers it
+    from_files = "; ".join(sudo_settings(own_file if own_file.exists() else inside("/etc/sudoers")))
     for name, (uid, _, _) in users.items():
         if uid == 0:
             continue
@@ -299,7 +323,7 @@ def sudo_rights(users):
         if not rules or not all(rule.startswith("(") for rule in rules):  # "(user) command"
             raise ValueError("unknown answer from sudo")
         # The settings count as well: "!authenticate" or "!env_reset" can turn a harmless rule into full root rights.
-        settings = "; ".join(line.strip() for line in settings.splitlines() if line.startswith((" ", "\t")))
+        settings = "; ".join(line.strip() for line in settings.splitlines() if line.startswith((" ", "\t"))) or from_files
         for rule in rules:
             found[f"{name}: {rule}"] = f"allowed with {settings}" if settings else "allowed"
     return found

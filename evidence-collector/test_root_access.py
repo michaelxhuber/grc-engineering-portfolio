@@ -50,6 +50,7 @@ class ExampleHost:
         }
         self.write("root/.ssh/authorized_keys", f"# comment\n{KEY} laptop\n")
         self.write("etc/crontab", "SHELL=/bin/sh\n17 * * * * root run-parts /etc/cron.hourly\n")
+        self.write("etc/sudoers", "Defaults env_reset\n@includedir /etc/sudoers.d\n%sudo ALL=(ALL:ALL) ALL\n")
         self.write("etc/cron.d/app", "@daily example-app /srv/app/clean\n")
         self.write("etc/cron.daily/rotate", "#!/bin/sh\n")
         self.write("etc/cron.daily/.placeholder", "")
@@ -258,9 +259,31 @@ class ReviewTests(unittest.TestCase):
 
     def test_a_tool_in_another_place_fails_the_review(self):
         with patch.object(review, "installed", ORIGINAL_INSTALLED), patch.object(review, "TOOLS", "/nonexistent"):
-            self.assertFalse(review.installed("sudo", "etc/sudoers"))
-            self.host.write("etc/sudoers", "")
+            self.assertFalse(review.installed("sudo", "etc/missing"))
             self.check_failed_review()
+
+    def test_sudo_settings_count_when_sudo_does_not_show_them(self):
+        """sudo-rs lists the rules, but not the Defaults lines that apply to them."""
+        self.host.answers["sudo example-admin"] = (
+            "User example-admin may run the following commands on host:\n    (ALL : ALL) ALL\n")
+
+        def right():
+            return review.current_root_access()["sudo_rights"]["example-admin: (ALL : ALL) ALL"]
+
+        self.assertEqual("allowed with Defaults env_reset", right())
+        self.host.write("etc/sudoers.d/ignored.bak", "Defaults use_pty\n")
+        self.host.write("etc/sudoers.d/ignored~", "Defaults use_pty\n")
+        self.assertEqual("allowed with Defaults env_reset", right())
+        self.host.write("etc/sudoers.d/extra", "Defaults:example-admin \\\n  !authenticate\n#include other\n")
+        self.host.write("etc/other", "Defaults!/bin/x env_keep+=X\nDefaultsX\n# Defaults y\n")
+        self.assertEqual("allowed with Defaults env_reset; Defaults:example-admin !authenticate; "
+                         "Defaults!/bin/x env_keep+=X", right())
+        self.host.write("etc/sudoers-rs", "Defaults use_pty\n")
+        self.assertEqual("allowed with Defaults use_pty", right())
+        for text in ("@include missing\n", "@include /etc/%h\n", "@include sudoers-rs\n"):
+            with self.subTest(text=text):
+                self.host.write("etc/sudoers-rs", text)
+                self.check_failed_review()
 
     def test_files_of_another_account_count_as_changeable(self):
         path = self.host.root / "etc/crontab"
