@@ -110,4 +110,4 @@ Every three months, look for newer versions of the pinned tools and actions. Upd
 - The IAM audit doesn't judge `Allow` statements with `NotAction`, or `AdministratorAccess` on roles.
 - Terraform is checked up to the plan. Nothing is created in AWS.
 - Live modes that read AWS or send data to KaitoSec are tested against recorded or invented answers only.
-- One person maintains this repository, so there is no independent review of a change. The automatic checks reduce that risk but don't replace a second reviewer.
+- One person maintains this repository, so there is no independent review of a change. The automatic checks reduce that risk but don't replace a second reviewer. Neither does an automatic code review by an AI model: it follows the [review rules](AGENTS.md#code-review-rules), only advises, and doesn't count as an approval.
