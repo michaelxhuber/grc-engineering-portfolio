@@ -251,7 +251,7 @@ class ControlRecords(unittest.TestCase):
         self.assertEqual(self.data, before)
 
     def test_page_counts_and_groups_every_control_once(self):
-        page = cr.render(self.data, cr.recorded_checks(ROOT))
+        page = cr.render(self.data, cr.recorded_checks(ROOT), cr.applies_because(cr.read_json(ROOT / cr.RISKS)))
         for control in cr.CONTROL_IDS:
             self.assertEqual(page.count(f"| **{control}** "), 1, control)
         self.assertNotIn("%", page)

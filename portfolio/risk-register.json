@@ -1,0 +1,1171 @@
+{
+  "schema_version": 1,
+  "invented": true,
+  "note": "Every risk, score and decision in this file is invented. Edit the file by hand, then run: python3 tools/risk_register.py --update. An invented risk supports no conclusion about a control.",
+  "organization": "An invented B2B software company based in Germany with about 250 employees across two offices. It develops and runs its customer platform in the cloud, keeps a small on-site server room for internal systems, and lets half the staff work remotely part of the week. Teams also use modern developer and AI tools.",
+  "assessed_on": "2026-12-01",
+  "criteria": {
+    "likelihood": [
+      "Rare: less than once in 10 years",
+      "Unlikely: once in 5 to 10 years",
+      "Possible: once in 2 to 5 years",
+      "Likely: at least once a year",
+      "Almost certain: several times a year"
+    ],
+    "impact": [
+      "Negligible: a local inconvenience",
+      "Minor: a limited disruption within normal operations",
+      "Moderate: a noticeable service problem or a reportable issue",
+      "Major: a long outage, serious legal exposure or harm to customers",
+      "Severe: a threat to the existence of the company"
+    ],
+    "treat_from": 10,
+    "management": [
+      "CEO",
+      "CFO",
+      "COO"
+    ],
+    "levels": [
+      {
+        "name": "Low",
+        "from": 1,
+        "to": 4,
+        "signers": 1,
+        "accepted_by": "Risk owner",
+        "review_months": 12
+      },
+      {
+        "name": "Medium",
+        "from": 5,
+        "to": 9,
+        "signers": 2,
+        "accepted_by": "Risk owner and a member of the management",
+        "review_months": 6
+      },
+      {
+        "name": "High",
+        "from": 10,
+        "to": 16,
+        "signers": null,
+        "accepted_by": "Can't be accepted, treatment is mandatory",
+        "review_months": null
+      },
+      {
+        "name": "Critical",
+        "from": 17,
+        "to": 25,
+        "signers": null,
+        "accepted_by": "Can't be accepted, treatment is mandatory",
+        "review_months": null
+      }
+    ]
+  },
+  "walkthrough": {
+    "risk": "EX-04",
+    "control": "A.8.13"
+  },
+  "risks": [
+    {
+      "id": "EX-01",
+      "title": "An attacker takes over an administrator account",
+      "scenarios": [
+        "RS-01"
+      ],
+      "because": "administrators can sign in to the cloud console from the internet",
+      "event": "an attacker may use a stolen administrator password",
+      "leading_to": "the loss of control over all customer data and systems",
+      "inherent": {
+        "likelihood": 4,
+        "impact": 5,
+        "reason": "Stolen passwords are tried against every public sign-in page, and one administrator account reaches everything."
+      },
+      "treatment": {
+        "decision": "reduce",
+        "reason": "The company can't work without administrators, but it can make a stolen password useless and give each account less power."
+      },
+      "controls": [
+        {
+          "control": "A.5.15",
+          "lowers": "impact",
+          "how": "The access rules allow each role only the systems it needs, so one account no longer opens everything."
+        },
+        {
+          "control": "A.5.16",
+          "lowers": "likelihood",
+          "how": "Every administrator has a personal account, so shared logins that nobody would miss disappear."
+        },
+        {
+          "control": "A.5.17",
+          "lowers": "likelihood",
+          "how": "Passwords come from a password manager and are changed at once after a suspected leak."
+        },
+        {
+          "control": "A.8.2",
+          "lowers": "impact",
+          "how": "Administrator rights are granted for a few hours at a time, so a stolen account is an ordinary account most of the day."
+        },
+        {
+          "control": "A.8.5",
+          "lowers": "likelihood",
+          "how": "A second sign-in factor stops an attacker who has only the password."
+        },
+        {
+          "control": "A.8.18",
+          "lowers": "impact",
+          "how": "Tools that can bypass security settings run only for named people, and each use is logged."
+        }
+      ],
+      "compensating_control": null,
+      "residual": {
+        "likelihood": 2,
+        "impact": 4,
+        "reason": "An attacker now needs the second factor as well. During an approved administrator session, the damage would still be major."
+      },
+      "owner": "IT Manager",
+      "accepted_by": [
+        "IT Manager",
+        "COO"
+      ],
+      "next_review": "2027-05-31"
+    },
+    {
+      "id": "EX-02",
+      "title": "A current or former employee takes customer data",
+      "scenarios": [
+        "RS-02",
+        "RS-03"
+      ],
+      "because": "staff need customer data for their work and sometimes keep access after a job change",
+      "event": "an employee may copy data for a competitor or for private gain",
+      "leading_to": "harm to customers, claims and lost contracts",
+      "inherent": {
+        "likelihood": 3,
+        "impact": 4,
+        "reason": "Staff turnover is normal, and one export can contain the data of many customers."
+      },
+      "treatment": {
+        "decision": "reduce",
+        "reason": "Staff need the data, so the company limits who can reach it and how long the access lasts."
+      },
+      "controls": [
+        {
+          "control": "A.5.10",
+          "lowers": "likelihood",
+          "how": "Every employee knows which use of customer data is forbidden, so nobody can treat an export as harmless."
+        },
+        {
+          "control": "A.5.11",
+          "lowers": "impact",
+          "how": "Leavers return laptops, phones and documents on their last day, so no copies stay with them."
+        },
+        {
+          "control": "A.5.18",
+          "lowers": "likelihood",
+          "how": "Managers review access rights every quarter and remove rights that a job no longer needs."
+        },
+        {
+          "control": "A.5.28",
+          "lowers": "impact",
+          "how": "Logs and devices are preserved in a way that a court accepts, so the company can stop further use of the data."
+        },
+        {
+          "control": "A.6.1",
+          "lowers": "likelihood",
+          "how": "References and qualifications are checked before someone gets access to customer data."
+        },
+        {
+          "control": "A.6.2",
+          "lowers": "likelihood",
+          "how": "The employment contract states the security duties, so they are binding from the first day."
+        },
+        {
+          "control": "A.6.4",
+          "lowers": "likelihood",
+          "how": "A known disciplinary process makes it clear that misuse has consequences."
+        },
+        {
+          "control": "A.6.5",
+          "lowers": "likelihood",
+          "how": "Human resources reports every departure and job change, and access ends on the same day."
+        },
+        {
+          "control": "A.6.6",
+          "lowers": "impact",
+          "how": "A confidentiality agreement stays valid after employment ends and lets the company demand the data back."
+        },
+        {
+          "control": "A.8.3",
+          "lowers": "impact",
+          "how": "Each employee sees only the customers they work for, so one person can't export the whole customer base."
+        }
+      ],
+      "compensating_control": null,
+      "residual": {
+        "likelihood": 2,
+        "impact": 3,
+        "reason": "A trusted employee can still copy the records they work with. The number of affected customers is much smaller."
+      },
+      "owner": "HR Manager",
+      "accepted_by": [
+        "HR Manager",
+        "COO"
+      ],
+      "next_review": "2027-05-31"
+    },
+    {
+      "id": "EX-03",
+      "title": "A forged request diverts a payment",
+      "scenarios": [
+        "RS-04",
+        "RS-28"
+      ],
+      "because": "suppliers send invoices and new bank details by email",
+      "event": "a criminal may pose as a supplier or as the CEO and ask for an urgent transfer",
+      "leading_to": "the loss of a large payment",
+      "inherent": {
+        "likelihood": 4,
+        "impact": 4,
+        "reason": "Such emails arrive several times a year, and a transferred amount is rarely recovered."
+      },
+      "treatment": {
+        "decision": "reduce",
+        "reason": "Paying suppliers is unavoidable, so a second person and a second channel have to confirm each unusual payment."
+      },
+      "controls": [
+        {
+          "control": "A.5.3",
+          "lowers": "impact",
+          "how": "One person enters a payment and another releases it, so one deceived employee can't send a large amount."
+        },
+        {
+          "control": "A.6.3",
+          "lowers": "likelihood",
+          "how": "Staff practise with realistic examples and learn to call back on a known number."
+        },
+        {
+          "control": "A.6.8",
+          "lowers": "impact",
+          "how": "A simple way to report suspicious messages lets the bank stop a transfer in the first hours."
+        },
+        {
+          "control": "A.8.5",
+          "lowers": "likelihood",
+          "how": "A second sign-in factor protects the mailboxes, so a criminal can't easily write from a real account."
+        },
+        {
+          "control": "A.8.23",
+          "lowers": "likelihood",
+          "how": "The web filter blocks known phishing sites that collect mailbox passwords."
+        }
+      ],
+      "compensating_control": {
+        "control": "A.5.3",
+        "gap": "The finance team has two people. During holidays, one person can both enter and release a payment.",
+        "measure": "The bank releases a payment above 5,000 euros only after the CFO confirms it in the bank's own app. Each month, the CFO also compares all payments with the approved invoices.",
+        "limit": "A forged payment below 5,000 euros is noticed only at the end of the month.",
+        "owner": "CFO",
+        "review": "2027-05-31"
+      },
+      "residual": {
+        "likelihood": 2,
+        "impact": 3,
+        "reason": "A well-prepared fraud can still succeed for a smaller amount below the release limit."
+      },
+      "owner": "CFO",
+      "accepted_by": [
+        "CFO",
+        "CEO"
+      ],
+      "next_review": "2027-05-31"
+    },
+    {
+      "id": "EX-04",
+      "title": "Ransomware encrypts the shared files and systems",
+      "scenarios": [
+        "RS-04",
+        "RS-10",
+        "RS-15",
+        "RS-20",
+        "RS-22"
+      ],
+      "because": "one opened attachment can start malware on a laptop with access to shared files",
+      "event": "an attacker may encrypt the files and systems of the whole company",
+      "leading_to": "weeks without normal operations and the publication of stolen data",
+      "inherent": {
+        "likelihood": 4,
+        "impact": 5,
+        "reason": "Companies of this size are attacked regularly, and without usable backups the company might not survive."
+      },
+      "treatment": {
+        "decision": "reduce",
+        "reason": "Paying a ransom guarantees nothing. The company stops most attacks early and prepares to restore its systems without the attacker."
+      },
+      "controls": [
+        {
+          "control": "A.5.24",
+          "lowers": "impact",
+          "how": "Roles, contacts and decisions are fixed in advance, so nobody loses the first hours to discussions."
+        },
+        {
+          "control": "A.5.25",
+          "lowers": "impact",
+          "how": "Clear criteria turn an alert into an incident within minutes, before the encryption spreads."
+        },
+        {
+          "control": "A.5.26",
+          "lowers": "impact",
+          "how": "A tested procedure isolates infected devices and sets the order in which systems return."
+        },
+        {
+          "control": "A.5.27",
+          "lowers": "likelihood",
+          "how": "Each incident ends with a review that closes the way the attacker came in."
+        },
+        {
+          "control": "A.5.29",
+          "lowers": "impact",
+          "how": "Teams know how to work securely with paper and spare devices while systems are down."
+        },
+        {
+          "control": "A.5.30",
+          "lowers": "impact",
+          "how": "Tested recovery plans set the time in which each system has to be back, and the team has practised them."
+        },
+        {
+          "control": "A.6.3",
+          "lowers": "likelihood",
+          "how": "Staff learn to recognise suspicious attachments and links, so fewer of them are opened."
+        },
+        {
+          "control": "A.8.7",
+          "lowers": "likelihood",
+          "how": "Malware protection stops known malware and suspicious behaviour on every device."
+        },
+        {
+          "control": "A.8.13",
+          "lowers": "impact",
+          "how": "Backups that the attacker can't change let the company restore its data without paying."
+        },
+        {
+          "control": "A.8.15",
+          "lowers": "impact",
+          "how": "Central logs show which systems were touched, so only those have to be rebuilt."
+        },
+        {
+          "control": "A.8.16",
+          "lowers": "impact",
+          "how": "Alerts on mass file changes stop an attack while few files are affected."
+        },
+        {
+          "control": "A.8.17",
+          "lowers": "impact",
+          "how": "The same time on all systems lets the team reconstruct the attack in the right order."
+        },
+        {
+          "control": "A.8.23",
+          "lowers": "likelihood",
+          "how": "The web filter blocks sites that are known to spread malware."
+        }
+      ],
+      "compensating_control": null,
+      "residual": {
+        "likelihood": 2,
+        "impact": 3,
+        "reason": "An attack can still get through. With usable backups, it means days of disruption and no threat to the company's existence."
+      },
+      "owner": "IT Manager",
+      "accepted_by": [
+        "IT Manager",
+        "COO"
+      ],
+      "next_review": "2027-05-31"
+    },
+    {
+      "id": "EX-05",
+      "title": "An attacker uses a known vulnerability before it is fixed",
+      "scenarios": [
+        "RS-09",
+        "RS-25"
+      ],
+      "because": "the customer platform and the VPN are reachable from the internet",
+      "event": "an attacker may use a published vulnerability before the update is installed",
+      "leading_to": "a break-in through a public system that spreads to internal ones",
+      "inherent": {
+        "likelihood": 4,
+        "impact": 4,
+        "reason": "Attack code often appears within days after a vulnerability is published."
+      },
+      "treatment": {
+        "decision": "reduce",
+        "reason": "The services have to stay public, so the company shortens the time to an update and limits how far an intruder gets."
+      },
+      "controls": [
+        {
+          "control": "A.5.6",
+          "lowers": "likelihood",
+          "how": "Membership in a security community brings warnings and practical fixes earlier."
+        },
+        {
+          "control": "A.5.7",
+          "lowers": "likelihood",
+          "how": "Reports about active attacks decide which update is installed first."
+        },
+        {
+          "control": "A.5.9",
+          "lowers": "likelihood",
+          "how": "A complete inventory shows every affected system, including the ones nobody thought of."
+        },
+        {
+          "control": "A.8.8",
+          "lowers": "likelihood",
+          "how": "Systems are scanned every week, and critical updates on public systems are installed within three days."
+        },
+        {
+          "control": "A.8.9",
+          "lowers": "likelihood",
+          "how": "A standard configuration turns off services that nobody needs, so there is less to attack."
+        },
+        {
+          "control": "A.8.19",
+          "lowers": "likelihood",
+          "how": "Only approved software runs on servers, so no unknown program misses its updates."
+        },
+        {
+          "control": "A.8.20",
+          "lowers": "impact",
+          "how": "Firewalls block connections that no service needs, which slows an intruder down."
+        },
+        {
+          "control": "A.8.21",
+          "lowers": "impact",
+          "how": "The VPN and name services have agreed security settings, so they don't open a way inside."
+        },
+        {
+          "control": "A.8.22",
+          "lowers": "impact",
+          "how": "Public servers are in their own network, so a break-in there doesn't reach the office or the backups."
+        }
+      ],
+      "compensating_control": null,
+      "residual": {
+        "likelihood": 2,
+        "impact": 3,
+        "reason": "Attack code can appear before the update is installed, so public systems stay exposed for up to three days. The separate networks keep most of the damage on one system."
+      },
+      "owner": "IT Operations Manager",
+      "accepted_by": [
+        "IT Operations Manager",
+        "COO"
+      ],
+      "next_review": "2027-05-31"
+    },
+    {
+      "id": "EX-06",
+      "title": "Cloud storage with customer files is open to the public",
+      "scenarios": [
+        "RS-07"
+      ],
+      "because": "one wrong setting is enough to publish a cloud storage folder",
+      "event": "customer files may become readable for anyone on the internet",
+      "leading_to": "a reportable data breach that affects many customers",
+      "inherent": {
+        "likelihood": 3,
+        "impact": 5,
+        "reason": "Such mistakes happen in many companies, and automated searches find open storage quickly."
+      },
+      "treatment": {
+        "decision": "reduce",
+        "reason": "The files belong in the cloud, but a single setting must not decide whether they are public."
+      },
+      "controls": [
+        {
+          "control": "A.5.12",
+          "lowers": "impact",
+          "how": "Confidential files are marked as such and stored in separate, stricter accounts."
+        },
+        {
+          "control": "A.5.23",
+          "lowers": "likelihood",
+          "how": "The rules for cloud services state who is responsible for each setting, the provider or the company."
+        },
+        {
+          "control": "A.8.9",
+          "lowers": "likelihood",
+          "how": "Storage settings are defined as code, and an automatic check rejects public access before the change goes live."
+        },
+        {
+          "control": "A.8.12",
+          "lowers": "impact",
+          "how": "An alert reports unusual downloads of confidential files on the same day."
+        },
+        {
+          "control": "A.8.24",
+          "lowers": "impact",
+          "how": "Files are encrypted with keys that only the application can use, so a public folder shows unreadable data."
+        }
+      ],
+      "compensating_control": null,
+      "residual": {
+        "likelihood": 1,
+        "impact": 4,
+        "reason": "Several safeguards would have to fail together. If they do, the breach would still be major."
+      },
+      "owner": "Head of Software Development",
+      "accepted_by": [
+        "Head of Software Development"
+      ],
+      "next_review": "2027-11-30"
+    },
+    {
+      "id": "EX-07",
+      "title": "A faulty or insecure change reaches the live product",
+      "scenarios": [
+        "RS-17",
+        "RS-18"
+      ],
+      "because": "developers release changes to the customer platform every week",
+      "event": "a change with an error or a security hole may go live",
+      "leading_to": "an outage or the exposure of customer data",
+      "inherent": {
+        "likelihood": 4,
+        "impact": 4,
+        "reason": "Without checks, an error in a weekly release is expected at least once a year."
+      },
+      "treatment": {
+        "decision": "reduce",
+        "reason": "Fewer releases would only make each one bigger. The company checks every change before customers use it."
+      },
+      "controls": [
+        {
+          "control": "A.5.8",
+          "lowers": "likelihood",
+          "how": "Each project names its security risks at the start, when changes are still cheap."
+        },
+        {
+          "control": "A.5.37",
+          "lowers": "impact",
+          "how": "A written rollback procedure lets anyone on call undo a release within minutes."
+        },
+        {
+          "control": "A.8.4",
+          "lowers": "likelihood",
+          "how": "Only developers can change the source code, and nobody can bypass the review."
+        },
+        {
+          "control": "A.8.25",
+          "lowers": "likelihood",
+          "how": "Every change follows the same steps from design to release, so no security step is forgotten."
+        },
+        {
+          "control": "A.8.26",
+          "lowers": "likelihood",
+          "how": "Security requirements are written down before the work starts and are tested like any other requirement."
+        },
+        {
+          "control": "A.8.27",
+          "lowers": "impact",
+          "how": "Services trust each other only as far as needed, so an error in one doesn't expose the others."
+        },
+        {
+          "control": "A.8.28",
+          "lowers": "likelihood",
+          "how": "Coding rules and automatic scans find common security errors while the code is written."
+        },
+        {
+          "control": "A.8.29",
+          "lowers": "likelihood",
+          "how": "Security tests have to pass before a release."
+        },
+        {
+          "control": "A.8.31",
+          "lowers": "likelihood",
+          "how": "Developers try changes in a separate environment, never on the live system."
+        },
+        {
+          "control": "A.8.32",
+          "lowers": "likelihood",
+          "how": "A second person approves each change, and the approval is recorded."
+        }
+      ],
+      "compensating_control": null,
+      "residual": {
+        "likelihood": 2,
+        "impact": 3,
+        "reason": "Tests don't find every error. A rollback keeps the disruption short."
+      },
+      "owner": "Head of Software Development",
+      "accepted_by": [
+        "Head of Software Development",
+        "COO"
+      ],
+      "next_review": "2027-05-31"
+    },
+    {
+      "id": "EX-08",
+      "title": "A supplier or software library brings in an attacker",
+      "scenarios": [
+        "RS-05",
+        "RS-06"
+      ],
+      "because": "the product contains software from many outside sources and suppliers have remote access",
+      "event": "an attacker may enter through a supplier or a manipulated library",
+      "leading_to": "malicious code in the product or access to internal systems",
+      "inherent": {
+        "likelihood": 3,
+        "impact": 4,
+        "reason": "Attacks through suppliers are less frequent, but the company can't see them coming."
+      },
+      "treatment": {
+        "decision": "reduce",
+        "reason": "Doing everything in-house isn't realistic, so the company chooses its suppliers with care and checks what they deliver."
+      },
+      "controls": [
+        {
+          "control": "A.5.19",
+          "lowers": "likelihood",
+          "how": "Suppliers are rated by risk, and those with access to systems have to prove their security."
+        },
+        {
+          "control": "A.5.20",
+          "lowers": "impact",
+          "how": "Contracts require suppliers to report an incident within 24 hours, so the company can react early."
+        },
+        {
+          "control": "A.5.21",
+          "lowers": "likelihood",
+          "how": "Each library has a fixed version from a known source and is checked before use."
+        },
+        {
+          "control": "A.5.22",
+          "lowers": "likelihood",
+          "how": "A yearly review shows whether a supplier's security has become worse."
+        },
+        {
+          "control": "A.8.30",
+          "lowers": "likelihood",
+          "how": "Code from external developers goes through the same review and tests as internal code."
+        }
+      ],
+      "compensating_control": null,
+      "residual": {
+        "likelihood": 2,
+        "impact": 3,
+        "reason": "A trusted supplier can still be attacked. Early notice and fixed versions limit the damage."
+      },
+      "owner": "IT Manager",
+      "accepted_by": [
+        "IT Manager",
+        "CFO"
+      ],
+      "next_review": "2027-05-31"
+    },
+    {
+      "id": "EX-09",
+      "title": "A fire, water damage or power failure stops the server room",
+      "scenarios": [
+        "RS-14"
+      ],
+      "because": "file servers and network equipment are in one room of the main office",
+      "event": "a fire, a burst pipe or a long power failure may destroy or stop them",
+      "leading_to": "weeks of limited work at both offices",
+      "inherent": {
+        "likelihood": 2,
+        "impact": 5,
+        "reason": "Such events are rare, but one event would hit all local systems at the same time."
+      },
+      "treatment": {
+        "decision": "share",
+        "reason": "Insurance pays for new equipment and lost income. It can't bring back data or time, so the company combines it with controls that protect the room and keep the services running."
+      },
+      "controls": [
+        {
+          "control": "A.5.30",
+          "lowers": "impact",
+          "how": "Tested recovery plans move the most important services to the cloud within one day."
+        },
+        {
+          "control": "A.7.5",
+          "lowers": "likelihood",
+          "how": "Smoke and water sensors raise an alarm before a small problem becomes a large one."
+        },
+        {
+          "control": "A.7.8",
+          "lowers": "likelihood",
+          "how": "The racks stand away from water pipes and windows."
+        },
+        {
+          "control": "A.7.11",
+          "lowers": "impact",
+          "how": "Battery power gives the servers enough time to shut down without losing data."
+        },
+        {
+          "control": "A.7.12",
+          "lowers": "likelihood",
+          "how": "Power and network cables run in protected ducts, so building work can't cut them by accident."
+        },
+        {
+          "control": "A.7.13",
+          "lowers": "likelihood",
+          "how": "Batteries, cooling and fire extinguishers are serviced on schedule and work when they are needed."
+        }
+      ],
+      "compensating_control": null,
+      "residual": {
+        "likelihood": 1,
+        "impact": 3,
+        "reason": "A large fire remains possible. Insurance and the recovery plan limit the loss to days of reduced work."
+      },
+      "owner": "Facilities Manager",
+      "accepted_by": [
+        "Facilities Manager"
+      ],
+      "next_review": "2027-11-30"
+    },
+    {
+      "id": "EX-10",
+      "title": "A stranger walks into the office and takes equipment or documents",
+      "scenarios": [
+        "RS-19"
+      ],
+      "because": "visitors and delivery drivers enter the office every day",
+      "event": "a stranger may walk in unnoticed and take a laptop, a document or a network device",
+      "leading_to": "the disclosure of confidential information",
+      "inherent": {
+        "likelihood": 3,
+        "impact": 4,
+        "reason": "An open office door is easy to use, and desks often hold customer documents."
+      },
+      "treatment": {
+        "decision": "reduce",
+        "reason": "The office has to stay open for visitors, so the company separates public from protected areas."
+      },
+      "controls": [
+        {
+          "control": "A.7.1",
+          "lowers": "likelihood",
+          "how": "A clear boundary separates the reception from the offices and the server room."
+        },
+        {
+          "control": "A.7.2",
+          "lowers": "likelihood",
+          "how": "Doors open only with a personal badge, and visitors sign in and are accompanied."
+        },
+        {
+          "control": "A.7.3",
+          "lowers": "likelihood",
+          "how": "Rooms with confidential documents or equipment are locked when nobody is there."
+        },
+        {
+          "control": "A.7.4",
+          "lowers": "impact",
+          "how": "Cameras at the entrances and door alarms bring help while the stranger is still in the building."
+        },
+        {
+          "control": "A.7.6",
+          "lowers": "likelihood",
+          "how": "Nobody works alone or takes photos in the server room, and external technicians are supervised."
+        },
+        {
+          "control": "A.7.7",
+          "lowers": "impact",
+          "how": "Locked screens and empty desks leave a visitor nothing to read or take."
+        }
+      ],
+      "compensating_control": null,
+      "residual": {
+        "likelihood": 2,
+        "impact": 2,
+        "reason": "Someone can still follow an employee through a door, but finds little of value."
+      },
+      "owner": "Facilities Manager",
+      "accepted_by": [
+        "Facilities Manager"
+      ],
+      "next_review": "2027-11-30"
+    },
+    {
+      "id": "EX-11",
+      "title": "A laptop or storage device is lost, stolen or disposed of with data",
+      "scenarios": [
+        "RS-24",
+        "RS-13"
+      ],
+      "because": "half of the staff work from home or travel with a laptop",
+      "event": "a device with customer data may get lost, be stolen or be disposed of without being erased",
+      "leading_to": "the disclosure of customer data to strangers",
+      "inherent": {
+        "likelihood": 4,
+        "impact": 4,
+        "reason": "With more than 100 laptops on the move, at least one gets lost every year."
+      },
+      "treatment": {
+        "decision": "reduce",
+        "reason": "The company wants to keep remote work. A lost device must be worth no more than its hardware."
+      },
+      "controls": [
+        {
+          "control": "A.6.7",
+          "lowers": "likelihood",
+          "how": "The rules for remote work forbid leaving a device in a car or unattended in public."
+        },
+        {
+          "control": "A.7.9",
+          "lowers": "likelihood",
+          "how": "Each device outside the office is assigned to a person, who has to report a loss at once."
+        },
+        {
+          "control": "A.7.10",
+          "lowers": "impact",
+          "how": "USB sticks are blocked unless they are encrypted and registered."
+        },
+        {
+          "control": "A.7.14",
+          "lowers": "likelihood",
+          "how": "Old devices are erased or destroyed with a certificate, so none leaves the company with data on it."
+        },
+        {
+          "control": "A.8.1",
+          "lowers": "impact",
+          "how": "Every laptop is managed centrally and can be locked and erased from a distance."
+        },
+        {
+          "control": "A.8.24",
+          "lowers": "impact",
+          "how": "The disk is encrypted, so the finder of a laptop can't read it."
+        }
+      ],
+      "compensating_control": null,
+      "residual": {
+        "likelihood": 3,
+        "impact": 1,
+        "reason": "Devices will still get lost. Without the password, the data on them can't be read."
+      },
+      "owner": "IT Operations Manager",
+      "accepted_by": [
+        "IT Operations Manager"
+      ],
+      "next_review": "2027-11-30"
+    },
+    {
+      "id": "EX-12",
+      "title": "Real customer data ends up in a test system",
+      "scenarios": [
+        "RS-12"
+      ],
+      "because": "developers like to test with real data and test systems are less protected",
+      "event": "a copy of the customer database may leak from a test system",
+      "leading_to": "unlawful use of personal data and a reportable breach",
+      "inherent": {
+        "likelihood": 3,
+        "impact": 4,
+        "reason": "Copying the live database is the quickest way to get test data, so it happens without a clear rule."
+      },
+      "treatment": {
+        "decision": "reduce",
+        "reason": "Developers need realistic data to find errors. Generated data is the default, and the rare exception needs approval and masking."
+      },
+      "controls": [
+        {
+          "control": "A.5.34",
+          "lowers": "likelihood",
+          "how": "The data protection officer has to review every request to use personal data in a test, so exceptions stay rare."
+        },
+        {
+          "control": "A.8.11",
+          "lowers": "impact",
+          "how": "If a test needs a realistic export, names and contact details are masked before the data leaves the live database."
+        },
+        {
+          "control": "A.8.31",
+          "lowers": "impact",
+          "how": "Test systems are isolated and open only to the development team, so data in them reaches few people."
+        },
+        {
+          "control": "A.8.33",
+          "lowers": "likelihood",
+          "how": "A generator creates invented test data by default, so there is seldom a reason to copy real data."
+        }
+      ],
+      "compensating_control": null,
+      "residual": {
+        "likelihood": 2,
+        "impact": 3,
+        "reason": "Someone could still ignore the rule and copy real data without masking. That would stay a reportable issue, but in an isolated system with few users."
+      },
+      "owner": "Head of Software Development",
+      "accepted_by": [
+        "Head of Software Development",
+        "COO"
+      ],
+      "next_review": "2027-05-31"
+    },
+    {
+      "id": "EX-13",
+      "title": "Confidential information goes to the wrong person or is kept too long",
+      "scenarios": [
+        "RS-11",
+        "RS-13"
+      ],
+      "because": "staff send many documents by email and rarely delete old ones",
+      "event": "a confidential document may reach the wrong recipient, or old data may leak that should be gone",
+      "leading_to": "complaints, claims and a report to the authority",
+      "inherent": {
+        "likelihood": 4,
+        "impact": 3,
+        "reason": "A wrong recipient is an everyday mistake, and old files make each mistake bigger."
+      },
+      "treatment": {
+        "decision": "reduce",
+        "reason": "Mistakes can't be forbidden. The company makes them less likely and keeps less data that could leak."
+      },
+      "controls": [
+        {
+          "control": "A.5.12",
+          "lowers": "likelihood",
+          "how": "Four clear classes tell staff which documents need care."
+        },
+        {
+          "control": "A.5.13",
+          "lowers": "likelihood",
+          "how": "A visible label reminds the sender before a confidential document leaves the company."
+        },
+        {
+          "control": "A.5.14",
+          "lowers": "likelihood",
+          "how": "Confidential files are shared by a link for named people, never as an attachment."
+        },
+        {
+          "control": "A.5.33",
+          "lowers": "impact",
+          "how": "Records that the law requires are stored separately, so everything else can be deleted on time."
+        },
+        {
+          "control": "A.8.10",
+          "lowers": "impact",
+          "how": "Data is deleted automatically when its retention period ends, so old files can't leak."
+        },
+        {
+          "control": "A.8.12",
+          "lowers": "likelihood",
+          "how": "The mail system warns the sender when a message with customer data goes to an outside address."
+        }
+      ],
+      "compensating_control": null,
+      "residual": {
+        "likelihood": 2,
+        "impact": 2,
+        "reason": "Single mistakes will still happen, each with a small amount of data."
+      },
+      "owner": "COO",
+      "accepted_by": [
+        "COO"
+      ],
+      "next_review": "2027-11-30"
+    },
+    {
+      "id": "EX-14",
+      "title": "The customer platform is overloaded or fails at peak times",
+      "scenarios": [
+        "RS-16"
+      ],
+      "because": "all customers use the platform on the last days of the month",
+      "event": "the platform may become slow or stop when demand is highest",
+      "leading_to": "missed service commitments and contract penalties",
+      "inherent": {
+        "likelihood": 3,
+        "impact": 4,
+        "reason": "Demand grows every quarter, and one server used to carry the whole load."
+      },
+      "treatment": {
+        "decision": "reduce",
+        "reason": "The peak is predictable, so the company can prepare for it."
+      },
+      "controls": [
+        {
+          "control": "A.8.6",
+          "lowers": "likelihood",
+          "how": "Usage is measured and forecast, and capacity is added before the end of the month."
+        },
+        {
+          "control": "A.8.14",
+          "lowers": "impact",
+          "how": "A second server in another data center takes over when the first one fails."
+        }
+      ],
+      "compensating_control": null,
+      "residual": {
+        "likelihood": 2,
+        "impact": 2,
+        "reason": "An unusual peak can still slow the platform down, but no longer stops it."
+      },
+      "owner": "IT Operations Manager",
+      "accepted_by": [
+        "IT Operations Manager"
+      ],
+      "next_review": "2027-11-30"
+    },
+    {
+      "id": "EX-15",
+      "title": "The room booking tool is unavailable for a day",
+      "scenarios": [
+        "RS-14"
+      ],
+      "because": "the tool for meeting rooms runs with a small provider without a guaranteed availability",
+      "event": "staff may be unable to book rooms for a day",
+      "leading_to": "some confusion about meeting rooms",
+      "inherent": {
+        "likelihood": 3,
+        "impact": 2,
+        "reason": "The tool has short outages every few years. It holds only names and room numbers."
+      },
+      "treatment": {
+        "decision": "accept",
+        "reason": "A provider with guaranteed availability costs far more than a day of paper lists at the door. The tool holds no customer data."
+      },
+      "controls": [],
+      "compensating_control": null,
+      "residual": {
+        "likelihood": 3,
+        "impact": 2,
+        "reason": "Nothing changes, because the company accepts the risk as it is."
+      },
+      "owner": "Facilities Manager",
+      "accepted_by": [
+        "Facilities Manager",
+        "COO"
+      ],
+      "next_review": "2027-05-31"
+    },
+    {
+      "id": "EX-16",
+      "title": "Staff give customer data or production access to AI tools",
+      "scenarios": [
+        "RS-08",
+        "RS-23"
+      ],
+      "because": "public AI tools are one click away and promise to save time",
+      "event": "staff may paste customer data into an unapproved public AI tool or connect an autonomous AI agent with write access to production systems",
+      "leading_to": "the disclosure of customer data or harmful changes to the live platform",
+      "inherent": {
+        "likelihood": 4,
+        "impact": 4,
+        "reason": "Without a rule, someone tries this at least once a year, and neither the pasted data nor an agent's change is under the company's control."
+      },
+      "treatment": {
+        "decision": "avoid",
+        "reason": "The time saved doesn't justify the possible harm. The company prohibits both activities: no customer data goes into unapproved external AI tools, and no autonomous agent has write access to production."
+      },
+      "controls": [
+        {
+          "control": "A.5.10",
+          "lowers": "likelihood",
+          "how": "The rules for acceptable use name both prohibitions, so nobody has to guess what is allowed."
+        },
+        {
+          "control": "A.5.23",
+          "lowers": "likelihood",
+          "how": "Only cloud services on the approved list may be used, and an AI tool is not on it until it has been reviewed."
+        },
+        {
+          "control": "A.8.2",
+          "lowers": "likelihood",
+          "how": "Autonomous agents never receive an account with write access to production."
+        },
+        {
+          "control": "A.8.12",
+          "lowers": "impact",
+          "how": "The data filter blocks large copies of customer data on the way to outside services, so a forbidden attempt exposes single records at most."
+        },
+        {
+          "control": "A.8.23",
+          "lowers": "likelihood",
+          "how": "The web filter blocks AI tools that aren't approved."
+        }
+      ],
+      "compensating_control": null,
+      "residual": {
+        "likelihood": 2,
+        "impact": 3,
+        "reason": "Both activities have stopped. What remains is a person who breaks the rule, for example by typing a few customer details into a tool that the filter doesn't know yet."
+      },
+      "owner": "IT Manager",
+      "accepted_by": [
+        "IT Manager",
+        "COO"
+      ],
+      "next_review": "2027-05-31"
+    }
+  ],
+  "other_reasons": [
+    {
+      "control": "A.5.1",
+      "type": "isms_baseline",
+      "justification": "ISO/IEC 27001 clause 5.2 requires an information security policy."
+    },
+    {
+      "control": "A.5.2",
+      "type": "isms_baseline",
+      "justification": "ISO/IEC 27001 clause 5.3 requires assigned responsibilities and authorities."
+    },
+    {
+      "control": "A.5.4",
+      "type": "isms_baseline",
+      "justification": "ISO/IEC 27001 clause 5.1 requires managers to lead and support information security."
+    },
+    {
+      "control": "A.5.5",
+      "type": "legal",
+      "justification": "GDPR Article 33 sets two duties. For data it controls, the company reports a personal data breach to the authority without undue delay and, where feasible, within 72 hours after it becomes aware of the breach. It doesn't have to if a risk to people is unlikely. For data it processes for customers, it informs the customer without undue delay. The right authority has to be known in advance."
+    },
+    {
+      "control": "A.5.20",
+      "type": "legal",
+      "justification": "GDPR Article 28 requires a contract with each supplier that processes personal data for the company."
+    },
+    {
+      "control": "A.5.31",
+      "type": "legal",
+      "justification": "The company has to know which laws and contracts apply. For personal data, GDPR Article 5(2) requires it to prove compliance."
+    },
+    {
+      "control": "A.5.32",
+      "type": "contractual",
+      "justification": "The licence terms of purchased and open-source software limit how the company may use and pass on the software."
+    },
+    {
+      "control": "A.5.33",
+      "type": "legal",
+      "justification": "German commercial and tax law (HGB section 257, AO section 147) sets retention periods for business records."
+    },
+    {
+      "control": "A.5.34",
+      "type": "legal",
+      "justification": "The GDPR applies, because the company processes personal data of customers and staff."
+    },
+    {
+      "control": "A.5.35",
+      "type": "isms_baseline",
+      "justification": "ISO/IEC 27001 clause 9.2 requires internal audits by people who are objective and impartial."
+    },
+    {
+      "control": "A.5.36",
+      "type": "isms_baseline",
+      "justification": "ISO/IEC 27001 clause 9.1 requires the company to evaluate how well its information security works."
+    },
+    {
+      "control": "A.6.6",
+      "type": "contractual",
+      "justification": "Customer contracts require that everyone with access to customer data has agreed to keep it confidential."
+    },
+    {
+      "control": "A.8.10",
+      "type": "legal",
+      "justification": "GDPR Article 5(1)(e) limits how long the company may keep personal data."
+    },
+    {
+      "control": "A.8.34",
+      "type": "isms_baseline",
+      "justification": "ISO/IEC 27001 clause 9.2 requires internal audits. Audits and technical assessments of live systems have an agreed scope and read-only access, so the verification doesn't disrupt operations."
+    }
+  ]
+}

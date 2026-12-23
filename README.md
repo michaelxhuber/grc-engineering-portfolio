@@ -67,6 +67,8 @@ The [traceability records](traceability.json) show which parts I've tested. Each
 
 The [process page](portfolio/controls.md) has a record for every one of the 93 controls: what a script checks, what the script leaves open and which manual test covers the control. A script result never sets a conclusion, and no control has one yet.
 
+The [example risk register](portfolio/risk-register.md) shows why each control was chosen. It has 16 invented risks for an invented company, from the score before treatment to the chosen controls and the remaining risk. The Statement of Applicability and the process page link every control back to its risks or to another reason, such as a law.
+
 The [framework mappings](portfolio/framework-mappings.md) of all templates are also available as JSON, with a lookup command for scripts and AI agents.
 
 The [seven engineering labs](engineering/grc-labs/README.md) include IAM auditing and an IT general controls workbook. I use the [offline NIST lookup](engineering/oscal-control-lookup/README.md) to find related requirements.
