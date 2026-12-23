@@ -105,7 +105,7 @@
       "control_id": "A.8.2",
       "operation": "Privileges of the collector process, and the stamp of a root review of the main ways to become root against an approved list",
       "implementation": "evidence-collector/collect.py:privileged_access",
-      "test": "evidence-collector/test_fail_closed.py:test_each_source_of_privilege_fails",
+      "test": "evidence-collector/test_root_access.py:test_the_collector_process_and_the_review_must_both_be_fine",
       "evidence_id": "A.8.2.collector-privileges-and-root-access",
       "coverage": "partial",
       "data_source": "live"

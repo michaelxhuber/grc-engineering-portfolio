@@ -84,7 +84,7 @@ APT_STAMP = Path(ENV("ISMS_APT_STAMP", "/var/lib/apt/periodic/unattended-upgrade
 REBOOT_FLAG = Path(ENV("ISMS_REBOOT_FLAG", "/var/run/reboot-required"))
 APT_RUN_MAX_HOURS = float(ENV("ISMS_APT_RUN_MAX_HOURS", "26"))  # a daily update run older than this fails A.8.8
 # Members of these groups can become root without sudo or a password, for example through a container.
-ADMIN_GROUPS = {"root", "sudo", "admin", "wheel", "docker", "lxd", "incus-admin", "disk"}
+ADMIN_GROUPS = {"root", "sudo", "admin", "wheel", "docker", "lxd", "incus-admin", "disk", "libvirt", "staff"}
 PROC_STATUS = Path("/proc/self/status")  # privileges of the collector process (A.8.2)
 ROOT_ACCESS_STAMP = ENV("ISMS_ROOT_ACCESS_STAMP", "")  # JSON stamp of root_access_review.py (A.8.2, A.8.18)
 ROOT_ACCESS_STAMP_MAX_HOURS = float(ENV("ISMS_ROOT_ACCESS_STAMP_MAX_HOURS", "26"))
@@ -456,33 +456,33 @@ def change_management():
 
 
 def read_review(stamp, setting, label, parts, max_hours, shown=None, repo=None):
-    """The stamp of a review against an approved list: (ok, current, detail).
+    """The stamp of a review against an approved list: (ok, time of the review while it is current, detail).
 
     A missing, malformed or failed stamp isn't ok. `shown` limits the judgement to some of the parts."""
     if not stamp:
-        return False, False, f"{label} not configured ({setting})"
+        return False, None, f"{label} not configured ({setting})"
     path = Path(stamp)
     if path.is_symlink() or not path.is_file():
-        return False, False, f"{label} stamp missing or not a regular file"
+        return False, None, f"{label} stamp missing or not a regular file"
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return False, False, f"{label} stamp unreadable or malformed"
-    if not isinstance(data, dict) or data.get("schema") != 1:
-        return False, False, f"{label} stamp has an unknown format"
+        return False, None, f"{label} stamp unreadable or malformed"
+    if not isinstance(data, dict) or type(data.get("schema")) is not int or data["schema"] != 1:
+        return False, None, f"{label} stamp has an unknown format"
     if repo is not None and str(data.get("repository", "")).lower() != repo.lower():
-        return False, False, f"{label} stamp belongs to another repository"
+        return False, None, f"{label} stamp belongs to another repository"
     when = _parse_systemd_ts(str(data.get("generated_at", "")))
     if when is None:
-        return False, False, f"{label} stamp has no valid generated_at time"
+        return False, None, f"{label} stamp has no valid generated_at time"
     counts, differences = data.get("counts"), data.get("differences")
     if not all(isinstance(d, dict) and set(d) == set(parts) and all(type(n) is int and n >= 0 for n in d.values())
                for d in (counts, differences)):
-        return False, False, f"{label} did not finish"
+        return False, None, f"{label} did not finish"
     if data.get("ok") is not (not any(differences.values())):
-        return False, False, f"{label} stamp contradicts itself"
+        return False, None, f"{label} stamp contradicts itself"
     shown = shown or tuple(parts)
-    current = fresh(when, max_hours)
+    current = when if fresh(when, max_hours) else None
     different = sum(differences[key] for key in shown)
     age = max(0.0, age_h(when))
     detail = (f"{label} {f'{age / 24:.0f} days' if age >= 48 else f'{age:.0f} hours'} ago: "
@@ -1015,7 +1015,7 @@ def root_access_review(*shown):
 def privileged_utilities():
     """Which accounts may run tools through sudo, compared with the approved list (A.8.18)."""
     ok, current, detail = root_access_review("sudo_rights")
-    return ok, detail, NOW if current else None
+    return ok, detail, current
 
 
 def privileged_access():
@@ -1633,7 +1633,7 @@ CONTROLS = [
     ("A.8.16", "Monitoring activities", monitoring, 1, "Anomalous Activity Monitoring Control"),
     ("A.8.13", "Information backup", backup, 24 * 7, "Information Backup Verification"),
     ("A.8.2", "Privileged access rights", privileged_access, 24, "Privileged Access Rights Management"),
-    ("A.8.18", "Use of privileged utility programs", privileged_utilities, 24, "Privileged Utility Program Management"),
+    ("A.8.18", "Use of privileged utility programs", privileged_utilities, ROOT_ACCESS_STAMP_MAX_HOURS, "Privileged Utility Program Management"),
     ("A.8.15", "Logging", logging_control, 1, "Logging Management"),
     ("A.8.5", "Secure authentication", secure_authentication, 24, "Secure Authentication Control"),
     ("A.8.8", "Management of technical vulnerabilities", vulnerabilities, 48, "Vulnerability Management Control"),

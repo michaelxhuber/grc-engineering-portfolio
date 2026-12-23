@@ -2,13 +2,13 @@
 
 A standard-library Python collector that checks parts of 16 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
 
-The 197 collector tests use fixtures. Running them requires no access to the systems being assessed.
+The 205 collector tests use fixtures. Running them requires no access to the systems being assessed.
 
 The collector needs Linux and the Python version named in the [configuration guide](CONFIGURATION.md), which lists every setting and what each check needs. The [sample](sample/) shows its output for an invented host.
 
 ## How it works
 
-1. **Collect (`collect.py`).** Each check returns pass or fail, a detail line, and the timestamp of its newest underlying evidence.
+1. **Collect (`collect.py`).** Each check returns pass or fail, a detail line, and the timestamp of its newest underlying evidence. A check that also reads something live, such as A.8.2, reports the time of the run, as long as its review isn't too old.
 2. **Judge freshness.** Each control has a freshness window. Evidence older than the window becomes stale, even if the check last passed. Evidence dated more than 15 minutes in the future fails, because the clock or the file time must be wrong. Collection errors fail closed as fail, never as skipped.
 3. **Emit NIST OSCAL 1.2.2 (`oscal.py`).** Translates the register into a schema-conformant OSCAL 1.2.2 `assessment-results` document with deterministic UUIDv5 identifiers, Annex A control mappings, assessment methods (`EXAMINE` / `TEST`), and a SHA-256 back-matter hash binding the OSCAL document to the source register.
 4. **Emit CycloneDX 1.6 SBOM (`sbom.py`).** Produces a deterministic `sbom.cdx.json` inventory of installed Debian packages (`dpkg-query`) and global npm packages across the default and configured `ISMS_NPM_PREFIXES` prefixes, bound by SHA-256 to `evidence-register.json` without writing hostnames or paths.
@@ -65,8 +65,10 @@ Keep the approved list private, because it names people. It expires after 366 da
 - accounts with user ID 0
 - members of administrator groups, such as `sudo` and `docker`
 - SSH keys that may log in as root, with their restrictions
-- cron jobs and systemd timers that run as root, and whether anybody else can change their files
-- the `sudo` rights of every local account, as `sudo` itself reports them
+- cron jobs and systemd timers that run as root or with root rights, with a fingerprint of their commands
+- the `sudo` rights of every local account and the settings that apply to them, as `sudo` itself reports them
+
+It also reports a key file, cron file or unit file that somebody other than root can change, directly or through one of its folders. The approved list and the folder of the stamp must meet the same rule, or the review fails.
 
 ```bash
 sudo python3 root_access_review.py --draft > approved-root-access.json
@@ -78,7 +80,17 @@ If you run it as a systemd service, don't set `NoNewPrivileges=yes` there. `sudo
 
 Any difference fails A.8.2, and a difference in the `sudo` rights also fails A.8.18. The collector gets only a stamp with counts and no names. The stamp counts for 26 hours by default. After that, both checks are `stale` if everything else still passes. The approved list expires after 366 days. Keep it private, readable only by root, and keep a copy outside the host, because root can change both the list and the stamp.
 
-The review doesn't see everything. It misses `polkit` rules, `at` jobs, services that run as root without a timer, scripts that a root job calls, and accounts that exist only in a directory service. It can't tell whether a right is justified or how somebody used it. For A.8.18 it covers only tools that need `sudo`.
+If the review finds a difference, it prints the entry with account names and rules. In a systemd service that text goes to the journal, so only administrators should be able to read it.
+
+The review doesn't see everything:
+
+- **Other ways to start something as root:** `at` jobs, services without a timer, timers that aren't loaded, path and socket units, `udev` rules, package hooks, and boot scripts.
+- **Other ways to gain root rights:** `polkit` rules, `doas`, `su` and PAM rules, the password of root, file capabilities, and groups that the script doesn't list as administrator groups.
+- **Contents:** changes inside a script or program that a root job starts, including the scripts in folders such as `/etc/cron.daily`. A package update changes them too, so comparing them would lead to blind approvals.
+- **SSH:** keys that apply only under a condition (`Match`). The review lists that setting, but doesn't read the keys.
+- **Directory services:** accounts that exist only there.
+
+It can't tell whether a right is justified or how somebody used it. For A.8.18 it covers only tools that need `sudo`.
 
 **CI runs (A.8.29 and A.8.9).** With a named test job, the collector asks GitHub for the jobs of each qualifying run, even if the workflow is green. For the configuration repository it reads the current `main` SHA first and checks that revision’s tree and latest run per workflow ID. An absent run list, an unfinished workflow or a potentially truncated list fails. GitHub’s list cannot show that a workflow which never started was expected to run.
 

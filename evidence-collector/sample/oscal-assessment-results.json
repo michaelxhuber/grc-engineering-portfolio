@@ -1,6 +1,6 @@
 {
   "assessment-results": {
-    "uuid": "fd69c0f5-9415-5855-9237-d8f87c7ad134",
+    "uuid": "70097f21-dcf1-5673-b186-8a71a3f89442",
     "metadata": {
       "title": "Synthetic example host Automated Assessment Results (ISO/IEC 27001:2022)",
       "published": "2026-01-15T12:00:00Z",
@@ -40,7 +40,7 @@
     },
     "results": [
       {
-        "uuid": "ef06eb71-ca12-5ebf-b95e-5f174246dcc4",
+        "uuid": "ab6c54b4-3f5a-509f-a653-f65bc4f57dfa",
         "title": "ISO/IEC 27001:2022 Annex A Automated Checks",
         "description": "Automated checks for parts of ISO/IEC 27001:2022 Annex A controls at 2026-01-15T12:00:00Z: 15 of 16 checks passed (1 fail, 0 stale). A passed check does not show that the whole control is effective.",
         "start": "2026-01-15T12:00:00Z",
@@ -634,7 +634,7 @@
               },
               {
                 "name": "freshness-window-hours",
-                "value": "24"
+                "value": "26.0"
               },
               {
                 "name": "applies-template",
@@ -663,8 +663,8 @@
                 "description": "Control A.8.18 (Use of privileged utility programs) record in evidence-register.json; applies template Privileged Utility Program Management."
               }
             ],
-            "collected": "2026-01-15T12:00:00Z",
-            "expires": "2026-01-16T12:00:00Z"
+            "collected": "2026-01-15T05:00:00Z",
+            "expires": "2026-01-16T07:00:00Z"
           },
           {
             "uuid": "0fc5c53a-4ab6-59fe-93ec-239d4dbd5a0e",
@@ -1687,7 +1687,7 @@
               "hashes": [
                 {
                   "algorithm": "SHA-256",
-                  "value": "a5d58ebd5148e627de9060af83416217c6e7322a8b533c520c6a36440c145fc3"
+                  "value": "b6a850d3aceb6982f5d8d60ec5022e8aebac5b60138ffe1829aa9c27fa2d750b"
                 }
               ]
             }

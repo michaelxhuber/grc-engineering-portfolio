@@ -1514,7 +1514,7 @@
         "checks_now": "Privileges of the collector process, whether the last review found only approved ways to become root, and authorization of a simulated AI agent",
         "planned": null,
         "waits_for_real_system": false,
-        "not_proven": "Polkit rules, at jobs, root services without a timer, scripts that root jobs call, whether each right is justified, or what administrators do"
+        "not_proven": "Other ways to root, such as polkit, PAM, doas, file capabilities, at jobs, unloaded timers and root services without a timer; changes inside scripts that root jobs start; keys behind SSH conditions; directory accounts; changes by root to the approved list or the stamp; whether each right is justified, or what administrators do"
       },
       "manual": {
         "test": "isms-templates/privileged-access-rights-management.md#test-procedure",
@@ -1898,7 +1898,7 @@
         "checks_now": "Whether the last review found only approved sudo rights",
         "planned": null,
         "waits_for_real_system": false,
-        "not_proven": "What was done with a tool, or tools that need no sudo rule"
+        "not_proven": "What was done with a tool, tools that need no sudo rule, accounts in a directory service, or changes by root to the approved list or the stamp"
       },
       "manual": {
         "test": "isms-templates/privileged-utility-program-management.md#test-procedure",

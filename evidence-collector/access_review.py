@@ -81,7 +81,8 @@ def unique(pairs):
 def read_list(path, today, parts, extra=()):
     """An approved list with these parts. One that is incomplete or out of date raises ValueError."""
     data = json.loads(Path(path).read_text(encoding="utf-8"), object_pairs_hook=unique)
-    if not isinstance(data, dict) or set(data) != {"schema", "approved_on", *extra, *parts} or data["schema"] != SCHEMA:
+    if not isinstance(data, dict) or set(data) != {"schema", "approved_on", *extra, *parts} \
+            or type(data["schema"]) is not int or data["schema"] != SCHEMA:
         raise ValueError("the approved list has an unknown format")
     if not isinstance(data["approved_on"], str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", data["approved_on"]):
         raise ValueError("the approved list has no approval date")
