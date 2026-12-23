@@ -2,7 +2,7 @@
 
 A standard-library Python collector that checks parts of 15 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
 
-The 181 collector tests use fixtures. Running them requires no access to the systems being assessed.
+The 182 collector tests use fixtures. Running them requires no access to the systems being assessed.
 
 The collector needs Linux and the Python version named in the [configuration guide](CONFIGURATION.md), which lists every setting and what each check needs. The [sample](sample/) shows its output for an invented host.
 
@@ -20,7 +20,7 @@ A check tests one part of a control. A pass doesn't show that the whole control 
 
 | Control | Question checked |
 |---|---|
-| `A.8.32` Change management | Does each first-parent commit on `main` match a merged PR with an independent approval of its final head? |
+| `A.8.32` Change management | Does each first-parent commit on `main` match a merged PR with an independent approval of its final head by someone with write access? |
 | `A.8.29` Security testing | Did the configured test job succeed in every completed, non-cancelled run of the selected workflow on `main` over the last 7 days? |
 | `A.8.4` Access to source code | Do active rules protect `main`, and did the owner's last access review find only approved access? |
 | `A.8.12` Data leakage prevention | Are tracked files and CI secret-scan runs free of secrets, hostnames, IPs, paths, or private emails? |
@@ -38,7 +38,7 @@ A check tests one part of a control. A pass doesn't show that the whole control 
 
 ## What counts as evidence
 
-**Change management (A.8.32).** Set `ISMS_CHANGE_REPO=owner/repository` and authenticate the GitHub CLI (`gh`) with read access to commits, pull requests and reviews. The collector walks the last 30 days of first-parent history on `main`. Each commit must match exactly one merged PR by repository, base branch and merge SHA. This includes squash merges. A commit title or local checkout alone cannot verify a PR. Commits without a unique match fail, including intermediate commits from a multi-commit rebase that GitHub cannot match by merge SHA.
+**Change management (A.8.32).** Set `ISMS_CHANGE_REPO=owner/repository` and authenticate the GitHub CLI (`gh`) with read access to commits, pull requests and reviews. The collector walks the last 30 days of first-parent history on `main`. Each commit must match exactly one merged PR by repository, base branch and merge SHA. This includes squash merges. A commit title or local checkout alone cannot verify a PR. An approval counts only if the reviewer has write access when the collector runs, because anybody can approve a pull request in a public repository. If a reviewer loses that access, their approvals of the last 30 days stop counting. Commits without a unique match fail, including intermediate commits from a multi-commit rebase that GitHub cannot match by merge SHA.
 
 For each matched PR, a GitHub user other than the PR author must have approved the final head SHA by merge time. A dismissed approval or a later request for changes from that reviewer invalidates their approval. The result distinguishes unmatched commits from PRs lacking approval evidence. This verifies a recorded decision, without assessing review quality. Unavailable API data fails. With no change in 30 days there is nothing to assess, so the result is `stale`. A project with one maintainer cannot pass this check, because GitHub does not let authors approve their own pull requests.
 

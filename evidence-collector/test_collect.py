@@ -860,6 +860,8 @@ class SyncEraChangeAndTestingTests(unittest.TestCase):
             return self.base
         if args[0] == "api" and len(args) == 2 and "/pulls/" in args[1]:
             return self.pr_details[int(args[1].rsplit("/", 1)[1])]
+        if args == ["api", "repos/example-org/config-repo/collaborators/reviewer/permission"]:
+            return self.reviewer_permission
         if args[0] == "api" and len(args) == 2 and args[1].endswith("/check-runs?per_page=100"):
             self.check_runs_calls += 1
             if self.check_runs_error is not None:
@@ -905,7 +907,8 @@ class SyncEraChangeAndTestingTests(unittest.TestCase):
         self.pulls[sha] = [pr]
         self.reviews[number] = [{"state": "APPROVED", "commit_id": pr["head"]["sha"],
                                  "submitted_at": (self.now - collect.dt.timedelta(hours=12)).isoformat(),
-                                 "user": {"type": "User", "id": 2}}]
+                                 "user": {"type": "User", "id": 2, "login": "reviewer"}}]
+        self.reviewer_permission = {"permission": "write", "user": {"id": 2}}
         return pr
 
     def test_squash_merge_requires_independent_approval(self):
@@ -928,6 +931,26 @@ class SyncEraChangeAndTestingTests(unittest.TestCase):
                 ok, detail, _ = collect.change_management()
                 self.assertFalse(ok)
                 self.assertIn("1 via merged PR, 0 without verified PR, PRs without verified approval: 1 (#101)", detail)
+
+    def test_approval_counts_only_from_an_account_with_write_access(self):
+        self.commits = [self.mk_commit("s1", ["base"], 1, "Fix test (#101)")]
+        self.merged_pr("s1", 101)
+        for permission, expected in (("admin", True), ("write", True), ("read", False), ("none", False)):
+            with self.subTest(permission=permission):
+                self.reviewer_permission = {"permission": permission, "user": {"id": 2}}
+                ok, detail, _ = collect.change_management()
+                self.assertEqual(ok, expected, detail)
+        approval = self.reviews[101][0]
+        for label, user, answer in (
+            ("answer for another account", approval["user"], {"permission": "write", "user": {"id": 9}}),
+            ("no permission in the answer", approval["user"], {"user": {"id": 2}}),
+            ("invalid login", dict(approval["user"], login="../reviewer"), {"permission": "write", "user": {"id": 2}}),
+        ):
+            with self.subTest(case=label):
+                self.reviews[101] = [dict(approval, user=user)]
+                self.reviewer_permission = answer
+                with self.assertRaises((KeyError, ValueError)):
+                    collect.change_management()
 
     def owner_merged(self, sha, number, merger="owner", runs=None):
         pr = self.merged_pr(sha, number)
