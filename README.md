@@ -14,18 +14,18 @@ In this portfolio I test proposed changes to cloud infrastructure, collect evide
 
 I follow three controls from the Statement of Applicability to a test you can rerun: a Terraform plan check, a certificate expiry check and an AI agent authorization check. Each section ends with what the evidence supports and what it doesn't.
 
-https://github.com/user-attachments/assets/423cc19e-19ce-4989-a0e3-72194d54a2d5
+https://github.com/user-attachments/assets/5e42c0b1-b679-4b7d-b7bb-26e5305e5b3b
 
 | Time | Chapter |
 |---|---|
 | 0:00 | From Annex A to the cloud policy and cryptography control |
-| 0:55 | How I review a control in seven steps |
-| 1:14 | Cloud infrastructure: would I approve this plan? |
-| 2:06 | Evidence collection: is renewal due? |
-| 3:14 | AI agent authorization: who can deploy? |
-| 4:29 | What the evidence supports |
+| 0:59 | How I review a control in seven steps |
+| 1:22 | Cloud infrastructure: would I approve this plan? |
+| 2:12 | Evidence collection: is renewal due? |
+| 3:25 | AI agent authorization: who can deploy? |
+| 4:35 | What the evidence supports |
 
-The recording shows the v1.3.0 release. The command output is real; the narration is synthesized with ElevenLabs.
+The video shows the v1.11.0 release and is edited from screen captures. The command output is real; the narration is synthesized with ElevenLabs. The [v1.11.0 release](https://github.com/michaelxhuber/grc-engineering-portfolio/releases/tag/v1.11.0) has the full-quality video and subtitles.
 
 ## How I review a control
 

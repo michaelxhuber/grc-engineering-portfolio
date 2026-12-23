@@ -2,6 +2,11 @@
 
 All notable changes to this portfolio are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.11.1] - 2026-12-23
+
+### Changed
+- The [portfolio overview](README.md) opens with a new narrated walkthrough of the v1.11.0 release. It replaces the v1.3.0 video.
+
 ## [1.11.0] - 2026-12-22
 
 ### Added
