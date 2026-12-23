@@ -110,6 +110,25 @@ def unverified_downloads(text: str) -> list[str]:
     return problems
 
 
+def floating_versions(text: str) -> list[str]:
+    """Runners, tool versions and download addresses that can point to something else tomorrow."""
+    text = joined(text)
+    fixed = set(re.findall(r'^\s*(\w+_VERSION): "\d+(?:\.\d+)+"$', text, flags=re.M))
+    found = [line.strip() for line in re.findall(
+        r"^\s*(?:runs-on:(?! ubuntu-\d+\.\d+$)|[\w-]+-version:(?! \"\d)).*|^\s*\w+_VERSION:(?! \"\d+(?:\.\d+)+\"$).*"
+        r"|.*\b\w+_VERSION=.*", text, flags=re.M)]
+    for line in text.splitlines():
+        if not re.search(r"\b(?:curl|wget)\s", line):
+            continue
+        urls = re.findall(r"https?://[^\s\"']+", line)
+        # One part of the address must be a full version, either as a number or as a variable with a fixed value.
+        if not urls or not all(any(re.fullmatch(r"v?\d+(?:\.\d+)+", part) or
+                                   ((name := re.fullmatch(r"v?\$\{(\w+)\}", part)) and name[1] in fixed)
+                                   for part in url.split("/")[3:-1]) for url in urls):
+            found.append(line.strip())
+    return found
+
+
 def lock_problems(name: str, text: str) -> list[str]:
     packages = json.loads(text).get("packages")
     entries = [(key, value) for key, value in packages.items() if key] if isinstance(packages, dict) else []
@@ -135,9 +154,7 @@ def pinned_supply_chain(root: Path = ROOT) -> list[str]:
         if name in workflows:
             problems += [f"{name}: container image: {line.strip()}" for line in
                          re.findall(r"^\s*(?:image|container|services):.*", commands(text), flags=re.M)]
-            problems += [f"{name}: floating version: {line.strip()}" for line in
-                         re.findall(r"^\s*(?:runs-on:(?! ubuntu-\d+\.\d+$)|[\w-]+-version:(?! \"\d)).*",
-                                    commands(text), flags=re.M)]
+            problems += [f"{name}: floating version: {line}" for line in floating_versions(text)]
     checks = joined((root / CHECKS).read_text(encoding="utf-8"))
     audited = " ".join(re.findall(r'^\s*"\$RUNNER_TEMP/audit/bin/pip-audit" --strict((?: -r \S+)+)$',
                                   checks, flags=re.M)).split()

@@ -67,6 +67,11 @@ class WeakenedPipelineTests(unittest.TestCase):
             (pc.CHECKS, "compliance-reporter/requirements.txt\n\n", "compliance-reporter/requirements.txt || echo\n\n", "CI doesn't"),
             (pc.CHECKS, 'node-version: "22"', 'node-version: "latest"', "floating version"),
             (pc.CHECKS, "runs-on: ubuntu-24.04", "runs-on: ubuntu-latest", "floating version"),
+            (pc.CHECKS, "opa/releases/download/v${OPA_VERSION}/", "opa/releases/latest/download/", "floating version"),
+            (pc.CHECKS, 'OPA_VERSION: "1.18.2"', 'OPA_VERSION: "latest"', "floating version"),
+            (pc.CHECKS, 'OPA_VERSION: "1.18.2"', 'OTHER: "1.18.2"', "floating version"),
+            (pc.CHECKS, "          opa version", "          OPA_VERSION=edge", "floating version"),
+            (pc.CHECKS, "refs/tags/1.6.2/", "refs/heads/master/", "floating version"),
             (DEV, "==", ">=", "no fixed version"),
             (LOCK, '"integrity": "sha512-', '"integrity": "', "no checksum"),
             (LOCK, "https://registry.npmjs.org/", "https://example.com/", "npm registry"),
@@ -183,6 +188,15 @@ class SearchTests(unittest.TestCase):
                      "pip install -r a.txt ruff", "npx x", "sudo apt-get install -y jq", "docker run alpine", "go install x@latest"):
             with self.subTest(line=line):
                 self.assertEqual(1, len(pc.unpinned_installs(line)))
+
+    def test_a_download_address_needs_a_full_version(self):
+        env = 'X_VERSION: "1.2"\n'
+        for part, count in (("v1.2.3", 0), ("${X_VERSION}", 0), ("v${X_VERSION}", 0), ("v1", 1), ("latest", 1), ("main", 1),
+                            ("${OTHER_VERSION}", 1), ("$(date)", 1)):
+            with self.subTest(part=part):
+                self.assertEqual(count, len(pc.floating_versions(f"{env}curl https://example.com/{part}/x -o x")))
+        self.assertEqual(1, len(pc.floating_versions(env + 'curl "$url" -o x')))
+        self.assertEqual(1, len(pc.floating_versions(env + "curl https://example.com/tool-v1.2.3 -o x")))
 
     def test_download_search_needs_a_checksum_test_of_the_same_file(self):
         good = 'curl -L \\\n  "https://example.com/${a}" -o "$a"\nprintf \'%s  %s\\n\' "$SUM" "$a" | sha256sum --check\n'
