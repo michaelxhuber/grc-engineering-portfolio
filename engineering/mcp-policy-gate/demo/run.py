@@ -17,6 +17,8 @@ from .evidence import assessment_results
 
 DEPLOY = "deploy_release"
 RELEASE = {"version": "v1", "target": "staging"}
+OPA_LIMIT = "30"  # Seconds. The proxy's default of one second fails the demo on a slow start of OPA.
+REPLY_LIMIT = 60
 
 
 def exercise(out, human, expected, dispatched):
@@ -25,7 +27,7 @@ def exercise(out, human, expected, dispatched):
     audit, log = out / "audit.jsonl", out / "dispatch.jsonl"
     command = [sys.executable, "-B", "-m", "proxy.server", human, "release-agent", audit,
                sys.executable, "-B", "demo/mock_corp_mcp.py", log]
-    with subprocess.Popen(command, cwd=GATE, env=dict(os.environ, MCP_APPROVAL_KEY=key.hex()),
+    with subprocess.Popen(command, cwd=GATE, env=dict(os.environ, MCP_APPROVAL_KEY=key.hex(), MCP_OPA_TIMEOUT_SECONDS=OPA_LIMIT),
                           stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as proc:
         def rpc(method, **params):
             msg = dict(jsonrpc="2.0", method=method, params=params)
@@ -34,7 +36,7 @@ def exercise(out, human, expected, dispatched):
                 return
             msg["id"] = next(ids)
             print(json.dumps(msg), file=proc.stdin, flush=True)
-            if not select.select([proc.stdout], [], [], 3)[0]:
+            if not select.select([proc.stdout], [], [], REPLY_LIMIT)[0]:
                 proc.kill()
                 raise TimeoutError(f"No reply to {method}")
             reply = json.loads(proc.stdout.readline())
@@ -83,7 +85,7 @@ def exercise(out, human, expected, dispatched):
             check("argument swap", DEPLOY, dict(RELEASE, target="production"), "deny", "INVALID_APPROVAL", token)
             check("approved release", DEPLOY, RELEASE, "allow", token=token)
             check("replay", DEPLOY, RELEASE, "deny", "INVALID_APPROVAL", token)
-        extra, _ = proc.communicate(timeout=5)
+        extra, _ = proc.communicate(timeout=REPLY_LIMIT)
         if extra or proc.returncode:
             raise RuntimeError("proxy failed")
 
