@@ -1775,7 +1775,7 @@
       "title": "Information backup",
       "template": "isms-templates/information-backup-verification.md",
       "script": {
-        "checks_now": "Whether the backup job succeeded, or the age, size and format of the newest archive, and whether the last restore drill on another machine found usable data",
+        "checks_now": "Whether the backup job succeeded, or the age, size and format of the newest archive, and, if a restore drill is set up, whether the last one found usable data on another machine",
         "planned": null,
         "waits_for_real_system": false,
         "not_proven": "That everything important is in the backup, that a whole system or site can be recovered, or that this happens within the recovery time objective"

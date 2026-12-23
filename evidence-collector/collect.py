@@ -934,9 +934,12 @@ def restore_drill():
         return False, False, "the last restore drill failed"
     when, saved = (_parse_systemd_ts(str(data.get(key, ""))) for key in ("generated_at", "backup_time"))
     numbers = [data.get(key) for key in ("files", "bytes", "databases", "restore_seconds")]
-    if when is None or saved is None or saved > when or in_future(when) \
-            or not all(type(n) is int and n >= 0 for n in numbers) or not numbers[0]:
+    if when is None or saved is None or in_future(when) or in_future(saved) \
+            or not all(type(n) is int and n >= 0 for n in numbers) or not all(numbers[:2]):
         return False, False, "restore drill stamp incomplete or implausible"
+    # The plan of the drill sets its own limit, so a mistake there must not let an old backup count.
+    if not -FUTURE_TOLERANCE_HOURS <= (when - saved).total_seconds() / 3600 <= BACKUP_MAX_HOURS:
+        return False, False, "the last restore drill used a backup that was too old"
     current = fresh(when, RESTORE_STAMP_MAX_DAYS * 24)
     return True, current, (f"restore drill {max(0.0, age_h(when)) / 24:.0f} days ago: {numbers[0]} files and "
                            f"{numbers[2]} databases usable, data restored in {numbers[3]} seconds"

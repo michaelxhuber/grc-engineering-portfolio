@@ -31,7 +31,7 @@ def example_data(folder):
     path = folder / "tmp/stage-x1/app.sqlite3"
     path.parent.mkdir(parents=True)
     with contextlib.closing(sqlite3.connect(path)) as connection:
-        connection.execute("CREATE TABLE orders (id INTEGER)")
+        connection.execute("CREATE TABLE orders (id INTEGER UNIQUE)")
         connection.executemany("INSERT INTO orders VALUES (?)", [(1,), (2,)])
         connection.commit()
 
@@ -42,16 +42,18 @@ class ExampleRestic:
     def __init__(self, source):
         self.source = source
         self.commands = []
+        self.options = []
         self.failing = None
         self.damage = None
         self.snapshots = [
-            {"time": "2026-01-13T04:00:00.5Z", "id": "old", "hostname": "example-server"},
-            {"time": "2026-01-15T05:00:00.123456789+01:00", "id": "new", "hostname": "example-server"}]
+            {"time": "2026-01-15T05:00:00.123456789+01:00", "id": "new", "hostname": "example-server"},
+            {"time": "2026-01-13T04:00:00.5Z", "id": "old", "hostname": "example-server"}]
 
-    def run(self, cmd, **_):
+    def run(self, cmd, **options):
         assert cmd[:3] == ["restic", "--no-lock", "--cache-dir"], cmd
         name, *rest = cmd[4:]
         self.commands.append(name)
+        self.options.append(options)
         if name == self.failing:
             return subprocess.CompletedProcess(cmd, 1, "", "failed")
         answer = ""
@@ -83,7 +85,8 @@ class DrillTests(unittest.TestCase):
         self.work.mkdir()
         example_data(self.dir / "source")
         self.restic = ExampleRestic(self.dir / "source")
-        self.addCleanup(signal.signal, signal.SIGTERM, signal.getsignal(signal.SIGTERM))
+        for number in restore_drill.STOP_SIGNALS:
+            self.addCleanup(signal.signal, number, signal.getsignal(number))
         for change in (patch.multiple(collect, NOW=NOW, run=self.restic.run),
                        patch.object(restore_drill.socket, "gethostname", return_value="example-laptop.local")):
             change.start()
@@ -125,10 +128,12 @@ class DrillTests(unittest.TestCase):
         def change(name, action):
             return lambda target: action(target / name)
 
-        def corrupt(path):  # the same size, so only the database check can see it
+        def corrupt(path):  # the rows stay readable, so only the integrity check can see it
             data = bytearray(path.read_bytes())
-            data[4096:4200] = b"\xff" * 104
+            data[-1] ^= 3  # the last page is the index
             path.write_bytes(data)
+            with contextlib.closing(sqlite3.connect(path)) as connection:
+                self.assertEqual((2,), connection.execute("SELECT count(*) FROM orders NOT INDEXED").fetchone())
 
         def link(path):
             path.unlink()
@@ -137,7 +142,7 @@ class DrillTests(unittest.TestCase):
         cases = {"missing file": ("1 files are missing", change("srv/notes/a b.md", Path.unlink)),
                  "shorter file": ("1 files are missing", change("srv/notes/a b.md", lambda path: path.write_text("x"))),
                  "link instead of a file": ("1 files are missing", change("srv/notes/index.md", link)),
-                 "damaged database": ("Restore drill failed", change("tmp/stage-x1/app.sqlite3", corrupt))}
+                 "damaged database": ("app.sqlite3 is damaged", change("tmp/stage-x1/app.sqlite3", corrupt))}
         for label, (reason, damage) in cases.items():
             with self.subTest(label):
                 self.restic.damage = damage
@@ -162,8 +167,8 @@ class DrillTests(unittest.TestCase):
         self.assertNotIn("restore", self.restic.commands)
 
     def test_the_snapshot_must_be_recent_and_from_another_machine(self):
-        new = self.restic.snapshots[1]
-        for reason, rows in (("no snapshot", []), ("too old", self.restic.snapshots[:1]),
+        new, old = self.restic.snapshots
+        for reason, rows in (("no snapshot", []), ("too old", [old]),
                              ("too old", [{**new, "time": "2026-01-16T05:00:00Z"}]),
                              ("this machine made the backup", [{**new, "hostname": "Example-Laptop"}])):
             with self.subTest(reason):
@@ -181,12 +186,33 @@ class DrillTests(unittest.TestCase):
         self.assertEqual([], self.restic.commands)
 
     def test_a_stopped_drill_deletes_the_data_and_leaves_no_old_pass(self):
+        remove = shutil.rmtree
+        for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+            def stopped_again(folder, number=number):
+                os.kill(os.getpid(), number)
+                remove(folder)
+
+            with self.subTest(number):
+                self.restic.damage = None
+                self.assertEqual(0, self.drill()[0])
+                self.restic.damage = lambda _, number=number: os.kill(os.getpid(), number)
+                with self.assertRaises(SystemExit), patch.object(restore_drill.shutil, "rmtree", stopped_again):
+                    self.drill()
+                self.assertEqual([], list(self.work.iterdir()))
+                self.assertIs(False, json.loads((self.dir / "stamp.json").read_text(encoding="utf-8"))["ok"])
+
+    def test_a_closed_terminal_does_not_stop_a_drill_under_nohup(self):
+        signal.signal(signal.SIGHUP, signal.SIG_IGN)
+        self.restic.damage = lambda _: os.kill(os.getpid(), signal.SIGHUP)
         self.assertEqual(0, self.drill()[0])
-        self.restic.damage = lambda _: os.kill(os.getpid(), signal.SIGTERM)
-        with self.assertRaises(SystemExit):
-            self.drill()
-        self.assertEqual([], list(self.work.iterdir()))
-        self.assertIs(False, json.loads((self.dir / "stamp.json").read_text(encoding="utf-8"))["ok"])
+
+    def test_restic_sees_every_machine_asks_nothing_and_keeps_its_files_in_the_folder(self):
+        with patch.dict(os.environ, RESTIC_HOST="other-server"):
+            self.assertEqual(0, self.drill()[0])
+        for options in self.restic.options:
+            self.assertNotIn("RESTIC_HOST", options["env"])
+            self.assertEqual(self.work, Path(options["env"]["TMPDIR"]).parent)
+            self.assertEqual(subprocess.DEVNULL, options["stdin"])
 
     def test_closed_folders_can_be_checked_and_deleted(self):
         """Root ignores these rights, so only a run as a normal user can find this error."""
@@ -196,6 +222,29 @@ class DrillTests(unittest.TestCase):
 
         self.restic.damage = close
         self.assertEqual(0, self.drill()[0])
+        opened = []
+        real = restore_drill.open_folders
+
+        def record(folder):
+            opened.append(folder.name)
+            real(folder)
+
+        def stop_halfway(target):
+            close(target)
+            raise ValueError("stopped halfway")
+
+        self.restic.damage = stop_halfway
+        with patch.object(restore_drill, "open_folders", record):
+            self.check_failed("stopped halfway")
+        self.assertEqual(1, len(opened))  # as root, the data could be deleted without it
+
+    def test_a_link_in_the_backup_does_not_change_the_folder_behind_it(self):
+        outside = self.dir / "outside"
+        outside.mkdir()
+        outside.chmod(0o755)
+        self.restic.damage = lambda target: (target / "srv/link").symlink_to(outside)
+        self.assertEqual(0, self.drill()[0])
+        self.assertEqual(0o755, outside.stat().st_mode & 0o777)
 
     def test_data_that_cannot_be_deleted_fails_the_drill(self):
         remove = shutil.rmtree
@@ -261,6 +310,14 @@ class CollectorTests(unittest.TestCase):
         self.assertEqual("stale", self.status(generated_at=ago(24 * 92 + 1), backup_time=ago(24 * 92 + 8)))
         self.assertEqual("fail", self.status(generated_at=ago(24 * 92 + 1), ok=False))
 
+    def test_the_drill_must_have_used_a_recent_backup(self):
+        done = 24 * 30
+        self.assertEqual("pass", self.status(generated_at=ago(done), backup_time=ago(done + 36)))
+        self.assertEqual("fail", self.status(generated_at=ago(done), backup_time=ago(done + 37)))
+        # The clock of the server may be a little ahead. The drill accepts that, so the collector must, too.
+        self.assertEqual("pass", self.status(generated_at=ago(done), backup_time=ago(done - 0.2)))
+        self.assertEqual("fail", self.status(generated_at=ago(done), backup_time=ago(done - 0.3)))
+
     def test_a_good_drill_does_not_replace_the_daily_backup(self):
         with SyntheticHost() as host:
             host.write("backup.json", json.dumps({"ok": True, "completed_at": ago(40)}))
@@ -269,7 +326,7 @@ class CollectorTests(unittest.TestCase):
     def test_a_failed_or_damaged_stamp_fails(self):
         for change in ({"ok": False}, {"ok": "true"}, {"schema": 2}, {"schema": True}, {"generated_at": None},
                        {"generated_at": ago(-1)}, {"backup_time": None}, {"backup_time": ago(1)}, {"files": 0}, {"files": True},
-                       {"bytes": -1}, {"databases": None}, {"restore_seconds": "5"}):
+                       {"bytes": 0}, {"bytes": -1}, {"databases": None}, {"restore_seconds": "5"}):
             with self.subTest(change=change):
                 self.assertEqual("fail", self.status(**change))
         for text in (None, "", "{", "[]"):
@@ -278,6 +335,13 @@ class CollectorTests(unittest.TestCase):
                 if text is not None:
                     host.write("restore.json", text)
                 self.assertEqual("fail", host.statuses()["A.8.13"])
+
+    def test_a_link_to_a_good_stamp_fails(self):
+        with SyntheticHost() as host:
+            stamp = host.dir / "restore.json"
+            stamp.rename(host.dir / "other.json")
+            stamp.symlink_to(host.dir / "other.json")
+            self.assertEqual("fail", host.statuses()["A.8.13"])
 
     def test_without_a_drill_the_result_says_so(self):
         with SyntheticHost() as host, patch.object(collect, "RESTORE_STAMP", ""):

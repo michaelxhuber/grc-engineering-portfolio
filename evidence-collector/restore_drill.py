@@ -22,6 +22,7 @@ import signal
 import socket
 import sqlite3
 import stat
+import subprocess
 import sys
 import tempfile
 import time
@@ -32,6 +33,7 @@ import collect
 
 TIMEOUT = 4 * 3600  # seconds for one restic command
 FREE_SPACE = 1.1    # needed space compared with the size of the data
+STOP_SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
 NUMBERS = ("max_backup_age_hours", "max_restore_bytes", "min_files")
 
 
@@ -58,9 +60,13 @@ def read_plan(path):
     return plan
 
 
-def restic(cache, *args):
+def restic(folder, *args):
     """Run a restic command that only reads. Without its usual cache, all data must come from the repository."""
-    result = collect.run(["restic", "--no-lock", "--cache-dir", str(cache), *args], timeout=TIMEOUT)
+    env = {**os.environ, "TMPDIR": str(folder)}
+    env.pop("RESTIC_HOST", None)  # it would hide the snapshots of all other machines
+    # Without input, a missing password is an error and not a hidden question.
+    result = collect.run(["restic", "--no-lock", "--cache-dir", str(folder / "cache"), *args], timeout=TIMEOUT,
+                         env=env, stdin=subprocess.DEVNULL)
     if result.returncode:
         raise ValueError(f"restic {args[0]} failed with exit code {result.returncode}: {result.stderr.strip()}")
     return result.stdout
@@ -70,9 +76,9 @@ def machine(name):
     return name.split(".")[0].casefold()
 
 
-def newest_snapshot(cache, max_age_hours):
+def newest_snapshot(folder, max_age_hours):
     """(ID, time) of the newest snapshot. It must be recent and come from another machine."""
-    rows = json.loads(restic(cache, "snapshots", "--json"))
+    rows = json.loads(restic(folder, "snapshots", "--json"))
     if not rows:
         raise ValueError("the repository has no snapshot")
     # restic writes up to nine decimals, more than Python reads.
@@ -85,9 +91,9 @@ def newest_snapshot(cache, max_age_hours):
     return row["id"], when
 
 
-def files_in(cache, snapshot):
+def files_in(folder, snapshot):
     """{path: size} of every regular file in the snapshot."""
-    rows = [json.loads(line) for line in restic(cache, "ls", "--json", snapshot).splitlines() if line]
+    rows = [json.loads(line) for line in restic(folder, "ls", "--json", snapshot).splitlines() if line]
     return {row["path"]: row.get("size", 0) for row in rows if row.get("type") == "file"}
 
 
@@ -139,6 +145,7 @@ def check_content(expected, plan, target):
             raise ValueError(f"{len(found)} files match {database['path']}, expected one")
         path = target / found[0].lstrip("/")
         with contextlib.closing(sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True)) as connection:
+            connection.execute("PRAGMA temp_store = MEMORY")  # no copies of the data outside the folder
             if connection.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
                 raise ValueError(f"{database['path']} is damaged")
             table = database["table"].replace('"', '""')
@@ -151,19 +158,24 @@ def drill(plan, work):
     """Restore into a new folder below `work`, check the data and delete it. Returns the numbers for the stamp."""
     folder = Path(tempfile.mkdtemp(prefix="restore-drill-", dir=work))  # only this user can open it
     try:
-        cache, target = folder / "cache", folder / "data"
-        snapshot, when = newest_snapshot(cache, plan["max_backup_age_hours"])
-        expected = files_in(cache, snapshot)
+        target = folder / "data"
+        snapshot, when = newest_snapshot(folder, plan["max_backup_age_hours"])
+        expected = files_in(folder, snapshot)
         check_space(expected, plan, folder)
         start = time.monotonic()
-        restic(cache, "restore", snapshot, "--target", str(target), "--verify")
+        restic(folder, "restore", snapshot, "--target", str(target), "--verify")
         seconds = round(time.monotonic() - start)
         open_folders(target)
         compare(expected, target)
         check_content(expected, plan, target)
     finally:
-        open_folders(folder)  # again, because the restore may have stopped halfway
-        shutil.rmtree(folder)  # an error here fails the drill, because restored data would stay behind
+        handlers = {number: signal.signal(number, signal.SIG_IGN) for number in STOP_SIGNALS}
+        try:  # a second signal must not stop the deletion
+            open_folders(folder)  # again, because the restore may have stopped halfway
+            shutil.rmtree(folder)  # an error here fails the drill, because restored data would stay behind
+        finally:
+            for number, handler in handlers.items():
+                signal.signal(number, handler)
     return {"backup_time": when.isoformat(timespec="seconds"), "files": len(expected),
             "bytes": sum(expected.values()), "databases": len(plan["databases"]), "restore_seconds": seconds}
 
@@ -178,7 +190,9 @@ def main(argv=None):
     parser.add_argument("--stamp", required=True, metavar="FILE")
     parser.add_argument("--work-dir", metavar="FOLDER", help="where to restore, by default the folder for temporary files")
     args = parser.parse_args(argv)
-    signal.signal(signal.SIGTERM, stop)  # so that the restored data is deleted then, too
+    for number in STOP_SIGNALS:  # so that the restored data is deleted then, too
+        if signal.getsignal(number) != signal.SIG_IGN:  # nohup ignores a closed terminal on purpose
+            signal.signal(number, stop)
     stamp = {"schema": 1, "ok": False, "generated_at": collect.NOW.isoformat(timespec="seconds")}
     access_review.write_stamp(args.stamp, stamp)  # a drill that is stopped halfway must not leave an old pass
     try:

@@ -102,7 +102,7 @@ As a systemd service, set `NoNewPrivileges=yes` and `User=`, and pass the settin
 | `ISMS_BACKUP_TIMER` | not set | Its timer, which must be active |
 | `ISMS_BACKUP_DIR` | not set | Folder with backup archives. This takes precedence over the stamp. Configured service and timer checks still apply. |
 | `ISMS_BACKUP_GLOB` | `*.age` | File names of the archives |
-| `ISMS_BACKUP_MAX_HOURS` | `36` | Highest age of the newest backup |
+| `ISMS_BACKUP_MAX_HOURS` | `36` | Highest age of the newest backup, also at the time of a restore drill |
 | `ISMS_BACKUP_MIN_BYTES` | `1048576` | Smallest plausible archive |
 | `ISMS_RESTORE_STAMP` | not set | Result of the last restore drill, written by `restore_drill.py` on another machine |
 | `ISMS_RESTORE_STAMP_MAX_DAYS` | `92` | Highest age of that drill |

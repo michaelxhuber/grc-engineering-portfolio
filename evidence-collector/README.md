@@ -2,7 +2,7 @@
 
 A standard-library Python collector that checks parts of 16 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
 
-The 221 collector tests use fixtures. Running them requires no access to the systems being assessed.
+The 226 collector tests use fixtures. Running them requires no access to the systems being assessed.
 
 The collector needs Linux and the Python version named in the [configuration guide](CONFIGURATION.md), which lists every setting and what each check needs. The [sample](sample/) shows its output for an invented host.
 
@@ -127,11 +127,11 @@ The drill passes only if all of this is true:
 - The data fits the size limit and the free disk space. The script checks this before it restores anything.
 - `restic` confirms the contents of all restored files, and every file of the snapshot is there with its size.
 - The named files aren't empty. Each SQLite database opens, passes its integrity check and has enough rows.
-- The restored data is deleted again, also after an error.
+- The restored data is deleted again, also after an error or if you stop the drill.
 
-Copy only the stamp to the collector and set `ISMS_RESTORE_STAMP`. It holds counts and times, no names. The drill counts for 92 days and doesn't replace the limit of 36 hours for the daily backup. When only the drill is too old, the check is `stale`. Without the setting, A.8.13 judges only the backup job, and the detail line says that no drill is configured.
+Copy only the stamp to the collector and set `ISMS_RESTORE_STAMP`. It holds counts and times, no names. The drill counts for 92 days if its backup was no older than `ISMS_BACKUP_MAX_HOURS` at that time. It doesn't replace the limit of 36 hours for the daily backup. When only the drill is too old, the check is `stale`. Without the setting, A.8.13 judges only the backup job, and the detail line says that no drill is configured.
 
-The measured time covers only the restore of the data. It doesn't prove a recovery time objective, because a full recovery also needs a new system. The drill can't tell whether everything important is in the backup. It compares machine names, so a renamed copy of the same machine would count as another one. A disk that ignores upper and lower case in names, as on most Macs, fails the drill if two files in one folder differ only in that. The stamp isn't signed.
+The measured time covers only the restore of the data. It doesn't prove a recovery time objective, because a full recovery also needs a new system. The drill can't tell whether everything important is in the backup. It compares machine names, so a renamed copy of the same machine would count as another one. A disk that ignores upper and lower case, as on most Macs, fails the drill if two different files in one folder have names that differ only in that. The drill also fails if `restic` can't restore something as a normal user. If the machine crashes during a drill, delete the folder `restore-drill-*` in the folder for temporary files yourself. The stamp isn't signed.
 
 **No malware scanner, by design.** For a small, single-purpose Linux server, I judged that a signature scanner adds too little detection to justify running it. A.8.7 therefore checks program integrity and unexpected privileged files. This detects signs of tampering, not malware itself, and covers the control only in part. If you run a scanner or EDR, use its coverage and alert reports as your main evidence for A.8.7.
 
