@@ -62,7 +62,7 @@
       "script": {
         "checks_now": null,
         "planned": "Compare role assignments with a list of forbidden pairs; flag self-approved changes",
-        "waits_for_real_system": false,
+        "waits_for_real_system": true,
         "not_proven": "Conflicts outside the listed systems, or two accounts used by one person"
       },
       "manual": {
@@ -259,7 +259,7 @@
       "script": {
         "checks_now": null,
         "planned": "Compare leavers with the asset register for devices that are still assigned",
-        "waits_for_real_system": false,
+        "waits_for_real_system": true,
         "not_proven": "That the device was physically returned, or that a missing record is noticed"
       },
       "manual": {
@@ -314,7 +314,7 @@
       "script": {
         "checks_now": null,
         "planned": "Whether files or cloud resources carry a valid label",
-        "waits_for_real_system": false,
+        "waits_for_real_system": true,
         "not_proven": "That the label fits the content; paper is not covered"
       },
       "manual": {
@@ -443,7 +443,7 @@
       "script": {
         "checks_now": "Active IAM access keys without use for 90 days",
         "planned": "Find leavers whose access is still active",
-        "waits_for_real_system": false,
+        "waits_for_real_system": true,
         "not_proven": "That the approval was sensible or that the remaining access is needed"
       },
       "manual": {
@@ -1050,7 +1050,7 @@
       "script": {
         "checks_now": null,
         "planned": "Join two separate exports, HR leavers and the account list, and compare each leaver with the account status and disable time",
-        "waits_for_real_system": false,
+        "waits_for_real_system": true,
         "not_proven": "Leavers that HR did not record, shared credentials, and duties that continue after leaving"
       },
       "manual": {
@@ -1170,7 +1170,7 @@
       "script": {
         "checks_now": null,
         "planned": "Compare badge permissions with current staff, and badge log entries with leavers",
-        "waits_for_real_system": false,
+        "waits_for_real_system": true,
         "not_proven": "Tailgating, lent badges and doors without a reader"
       },
       "manual": {
@@ -1705,7 +1705,7 @@
       "script": {
         "checks_now": null,
         "planned": "Whether any record in a named store is older than its retention limit",
-        "waits_for_real_system": false,
+        "waits_for_real_system": true,
         "not_proven": "Copies in backups, exports or other systems, and whether deleted data can be recovered"
       },
       "manual": {
@@ -1729,7 +1729,7 @@
       "script": {
         "checks_now": null,
         "planned": "Whether known production values appear in a masked dataset",
-        "waits_for_real_system": false,
+        "waits_for_real_system": true,
         "not_proven": "That people can't be re-identified by combining fields"
       },
       "manual": {
@@ -2257,7 +2257,7 @@
       "script": {
         "checks_now": null,
         "planned": "Whether known production values or personal data patterns appear in test data",
-        "waits_for_real_system": false,
+        "waits_for_real_system": true,
         "not_proven": "Personal data in a form that the patterns don't match"
       },
       "manual": {

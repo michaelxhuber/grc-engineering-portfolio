@@ -4,7 +4,7 @@ These tests cover the Annex A controls for which no control template has a fitti
 
 **The same rules apply to all four tests:**
 
-- **Sample size:** test every item if there are 25 or fewer. Test 10%, and at least 25 items, if there are 26 to 250. Test 25 items if there are more than 250.
+- **Sample size:** test every item if there are 25 or fewer, and 25 items if there are more than 25.
 - **Selection:** sort the population by its unique identifier and draw at random. Use the control ID and the test period as the seed, and record it, so that another tester gets the same sample.
 - **Cadence:** test at least once a year, and again after a material change.
 - **Tolerance:** one deviation in the sample leads to a root-cause analysis and a second sample of the same size. Two or more deviations across both samples mean that the control failed.

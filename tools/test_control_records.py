@@ -52,6 +52,7 @@ class ControlRecords(unittest.TestCase):
         for changed in (records[1:], records + records[-1:], [*records[:-1], {**records[-1], "control": "A.8.35"}], None):
             with self.subTest(count=len(changed or [])):
                 self.assertTrue(cr.check(ROOT, {"controls": changed}, TODAY))
+        self.assertTrue(cr.check(ROOT, [], TODAY))
 
     def test_every_record_states_what_the_script_leaves_open(self):
         for control in ("A.5.1", "A.8.13"):
@@ -70,6 +71,9 @@ class ControlRecords(unittest.TestCase):
             "steps must be null or a list": lambda r: r["manual"].update(steps=[1, 99]),
             "doesn't exist": lambda r: r["manual"].update(test="isms-templates/missing.md#test-procedure"),
             "has no numbered test procedure": lambda r: r["manual"].update(test="portfolio/control-tests.md#nothing"),
+            "doesn't belong to A.8.13": lambda r: r["manual"].update(
+                test="isms-templates/cabling-security-control.md#test-procedure"
+            ),
             "must have exactly these fields": lambda r: r["script"].update(result="effective"),
         }
         for message, change in cases.items():
@@ -77,6 +81,49 @@ class ControlRecords(unittest.TestCase):
                 self.setUp()
                 change(self.record())
                 self.assert_error(message)
+
+    def test_manual_test_must_belong_to_the_control(self):
+        for link in (
+            "isms-templates/cabling-security-control.md#test-procedure",
+            "portfolio/control-tests.md#a52-information-security-roles-and-responsibilities",
+            "./isms-templates/information-backup-verification.md#test-procedure",
+        ):
+            with self.subTest(link=link):
+                self.setUp()
+                self.record()["manual"]["test"] = link
+                self.assert_error("doesn't belong to A.8.13")
+
+    def test_manual_steps_rejects_booleans_floats_duplicates_and_unsorted_lists(self):
+        for bad_steps in ([True], [1.0], [1, 1], [3, 1], [[1]], []):
+            with self.subTest(steps=bad_steps):
+                self.setUp()
+                self.record()["manual"]["steps"] = bad_steps
+                self.assert_error("steps must be null or a list")
+
+    def test_section_and_test_steps_ignore_fences_and_subsections(self):
+        md = (
+            "# Title\n\n"
+            "```markdown\n"
+            "### Test Procedure\n"
+            "1. Fake step inside backtick fence\n"
+            "```\n\n"
+            "~~~md\n"
+            "### Test Procedure\n"
+            "2. Fake step inside tilde fence\n"
+            "~~~\n\n"
+            "### Test Procedure\n"
+            "1. First real step\n"
+            "```text\n"
+            "9. Numbered line inside example\n"
+            "```\n"
+            "2. Second real step\n\n"
+            "#### Notes\n"
+            "3. Footnote in subsection\n"
+        )
+        with tempfile.TemporaryDirectory() as folder:
+            tmp = Path(folder)
+            (tmp / "sample.md").write_text(md, encoding="utf-8")
+            self.assertEqual(cr.test_steps(tmp, "sample.md#test-procedure"), {1, 2})
 
     def test_a_current_check_needs_a_traceability_entry(self):
         self.record("A.5.1")["script"]["checks_now"] = "Whether the policy exists"
@@ -112,6 +159,23 @@ class ControlRecords(unittest.TestCase):
                 self.conclude("effective", **change)
                 self.assert_error(message)
 
+    def test_dates_require_strict_iso_format(self):
+        for bad_date in ("20270201", "2027-W05-1", "2027-02-01\n", "2027-02-30"):
+            with self.subTest(bad_date=bad_date):
+                self.setUp()
+                self.conclude("effective", date=bad_date)
+                self.assert_error("date that isn't in the future")
+                self.setUp()
+                self.conclude("not effective", result="failed")["follow_up"] = [{**ACTION, "due": bad_date}]
+                self.assert_error("valid due date")
+
+    def test_reason_must_be_text_or_null_for_other_statuses(self):
+        for bad_reason in ("", "   ", 123, ["x"]):
+            with self.subTest(reason=bad_reason):
+                self.setUp()
+                self.record()["conclusion"]["reason"] = bad_reason
+                self.assert_error("reason must be text or null")
+
     def test_test_is_valid_on_its_last_day(self):
         self.conclude("effective", date="2026-03-01")
         self.assert_valid()
@@ -136,7 +200,14 @@ class ControlRecords(unittest.TestCase):
         review = {"reviewer": "CISO", "date": "2027-02-20", "decision": "A restore test passed after the repair"}
         record["conclusion"]["review"] = {**review, "decision": ""}
         self.assert_error("the review needs")
+        record["conclusion"]["review"] = {**review, "date": "2027-01-31"}
+        self.assert_error("earlier than the manual test date")
         record["conclusion"]["review"] = review
+        self.assert_valid()
+        self.setUp()
+        record = self.conclude("needs review", date="2025-01-01")
+        record["conclusion"]["reason"] = "Live check failed"
+        record["conclusion"]["review"] = {**review, "date": "2025-06-01"}
         self.assert_valid()
 
     def findings(self, rows: list[dict], collected: str = "2027-03-01T03:00:00+00:00") -> list[str]:
@@ -145,10 +216,32 @@ class ControlRecords(unittest.TestCase):
     def test_register_reports_effective_controls_whose_live_check_does_not_pass(self):
         self.conclude("effective")
         self.assertEqual(self.findings([{"control": "A.8.13", "status": "pass"}]), [])
+        self.assertEqual(self.findings([{"control": "A.8.13", "status": "pass"}], "2027-03-01T03:00:00Z"), [])
         for rows in ([{"control": "A.8.13", "status": "fail"}], [{"control": "A.8.13", "status": "stale"}], []):
             with self.subTest(rows=rows):
                 self.assertEqual(len(self.findings(rows)), 1)
         self.assertEqual(len(self.findings([{"control": "A.8.13", "status": "pass"}], "2027-02-27T03:00:00+00:00")), 1)
+
+    def test_register_rejects_future_timestamps_malformed_rows_and_missing_second_live_check(self):
+        self.conclude("effective")
+        with self.assertRaisesRegex(ValueError, "in the future"):
+            self.findings([{"control": "A.8.13", "status": "pass"}], "2027-03-02T00:00:00+00:00")
+        for bad_register in (
+            [],
+            {"collected_at": "2027-03-01T03:00:00+00:00", "controls": "bad"},
+            {"collected_at": "2027-03-01T03:00:00+00:00", "controls": [{"control": "A.8.13", "status": None}]},
+            {"collected_at": "2027-03-01T03:00:00", "controls": []},
+        ):
+            with self.subTest(bad_register=bad_register), self.assertRaises(ValueError):
+                cr.register_findings(ROOT, self.data, bad_register, NOW)
+        two_live = {"A.8.13": [{"control_id": "A.8.13", "data_source": "live"},
+                               {"control_id": "A.8.13", "data_source": "live"}]}
+        with unittest.mock.patch.object(cr, "recorded_checks", return_value=two_live):
+            missing_one = self.findings([{"control": "A.8.13", "status": "pass"}])
+            self.assertEqual(len(missing_one), 1)
+            self.assertIn("missing", missing_one[0])
+            self.assertEqual(self.findings([{"control": "A.8.13", "status": "pass"},
+                                            {"control": "A.8.13", "status": "pass"}]), [])
 
     def test_register_never_changes_other_conclusions(self):
         self.assertEqual(self.findings([{"control": "A.8.13", "status": "fail"}]), [])
