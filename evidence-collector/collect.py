@@ -65,6 +65,8 @@ BACKUP_MIN_BYTES = int(ENV("ISMS_BACKUP_MIN_BYTES", "1048576"))
 BACKUP_UNIT = ENV("ISMS_BACKUP_UNIT", "")    # optional systemd backup service unit (A.8.13)
 BACKUP_TIMER = ENV("ISMS_BACKUP_TIMER", "")  # optional systemd backup timer unit (A.8.13)
 BACKUP_STAMP = ENV("ISMS_BACKUP_STAMP", "")  # optional JSON status stamp written on backup success (A.8.13)
+RESTORE_STAMP = ENV("ISMS_RESTORE_STAMP", "")  # optional JSON stamp of restore_drill.py (A.8.13)
+RESTORE_STAMP_MAX_DAYS = float(ENV("ISMS_RESTORE_STAMP_MAX_DAYS", "92"))
 DLP_REPOS = ENV("ISMS_DLP_REPOS", "")        # comma-separated owner/repo:workflow[:job] entries for CI secret scans (A.8.12)
 DLP_MAX_HOURS = float(ENV("ISMS_DLP_MAX_HOURS", "36"))
 HISTORY = ENV("ISMS_HISTORY", "1") == "1"  # append one line per real run to history.log
@@ -915,7 +917,44 @@ def _parse_systemd_ts(raw):
 AGE_HEADERS = (b"age-encryption.org/", b"-----BEGIN AGE ENCRYPTED FILE-----")
 
 
+def restore_drill():
+    """The last restore on another machine: (ok, current, detail). It has its own time limit."""
+    if not RESTORE_STAMP:
+        return True, True, "no restore drill configured"
+    path = Path(RESTORE_STAMP)
+    if path.is_symlink() or not path.is_file():
+        return False, False, "restore drill stamp missing or not a regular file"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False, False, "restore drill stamp unreadable or malformed"
+    if not isinstance(data, dict) or type(data.get("schema")) is not int or data["schema"] != 1:
+        return False, False, "restore drill stamp has an unknown format"
+    if data.get("ok") is not True:
+        return False, False, "the last restore drill failed"
+    when, saved = (_parse_systemd_ts(str(data.get(key, ""))) for key in ("generated_at", "backup_time"))
+    numbers = [data.get(key) for key in ("files", "bytes", "databases", "restore_seconds")]
+    if when is None or saved is None or in_future(when) or in_future(saved) \
+            or not all(type(n) is int and n >= 0 for n in numbers) or not all(numbers[:2]):
+        return False, False, "restore drill stamp incomplete or implausible"
+    # The plan of the drill sets its own limit, so a mistake there must not let an old backup count.
+    if not -FUTURE_TOLERANCE_HOURS <= (when - saved).total_seconds() / 3600 <= BACKUP_MAX_HOURS:
+        return False, False, "the last restore drill used a backup that was too old"
+    current = fresh(when, RESTORE_STAMP_MAX_DAYS * 24)
+    return True, current, (f"restore drill {max(0.0, age_h(when)) / 24:.0f} days ago: {numbers[0]} files and "
+                           f"{numbers[2]} databases usable, data restored in {numbers[3]} seconds"
+                           + ("" if current else not_fresh(when)))
+
+
 def backup():
+    """The newest backup and, if configured, the last restore drill (A.8.13)."""
+    ok, detail, when = newest_backup()
+    drill_ok, current, drill = restore_drill()
+    # A good drill that is only too old leaves no current evidence time, so collect() reports "stale".
+    return ok and drill_ok, f"{detail}; {drill}", when if current or not drill_ok else None
+
+
+def newest_backup():
     if BACKUP_UNIT and unit_property(BACKUP_UNIT, "LoadState") != "loaded":
         return False, "backup unit unknown to systemd or not readable", None
     timer_state = unit_property(BACKUP_TIMER, "ActiveState") if BACKUP_TIMER else ""

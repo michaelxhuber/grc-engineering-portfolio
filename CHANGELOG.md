@@ -15,6 +15,7 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 - The [example risk register](portfolio/risk-register.md) shows how risks lead to controls, with 16 invented risks for an invented company. It covers the acceptance limit, the scores before and after treatment, the decision, the chosen controls and one compensating control. The [Statement of Applicability](portfolio/soa.md) and the [process page](portfolio/controls.md) name for each of the 93 controls the risks it treats, or a law, a contract or a requirement of the management system.
 - [`tools/risk_register.py`](tools/risk_register.py) creates the page and the links. CI rejects a broken link, a treated risk without a control, a score that is higher after treatment, and a control without a reason.
 - The evidence collector compares the main ways to become root with an approved list for A.8.2, and the `sudo` rights for A.8.18. [`root_access_review.py`](evidence-collector/root_access_review.py) does the comparison as root and gives the collector only counts. Both checks fail until you set `ISMS_ROOT_ACCESS_STAMP`.
+- A restore drill for A.8.13. [`restore_drill.py`](evidence-collector/restore_drill.py) restores the newest `restic` snapshot on another machine, checks files and databases, and deletes the data again. If you set `ISMS_RESTORE_STAMP`, A.8.13 also needs a drill from the last 92 days.
 
 ### Changed
 - The OSCAL target ID for A.8.2 is now `A.8.2.collector-privileges-and-root-access`, because the check covers more than the collector process.

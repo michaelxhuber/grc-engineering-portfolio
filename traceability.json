@@ -93,9 +93,9 @@
     {
       "artefact_id": "ART-3AD06D7B",
       "control_id": "A.8.13",
-      "operation": "Backup job status or local archive freshness, without decryption or restore",
+      "operation": "Backup job status or local archive freshness, and the stamp of a restore drill on another machine if one is configured",
       "implementation": "evidence-collector/collect.py:backup",
-      "test": "evidence-collector/test_collect.py:test_stamp_and_unit_pass_and_survive_reboot_idle_unit",
+      "test": "evidence-collector/test_restore_drill.py:test_a_good_drill_passes_and_the_collector_accepts_the_stamp",
       "evidence_id": "A.8.13.backup-freshness",
       "coverage": "partial",
       "data_source": "live"

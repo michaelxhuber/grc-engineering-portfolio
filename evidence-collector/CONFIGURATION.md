@@ -33,7 +33,7 @@ As a systemd service, set `NoNewPrivileges=yes` and `User=`, and pass the settin
 | A.8.24 | Tailscale with at least one Serve endpoint. The check connects to each one. |
 | A.8.9 | `ISMS_CONFIG_REPO` with a CI workflow and your unit files in the repository |
 | A.8.16 | `ISMS_SYNC_METRICS`, or `ISMS_BRIDGE_LOG` with `ISMS_BRIDGE_UNIT` |
-| A.8.13 | One of `ISMS_BACKUP_STAMP`, `ISMS_BACKUP_UNIT` or `ISMS_BACKUP_DIR` |
+| A.8.13 | One of `ISMS_BACKUP_STAMP`, `ISMS_BACKUP_UNIT` or `ISMS_BACKUP_DIR`. `ISMS_RESTORE_STAMP` adds the restore drill. |
 | A.8.2 | The no-new-privileges flag, a user without administrator groups, and `ISMS_ROOT_ACCESS_STAMP` |
 | A.8.18 | `ISMS_ROOT_ACCESS_STAMP` |
 | A.8.15 | systemd-journald and the same source as A.8.16 |
@@ -102,8 +102,10 @@ As a systemd service, set `NoNewPrivileges=yes` and `User=`, and pass the settin
 | `ISMS_BACKUP_TIMER` | not set | Its timer, which must be active |
 | `ISMS_BACKUP_DIR` | not set | Folder with backup archives. This takes precedence over the stamp. Configured service and timer checks still apply. |
 | `ISMS_BACKUP_GLOB` | `*.age` | File names of the archives |
-| `ISMS_BACKUP_MAX_HOURS` | `36` | Highest age of the newest backup |
+| `ISMS_BACKUP_MAX_HOURS` | `36` | Highest age of the newest backup, also at the time of a restore drill |
 | `ISMS_BACKUP_MIN_BYTES` | `1048576` | Smallest plausible archive |
+| `ISMS_RESTORE_STAMP` | not set | Result of the last restore drill, written by `restore_drill.py` on another machine |
+| `ISMS_RESTORE_STAMP_MAX_DAYS` | `92` | Highest age of that drill |
 
 ### Host (A.8.2, A.8.18, A.8.5, A.8.7, A.8.8, A.8.20)
 
