@@ -62,6 +62,11 @@ class WeakenedPipelineTests(unittest.TestCase):
             (pc.CHECKS, f"            -r {DEV} \\\n            -r engineering", "            -r engineering", f"{DEV}: CI doesn't"),
             (pc.CHECKS, 'bin/pip-audit" --strict', 'bin/pip-audit"', f"{DEV}: CI doesn't"),
             (pc.CHECKS, "run: npm audit --ignore-scripts --audit-level=low", "run: npm audit || true", "npm lock file"),
+            (pc.CHECKS, 'bin/pip-audit" --strict', 'bin/pip-audit" --strict --ignore-vuln X', f"{DEV}: CI doesn't"),
+            (pc.CHECKS, '"$RUNNER_TEMP/audit/bin/pip-audit"', 'echo "$RUNNER_TEMP/audit/bin/pip-audit"', f"{DEV}: CI doesn't"),
+            (pc.CHECKS, "compliance-reporter/requirements.txt\n\n", "compliance-reporter/requirements.txt || echo\n\n", "CI doesn't"),
+            (pc.CHECKS, 'node-version: "22"', 'node-version: "latest"', "floating version"),
+            (pc.CHECKS, "runs-on: ubuntu-24.04", "runs-on: ubuntu-latest", "floating version"),
             (DEV, "==", ">=", "no fixed version"),
             (LOCK, '"integrity": "sha512-', '"integrity": "', "no checksum"),
             (LOCK, "https://registry.npmjs.org/", "https://example.com/", "npm registry"),
@@ -73,15 +78,37 @@ class WeakenedPipelineTests(unittest.TestCase):
                 self.assert_found(pc.pinned_supply_chain, name, old, new, problem)
 
     def test_a_weaker_test_run_fails(self):
-        suite = "python3 -B -m unittest discover -s evidence-collector -p 'test_*.py' -v"
+        suite = "python3 -B -m unittest discover -s engineering/oscal-control-lookup/tests -p 'test_*.py' -v"
+        lost = "Python tests in engineering/oscal-control-lookup/tests"
+        job = "    name: Static checks and collector coverage\n"
+        lab = f"{pc.POLICY_LAB}/scripts/run-foundation-checks.sh"
         cases = [
             (pc.CHECKS, "branches: [main]", "branches: [main]\n    paths: ['tools/**']", "triggers"),
             (pc.CHECKS, "\non:\n", "\n'on':\n", "triggers"),
             (pc.CHECKS, "  contents: read", "  contents: write", "read-only"),
-            (pc.CHECKS, "        run: scripts/lint.sh", "        continue-on-error: true\n        run: scripts/lint.sh", "ignores"),
-            (pc.CHECKS, suite, suite + " || true", "ignores"),
-            (pc.CHECKS, "        run: scripts/lint.sh", "        if: false\n        run: scripts/lint.sh", "skip a step"),
+            (pc.CHECKS, "        run: scripts/lint.sh", "        continue-on-error: true\n        run: scripts/lint.sh", "ignore a failure"),
+            (pc.CHECKS, suite, suite + " || true", "ignore a failure"),
+            (pc.CHECKS, "        run: scripts/lint.sh", "        if: false\n        run: scripts/lint.sh", "skip a job or a step"),
             (pc.CHECKS, "discover -s tools -p", "discover -s other -p", "Python tests in tools"),
+            # The command is still in the file, but it doesn't run or its result is lost.
+            (pc.CHECKS, suite, "echo " + suite, lost),
+            (pc.CHECKS, suite, "true # " + suite, lost),
+            (pc.CHECKS, suite, suite + " | cat", lost),
+            (pc.CHECKS, suite, suite + " &", lost),
+            (pc.CHECKS, suite, suite + "; true", lost),
+            (pc.CHECKS, suite, f"if false; then {suite}; fi", lost),
+            (pc.CHECKS, suite, f"if false; then\n          {suite}\n          fi", "skip a job or a step"),
+            (pc.CHECKS, suite, "exit 0\n          " + suite, "skip a job or a step"),
+            (pc.CHECKS, suite, "set +e\n          " + suite, "ignore a failure"),
+            (pc.CHECKS, "    steps:\n", "    defaults:\n      run:\n        shell: sh {0}\n    steps:\n", "ignore a failure"),
+            (pc.CHECKS, "        shell: bash\n", "        shell: bash {0}\n", "ignore a failure"),
+            (pc.CHECKS, "        run: scripts/lint.sh", "        'if': false\n        run: scripts/lint.sh", "in quotes"),
+            (pc.CHECKS, job, job + "    if: github.actor == 'x'\n", "skip a job or a step"),
+            (pc.CHECKS, job, job + "    permissions: write-all\n", "read-only"),
+            (pc.CHECKS, "    if: always()\n", "    if: always()\n    if: false\n", "skip a job or a step"),
+            (lab, 'opa test "${policy_dir}"', 'opa check "${policy_dir}"', "policies/terraform"),
+            (lab, 'project_dir}/policies/terraform"', 'project_dir}/agent/policies"', "policies/terraform"),
+            (pc.VERIFY_ALL, "discover -s tools", "discover -s other", "verify-all.sh: Python tests in tools"),
             (pc.VERIFY_ALL, "opa test engineering/compliance-pipeline/policies/", "opa test x/", "Rego tests in engineering"),
             (pc.CHECKS, "    if: always()\n", "", "after a failed job"),
             (pc.CHECKS, "    permissions: {}\n", "", "no permissions"),
@@ -141,7 +168,7 @@ class WeakenedPipelineTests(unittest.TestCase):
 
 class SearchTests(unittest.TestCase):
     def test_suite_search_finds_a_missing_suite(self):
-        line = "python3 -m unittest discover -s {} -p 'test_*.py'\n"
+        line = "python3 -B -m unittest discover -s {} -p 'test_*.py'\n"
         self.assertEqual({"b"}, pc.python_suites_missing(line.format("a") + "# " + line.format("b"), {"a", "b"}))
         self.assertEqual({"c"}, pc.rego_suites_missing("opa test a/ \\\n  b/x_test.rego \\\n  -v\n# opa test c\n", {"a", "b", "c"}))
 
@@ -150,8 +177,9 @@ class SearchTests(unittest.TestCase):
         for use in ("uses: actions/checkout@v7", f"uses: actions/checkout@{SHA}", "uses: docker://alpine", "'uses' : a/b@main"):
             with self.subTest(use=use):
                 self.assertEqual(1, len(pc.unpinned_actions(use)))
-        self.assertEqual([], pc.unpinned_installs('"$V/bin/pip" install --quiet -r requirements.txt\nnpm ci\n# npx x'))
-        for line in ("pip install ruff", '"$V/bin/pip" install --quiet regex', "pip3 install \\\n  ruff", "npm install x",
+        self.assertEqual([], pc.unpinned_installs('"$V/bin/pip" install --quiet -r requirements.txt\nnpm ci --ignore-scripts\n# npx x'))
+        self.assertEqual([], pc.unpinned_installs("name: Install pip and npm packages\nnpm audit --ignore-scripts"))
+        for line in ("pip install ruff", '"$V/bin/pip" install --quiet regex', "pip3 install \\\n  ruff", "npm install x", "npm add x", "npm --global install x", "npm ci", "yarn add x", "pip --quiet install ruff",
                      "pip install -r a.txt ruff", "npx x", "sudo apt-get install -y jq", "docker run alpine", "go install x@latest"):
             with self.subTest(line=line):
                 self.assertEqual(1, len(pc.unpinned_installs(line)))
@@ -165,6 +193,9 @@ class SearchTests(unittest.TestCase):
             "ignored result": good.replace("--check", "--check || echo"),
             "test in another step": good.replace("printf", "- name: Next\n  run: printf"),
             "test before the download": "sha256sum --check x.sha256\ncurl https://example.com/x -o x\n",
+            "a tool named like a checksum list": "curl https://example.com/x -o tool.sha256\nchmod +x tool.sha256\n",
+            "use before the test": good.replace("printf", "chmod +x $a\nprintf"),
+            "Python": "python3 -c 'import urllib.request as u; u.urlretrieve(\"https://example.com/x\", \"x\")'\n",
             "wget": "wget https://example.com/x\n",
         }
         for label, text in bad.items():

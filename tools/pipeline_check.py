@@ -4,7 +4,9 @@
 A.5.21: actions, tools and dependencies have a fixed version, and CI audits the dependencies for known advisories.
 A.8.25: every test suite runs in CI for each change to main, and the QA gate passes only after every job succeeded.
 
-The script reads workflow files, not GitHub's settings or past runs. Anything it can't find or read is a problem.
+The script reads workflow files and shell scripts, not GitHub's settings or past runs. It doesn't follow what Python
+scripts download. It looks for mistakes and known shortcuts, and can't recognize every deliberate trick. Anything it
+can't find or read is a problem.
 """
 from __future__ import annotations
 
@@ -13,6 +15,7 @@ import re
 import subprocess
 import sys
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,8 +36,8 @@ GATE_RULE = ("($req | length > 0) and (($req - keys) | length == 0) and (keys | 
              'and all(.[]; .result == "success")')
 GATE_COMMAND = f"""jq -e --argjson req "$REQUIRED_JOBS" '{GATE_RULE}' <<< "$RESULTS\""""
 # Installers that take the newest version unless told otherwise. The pipeline uses none of them.
-OTHER_INSTALLERS = (r"\b(?:npx|pipx|uvx|npm exec|uv (?:pip|tool|run)|go install|cargo install|gem install"
-                    r"|brew install|apt(?:-get)? (?:-\S+ )*install|docker (?:run|pull)|git clone|gh release download)\b")
+OTHER_INSTALLERS = (r"\b(?:npm (?!ci --ignore-scripts(?:\n|$)|ci before |audit )\S+|npx|yarn|pnpm|bunx?|pipx|uvx|conda install|uv (?:pip|tool|run)|go install|cargo install|gem install"
+                    r"|brew install|apt(?:-get)? (?:-\S+ )*install|docker (?:run|pull)|git clone|gh release download)(?!\S)")
 
 
 def tracked(root: Path, *patterns: str) -> list[str]:
@@ -54,14 +57,18 @@ def joined(text: str) -> str:
 
 
 def python_suites_missing(text: str, folders: set[str]) -> set[str]:
-    return folders - set(re.findall(r"discover -s (\S+) -p 'test_\*\.py'", commands(text)))
+    # Match the whole line. Text around the command, such as "echo", "|| true" or "&", can hide a failure.
+    python = r"(?:python3?|\"\$[\w/$-]+\")"
+    return folders - set(re.findall(rf"^\s*(?:run: )?{python} -B -m unittest discover -s (\S+) -p 'test_\*\.py'(?: -v)?$",
+                                    joined(text), flags=re.M))
 
 
-def rego_suites_missing(text: str, folders: set[str]) -> set[str]:
-    text = commands(text)
-    tested = " ".join(re.findall(r"opa test\b((?:[^\n]*\\\n)*[^\n]*)", text)).split()
-    if f"{POLICY_LAB}/scripts/run-foundation-checks.sh" in text:
-        tested.append(f"{POLICY_LAB}/policies/terraform")
+def rego_suites_missing(text: str, folders: set[str], lab_script: str = "") -> set[str]:
+    tested = " ".join(re.findall(r"^\s*(?:run: )?opa test ([\w./ -]+)$", joined(text), flags=re.M)).split()
+    if re.search(rf"^\s*(?:run: )?{POLICY_LAB}/scripts/run-foundation-checks\.sh$", joined(text), flags=re.M):
+        folder = re.search(r'^policy_dir="\$\{project_dir\}/([\w/-]+)"$', lab_script, flags=re.M)
+        if folder and re.search(r'^opa test "\$\{policy_dir\}" --fail-on-empty$', lab_script, flags=re.M):
+            tested.append(f"{POLICY_LAB}/{folder[1]}")
     covered = {arg.rstrip("/") if not arg.endswith(".rego") else str(Path(arg).parent) for arg in tested}
     return folders - covered
 
@@ -72,27 +79,33 @@ def unpinned_actions(text: str) -> list[str]:
 
 
 def unpinned_installs(text: str) -> list[str]:
-    text = joined(text)
-    installs = re.findall(r"(?:\bpip3?\"? install|\bnpm (?:install|i)\b)[^\n]*", text)
-    return [line for line in installs if not re.search(r"pip3?\"? install (?:--quiet )?-r \S+(?: -r \S+)*[\"']?(?: >&2)?$", line)
+    text = re.sub(r"^\s*(?:- )?name:.*", "", joined(text), flags=re.M)
+    installs = re.findall(r"\bpip3?\"? [^\n]*\binstall\b[^\n]*|\bpip3?\"? install\b[^\n]*", text)
+    return [line for line in installs
+            if not re.fullmatch(r"pip3?\"? install (?:--quiet )?-r [^\s\"]+(?: -r [^\s\"]+)*(?:\" >&2)?", line)
             ] + re.findall(OTHER_INSTALLERS + r"[^\n]*", text)
 
 
 def unverified_downloads(text: str) -> list[str]:
-    """Downloads without a later checksum test of the same file in the same step."""
+    """Downloads that no later line of the same step compares with a checksum, or that are used before that."""
     problems = []
     for step in re.split(r"^\s*- (?=name:|uses:|run:|&|\*)", joined(text), flags=re.M):
         lines = [re.sub(r"\$\{(\w+)\}", r"$\1", line).replace('"', "") for line in step.splitlines()]
         for number, line in enumerate(lines):
+            if re.search(r"\burllib|\burlretrieve\b|\brequests\.get\b", line):
+                problems.append(line.strip())
             if not re.search(r"\b(?:curl|wget)\s", line):
                 continue
             target = re.search(r"\s(?:-o|--output|-O)\s+([^\s|;&]+)\s*$", line)
-            if target and re.search(r"(?:\.sha256|checksums\.txt)$", target[1]):
-                continue  # the list of expected checksums
-            # "||" would let the step continue after a wrong checksum.
-            if not target or not any(re.search(r"\bsha256sum --check\b", later) and "||" not in later
-                                     and re.search(rf"(?<![\w$/.-]){re.escape(target[1])}(?![\w/-])", later)
-                                     for later in lines[number + 1:]):
+            verified = False
+            for later in lines[number + 1:] if target else []:
+                if not re.search(rf"(?<![\w$/.-]){re.escape(target[1])}(?![\w/-])", later):
+                    continue
+                # "||" would let the step continue after a wrong checksum.
+                verified = bool(re.search(r"\bsha256sum --check\b", later)) and "||" not in later
+                if verified or re.search(r"\b(?:chmod|mv|cp|install|tar|unzip|sudo|bash|sh|python3?)\s", later):
+                    break
+            if not verified:
                 problems.append(line.strip())
     return problems
 
@@ -120,10 +133,14 @@ def pinned_supply_chain(root: Path = ROOT) -> list[str]:
         problems += [f"{name}: install without a fixed version: {line}" for line in unpinned_installs(text)]
         problems += [f"{name}: download without a checksum test: {line}" for line in unverified_downloads(text)]
         if name in workflows:
-            problems += [f"{name}: container image: {line}" for line in
+            problems += [f"{name}: container image: {line.strip()}" for line in
                          re.findall(r"^\s*(?:image|container|services):.*", commands(text), flags=re.M)]
+            problems += [f"{name}: floating version: {line.strip()}" for line in
+                         re.findall(r"^\s*(?:runs-on:(?! ubuntu-\d+\.\d+$)|[\w-]+-version:(?! \"\d)).*",
+                                    commands(text), flags=re.M)]
     checks = joined((root / CHECKS).read_text(encoding="utf-8"))
-    audited = " ".join(re.findall(r'bin/pip-audit" --strict (.*)', checks)).split()
+    audited = " ".join(re.findall(r'^\s*"\$RUNNER_TEMP/audit/bin/pip-audit" --strict((?: -r \S+)+)$',
+                                  checks, flags=re.M)).split()
     requirements = tracked(root, "*requirements*.txt")
     if not requirements:
         problems.append("no Python requirements file found")
@@ -153,8 +170,9 @@ def required_tests(root: Path = ROOT) -> list[str]:
     if not (root / CHECKS).is_file():
         return [f"{CHECKS} is missing"]
     text = (root / CHECKS).read_text(encoding="utf-8")
+    lab_script = (root / POLICY_LAB / "scripts/run-foundation-checks.sh").read_text(encoding="utf-8")
     for label, patterns, find in (("Python", ("test_*.py", "**/test_*.py"), python_suites_missing),
-                                  ("Rego", ("*_test.rego",), rego_suites_missing)):
+                                  ("Rego", ("*_test.rego",), partial(rego_suites_missing, lab_script=lab_script))):
         folders = {str(Path(name).parent) for name in tracked(root, *patterns)}
         if not folders:
             problems.append(f"no {label} test suite found")
@@ -165,13 +183,18 @@ def required_tests(root: Path = ROOT) -> list[str]:
     triggers = text.partition("\non:\n")[2].partition("\npermissions:")[0]
     if [line.split("#", 1)[0].rstrip() for line in triggers.splitlines() if line.strip()] != TRIGGERS:
         problems.append(f"{CHECKS}: the triggers differ from the expected ones")
-    if "permissions:\n  contents: read\n\n" not in text:
-        problems.append(f"{CHECKS}: the workflow needs read-only permissions")
     active = commands(text)
-    if "continue-on-error" in active or re.search(r"\|\|\s*(?:true|:|exit 0)(?!\S)|\bset \+e", active):
-        problems.append(f"{CHECKS}: a step ignores failures")
-    skips = [line.strip() for line in re.findall(r"^ {6,}(?:- )?if:.*", active, flags=re.M)]
-    problems += [f"{CHECKS}: a condition can skip a step: {line}" for line in skips if line != "if: ${{ !cancelled() }}"]
+    if "permissions:\n  contents: read\n\n" not in text or len(re.findall(r"\bpermissions\b", active)) != 2:
+        problems.append(f"{CHECKS}: only the read-only permissions of the workflow and none for the gate are allowed")
+    if re.search(r"\bcontinue-on-error\b|\|\||\bset \+|^\s*defaults:|\bshell:(?! bash$)", active, flags=re.M):
+        problems.append(f"{CHECKS}: a step can ignore a failure")
+    # YAML accepts quoted keys. They would hide a setting from the other rules.
+    if re.search(r"""^\s*(?:- )?(["'])[\w-]+\1\s*:""", active, flags=re.M):
+        problems.append(f"{CHECKS}: a key is in quotes")
+    skips = [line.strip() for line in active.splitlines()
+             if re.match(r"\s*(?:- )?if\s*:|.*\bthen\b|(?:.*[;&]|\s*(?:run: )?)\s*exit\b", line)]
+    problems += [f"{CHECKS}: a condition can skip a job or a step: {line}" for line in skips
+                 if line not in ("if: ${{ !cancelled() }}", "if: always()")]
     return problems + gate_problems(active + "\n")
 
 

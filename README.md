@@ -113,7 +113,7 @@ gh release verify vX.Y.Z -R michaelxhuber/grc-engineering-portfolio
 gh release verify-asset vX.Y.Z path/to/file -R michaelxhuber/grc-engineering-portfolio
 ```
 
-The record shows that nobody changed the release after it was published. It doesn't show that the code is free of errors. GitHub's automatic source code archives can't be verified this way. Clone the tag instead and compare its commit with the one in the record.
+The record shows that nobody changed the tag or the files after the release was published. The title and the notes can still change. It doesn't show that the code is free of errors. GitHub's automatic source code archives can't be verified this way. Clone the tag instead and compare its commit with the one in the record.
 
 ## Terms and credits
 
