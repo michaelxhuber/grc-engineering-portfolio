@@ -155,7 +155,9 @@ class SyntheticHost:
                       "head": {"sha": "head1"}, "base": {"ref": "main", "repo": {"full_name": REPO}}}]]
         if resource.endswith("/reviews"):
             return [[{"state": "APPROVED", "commit_id": "head1", "submitted_at": ago(6),
-                      "user": {"id": 2, "type": "User"}}]]
+                      "user": {"id": 2, "type": "User", "login": "reviewer"}}]]
+        if resource.endswith("/collaborators/reviewer/permission"):
+            return {"permission": "write", "user": {"id": 2}}
         if resource.endswith("/git/ref/heads/main"):
             return {"object": {"sha": "merge1"}}
         if resource.endswith("/git/trees/merge1"):

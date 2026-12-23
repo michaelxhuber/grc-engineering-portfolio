@@ -220,14 +220,30 @@ def _merged_pull_request(sha):
     return matches[0] if len(matches) == 1 else None
 
 
-def _approved(pr):
+def _can_write(user, permissions):
+    """Whether the reviewer may write to the repository now. On a public one, anybody can submit an approval.
+
+    permissions keeps GitHub's answer for each login during one run, because a few reviewers approve most changes.
+    """
+    login = user["login"]
+    if not isinstance(login, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", login):
+        raise ValueError("invalid reviewer login")
+    if login.lower() not in permissions:
+        permissions[login.lower()] = gh_json(["api", f"repos/{CHANGE_REPO}/collaborators/{login}/permission"])
+    answer = permissions[login.lower()]
+    if answer["user"]["id"] != user["id"]:
+        raise ValueError("GitHub returned the permission of another account")
+    return answer["permission"] in ("admin", "write")  # GitHub reports maintain as write and triage as read
+
+
+def _approved(pr, permissions):
     """GitHub returns reviews chronologically. Keep each reviewer's latest decision."""
     author = pr["user"]["id"]
     head = pr["head"]["sha"]
     merged = ts(pr["merged_at"])
     if type(author) is not int or author <= 0 or not head or merged > NOW:
         return False
-    approvals = set()
+    approvals = {}
     for review in _github_rows(f"pulls/{pr['number']}/reviews"):
         state = review["state"]
         if state not in ("APPROVED", "CHANGES_REQUESTED", "DISMISSED"):
@@ -238,11 +254,11 @@ def _approved(pr):
         reviewer = user["id"]
         if type(reviewer) is not int or reviewer <= 0:
             return False
-        approvals.discard(reviewer)
+        approvals.pop(reviewer, None)
         if (state == "APPROVED" and user["type"] == "User"
                 and reviewer != author and review["commit_id"] == head):
-            approvals.add(reviewer)
-    return bool(approvals)
+            approvals[reviewer] = user
+    return any(_can_write(user, permissions) for user in approvals.values())
 
 
 def _is_pat_checks_forbidden(exc):
@@ -396,11 +412,12 @@ def change_management():
     unapproved = []
     owner_merged = 0
     fallback_state = {"actions_fallback": False}
+    permissions = {}
     for sha, _ in rows:
         pr = _merged_pull_request(sha)
         if not pr:
             unmatched += 1
-        elif _approved(pr):
+        elif _approved(pr, permissions):
             continue
         elif _owner_merged_after_green_checks(pr, fallback_state):
             owner_merged += 1
