@@ -86,6 +86,10 @@ APT_RUN_MAX_HOURS = float(ENV("ISMS_APT_RUN_MAX_HOURS", "26"))  # a daily update
 # Members of these groups can become root without sudo or a password, for example through a container.
 ADMIN_GROUPS = {"root", "sudo", "admin", "wheel", "docker", "lxd", "incus-admin", "disk"}
 PROC_STATUS = Path("/proc/self/status")  # privileges of the collector process (A.8.2)
+ROOT_ACCESS_STAMP = ENV("ISMS_ROOT_ACCESS_STAMP", "")  # JSON stamp of root_access_review.py (A.8.2, A.8.18)
+ROOT_ACCESS_STAMP_MAX_HOURS = float(ENV("ISMS_ROOT_ACCESS_STAMP_MAX_HOURS", "26"))
+ROOT_ACCESS_PARTS = {"root_accounts": "accounts with user ID 0", "admin_group_members": "members of administrator groups",
+                     "root_ssh_keys": "SSH keys of root", "root_jobs": "scheduled root jobs", "sudo_rights": "sudo rights"}
 SAVE_STATE = True  # False with --check: collect and print, write no state file
 DPKG_VERIFY_HOURS = float(ENV("ISMS_DPKG_VERIFY_HOURS", "24"))  # rerun dpkg --verify at most this often
 NPM_GLOBAL = ENV("ISMS_NPM_GLOBAL", "1") == "1"   # also check globally installed npm packages against OSV
@@ -451,36 +455,47 @@ def change_management():
     return not (unmatched or unapproved or audit_failures), detail, rows[0][1] if rows else None
 
 
-def access_review(repo):
-    """The owner's access review: (ok, current, detail). A missing, malformed or failed stamp isn't ok."""
-    if not ACCESS_STAMP:
-        return False, False, "access review not configured (ISMS_ACCESS_STAMP)"
-    path = Path(ACCESS_STAMP)
+def read_review(stamp, setting, label, parts, max_hours, shown=None, repo=None):
+    """The stamp of a review against an approved list: (ok, current, detail).
+
+    A missing, malformed or failed stamp isn't ok. `shown` limits the judgement to some of the parts."""
+    if not stamp:
+        return False, False, f"{label} not configured ({setting})"
+    path = Path(stamp)
     if path.is_symlink() or not path.is_file():
-        return False, False, "access review stamp missing or not a regular file"
+        return False, False, f"{label} stamp missing or not a regular file"
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return False, False, "access review stamp unreadable or malformed"
+        return False, False, f"{label} stamp unreadable or malformed"
     if not isinstance(data, dict) or data.get("schema") != 1:
-        return False, False, "access review stamp has an unknown format"
-    if str(data.get("repository", "")).lower() != repo.lower():
-        return False, False, "access review stamp belongs to another repository"
+        return False, False, f"{label} stamp has an unknown format"
+    if repo is not None and str(data.get("repository", "")).lower() != repo.lower():
+        return False, False, f"{label} stamp belongs to another repository"
     when = _parse_systemd_ts(str(data.get("generated_at", "")))
     if when is None:
-        return False, False, "access review stamp has no valid generated_at time"
-    parts = {"collaborators": "collaborators", "invitations": "open invitations", "deploy_keys": "deploy keys",
-             "bypass_actors": "bypass actors"}
+        return False, False, f"{label} stamp has no valid generated_at time"
     counts, differences = data.get("counts"), data.get("differences")
     if not all(isinstance(d, dict) and set(d) == set(parts) and all(type(n) is int and n >= 0 for n in d.values())
                for d in (counts, differences)):
-        return False, False, "access review did not finish"
-    current = fresh(when, ACCESS_STAMP_MAX_DAYS * 24)
-    different = sum(differences.values())
-    detail = (f"access review {max(0.0, age_h(when)) / 24:.0f} days ago: "
-              + ", ".join(f"{counts[key]} {name}" for key, name in parts.items())
+        return False, False, f"{label} did not finish"
+    if data.get("ok") is not (not any(differences.values())):
+        return False, False, f"{label} stamp contradicts itself"
+    shown = shown or tuple(parts)
+    current = fresh(when, max_hours)
+    different = sum(differences[key] for key in shown)
+    age = max(0.0, age_h(when))
+    detail = (f"{label} {f'{age / 24:.0f} days' if age >= 48 else f'{age:.0f} hours'} ago: "
+              + ", ".join(f"{counts[key]} {parts[key]}" for key in shown)
               + f"; {different} differences from the approved list" + ("" if current else not_fresh(when)))
-    return data.get("ok") is True and not different and not in_future(when), current, detail
+    return not different and not in_future(when), current, detail
+
+
+def access_review(repo):
+    """The owner's access review of the source repository."""
+    parts = {"collaborators": "collaborators", "invitations": "open invitations", "deploy_keys": "deploy keys",
+             "bypass_actors": "bypass actors"}
+    return read_review(ACCESS_STAMP, "ISMS_ACCESS_STAMP", "access review", parts, ACCESS_STAMP_MAX_DAYS * 24, repo=repo)
 
 
 def source_code_access():
@@ -991,7 +1006,27 @@ def backup():
                    "ISMS_BACKUP_UNIT)"), None
 
 
+def root_access_review(*shown):
+    """The last comparison of the ways to become root with the approved list."""
+    return read_review(ROOT_ACCESS_STAMP, "ISMS_ROOT_ACCESS_STAMP", "root access review", ROOT_ACCESS_PARTS,
+                       ROOT_ACCESS_STAMP_MAX_HOURS, shown)
+
+
+def privileged_utilities():
+    """Which accounts may run tools through sudo, compared with the approved list (A.8.18)."""
+    ok, current, detail = root_access_review("sudo_rights")
+    return ok, detail, NOW if current else None
+
+
 def privileged_access():
+    """The collector's own process and the review of all ways to become root (A.8.2)."""
+    process_ok, process = collector_privileges()
+    ok, current, review = root_access_review()
+    # A clean review that is only too old has no current evidence time, so collect() reports "stale".
+    return process_ok and ok, f"{process}; {review}", NOW if current else None
+
+
+def collector_privileges():
     """Judge the collector's own process. `sudo -n true` proves nothing here: with no-new-privileges set,
     sudo refuses even a user who may run everything without a password."""
     fields = dict(line.split(":", 1) for line in PROC_STATUS.read_text().splitlines() if ":" in line)
@@ -1012,7 +1047,7 @@ def privileged_access():
     return (nnp and not root and not capabilities and not admin,
             f"collector process: no-new-privileges {'set' if nnp else 'NOT set'}; "
             f"{'RUNS AS ROOT' if root else 'not root'}; capabilities {'PRESENT' if capabilities else 'none'}; "
-            f"administrator groups: {', '.join(admin) or 'none'}", NOW)
+            f"administrator groups: {', '.join(admin) or 'none'}")
 
 
 def logging_control():
@@ -1598,6 +1633,7 @@ CONTROLS = [
     ("A.8.16", "Monitoring activities", monitoring, 1, "Anomalous Activity Monitoring Control"),
     ("A.8.13", "Information backup", backup, 24 * 7, "Information Backup Verification"),
     ("A.8.2", "Privileged access rights", privileged_access, 24, "Privileged Access Rights Management"),
+    ("A.8.18", "Use of privileged utility programs", privileged_utilities, 24, "Privileged Utility Program Management"),
     ("A.8.15", "Logging", logging_control, 1, "Logging Management"),
     ("A.8.5", "Secure authentication", secure_authentication, 24, "Secure Authentication Control"),
     ("A.8.8", "Management of technical vulnerabilities", vulnerabilities, 48, "Vulnerability Management Control"),

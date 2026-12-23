@@ -17,7 +17,7 @@ import oscal
 
 
 def _sample_register(collected_at="2026-12-04T09:30:00+00:00"):
-    """Build a realistic 15-control register matching collect.CONTROLS with pass, fail, and stale rows."""
+    """Build a realistic 16-control register matching collect.CONTROLS with pass, fail, and stale rows."""
     controls = []
     for idx, (cid, name, _fn, window_h, template) in enumerate(collect.CONTROLS):
         if idx == 0:
@@ -47,7 +47,7 @@ def _sample_register(collected_at="2026-12-04T09:30:00+00:00"):
 
 
 class OscalAssessmentResultsTests(unittest.TestCase):
-    def test_all_15_collector_controls_have_explicit_method_mappings(self):
+    def test_all_16_collector_controls_have_explicit_method_mappings(self):
         control_ids = {cid for cid, *_ in collect.CONTROLS}
         self.assertEqual(control_ids, set(oscal.CONTROL_METHODS.keys()))
         for cid, methods in oscal.CONTROL_METHODS.items():

@@ -57,7 +57,8 @@ CONTROL_METHODS: dict[str, list[str]] = {
     "A.8.9": ["EXAMINE"],             # Config repo CI + installed systemd unit parity
     "A.8.16": ["EXAMINE"],            # Sync client metrics & systemd state inspection
     "A.8.13": ["EXAMINE", "TEST"],    # Backup status stamp + unit/timer verification
-    "A.8.2": ["EXAMINE", "TEST"],     # privileges of the collector process
+    "A.8.2": ["EXAMINE", "TEST"],     # privileges of the collector process + root access review stamp
+    "A.8.18": ["EXAMINE"],            # sudo rights in the root access review stamp
     "A.8.15": ["EXAMINE"],            # journald active check + Sync heartbeat inspection
     "A.8.5": ["EXAMINE"],             # sshd_config & Match block evaluation
     "A.8.8": ["EXAMINE", "TEST"],     # apt pending updates + OSV vulnerability batch query
@@ -77,7 +78,8 @@ CONTROL_OBJECTIVES: dict[str, tuple[str, str]] = {
     "A.8.9": ("tracked-systemd-units", "configuration repository CI and names of installed systemd units"),
     "A.8.16": ("sync-client-health", "health of the sync client"),
     "A.8.13": ("backup-freshness", "result and age of the newest backup"),
-    "A.8.2": ("collector-privileges", "privileges of the collector process"),
+    "A.8.2": ("collector-privileges-and-root-access", "privileges of the collector process and the review of root access"),
+    "A.8.18": ("sudo-rights", "sudo rights compared with an approved list"),
     "A.8.15": ("journal-and-heartbeat", "journal service and metric writer heartbeat"),
     "A.8.5": ("ssh-key-only-login", "SSH server login settings"),
     "A.8.8": ("updates-and-advisories", "pending security updates and package advisories"),

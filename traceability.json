@@ -103,10 +103,20 @@
     {
       "artefact_id": "ART-2AEF3F48",
       "control_id": "A.8.2",
-      "operation": "Privileges of the collector process: no-new-privileges, root, capabilities and administrator groups",
+      "operation": "Privileges of the collector process, and the stamp of a root review of the main ways to become root against an approved list",
       "implementation": "evidence-collector/collect.py:privileged_access",
       "test": "evidence-collector/test_fail_closed.py:test_each_source_of_privilege_fails",
-      "evidence_id": "A.8.2.collector-privileges",
+      "evidence_id": "A.8.2.collector-privileges-and-root-access",
+      "coverage": "partial",
+      "data_source": "live"
+    },
+    {
+      "artefact_id": "ART-1F6D9382",
+      "control_id": "A.8.18",
+      "operation": "Stamp of a root review of the sudo rights of every local account against an approved list",
+      "implementation": "evidence-collector/collect.py:privileged_utilities",
+      "test": "evidence-collector/test_root_access.py:test_a_sudo_difference_fails_both_checks_and_any_other_only_the_first",
+      "evidence_id": "A.8.18.sudo-rights",
       "coverage": "partial",
       "data_source": "live"
     },
