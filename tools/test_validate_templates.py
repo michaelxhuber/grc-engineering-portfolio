@@ -49,6 +49,37 @@ class TraceabilityValidationTests(unittest.TestCase):
             }
         return root, artefacts, trace
 
+    def test_malformed_mapping_lines_are_reported(self) -> None:
+        good = "- ISO 27002: 8.13, 8.14"
+        cases = {
+            "": "no framework mappings",
+            "- ISO 27002: ": "malformed",
+            "- ISO 27002: \n- SOC 2: CC6.1": "invalid ISO 27002",
+            "- ISO 27002: ,": "invalid ISO 27002",
+            "- ISO 27002: 8.13,": "invalid ISO 27002",
+            "- ISO 27002: 8.13, , 8.14": "invalid ISO 27002",
+            "- ISO 27002: 8.13, 8.13": "lists an ID twice",
+            "- ISO 27002: 8.13\n- ISO 27002: 8.14": "two framework mapping lines",
+        }
+        with tempfile.TemporaryDirectory() as td:
+            root = pathlib.Path(td)
+            for name in ("isms-templates", "portfolio"):
+                (root / name).mkdir()
+            source = (REPO_ROOT / "isms-templates" / "backup-policy.md").read_text(encoding="utf-8")
+            head, rest = source.split("\n## Framework mapping\n\n", 1)
+            body = rest.split("\n\n## Template\n", 1)[1]
+            words = ("malformed", "invalid ISO", "twice", "two framework", "no framework mappings")
+
+            def mapping_problems(block: str) -> list[str]:
+                (root / "isms-templates" / "backup-policy.md").write_text(
+                    f"{head}\n## Framework mapping\n\n{block}\n\n## Template\n{body}", encoding="utf-8")
+                return [p for p in vt.validate_templates(root) if any(word in p for word in words)]
+
+            self.assertEqual([], mapping_problems(good))
+            for block, expected in cases.items():
+                with self.subTest(block=block):
+                    self.assertTrue(any(expected in p for p in mapping_problems(block)), mapping_problems(block))
+
     def test_mutation_mismatched_clause_like_a829_to_a834_fails(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             root, artefacts, trace = self._stage_minimal_root(td)

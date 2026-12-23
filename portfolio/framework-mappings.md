@@ -23,7 +23,7 @@ You can also read the file directly:
 jq -r '.templates[] | select(.mappings["ISO 27002"] // [] | index("8.13")) | .path' portfolio/framework-mappings.json
 ```
 
-The templates list Annex A controls under `ISO 27002`. A lookup for `ISO 27001` and `A.8.13` finds them too.
+The templates list Annex A controls under `ISO 27002`. A lookup finds both ways of writing them, `ISO 27001` with `A.8.13` and `ISO 27002` with `8.13`.
 
 ## What the checks prove
 
@@ -32,7 +32,7 @@ The templates list Annex A controls under `ISO 27002`. A lookup for `ISO 27001` 
 | Framework | Source of the ID list |
 |---|---|
 | NIST CSF 2.0, NIST SP 800-37 Rev. 2 | NIST publications |
-| NIS2, GDPR | Official EU texts. GDPR IDs are checked to the article, and NIS2 IDs to the article or, for Articles 20, 21 and 23, to the paragraph. |
+| NIS2, GDPR | Official EU texts, down to paragraphs, points and sub-points |
 | PCI DSS v4.0.1 | PCI SSC standard |
 | SOC 2 | AICPA TSP section 100 |
 | ISO 22301:2019 | Published table of contents, to the third level. The 11 fourth-level references below 8.4.2, 8.4.3, 8.4.4 and 9.3.3 are not in it. |

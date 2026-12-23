@@ -11,7 +11,7 @@ This log records each implemented configuration change within the ISMS scope of 
 
 - ISO 27002: 8.9, 8.32, 8.15
 - CIS Controls v8: 4.1, 4.2
-- NIST CSF: DE.CM-09, PR.PS-01
+- NIST CSF: ID.RA-07, PR.PS-01
 - SOC 2: CC7.1, CC8.1
 
 ## Template

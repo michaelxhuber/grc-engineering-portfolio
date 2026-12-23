@@ -8,10 +8,10 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 - [`portfolio/framework-mappings.json`](portfolio/framework-mappings.json) holds the framework mappings of all 205 templates for scripts and AI agents. [`tools/framework_mappings.py`](tools/framework_mappings.py) searches it by framework ID or by template, and CI checks that it matches the templates. The [guide](portfolio/framework-mappings.md) explains both.
 
 ### Changed
-- `tools/validate_templates.py` and `check_adapted.py` now reject framework IDs that don't exist, such as NIS2 Article 99 or CIS safeguard 17.10. Before, they only checked the format. They also reject titles after ISO 42001 IDs, so write `A.6` instead of `A.6 AI system life cycle`.
+- `tools/validate_templates.py` and `check_adapted.py` now reject framework IDs that don't exist, such as NIS2 Article 99 or CIS safeguard 17.10. Before, they only checked the format. They also reject titles after ISO 42001 IDs, so write `A.6` instead of `A.6 AI system life cycle`. NIS2 and GDPR references are checked down to paragraphs and points. Empty mappings, stray commas, duplicate IDs and duplicate framework lines are errors, and `--allow-framework` can't switch off the ID check of a known framework.
 
 ### Fixed
-- Corrected the framework mapping of 51 templates. Every ID existed, but some didn't fit the text of the template. For example, eight templates about in-house development or access cited NIS2 Article 21(3), which is about suppliers. The capacity templates cited NIST CSF network monitoring instead of PR.IR-04, which covers capacity.
+- Corrected the framework mapping of 51 templates. Every ID existed, but some didn't fit the text of the template. For example, eight templates about in-house development or access cited NIS2 Article 21(3), which is about suppliers. The capacity templates lacked NIST CSF PR.IR-04, which covers capacity.
 - The Statement of Applicability now states 79 mapped control artefacts instead of 78, because Network Architecture Documentation Control gained an ISO 27002 mapping. A test compares the number with the mappings.
 - The GRC automation lab now cites ISO 22301 8.5 for continuity exercises, SOC 2 CC6.2 for access provisioning and CC6.3 for privileged access reviews.
 

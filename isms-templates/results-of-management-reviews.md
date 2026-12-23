@@ -12,7 +12,7 @@ This record contains the results of one management review of the organization un
 - ISO 27001: 9.3.1, 9.3.2, 9.3.3, 7.1, 10.1, 10.2
 - ISO 22301: 9.3.3
 - NIS2: Article 20(1)
-- NIST CSF: GV.OV
+- NIST CSF: GV.OV, GV.RR-03
 - SOC 2: CC1.2, CC4.1, CC4.2
 
 ## Template

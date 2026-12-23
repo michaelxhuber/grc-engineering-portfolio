@@ -10,7 +10,7 @@ This procedure implements IT Security Policy for the organization.
 ## Framework mapping
 
 - ISO 27002: 7.13, 8.13, 8.9, 7.14, 7.2
-- NIS2: Article 21(2)(d), Article 21(2)(e)
+- NIS2: Article 21(2)(c), Article 21(2)(d), Article 21(2)(e)
 - NIST CSF: PR.PS-03
 - SOC 2: A1.2
 

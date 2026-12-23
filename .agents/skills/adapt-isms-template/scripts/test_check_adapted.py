@@ -383,6 +383,25 @@ class CheckAdaptedTests(unittest.TestCase):
         iss_empty = check_adapted.check_file(empty_fw, self.root, {})
         self.assertTrue(any("empty Framework mapping section" in i for i in iss_empty), iss_empty)
 
+    def test_known_framework_in_other_case_and_untidy_id_lists_are_reported(self) -> None:
+        def issues(mapping: str) -> list[str]:
+            path = self._write(
+                "mapping.md",
+                f"# Policy\n\n## Framework mapping\n\n{mapping}\n\n## Scope\nAcme.\nAdapted from Michael Huber (CC BY 4.0)\n",
+            )
+            return check_adapted.check_file(path, self.root, {}, allow_frameworks={"iso 27001", "DORA"})
+
+        self.assertEqual([], issues("- ISO 27001: 5.3, 6.1\n- DORA: Article 6"))
+        for mapping, expected in (
+            ("- iso 27001: A.99.99", "write the framework 'iso 27001' as 'ISO 27001'"),
+            ("- ISO 27002: 8.13, , ", "stray comma"),
+            ("- ISO 27002: 8.13, 8.13", "lists an ID twice"),
+            ("- ISO 27002: 8.13\n- ISO 27002: 8.14", "two framework mapping lines"),
+            ("- DORA: Article 6,", "stray comma"),
+        ):
+            with self.subTest(mapping=mapping):
+                self.assertTrue(any(expected in issue for issue in issues(mapping)), issues(mapping))
+
     def test_attribution_requires_unnegated_licence_and_author_outside_code_fences(self) -> None:
         # Missing CC BY 4.0.
         p1 = self._write("no-lic.md", CLEAN_DOC.replace("CC BY 4.0", "Proprietary"))

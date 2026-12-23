@@ -12,7 +12,7 @@ This procedure implements the delivery and loading rules of ISO/IEC 27002 7.2 (p
 - ISO 27002: 7.4, 7.2, 5.9, 7.10
 - NIS2: Article 21(2)(i)
 - CIS Controls v8: 1.1, 1.2
-- NIST CSF: ID.AM-01, ID.RA-09, PR.AA-06
+- NIST CSF: ID.AM-01, ID.RA-09, PR.AA-06, PR.AT-02
 - SOC 2: CC6.4
 
 ## Template

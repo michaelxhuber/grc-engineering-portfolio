@@ -47,8 +47,12 @@ def read_template(path: Path) -> dict[str, object]:
     if not rest:
         raise ValueError(f"{path.name}: no framework mapping")
     meta = dict(re.findall(r"^- (Type|Requirement|PDCA phase|Artefact ID): (.+)$", head, re.M))
+    if missing := {"Type", "Artefact ID"} - set(meta):
+        raise ValueError(f"{path.name}: no {' and no '.join(sorted(missing))}")
     mappings: dict[str, list[str]] = {}
     for line in rest.split("\n\n## Template", 1)[0].splitlines():
+        if not line.startswith("- "):
+            raise ValueError(f"{path.name}: malformed framework mapping line {line!r}")
         framework, _, ids = line.removeprefix("- ").partition(": ")
         if framework in mappings:
             raise ValueError(f"{path.name}: {framework} has two lines")
@@ -58,6 +62,8 @@ def read_template(path: Path) -> dict[str, object]:
                 raise ValueError(f"{path.name}: {framework} {item!r} does not exist")
         if len(set(mappings[framework])) != len(mappings[framework]):
             raise ValueError(f"{path.name}: {framework} lists an ID twice")
+    if not mappings:
+        raise ValueError(f"{path.name}: no framework mapping")
     return {
         "artefact_id": meta["Artefact ID"],
         "title": text.splitlines()[0].removeprefix("# "),
@@ -107,6 +113,8 @@ def find(data: dict[str, object], framework: str, item: str) -> list[dict[str, o
     targets = [(framework, parts(item, framework))]
     if framework == "ISO 27001" and item.startswith("A."):  # the templates list Annex A controls under ISO 27002
         targets.append(("ISO 27002", parts(item.removeprefix("A."), "ISO 27002")))
+    elif framework == "ISO 27002":
+        targets.append(("ISO 27001", parts(f"A.{item}", "ISO 27001")))
     rows = []
     for row in data["templates"]:
         hits: list[tuple[int, str, str]] = []

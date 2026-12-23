@@ -38,8 +38,26 @@ def _numbered(spec: str) -> re.Pattern[str]:
     return re.compile(r"\A(?:" + "|".join(re.escape(i) for i in dict.fromkeys(ids)) + r")\Z")
 
 
-# The IDs that exist in each framework, without titles or text. NIS2 and GDPR are checked down to the article,
-# and NIS2 Articles 20, 21 and 23 also down to the paragraph.
+def _articles(count: int, spec: str) -> re.Pattern[str]:
+    """Match exactly the articles 1 to count and the parts in the spec.
+
+    `5:2` stands for 5(1) and 5(2), `5(1):f` for 5(1)(a) to 5(1)(f), and `23(4)(d):4i` for 23(4)(d)(i) to (iv).
+    """
+    ids = [str(n) for n in range(1, count + 1)]
+    for item in spec.split():
+        parent, _, last = item.partition(":")
+        if last.isdigit():
+            parts = [str(n) for n in range(1, int(last) + 1)]
+        elif last[0].isdigit():
+            parts = ["i", "ii", "iii", "iv", "v"][:int(last[:-1])]
+        else:
+            parts = [chr(n) for n in range(ord("a"), ord(last) + 1)]
+        ids += [f"{parent}({part})" for part in parts]
+    return re.compile(r"\AArticle (?:" + "|".join(re.escape(i) for i in ids) + r")\Z")
+
+
+# The IDs that exist in each framework, without titles or text. NIS2 and GDPR include paragraphs, points and the
+# numbered definitions in NIS2 Article 6 and GDPR Article 4.
 _ANNEX_A = r"5\.(?:[1-9]|[12]\d|3[0-7])|6\.[1-8]|7\.(?:[1-9]|1[0-4])|8\.(?:[1-9]|[12]\d|3[0-4])"
 DEFAULT_FRAMEWORK_PATTERNS: dict[str, re.Pattern[str]] = {
     # ISO/IEC 27001:2022, clauses and Annex A
@@ -59,10 +77,14 @@ DEFAULT_FRAMEWORK_PATTERNS: dict[str, re.Pattern[str]] = {
         + r"|\AA\.(?:[2-9]|10|2\.[2-4]|3\.[23]|4\.[2-6]|5\.[2-5]|6\.[12]|6\.1\.[23]|6\.2\.[2-8]|7\.[2-6]|8\.[2-5]|9\.[2-4]|10\.[2-4])\Z"
     ),
     # Directive (EU) 2022/2555
-    "NIS2": re.compile(
-        r"\AArticle (?:20(?:\([12]\))?|21(?:\([1-5]\))?|21\(2\)\([a-j]\)"
-        r"|23(?:\((?:[1-9]|1[01])\)|\(3\)\([ab]\)|\(4\)\([a-e]\))?"
-        r"|(?:[1-9]|1\d|22|2[4-9]|3\d|4[0-6])(?:\([1-9]\d?\)(?:\([a-z]\))?)?)\Z"
+    "NIS2": _articles(
+        46,
+        "1:2 1(2):d 2:14 2(2):f 2(2)(a):3i 2(2)(f):2i 2(5):b 3:6 3(1):g 3(4):d 3(5):b 4:3 4(2):b 6:41 6(1):c "
+        "6(20):b 6(35):d 7:4 7(1):h 7(2):j 8:6 9:5 9(4):f 10:10 11:5 11(1):f 11(3):h 11(5):c 12:2 12(1):c "
+        "12(2):c 13:6 14:9 14(4):s 15:6 15(3):p 15(3)(j):5i 16:7 16(3):e 18:3 18(1):e 19:9 19(1):f 20:2 21:5 "
+        "21(2):j 22:2 23:11 23(3):b 23(4):e 23(4)(d):4i 24:3 25:2 26:5 26(1):c 27:5 27(2):f 28:6 28(2):d 29:5 "
+        "29(1):b 30:2 30(1):b 31:4 32:10 32(2):g 32(4):i 32(5):b 32(7):h 32(7)(a):5i 33:6 33(2):f 33(4):h "
+        "34:8 35:3 37:2 37(1):c 38:6 39:3 41:2",
     ),
     # PCI DSS v4.0.1, without the appendices
     "PCI DSS": _numbered(
@@ -90,7 +112,19 @@ DEFAULT_FRAMEWORK_PATTERNS: dict[str, re.Pattern[str]] = {
         r"|P-(?:[1-9]|1[0-8])|C-[1-3]|S-[1-6]|I-[12]|A-[1-6]|R-[1-5]|M-[1-7])\Z"
     ),
     # Regulation (EU) 2016/679
-    "GDPR": re.compile(r"\AArticle (?:[1-9]|[1-9]\d)(?:\([1-9]\d?\)(?:\([a-z]\))?)?\Z"),
+    "GDPR": _articles(
+        99,
+        "1:3 2:4 2(2):d 3:3 3(2):b 4:26 4(16):b 4(22):c 4(23):b 5:2 5(1):f 6:4 6(1):f 6(3):b 6(4):e 7:4 8:3 "
+        "9:4 9(2):j 11:2 12:8 12(5):b 13:4 13(1):f 13(2):f 14:5 14(1):f 14(2):g 14(3):c 14(5):d 15:4 15(1):h "
+        "17:3 17(1):f 17(3):e 18:3 18(1):d 20:4 20(1):b 21:6 22:4 22(2):c 23:2 23(1):j 23(2):h 24:3 25:3 26:3 "
+        "27:5 27(2):b 28:10 28(3):h 30:5 30(1):g 30(2):d 32:4 32(1):d 33:5 33(3):d 34:4 34(3):c 35:11 35(3):c "
+        "35(7):d 36:5 36(3):f 37:7 37(1):c 38:6 39:2 39(1):e 40:11 40(2):k 41:6 41(2):d 42:8 43:9 43(1):b "
+        "43(2):e 45:9 45(2):c 46:5 46(2):f 46(3):b 47:3 47(1):c 47(2):n 49:6 49(1):g 50:d 51:4 52:6 53:4 54:2 "
+        "54(1):f 55:3 56:6 57:4 57(1):v 58:6 58(1):f 58(2):j 58(3):j 60:12 61:9 61(4):b 62:7 64:8 64(1):f "
+        "64(5):b 65:6 65(1):c 66:4 68:6 69:2 70:4 70(1):y 71:2 72:2 73:2 74:2 74(1):c 75:6 75(6):g 76:2 77:2 "
+        "78:4 79:2 80:2 81:3 82:6 83:9 83(2):k 83(4):c 83(5):e 84:2 85:3 88:3 89:4 90:2 91:2 92:5 93:3 94:2 "
+        "97:5 97(2):b 99:2",
+    ),
     # CIS Controls v8 and v8.1, controls and safeguards
     "CIS Controls v8": _numbered(
         "1:5 2:7 3:14 4:12 5:6 6:8 7:7 8:12 9:7 10:7 11:5 12:8 13:11 14:9 15:7 16:14 17:9 18:5"
@@ -628,6 +662,8 @@ def _check_file_detailed(
     mapping = re.search(r"^#{2,3}[ \t]+Framework[ \t]+mapping[ \t]*#*[ \t]*\r?\n(.*?)(?=^#{1,3}[ \t]+|\Z)", prose, re.S | re.M | re.I)
     if mapping:
         valid_entries = 0
+        known = {fw.lower(): fw for fw in FRAMEWORK_PATTERNS}
+        mapped: set[str] = set()
         for raw_line in mapping.group(1).splitlines():
             stripped = raw_line.strip()
             if not stripped:
@@ -642,9 +678,20 @@ def _check_file_detailed(
                 continue
             fw, ids = body.split(":", 1)
             fw = fw.strip()
-            id_list = [i.strip() for i in ids.split(",") if i.strip()]
+            id_list = [i.strip() for i in ids.split(",")] if ids.strip(" \t,") else []
+            if "" in id_list:
+                out.append(("ERROR", f"{name}: stray comma in the framework mapping for '{fw}'"))
+                id_list = [i for i in id_list if i]
+            if len(set(id_list)) != len(id_list):
+                out.append(("ERROR", f"{name}: '{fw}' lists an ID twice"))
+            if fw.lower() in mapped:
+                out.append(("ERROR", f"{name}: '{fw}' has two framework mapping lines"))
+            mapped.add(fw.lower())
             pattern = FRAMEWORK_PATTERNS.get(fw)
             if pattern is None:
+                if fw.lower() in known:  # --allow-framework must not switch off the ID check
+                    out.append(("ERROR", f"{name}: write the framework '{fw}' as '{known[fw.lower()]}'"))
+                    continue
                 if fw.lower() in allowed_extra:
                     if not id_list:
                         out.append(("ERROR", f"{name}: empty framework mapping for '{fw}'"))

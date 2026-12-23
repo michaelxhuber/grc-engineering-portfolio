@@ -62,12 +62,16 @@ class FrameworkIdTests(unittest.TestCase):
             ("ISO 22301", "9.3.3.1"), ("ISO 22301", "9.3.3.2"),
             ("NIS2", "Article 23(3)(b)"), ("NIS2", "Article 23(4)(e)"), ("NIS2", "Article 22(1)"),
             ("GDPR", "Article 5(1)(e)"), ("GDPR", "Article 32(1)"),
+            ("GDPR", "Article 50(d)"), ("GDPR", "Article 4(12)"), ("GDPR", "Article 70(1)(y)"),
+            ("NIS2", "Article 23(4)(d)(iv)"), ("NIS2", "Article 6(41)"), ("NIS2", "Article 32(7)(a)(v)"),
         ]
         invalid = [
             ("ISO 22301", "9.3.3.3"),
             ("NIS2", "Article 23(1)(e)"), ("NIS2", "Article 23(3)(c)"), ("NIS2", "Article 23(11)(e)"),
             ("NIS2", "Article 22(0)"), ("NIS2", "Article 22(00)"), ("NIS2", "Article 22(01)"), ("NIS2", "Article 22(a)"),
             ("GDPR", "Article 32(0)"), ("GDPR", "Article 32(00)"), ("GDPR", "Article 32(01)"), ("GDPR", "Article 32(a)"),
+            ("GDPR", "Article 1(99)(z)"), ("GDPR", "Article 32(5)"), ("GDPR", "Article 32(1)(e)"), ("GDPR", "Article 50(1)"),
+            ("NIS2", "Article 46(1)"), ("NIS2", "Article 23(4)(d)(v)"), ("NIS2", "Article 21(2)(a)(i)"),
         ]
         for framework, item in valid:
             with self.subTest(valid=(framework, item)):
@@ -85,6 +89,16 @@ class FrameworkIdTests(unittest.TestCase):
         self.assertEqual(93, count("ISO 27001", (f"A.{a}.{b}" for a, b in pairs)))
         self.assertEqual(153, count("CIS Controls v8", (f"{a}.{b}" for a, b in pairs)))
         self.assertEqual(33, count("SOC 2", (f"CC{a}.{b}" for a, b in pairs)))
+        # Paragraphs, points and sub-points counted in the official texts.
+        letters = "abcdefghijklmnopqrstuvwxyz"
+        for framework, articles, expected in (("GDPR", 99, 757), ("NIS2", 46, 460)):
+            below = [f"Article {a}{first}" for a in range(1, articles + 1)
+                     for first in [f"({n})" for n in range(1, 50)] + [f"({c})" for c in letters]]
+            points = [f"{name}({c})" for name in below for c in letters]
+            subpoints = [f"{name}({r})" for name in points for r in ("i", "ii", "iii", "iv", "v", "vi")]
+            with self.subTest(framework=framework):
+                self.assertEqual(articles, count(framework, (f"Article {a}" for a in range(0, 200))))
+                self.assertEqual(expected, count(framework, below + points + subpoints))
 
     def test_csf_ids_match_the_nist_crosswalk_in_this_repository(self):
         path = ROOT / "engineering/oscal-control-lookup/data/nist-olir-crosswalks.json"
@@ -158,10 +172,14 @@ class MappingFileTests(unittest.TestCase):
         path.name = "t.md"
         path.read_text.return_value = head + "\n## Framework mapping\n\n- SOC 2: CC6.1\n\n## Template\n"
         self.assertEqual({"SOC 2": ["CC6.1"]}, fm.read_template(path)["mappings"])
-        for lines in ("- SOC 2: CC1.6", "- Other: 1", "- SOC 2: CC6.1, CC6.1", "- SOC 2: CC6.1\n- SOC 2: CC6.2"):
+        for lines in ("- SOC 2: CC1.6", "- Other: 1", "- SOC 2: CC6.1, CC6.1", "- SOC 2: CC6.1\n- SOC 2: CC6.2",
+                      "SOC 2: CC6.1", "", "- SOC 2: CC6.1,", "- SOC 2: "):
             with self.subTest(lines=lines), self.assertRaises(ValueError):
                 path.read_text.return_value = f"{head}\n## Framework mapping\n\n{lines}\n\n## Template\n"
                 fm.read_template(path)
+        path.read_text.return_value = "# T\n\n- Type: policy\n\n## Framework mapping\n\n- SOC 2: CC6.1\n\n## Template\n"
+        with self.assertRaisesRegex(ValueError, "Artefact ID"):
+            fm.read_template(path)
         path.read_text.return_value = head
         with self.assertRaises(ValueError):
             fm.read_template(path)
@@ -196,6 +214,8 @@ class MappingFileTests(unittest.TestCase):
         ]}
         self.assertEqual([("exact", "ISO 27001", ["A.8.13"])],
                          [(r["match"], r["framework"], r["cited"]) for r in fm.find(synth, "ISO 27001", "A.8.13")])
+        self.assertEqual([("exact", "ISO 27001", ["A.8.13"])],
+                         [(r["match"], r["framework"], r["cited"]) for r in fm.find(synth, "ISO 27002", "8.13")])
         self.assertEqual([("narrower", ["P-1", "P-10"])],
                          [(r["match"], r["cited"]) for r in fm.find(synth, "NIST RMF", "Prepare")])
         self.assertEqual([("exact", ["P-1"])], [(r["match"], r["cited"]) for r in fm.find(synth, "NIST RMF", "P-1")])
