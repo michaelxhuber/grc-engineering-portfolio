@@ -40,11 +40,11 @@ conftest test --policy "$pipeline/policies" --namespace compliance.sc28_aws "$pi
 
 ## 5. Evidence
 
-The [sample OSCAL report](evidence-collector/sample/oscal-assessment-results.json#L979-L1021 "A.8.24 Use of cryptography: pass") also has an entry for A.8.24. The collector wrote it for a synthetic host, so nothing in it describes a real system. It records `satisfied` for `A.8.24_obj`. To see what passed, match the finding's `observation-uuid` to the [observation's `uuid`](evidence-collector/sample/oscal-assessment-results.json#L332-L378 "A.8.24 Use of cryptography automated check").
+The [sample OSCAL report](evidence-collector/sample/oscal-assessment-results.json#L995-L1041 "A.8.24 trust and expiry of served TLS certificates: pass") also has an entry for A.8.24. The collector wrote it for a synthetic host, so nothing in it describes a real system. It records `satisfied` for `A.8.24.tls-certificates`. To see what passed, match the finding's `observation-uuid` to the [observation's `uuid`](evidence-collector/sample/oscal-assessment-results.json#L332-L378 "A.8.24 Use of cryptography automated check").
 
 ```bash
 sample=evidence-collector/sample/oscal-assessment-results.json
-grep -A 9 '"target-id": "A.8.24_obj"' "$sample"
+grep -A 9 '"target-id": "A.8.24.tls-certificates"' "$sample"
 grep -B 1 -A 1 '"title": "A.8.24 Use of cryptography automated check"' "$sample"
 python3 -B evidence-collector/oscal.py --validate "$sample"
 ```
@@ -57,7 +57,7 @@ The Python command checks the saved report's structure and references. [CI](.git
 
 The original plan meets my requirement for both buckets. I'd send the second one back and ask for the two missing encryption configurations. The certificate result has no bearing on that decision.
 
-Search [traceability.json](traceability.json) for `ART-63572055` to see how both checks map to the same requirement. The plan check uses `compliance.sc28_aws` and the certificate check uses `A.8.24_obj`.
+Search [traceability.json](traceability.json) for `ART-63572055` to see how both checks map to the same requirement. The plan check uses `compliance.sc28_aws` and the certificate check uses `A.8.24.tls-certificates`.
 
 ## 7. Limitation
 

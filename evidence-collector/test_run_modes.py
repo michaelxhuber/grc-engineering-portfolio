@@ -57,7 +57,7 @@ class NoRecentEvidenceTests(unittest.TestCase):
                 doc = oscal.build_assessment_results(register)
                 self.assertEqual([], oscal.validate_document(doc))
                 finding = next(f for f in doc["assessment-results"]["results"][0]["findings"]
-                               if f["target"]["target-id"] == control + "_obj")
+                               if f["target"]["target-id"].startswith(control + "."))
                 self.assertEqual("not-satisfied", finding["target"]["status"]["state"])
                 self.assertIn("No evidence", finding["target"]["status"]["remarks"])
                 self.assertNotIn("exceeded", finding["target"]["status"]["remarks"])

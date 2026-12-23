@@ -1586,12 +1586,9 @@ def trend(runs, controls, days=TREND_DAYS):
             return TREND_CELL[None]
         return TREND_CELL["mixed"] if len(seen) == 2 else TREND_CELL["pass" if True in seen else "fail"]
 
-    checked = sum(1 for _, st in recent for c in controls if c in st)
-    passed = sum(1 for _, st in recent for c in controls if st.get(c) == "pass")
-    rate = f"{100 * passed / checked:.0f} %" if checked else "—"
     uneven = [c for c in controls if any(st.get(c, "pass") != "pass" for _, st in recent)]
-    lines.append(f"Last {days} days (UTC): {len(recent)} run{'s' if len(recent) != 1 else ''}, {rate} of checks passed. "
-                 f"{len(controls) - len(uneven)} of {len(controls)} controls passed in every run.")
+    lines.append(f"Last {days} days (UTC): {len(recent)} run{'s' if len(recent) != 1 else ''}. "
+                 f"{len(controls) - len(uneven)} of {len(controls)} checks passed in every run.")
     lines.append("")
     if uneven:
         lines += ["| Control | " + " | ".join(f"{d.day:02d}" for d in day_list) + " |",
@@ -1632,13 +1629,14 @@ def markdown(reg):
     bad = [r for r in rows if r["status"] != "pass"]
     when = reg["collected_at"].replace("T", " ")[:16] + " UTC"
     kind = "success" if not bad else "failure"
-    title = (f"All {len(rows)} controls pass" if not bad
-             else f"{len(rows) - len(bad)} of {len(rows)} controls pass, {len(bad)} need attention")
+    title = (f"All {len(rows)} checks pass" if not bad
+             else f"{len(rows) - len(bad)} of {len(rows)} checks pass, {len(bad)} need attention")
     lines = ["---", "type: output", f"date: {NOW.date().isoformat()}", "status: final",
              f"topics: {REGISTER_TOPICS}", "output_type: register", "---", "",
              "# Evidence register", "",
              f"> [!{kind}] {title}",
-             f"> Collected {when} by `collect.py`. Annex A control count: {len(rows)}. "
+             f"> Collected {when} by `collect.py`. "
+             f"The checks test parts of {len(rows)} Annex A controls. A pass does not show that a whole control is effective. "
              "If this time is more than a day old, treat every row as stale.", ""]
     history = read_history()
     lines += trend(history, [r["control"] for r in rows])
@@ -1734,7 +1732,7 @@ def main(argv=None):
     (OUT / "Evidence register.md").write_text(markdown(reg), encoding="utf-8")
     import dashboard
     dashboard.build(OUT)
-    print(f"Wrote {len(reg['controls'])} controls: " + ", ".join(f"{r['control']} {r['status']}" for r in reg["controls"]))
+    print(f"Wrote {len(reg['controls'])} checks: " + ", ".join(f"{r['control']} {r['status']}" for r in reg["controls"]))
     return 0
 
 

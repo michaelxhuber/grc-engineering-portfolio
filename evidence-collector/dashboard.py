@@ -64,7 +64,8 @@ h1{{font-size:22px;margin:0 0 4px}}.m{{color:{DARK['ink-2']};font-size:12px}}
 .h{{border-collapse:separate;border-spacing:2px;margin-top:8px}}.h td{{width:10px;height:14px;border-radius:2px}}.h th{{font:12px "Geist Mono",monospace;color:{DARK['ink-2']};text-align:left;padding-right:6px}}
 </style></head><body>
 <h1>ISMS evidence dashboard</h1><div class=m>Collected {html.escape(reg['collected_at'])} · ISO/IEC 27001:2022 Annex A</div>
-<div class=k><div><b style="color:{DARK['ok']}">{n['pass']}</b> pass</div><div><b style="color:{DARK['bad']}">{n['fail']}</b> fail</div><div><b style="color:{DARK['warn']}">{n['stale']}</b> stale</div></div>
+<div class=m>Each check tests part of a control. A pass does not show that the whole control is effective.</div>
+<div class=k><div><b style="color:{DARK['ok']}">{n['pass']}</b> checks pass</div><div><b style="color:{DARK['bad']}">{n['fail']}</b> fail</div><div><b style="color:{DARK['warn']}">{n['stale']}</b> stale</div></div>
 <div class=g>{tiles}</div><h2 style="font-size:16px;margin-top:28px">History</h2>{history([c['control'] for c in cs], out)}
 </body></html>
 """
