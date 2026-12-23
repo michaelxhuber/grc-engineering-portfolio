@@ -122,9 +122,10 @@ class TraceabilityValidationTests(unittest.TestCase):
                 return [p for p in vt.validate_traceability(root, artefacts) if "data_source" in p]
 
             for evidence_id, right in (("A.8.24.tls-certificates", "live"), ("IAM-010", "synthetic"),
-                                       ("compliance.sc28_aws", "historical")):
+                                       ("compliance.sc28_aws", "historical"),
+                                       ("A.8.25.required-tests", "repository")):
                 self.assertEqual([], source_problems(evidence_id, right))
-                for wrong in {"live", "synthetic", "historical", "real", None} - {right}:
+                for wrong in {"live", "repository", "synthetic", "historical", "real", None} - {right}:
                     with self.subTest(evidence_id=evidence_id, data_source=wrong):
                         self.assertTrue(source_problems(evidence_id, wrong))
 

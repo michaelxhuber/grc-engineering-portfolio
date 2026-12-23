@@ -44,7 +44,7 @@ The functional tests use synthetic data and need no cloud account. CI downloads 
 
 Resolve merge conflicts before relying on a PR run. A fork may need a maintainer to authorize its first run. Never switch to a privileged trigger to execute proposed code.
 
-[`test_qa_gates.py`](tools/test_qa_gates.py) checks the trigger block, job dependencies, success rule, suite commands, action references, Python pins, audited manifests and job table. The audit includes transitive Python packages resolved for the runner. Transitive versions can change between runs. Advisory checks cannot rule out unknown issues.
+[`pipeline_check.py`](tools/pipeline_check.py) checks the trigger block, job dependencies, success rule, suite commands, action references, download checksums, Python pins, npm lock file and audited manifests. It is also the check for a part of A.5.21 and A.8.25 on the [process page](portfolio/controls.md). It reads files and can't see GitHub's settings. [`test_qa_gates.py`](tools/test_qa_gates.py) checks the job table and runs the success rule with failed, skipped and missing jobs. The audit includes transitive Python packages resolved for the runner. Transitive versions can change between runs. Advisory checks cannot rule out unknown issues.
 
 ## Run the checks yourself
 
@@ -100,6 +100,9 @@ Each bug goes through the same steps:
 - [ ] `./scripts/verify-all.sh` ends with `OK`, or the release notes say what was skipped.
 - [ ] The changelog has a dated heading for the version, and the tag has the same number.
 - [ ] The README and the reviewer guide still describe what the tools do. Follow the [reviewer guide](REVIEWER-GUIDE.md) once.
+- [ ] Release immutability is on in the repository settings. GitHub then signs a record of the tag, the commit and the attached files.
+- [ ] The release starts as a draft, and all files are attached before it is published. After that, neither the files nor the tag can change. A mistake needs a new version.
+- [ ] After publishing, `gh release verify vX.Y.Z` succeeds, and so does `gh release verify-asset vX.Y.Z FILE` for each attached file. If not, say so in the release notes.
 - [ ] After publishing, clone the tag into an empty folder and run `./scripts/verify-all.sh` there.
 
 Every three months, look for newer versions of the pinned tools and actions. Update them in one pull request, so that a new failure has one possible cause.

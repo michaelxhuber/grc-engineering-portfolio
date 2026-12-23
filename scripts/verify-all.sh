@@ -15,9 +15,10 @@ skipped=()
 echo "==> 1/6 Repository, ISMS template/clause/traceability, freeze, privacy, and binary Wasm gates"
 "$PYTHON" -B tools/check_repo.py
 "$PYTHON" -B tools/validate_templates.py
+"$PYTHON" -B tools/pipeline_check.py
 "$PYTHON" -B tools/check_commits.py
 "$PYTHON" -B tools/check_frozen.py
-passed+=("Repository, ISMS, freeze and privacy checks")
+passed+=("Repository, ISMS, pipeline, freeze and privacy checks")
 
 echo "==> 2/6 Python stdlib unit tests (tools, evidence collector, compliance-pipeline, OSCAL lookup, GRC labs, ITGC)"
 "$PYTHON" -B -m unittest discover -s tools -p 'test_*.py'

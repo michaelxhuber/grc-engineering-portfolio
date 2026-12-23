@@ -6,7 +6,7 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 
 ### Added
 - The MCP proxy reads its time limit for OPA from `MCP_OPA_TIMEOUT_SECONDS`. The default is still one second.
-- Every entry in [`traceability.json`](traceability.json) now has a `data_source`: `live`, `synthetic` or `historical`. CI rejects an entry without one, and only the evidence collector's checks can be `live`.
+- Every entry in [`traceability.json`](traceability.json) now has a `data_source`: `live`, `repository`, `synthetic` or `historical`. CI rejects an entry without one, and only the evidence collector's checks can be `live`.
 - `traceability.json` records the [IAM audit lab](engineering/grc-labs/iam-audit/README.md) for A.5.16, A.5.17 and A.5.18. The lab uses an invented AWS account.
 - The [process page](portfolio/controls.md) shows for all 93 Annex A controls what a script checks, what the script leaves open and which manual test covers the control. The records are also available as [JSON](portfolio/control-records.json). No control has a conclusion yet.
 - [Manual tests](portfolio/control-tests.md) for A.5.2, A.5.17, A.5.34 and A.7.13. No control template had a fitting test procedure for them.
@@ -16,6 +16,8 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 - [`tools/risk_register.py`](tools/risk_register.py) creates the page and the links. CI rejects a broken link, a treated risk without a control, a score that is higher after treatment, and a control without a reason.
 - The evidence collector compares the main ways to become root with an approved list for A.8.2, and the `sudo` rights for A.8.18. [`root_access_review.py`](evidence-collector/root_access_review.py) does the comparison as root and gives the collector only counts. Both checks fail until you set `ISMS_ROOT_ACCESS_STAMP`.
 - A restore drill for A.8.13. [`restore_drill.py`](evidence-collector/restore_drill.py) restores the newest `restic` snapshot on another machine, checks files and databases, and deletes the data again. If you set `ISMS_RESTORE_STAMP`, A.8.13 also needs a drill from the last 92 days.
+- [`tools/pipeline_check.py`](tools/pipeline_check.py) checks the build pipeline of this repository for a part of A.5.21 and A.8.25: fixed versions, checksums, dependency audits and a gate that requires every test. Its traceability entries have the new `data_source` value `repository`.
+- Releases after v1.11.0 get a signed record from GitHub. The [README](README.md#verify-a-release) shows how to verify a release and its files.
 
 ### Changed
 - The OSCAL target ID for A.8.2 is now `A.8.2.collector-privileges-and-root-access`, because the check covers more than the collector process.

@@ -63,7 +63,7 @@ An analyst asks a release agent to deploy a change. The agent has deployment rig
 
 The [Statement of Applicability](portfolio/soa.md) records design decisions for all 93 Annex A controls in ISO/IEC 27001:2022. The [ISMS library](portfolio/library.md) contains 205 templates, and [18 processes](portfolio/processes.md) describe who performs the work.
 
-The [traceability records](traceability.json) show which parts I've tested. Each entry links a requirement to its implementation, test, evidence ID, coverage and data source. The data source is `live` for checks that read a real system, `synthetic` for invented data and `historical` for an AWS environment that no longer exists. No entry claims full coverage: each check tests a part of its control. For example, A.8.2 has separate entries for the agent's policy and the runtime test that checks whether the tool received a call. [CI checks these links](tools/validate_templates.py).
+The [traceability records](traceability.json) show which parts I've tested. Each entry links a requirement to its implementation, test, evidence ID, coverage and data source. The data source is `live` for checks that read a real system, `repository` for checks of this repository's own files, `synthetic` for invented data and `historical` for an AWS environment that no longer exists. No entry claims full coverage: each check tests a part of its control. For example, A.8.2 has separate entries for the agent's policy and the runtime test that checks whether the tool received a call. [CI checks these links](tools/validate_templates.py).
 
 The [process page](portfolio/controls.md) has a record for every one of the 93 controls: what a script checks, what the script leaves open and which manual test covers the control. A script result never sets a conclusion, and no control has one yet.
 
@@ -103,6 +103,17 @@ cd grc-engineering-portfolio
 The [runner](scripts/verify-all.sh) lists each group that passed or was skipped. `OK` means every group passed. `PARTIAL` exits successfully when optional checks were skipped. A failed check stops the run with a nonzero exit. [GitHub Actions](.github/workflows/checks.yml) runs on pull requests and every Monday. Its `QA gate` summarizes the tests, dependency audits, policy checks, privacy scans and NIST OSCAL schema validation. The [QA plan](QA.md) explains the test levels, how bugs are handled and what must be true before a release.
 
 [Changelog](CHANGELOG.md) · [Plain-text index](llms.txt)
+
+## Verify a release
+
+GitHub signs a record of each release after v1.11.0. It holds the tag, the commit and the checksums of the attached files. With the [GitHub CLI](https://cli.github.com/), you can check that a release and a downloaded file still match it:
+
+```bash
+gh release verify vX.Y.Z -R michaelxhuber/grc-engineering-portfolio
+gh release verify-asset vX.Y.Z path/to/file -R michaelxhuber/grc-engineering-portfolio
+```
+
+The record shows that nobody changed the tag or the files after the release was published. The title and the notes can still change. It doesn't show that the code is free of errors. GitHub's automatic source code archives can't be verified this way. Clone the tag instead and compare its commit with the one in the record.
 
 ## Terms and credits
 
