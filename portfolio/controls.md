@@ -23,8 +23,8 @@ Each of the 93 controls in ISO/IEC 27001:2022 Annex A has one record. It says wh
 
 | Script | Controls |
 |---|---|
-| A check exists for a part of the control | 20 |
-| A check is planned | 15 |
+| A check exists for a part of the control | 21 |
+| A check is planned | 14 |
 | A check is possible, but it needs a real system that this repository doesn't include | 30 |
 | No useful script, manual test only | 28 |
 
@@ -32,7 +32,7 @@ The existing checks use different data. One control can have checks of more than
 
 | Data | Meaning | Controls |
 |---|---|---|
-| Live | The check reads a real system when you run it | 14 |
+| Live | The check reads a real system when you run it | 15 |
 | Synthetic | The check uses invented data and shows only that the check works | 6 |
 | Historical | The evidence comes from a real environment that no longer exists | 3 |
 
@@ -124,7 +124,7 @@ The existing checks use different data. One control can have checks of more than
 | **A.8.1** [User end point devices](../isms-templates/endpoint-device-security-control.md) | **Open, needs a real system:** Compare an MDM export with the inventory: encryption, OS version, screen lock and last check-in | Devices that were never enrolled, and user behaviour | [Test](../isms-templates/endpoint-device-security-control.md#test-procedure) | Not concluded |
 | **A.8.2** [Privileged access rights](../isms-templates/privileged-access-rights-management.md) | **Now (live, synthetic):** Privileges of the collector process, and authorization of a simulated AI agent<br>**Planned:** Compare the main routes to root with an approved list | Other accounts on the host, whether each right is justified, or what administrators do | [Test](../isms-templates/privileged-access-rights-management.md#test-procedure) | Not concluded |
 | **A.8.3** [Information access restriction](../isms-templates/sensitive-information-access-management.md) | **Now (synthetic):** Whether a planned IAM policy lets the report role read only one approved S3 object | Bucket policies, existing trust policies, access inside applications and databases, or live permissions | [Test](../isms-templates/sensitive-information-access-management.md#test-procedure) | Not concluded |
-| **A.8.4** [Access to source code](../isms-templates/source-code-access-management.md) | **Planned:** Whether the rules on main are active, and whether collaborators, invitations and deploy keys match an approved list | Who may bypass the rules between quarterly checks, local clones, stolen sessions, installed apps, or whether each person still needs access | [Test](../isms-templates/source-code-access-management.md#test-procedure) | Not concluded |
+| **A.8.4** [Access to source code](../isms-templates/source-code-access-management.md) | **Now (live):** Whether active rules protect main, and whether the owner's last access review found only approved collaborators, invitations, deploy keys and bypass rights | Changes to access between two reviews, local clones, stolen sessions, access tokens, installed apps, or whether each person still needs access | [Test](../isms-templates/source-code-access-management.md#test-procedure) | Not concluded |
 | **A.8.5** [Secure authentication](../isms-templates/secure-authentication-control.md) | **Now (live):** Effective SSH configuration: password and keyboard-interactive login off, public key login on | Root login (reported, not judged), MFA, key protection, or logins to other services | [Test](../isms-templates/secure-authentication-control.md#test-procedure) | Not concluded |
 | **A.8.6** [Capacity management](../isms-templates/capacity-management-oversight.md) | **Planned:** Disk, inode and memory use against a threshold, and days until full | Whether the forecast fits business plans; other bottlenecks | [Test](../isms-templates/capacity-management-oversight.md#test-procedure) | Not concluded |
 | **A.8.7** [Protection against malware](../isms-templates/malware-protection-control.md) | **Now (live):** Package integrity and unknown set-ID files | Absence of malware; changed configuration files (reported, not judged); separate mounts, file capabilities and files outside packages | [Test](../isms-templates/malware-protection-control.md#test-procedure) | Not concluded |

@@ -1559,10 +1559,10 @@
       "title": "Access to source code",
       "template": "isms-templates/source-code-access-management.md",
       "script": {
-        "checks_now": null,
-        "planned": "Whether the rules on main are active, and whether collaborators, invitations and deploy keys match an approved list",
+        "checks_now": "Whether active rules protect main, and whether the owner's last access review found only approved collaborators, invitations, deploy keys and bypass rights",
+        "planned": null,
         "waits_for_real_system": false,
-        "not_proven": "Who may bypass the rules between quarterly checks, local clones, stolen sessions, installed apps, or whether each person still needs access"
+        "not_proven": "Changes to access between two reviews, local clones, stolen sessions, access tokens, installed apps, or whether each person still needs access"
       },
       "manual": {
         "test": "isms-templates/source-code-access-management.md#test-procedure",

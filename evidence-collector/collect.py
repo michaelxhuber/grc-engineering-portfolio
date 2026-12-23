@@ -45,6 +45,10 @@ MERGE_AUDIT_JOB = ENV("ISMS_MERGE_AUDIT_JOB", "merge-audit")
 # GitHub login of a solo owner. When set, a PR without an independent approval still counts if this
 # owner merged it after every check on its final commit had passed (a documented compensating control).
 OWNER_MERGE = ENV("ISMS_CHANGE_OWNER_MERGE", "")
+ACCESS_REPO = ENV("ISMS_ACCESS_REPO", "")      # GitHub owner/name checked by A.8.4 (defaults to ISMS_CHANGE_REPO)
+ACCESS_CHECKS = {c.strip() for c in ENV("ISMS_ACCESS_REQUIRED_CHECKS", "").split(",") if c.strip()}  # checks main must require
+ACCESS_STAMP = ENV("ISMS_ACCESS_STAMP", "")    # JSON stamp of the owner's access review (access_review.py)
+ACCESS_STAMP_MAX_DAYS = float(ENV("ISMS_ACCESS_STAMP_MAX_DAYS", "92"))
 CONFIG_REPO = ENV("ISMS_CONFIG_REPO", "")       # GitHub owner/name of the server configuration repository
 BRIDGE_LOG = Path(ENV("ISMS_BRIDGE_LOG", str(Path.home() / ".sync-bridge.log")))
 BRIDGE_UNIT = ENV("ISMS_BRIDGE_UNIT", "sync-bridge.service")
@@ -177,10 +181,10 @@ def parse_prom_metrics(path):
     return metrics
 
 
-def _github_rows(resource):
+def _github_rows(resource, repo=None):
     """Read every page so older changes and later review decisions are included."""
     sep = "&" if "?" in resource else "?"
-    pages = gh_json(["api", f"repos/{CHANGE_REPO}/{resource}{sep}per_page=100", "--paginate", "--slurp"])
+    pages = gh_json(["api", f"repos/{repo or CHANGE_REPO}/{resource}{sep}per_page=100", "--paginate", "--slurp"])
     if not isinstance(pages, list) or not pages or not all(isinstance(page, list) for page in pages):
         raise ValueError("invalid GitHub response")
     return [row for page in pages for row in page]
@@ -428,6 +432,62 @@ def change_management():
         if audit_failures:
             detail += "; failed merge-audit runs: " + ", ".join(audit_failures)
     return not (unmatched or unapproved or audit_failures), detail, rows[0][1] if rows else None
+
+
+def access_review(repo):
+    """The owner's access review: (ok, current, detail). A missing, malformed or failed stamp isn't ok."""
+    if not ACCESS_STAMP:
+        return False, False, "access review not configured (ISMS_ACCESS_STAMP)"
+    path = Path(ACCESS_STAMP)
+    if path.is_symlink() or not path.is_file():
+        return False, False, "access review stamp missing or not a regular file"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False, False, "access review stamp unreadable or malformed"
+    if not isinstance(data, dict) or data.get("schema") != 1:
+        return False, False, "access review stamp has an unknown format"
+    if str(data.get("repository", "")).lower() != repo.lower():
+        return False, False, "access review stamp belongs to another repository"
+    when = _parse_systemd_ts(str(data.get("generated_at", "")))
+    if when is None:
+        return False, False, "access review stamp has no valid generated_at time"
+    parts = {"collaborators": "collaborators", "invitations": "open invitations", "deploy_keys": "deploy keys",
+             "bypass_actors": "bypass actors"}
+    counts, differences = data.get("counts"), data.get("differences")
+    if not all(isinstance(d, dict) and set(d) == set(parts) and all(type(n) is int and n >= 0 for n in d.values())
+               for d in (counts, differences)):
+        return False, False, "access review did not finish"
+    current = fresh(when, ACCESS_STAMP_MAX_DAYS * 24)
+    different = sum(differences.values())
+    detail = (f"access review {max(0.0, age_h(when)) / 24:.0f} days ago: "
+              + ", ".join(f"{counts[key]} {name}" for key, name in parts.items())
+              + f"; {different} differences from the approved list" + ("" if current else not_fresh(when)))
+    return data.get("ok") is True and not different and not in_future(when), current, detail
+
+
+def source_code_access():
+    """Rules on main, read every run, and the owner's access review, which has its own time limit (A.8.4)."""
+    repo = ACCESS_REPO or CHANGE_REPO
+    if not repo:
+        return False, "ISMS_ACCESS_REPO or ISMS_CHANGE_REPO not configured", None
+    if not ACCESS_CHECKS:
+        return False, "ISMS_ACCESS_REQUIRED_CHECKS not configured", None
+    # GitHub returns only rules that are enforced. A ruleset that is disabled or in test mode is not listed.
+    rules = _github_rows("rules/branches/main", repo)
+    types = {rule["type"] for rule in rules}
+    names = {"pull_request": "pull request required", "non_fast_forward": "force push blocked",
+             "deletion": "deletion blocked"}
+    required = {check["context"] for rule in rules if rule["type"] == "required_status_checks"
+                for check in rule["parameters"]["required_status_checks"]}
+    missing = [name for key, name in names.items() if key not in types]
+    missing += [f"check {name!r}" for name in sorted(ACCESS_CHECKS - required)]
+    review_ok, review_current, review = access_review(repo)
+    detail = ("main: " + ("MISSING " + ", ".join(missing) if missing else
+                          f"{', '.join(names.values())}, {len(ACCESS_CHECKS)} named checks required")
+              + f"; {review}")
+    # A clean review that is only too old has no current evidence time, so collect() reports "stale".
+    return not missing and review_ok, detail, NOW if review_current else None
 
 
 def failed_jobs(run_id, repo=None):
@@ -1513,6 +1573,7 @@ def clock_sync():
 CONTROLS = [
     ("A.8.32", "Change management", change_management, 24 * 30, "Change Control Procedure"),
     ("A.8.29", "Security testing in development and acceptance", security_testing, 24 * 7, "Secure Development and Testing Control"),
+    ("A.8.4", "Access to source code", source_code_access, 24, "Source Code Access Management"),
     ("A.8.12", "Data leakage prevention", data_leakage, 48, "Data Leakage Prevention"),
     ("A.8.20", "Networks security", network_security, 24, "Network Security Control"),
     ("A.8.24", "Use of cryptography", cryptography, 24, "Cryptography Management and Key Control"),
