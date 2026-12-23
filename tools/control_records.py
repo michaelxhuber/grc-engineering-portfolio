@@ -486,6 +486,11 @@ def main(argv: list[str] | None = None) -> int:
         now = dt.datetime.now(dt.timezone.utc)
         data = read_json(ROOT / DATA)
         errors = check(ROOT, data, now.date())
+        register = read_json(ROOT / RISKS)
+        if args.check or args.update:  # the page also shows the example risks, so those have to be valid too
+            sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+            from tools import risk_register  # imported here, because that tool imports this one
+            errors += risk_register.check(ROOT, register)
         if errors:
             raise ValueError("\n".join(errors))
         checks = recorded_checks(ROOT)
@@ -493,7 +498,7 @@ def main(argv: list[str] | None = None) -> int:
             record = next((r for r in data["controls"] if r["control"] == args.id), None)
             if record is None:
                 raise ValueError(f"no control {args.id!r} in {DATA}")
-            reasons = applies_because(read_json(ROOT / RISKS)).get(args.id, {"risks": [], "other": []})
+            reasons = applies_because(register).get(args.id, {"risks": [], "other": []})
             print(json.dumps({**record, "recorded_checks": checks.get(args.id, []),
                               "example_risks": [risk["id"] for risk in reasons["risks"]],
                               "other_reasons": reasons["other"]}, indent=2, ensure_ascii=False))
@@ -502,7 +507,7 @@ def main(argv: list[str] | None = None) -> int:
             print("\n".join(findings) or "No effective control needs a review because of its live check.")
             return 1 if findings else 0
         else:
-            page = render(data, checks, applies_because(read_json(ROOT / RISKS)))
+            page = render(data, checks, applies_because(register))
             if args.update:
                 (ROOT / PAGE).write_text(page, encoding="utf-8")
             elif (ROOT / PAGE).read_text(encoding="utf-8") != page:

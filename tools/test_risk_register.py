@@ -118,6 +118,19 @@ class RiskRegister(unittest.TestCase):
                 self.setUp()
                 self.risk("EX-15")["accepted_by"] = roles
                 self.assert_error("EX-15: accepted_by must list 2 different roles")
+        for name in ("facilities manager", "Facilities Manager ", "Facilities  Manager", " COO"):
+            with self.subTest(name=name):
+                self.setUp()
+                self.risk("EX-15")["accepted_by"] = ["Facilities Manager", name]
+                self.assert_error("EX-15: accepted_by must list 2 different roles")
+        for role in ("Intern", "coo", "HR Manager"):
+            with self.subTest(role=role):
+                self.setUp()
+                self.risk("EX-15")["accepted_by"] = ["Facilities Manager", role]
+                self.assert_error("EX-15: accepted_by needs the risk owner and one of: CEO, CFO, COO")
+        self.setUp()
+        self.risk("EX-03")["accepted_by"] = ["CFO", "HR Manager"]  # a manager can't sign for both roles
+        self.assert_error("EX-03: accepted_by needs the risk owner and one of")
         for date in ("2027-06-02", "2026-12-01", "2027-02-30", None):
             with self.subTest(date=date):
                 self.setUp()
@@ -150,6 +163,11 @@ class RiskRegister(unittest.TestCase):
                 self.setUp()
                 self.data["criteria"]["levels"][index][key] = value
                 self.assertTrue(rr.check(ROOT, self.data))
+        for management in ([], None, ["COO", "coo"], ["COO "]):
+            with self.subTest(management=management):
+                self.setUp()
+                self.data["criteria"]["management"] = management
+                self.assert_error("management must list different roles")
         self.setUp()
         self.data["criteria"]["impact"].pop()
         self.assert_error("each of the 5 impact values")
@@ -186,12 +204,49 @@ class RiskRegister(unittest.TestCase):
                 for reason in linked[control]["other"]:
                     self.assertIn(cr.REASON_TYPES[reason["type"]][0], rows[0])
 
-    def test_update_repairs_pages_and_keeps_the_statement_of_applicability(self):
+    @contextlib.contextmanager
+    def copy_of_the_repository(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             for path in ("portfolio", "isms-templates"):
                 shutil.copytree(ROOT / path, root / path)
             shutil.copy(ROOT / cr.TRACEABILITY, root)
+            yield root
+
+    def test_neither_tool_writes_a_page_from_invalid_data(self):
+        def conclude(data):
+            data["controls"][0]["conclusion"]["status"] = "effective"
+
+        def raise_risk(data):
+            data["risks"][0]["residual"].update(likelihood=5, impact=5)
+
+        for path, change, error in ((cr.DATA, conclude, '"effective" needs a manual test record'),
+                                    (cr.RISKS, raise_risk, "EX-01: the residual likelihood")):
+            with self.copy_of_the_repository() as root:
+                data = cr.read_json(root / path)
+                change(data)
+                (root / path).write_text(json.dumps(data), encoding="utf-8")
+                pages = {page: (root / page).read_text(encoding="utf-8") for page in (rr.PAGE, cr.SOA, cr.PAGE)}
+                for tool in (rr, cr):
+                    for mode in ("--update", "--check"):
+                        with (self.subTest(path=path, tool=tool.__name__, mode=mode),
+                              unittest.mock.patch.object(tool, "ROOT", root),
+                              contextlib.redirect_stderr(io.StringIO()) as err):
+                            self.assertEqual(tool.main([mode]), 2)
+                            self.assertIn(error, err.getvalue())
+                self.assertEqual(pages, {page: (root / page).read_text(encoding="utf-8") for page in pages})
+
+    def test_the_walkthrough_compares_the_score_with_the_limit(self):
+        records = {record["control"]: record for record in cr.read_json(ROOT / cr.DATA)["controls"]}
+        risk = self.risk(self.data["walkthrough"]["risk"])
+        for likelihood, impact, text in ((4, 5, "20 is above that limit."), (2, 5, "10 reaches that limit."),
+                                         (2, 4, "8 is below that limit, but the company treats the risk anyway.")):
+            with self.subTest(score=likelihood * impact):
+                risk["inherent"].update(likelihood=likelihood, impact=impact)
+                self.assertIn(text, rr.render(self.data, records))
+
+    def test_update_repairs_pages_and_keeps_the_statement_of_applicability(self):
+        with self.copy_of_the_repository() as root:
             soa = root / cr.SOA
             before = soa.read_text(encoding="utf-8")
             soa.write_text(before.replace("Risk [EX-04]", "Risk [EX-01]"), encoding="utf-8")
@@ -208,7 +263,12 @@ class RiskRegister(unittest.TestCase):
         cases = {"missing row": (text.replace(row + "\n", ""), "Missing: ['A.8.13']"),
                  "row twice": (text.replace(row, f"{row}\n{row}"), "Listed twice: ['A.8.13']"),
                  "changed header": (text.replace(header, header.replace("Status", "State"), 1), "Missing: ['A.5.1',"),
-                 "row with another format": (text.replace("| A.8.13 |", "|A.8.13 |"), "Missing: ['A.8.13'"),
+                 "row with another format": (text.replace("| A.8.13 |", "|A.8.13 |"), "not a complete control row"),
+                 "extra text after the row": (text.replace(row, f"{row} Extra"), "not a complete control row"),
+                 "extra column without a closing pipe": (text.replace(row, f"{row} Extra | More"), "not a complete"),
+                 "text below the table": (text.replace(row, f"{row}\nExtra"), "not a complete control row"),
+                 "missing delimiter": (text.replace("|---" * 6 + "|\n", "", 1), "the line below the table header"),
+                 "short delimiter": (text.replace("|---" * 6 + "|", "|---" * 5 + "|", 1), "must have 6 columns"),
                  "missing column": (text.replace("| A.8.13 | Information backup |", "| A.8.13 |"), "has 5 columns"),
                  "extra column": (text.replace("| A.8.13 |", "| A.8.13 | Extra |"), "has 7 columns"),
                  "unknown control": (text.replace("| A.8.13 |", "| A.8.35 |"), "unknown control 'A.8.35'")}

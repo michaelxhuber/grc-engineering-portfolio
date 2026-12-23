@@ -26,7 +26,7 @@ Likelihood and impact each get a value from 1 to 5. The score is likelihood × i
 | 10 to 16 | High | Can't be accepted, treatment is mandatory | None |
 | 17 to 25 | Critical | Can't be accepted, treatment is mandatory | None |
 
-**The limit is 10.** From this score on, a risk must be treated. Below it, the company may accept the risk if it writes down why. The score before treatment assumes that no control works. The score after treatment is what the company expects once the chosen controls work.
+**The limit is 10.** From this score on, a risk must be treated. Below it, the company may accept the risk if it writes down why. The members of the management are the CEO, CFO and COO. The score before treatment assumes that no control works. The score after treatment is what the company expects once the chosen controls work.
 
 A treated risk is reduced, avoided or shared:
 
@@ -182,7 +182,7 @@ Because the customer platform and the VPN are reachable from the internet, an at
 
 - **Before treatment:** 4 × 4 = **16** (High). Attack code often appears within days after a vulnerability is published.
 - **Decision: reduce.** The services have to stay public, so the company shortens the time to an update and limits how far an intruder gets.
-- **After treatment:** 2 × 3 = **6** (Medium). An unknown vulnerability can still be used. The separate networks keep most of the damage on one system.
+- **After treatment:** 2 × 3 = **6** (Medium). Attack code can appear before the update is installed, so public systems stay exposed for up to three days. The separate networks keep most of the damage on one system.
 - **Risk owner:** IT Operations Manager. **Accepted by:** IT Operations Manager and COO. **Next review:** 2027-05-31
 - **Scenario in the [catalogue](../isms-templates/information-security-risk-scenario-catalogue.md):** RS-09, RS-25
 

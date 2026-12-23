@@ -20,6 +20,11 @@
       "Severe: a threat to the existence of the company"
     ],
     "treat_from": 10,
+    "management": [
+      "CEO",
+      "CFO",
+      "COO"
+    ],
     "levels": [
       {
         "name": "Low",
@@ -445,7 +450,7 @@
       "residual": {
         "likelihood": 2,
         "impact": 3,
-        "reason": "An unknown vulnerability can still be used. The separate networks keep most of the damage on one system."
+        "reason": "Attack code can appear before the update is installed, so public systems stay exposed for up to three days. The separate networks keep most of the damage on one system."
       },
       "owner": "IT Operations Manager",
       "accepted_by": [
@@ -1110,7 +1115,7 @@
     {
       "control": "A.5.5",
       "type": "legal",
-      "justification": "GDPR Article 33 sets a deadline of 72 hours to report a personal data breach to the authority. The contact has to be known before that."
+      "justification": "GDPR Article 33 sets two duties. For data it controls, the company reports a personal data breach to the authority without undue delay and, where feasible, within 72 hours after it becomes aware of the breach. It doesn't have to if a risk to people is unlikely. For data it processes for customers, it informs the customer without undue delay. The right authority has to be known in advance."
     },
     {
       "control": "A.5.20",

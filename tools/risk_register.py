@@ -32,7 +32,7 @@ SOA_COLUMN = "Applies because"
 
 DATA_KEYS = {"schema_version", "invented", "note", "organization", "assessed_on", "criteria", "walkthrough", "risks",
              "other_reasons"}
-CRITERIA_KEYS = {"likelihood", "impact", "treat_from", "levels"}
+CRITERIA_KEYS = {"likelihood", "impact", "treat_from", "management", "levels"}
 LEVEL_KEYS = {"name", "from", "to", "signers", "accepted_by", "review_months"}
 RISK_KEYS = {"id", "title", "scenarios", "because", "event", "leading_to", "inherent", "treatment", "controls",
              "compensating_control", "residual", "owner", "accepted_by", "next_review"}
@@ -60,6 +60,12 @@ def add_months(date: dt.date, months: int) -> dt.date:
     return dt.date(year, month + 1, min(date.day, (following - dt.timedelta(days=1)).day))
 
 
+def distinct_names(value: object) -> bool:
+    """Whether this is a list of tidy names. Case and extra spaces don't make a name different."""
+    return (isinstance(value, list) and all(cr.filled(name) and name == " ".join(name.split()) for name in value)
+            and len({name.casefold() for name in value}) == len(value))
+
+
 def text_errors(name: str, value: dict, keys: tuple[str, ...]) -> list[str]:
     return [f"{name}{key} is empty" for key in keys if not cr.filled(value[key])]
 
@@ -71,6 +77,8 @@ def criteria_errors(criteria: object) -> list[str]:
     for factor in FACTORS:
         if not (isinstance(criteria[factor], list) and len(criteria[factor]) == 5 and all(map(cr.filled, criteria[factor]))):
             errors.append(f"criteria need a description for each of the 5 {factor} values")
+    if not criteria["management"] or not distinct_names(criteria["management"]):
+        errors.append("management must list different roles")
     levels, limit = criteria["levels"], criteria["treat_from"]
     if not isinstance(levels, list) or not levels or type(limit) is not int:
         return [*errors, "criteria need levels and a number for treat_from"]
@@ -83,9 +91,10 @@ def criteria_errors(criteria: object) -> list[str]:
             return [*errors, "the levels must cover the scores 1 to 25 without gaps or overlaps"]
         expected = level["to"] + 1
         errors += text_errors("a level: ", level, ("name", "accepted_by"))
-        acceptable = all(type(level[key]) is int and level[key] > 0 for key in ("signers", "review_months"))
+        acceptable = level["signers"] in (1, 2) and all(type(level[key]) is int and level[key] > 0
+                                                        for key in ("signers", "review_months"))
         if level["to"] < limit and not acceptable:
-            errors.append(f"level {level['name']} needs a number of signers and review_months")
+            errors.append(f"level {level['name']} needs 1 or 2 signers and review_months")
         if level["to"] >= limit and (level["from"] < limit or level["signers"] is not None or level["review_months"] is not None):
             errors.append(f"level {level['name']} must lie on one side of treat_from and can't have signers from there on")
     if expected != 26:
@@ -189,10 +198,12 @@ def risk_errors(risk: dict, criteria: dict, assessed: dt.date, scenarios: set[st
         return [f"the residual score {score(residual)} can't be accepted. Add treatment"]
     level = level_of(score(residual), criteria["levels"])
     signers = risk["accepted_by"]
-    if not (isinstance(signers, list) and all(map(cr.filled, signers)) and len(set(signers)) == len(signers)
-            and len(signers) == level["signers"] and risk["owner"] in signers):
+    valid = distinct_names(signers) and len(signers) == level["signers"] and risk["owner"] in signers
+    if not valid:
         errors.append(f"accepted_by must list {level['signers']} different roles for the level {level['name']}, "
                       "including the risk owner")
+    elif len(signers) == 2 and not any(role in criteria["management"] for role in signers if role != risk["owner"]):
+        errors.append(f"accepted_by needs the risk owner and one of: {', '.join(criteria['management'])}")
     return (errors + review_errors("next_review", risk["next_review"], assessed, level["review_months"])
             + compensating_errors(risk, assessed, level["review_months"]))
 
@@ -297,13 +308,17 @@ def walkthrough(data: dict, record: dict, titles: dict[str, str]) -> list[str]:
     criteria, control = data["criteria"], record["control"]
     levels, script = criteria["levels"], record["script"]
     first, last = score(risk["inherent"]), score(risk["residual"])
+    if first < criteria["treat_from"]:
+        compared = f"{first} is below that limit, but the company treats the risk anyway"
+    else:
+        compared = f"{first} {'is above' if first > criteria['treat_from'] else 'reaches'} that limit"
     checks = (f"A script checks a part of the control: {script['checks_now'][0].lower()}{script['checks_now'][1:]}."
               if script["checks_now"] else "No script checks this control today.")
     return [
         f"1. **Risk:** {statement(risk)}",
         f"2. **Score before treatment:** {points(risk['inherent'], levels)}. {risk['inherent']['reason']}",
         f"3. **Compared with the criteria:** a score of {criteria['treat_from']} or more must be treated. "
-        f"{first} {'is above that limit' if first > criteria['treat_from'] else 'reaches that limit'}.",
+        f"{compared}.",
         f"4. **Decision:** {risk['treatment']['decision']}. {risk['treatment']['reason']}",
         f"5. **Controls:** {len(risk['controls'])} controls are chosen. One of them is {control}, "
         f"{titles[control]}. {link['how']}",
@@ -340,7 +355,8 @@ def render(data: dict, records: dict[str, dict]) -> str:
         *(f"| {level['from']} to {level['to']} | {level['name']} | {level['accepted_by']} | "
           + (f"Within {level['review_months']} months |" if level["review_months"] else "None |") for level in levels), "",
         f"**The limit is {criteria['treat_from']}.** From this score on, a risk must be treated. Below it, the company "
-        "may accept the risk if it writes down why. The score before treatment assumes that no control works. The score "
+        "may accept the risk if it writes down why. "
+        f"The members of the management are the {', '.join(criteria['management'][:-1])} and {criteria['management'][-1]}. The score before treatment assumes that no control works. The score "
         "after treatment is what the company expects once the chosen controls work.", "",
         "A treated risk is reduced, avoided or shared:", "",
         "- **Reduce:** controls make the event less likely or less harmful.",
@@ -390,23 +406,28 @@ def soa_page(text: str, data: dict) -> str:
     Raises ValueError unless every control has exactly one row with the expected columns."""
     linked, lines, updated = cr.applies_because(data), [], []
     columns = 0  # columns of the current table, 0 outside of one
-    for line in text.splitlines():
-        if line in (SOA_HEADER, f"{SOA_HEADER} {SOA_COLUMN} |"):
-            columns = 5 if line == SOA_HEADER else 6
+    delimiter_next = False
+    for number, line in enumerate(text.splitlines(), 1):
+        if delimiter_next:
+            if line != "|---" * columns + "|":
+                raise ValueError(f"{cr.SOA}:{number}: the line below the table header must have {columns} columns of |---")
+            line, delimiter_next = "|---" * 6 + "|", False
+        elif line in (SOA_HEADER, f"{SOA_HEADER} {SOA_COLUMN} |"):
+            columns, delimiter_next = (5 if line == SOA_HEADER else 6), True
             line = f"{SOA_HEADER} {SOA_COLUMN} |"
-        elif columns and line.startswith("|---"):
-            line = "|---" * 6 + "|"
-        elif columns and line.startswith("| A."):
+        elif not line.strip():
+            columns = 0
+        elif columns:
+            if not re.fullmatch(r"\| A\.\d+\.\d+ \|.*(?<!\\)\|", line):
+                raise ValueError(f"{cr.SOA}:{number}: not a complete control row: {line[:60]!r}")
             cells = re.split(r"(?<!\\)\|", line)[1:-1]
             control = cells[0].strip()
             if len(cells) != columns:
-                raise ValueError(f"{cr.SOA}: the row of {control} has {len(cells)} columns, expected {columns}")
+                raise ValueError(f"{cr.SOA}:{number}: the row of {control} has {len(cells)} columns, expected {columns}")
             if control not in linked:
-                raise ValueError(f"{cr.SOA}: unknown control {control!r}")
+                raise ValueError(f"{cr.SOA}:{number}: unknown control {control!r}")
             updated.append(control)
             line = "|" + "|".join(cells[:5]) + f"| {cr.reasons_cell(linked[control], explain=True)} |"
-        else:
-            columns = 0
         lines.append(line)
     if set(updated) != set(cr.CONTROL_IDS) or len(updated) != len(cr.CONTROL_IDS):
         missing = [control for control in cr.CONTROL_IDS if control not in updated]
@@ -439,6 +460,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         data, controls = cr.read_json(ROOT / cr.RISKS), cr.read_json(ROOT / cr.DATA)
         errors = check(ROOT, data)
+        if not args.id:  # the pages also show the control records, so those have to be valid too
+            errors += cr.check(ROOT, controls, dt.datetime.now(dt.timezone.utc).date())
         if errors:
             raise ValueError("\n".join(errors))
         if args.id:
