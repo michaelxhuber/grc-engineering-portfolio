@@ -1855,7 +1855,7 @@ def record_retention():
 def known_exploited_packages():
     """Whether an installed package version has a vulnerability that attackers are known to use."""
     accepted = parse_vuln_ignore(VULN_IGNORE)[0]
-    listing = run(["dpkg-query", "-W", "-f=${Package}\t${source:Package}\t${source:Version}\t${Status}\n"])
+    listing = run(["dpkg-query", "-W", "-f=${Package}\t${source:Package}\t${source:Version}\t${Version}\t${Status}\n"])
     if listing.returncode:
         raise RuntimeError("dpkg-query failed")
     release = known_exploited.ecosystem(OS_RELEASE.read_text(encoding="utf-8"))
@@ -1871,8 +1871,8 @@ def known_exploited_packages():
               + (f"{len(unsolved)} AFFECT THIS HOST: " + ", ".join(f"{cve} ({', '.join(sorted(hits[cve]))})" for cve in unsolved[:5])
                  if unsolved else "none affects an installed version")
               + (f"; {len(set(hits) & accepted)} accepted" if set(hits) & accepted else "")
-              + (f"; {len(nameless)} advisories name no CVE and can't be compared" if nameless else ""))
-    return current and not unsolved, detail, NOW
+              + (f"; {len(nameless)} ADVISORIES WITHOUT A CVE can't be compared: {', '.join(sorted(nameless)[:5])}" if nameless else ""))
+    return current and not unsolved and not nameless, detail, NOW
 
 
 # The policy that each check belongs to. A test compares this with the ISO mapping of the policy templates.

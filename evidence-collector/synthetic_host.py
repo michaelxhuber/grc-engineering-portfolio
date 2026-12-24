@@ -85,8 +85,8 @@ class SyntheticHost:
         for days in range(40, 0, -1):
             evidence_records.store(self.dir / "state/records", b'{"example": %d}\n' % days, NOW - dt.timedelta(days=days))
         self.write("os-release", 'NAME="Ubuntu"\nID=ubuntu\nVERSION_ID="24.04"\nVERSION="24.04 LTS"\n')
-        self.packages = ("example-pkg\texample-src\t1.0.0-1\tinstall ok installed\n"
-                         "linux-image-6.8.0-1-generic\tlinux-signed\t6.8.0-1.1\tinstall ok installed\n")
+        self.packages = ("example-pkg\texample-src\t1.0.0-1\t1.0.0-1\tinstall ok installed\n"
+                         "linux-image-6.8.0-1-generic\tlinux-signed\t6.8.0-1.1\t6.8.0-1.1\tinstall ok installed\n")
         self.catalogue = [f"CVE-2000-{number}" for number in range(10000, 11200)]  # invented
         self.catalogue_time = ago(24 * 3)
         self.osv = {"openssl": ["UBUNTU-CVE-2001-0001"], "example-src": ["UBUNTU-CVE-2001-0002"]}
