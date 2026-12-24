@@ -101,13 +101,24 @@ def python_problems(root: Path, rules: dict, packages: list[importlib.metadata.D
         if versions.get(normal(name)) != version:
             problems.append(f"{line}: not installed in this environment, so its licences are unknown")
     for package in packages:
-        # A dependency that isn't installed would have an unknown licence too.
-        for need in package.requires or []:
-            name = re.match(r"[\w.-]+", need)
-            if ";" not in need and (not name or normal(name[0]) not in versions):
-                problems.append(f"{package.metadata['Name']}: needs {need}, which isn't installed")
         problems += judge(package.metadata["Name"], statements(package), rules)
     return len(packages), problems
+
+
+def incomplete(root: Path) -> list[str]:
+    """A dependency that isn't installed would have an unknown licence.
+
+    pip knows which dependencies apply to this Python version, system and set of extras. Without a package index
+    it can only use what is installed.
+    """
+    command = [sys.executable, "-m", "pip", "--isolated", "--disable-pip-version-check", "install", "--dry-run", "--no-index"]
+    for name in tracked(root, "*requirements*.txt"):
+        command += ["-r", name]
+    run = subprocess.run(command, cwd=root, capture_output=True, text=True, timeout=120)
+    if run.returncode == 0 and "Would install" not in run.stdout:
+        return []
+    lines = (run.stderr.strip() or run.stdout.strip() or "pip gave no reason").splitlines()
+    return [f"not every dependency is installed: {lines[-1]}"]
 
 
 def npm_problems(root: Path, rules: dict) -> tuple[int, list[str]]:
@@ -126,7 +137,11 @@ def check(root: Path = ROOT, packages: list[importlib.metadata.Distribution] | N
     rules = json.loads((root / APPROVED).read_text(encoding="utf-8"))
     if packages is None:
         packages = list(importlib.metadata.distributions())
+        missing = incomplete(root)
+    else:
+        missing = []
     python_count, problems = python_problems(root, rules, packages)
+    problems += missing
     npm_count, more = npm_problems(root, rules)
     return f"{python_count} Python and {npm_count} npm packages", problems + more
 

@@ -3,8 +3,10 @@ from __future__ import annotations
 
 import contextlib
 import importlib.metadata
+import importlib.util
 import io
 import json
+import os
 import subprocess
 import tempfile
 import unittest
@@ -55,7 +57,7 @@ class PackageTests(unittest.TestCase):
         self.write(LOCK, json.dumps({"packages": packages}))
 
     def package(self, name, fields, version="1.0"):
-        folder = self.root / "site" / f"{name}-{version}.dist-info"
+        folder = self.root / "site" / f"{name.replace('-', '_')}-{version}.dist-info"
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "METADATA").write_text(f"Metadata-Version: 2.4\nName: {name}\nVersion: {version}\n{fields}", encoding="utf-8")
 
@@ -99,11 +101,37 @@ class PackageTests(unittest.TestCase):
         self.assert_found("other==2.0: not installed")
         self.package("other", OK)  # 1.0, not 2.0
         self.assert_found("other==2.0: not installed")
-        (self.root / "site/other-1.0.dist-info/METADATA").unlink()
-        self.write("new/requirements-x.txt", "example-tool==1.0\n")
-        self.package("example-tool", OK + "Requires-Dist: missing>=2\nRequires-Dist: windows-only; sys_platform == 'win32'\n")
-        (self.root / "site/other-1.0.dist-info").rmdir()
-        self.assert_found("needs missing>=2")
+
+    def test_a_dependency_that_applies_here_must_be_installed(self):
+        if importlib.util.find_spec("pip") is None:
+            self.skipTest("this Python has no pip")
+        always, never = 'python_version >= "3"', 'python_version < "3"'
+        for need, extra, complete in (
+            ("example-tool", "", True),
+            (f"missing; {never}", "", True),
+            ('missing; extra == "more"', "", True),
+            ("missing>=2", "", False),
+            (f"missing; {always}", "", False),
+            (f"example-tool; {always}", "", True),
+            ("example-tool>=2", "", False),
+            ('missing; extra == "more"', "[more]", False),
+        ):
+            with self.subTest(need=need, extra=extra), patch.dict(os.environ, {"PYTHONPATH": str(self.root / "site")}):
+                self.package("other", OK + f"Provides-Extra: more\nRequires-Dist: {need}\n")
+                self.package("top", OK + f"Requires-Dist: other{extra}\n")
+                self.write("requirements.txt", "top==1.0\n")
+                found = lc.incomplete(self.root)
+                self.assertEqual(complete, not found, found)
+        with patch.object(lc, "incomplete", return_value=["not every dependency"]):
+            self.assertIn("not every dependency", lc.check(self.root)[1])
+
+    def test_a_failed_pip_is_a_problem(self):
+        for code, out in ((1, ""), (0, "Would install x-1.0")):
+            real = subprocess.run
+            answer = subprocess.CompletedProcess([], code, out, "")
+            with self.subTest(code=code), patch.object(
+                    lc.subprocess, "run", lambda command, **options: answer if "pip" in command else real(command, **options)):
+                self.assertTrue(lc.incomplete(self.root))
 
     def test_npm_packages_need_an_approved_licence(self):
         for entry, problem in (({"license": "GPL-3.0-only"}, "not approved"), ({}, "no licence found"), ({"license": ""}, "no licence found"),
