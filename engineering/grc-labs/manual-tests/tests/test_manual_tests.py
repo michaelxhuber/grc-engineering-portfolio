@@ -243,6 +243,14 @@ class HonestyTests(unittest.TestCase):
             log["findings"]["F"].update(fixed_on="2026-11-10", retest="U")
         self.assertEqual([], self.changes(work))
 
+    def test_a_changed_or_deleted_exclusion_is_found(self):
+        row = {"control": "A.5.1", "reason": "No office", "approved_by": "CISO"}
+        old = {"data": "invented", "tests": {}, "findings": {}, "not_applicable": [row]}
+        for rows, expected in (([row], []), ([], ["applies again"]), ([{**row, "reason": "Too much work"}], ['reason was "No office" and is now "Too much work"']),
+                               ([{**row, "approved_by": "Me"}], ['approved_by was "CISO" and is now "Me"']),
+                               ([{**row, "since": "2026-11-01"}], ['since was null and is now "2026-11-01"'])):
+            self.assertEqual(expected, [found["change"] for found in tool.changed_records(old, {**old, "not_applicable": rows})])
+
     def test_a_change_needs_work_and_is_in_the_report(self):
         found = report([test()])
         self.assertFalse(tool.needs_work(found))
