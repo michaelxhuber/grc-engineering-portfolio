@@ -92,7 +92,7 @@ def proven(entries, times):
     return result[::-1]
 
 
-def compare(copy, chain, entries, state, limit):
+def compare(copy, chain, entries, state, limit, as_of):
     """Differences between the copy and the system that wrote it."""
     folder, problems, notes = state / "records", [], []
     try:
@@ -106,7 +106,7 @@ def compare(copy, chain, entries, state, limit):
         problems.append(f"{what}: the index differs from {entries[same]['file']} on")
     else:
         for entry in own[same:]:
-            late = own[-1]["when"] - entry["when"] > limit
+            late = as_of - entry["when"] > limit  # not the age of the newest record: after a stop there is no newer one
             (problems if late else notes).append(f"NOT IN THE COPY: {entry['file']}")
     for entry in entries[:same]:
         path = folder / entry["file"]
@@ -124,15 +124,17 @@ def _equal_start(one, two):
         yield a
 
 
-def check(copy, roots, state=None, since=None, max_delay_hours=48.0):
+def check(copy, roots, state=None, since=None, max_delay_hours=48.0, as_of=None, keep_days=None):
     """Returns the lines of the report and whether everything fits."""
-    limit = dt.timedelta(hours=max_delay_hours)
+    limit, as_of = dt.timedelta(hours=max_delay_hours), as_of or dt.datetime.now(dt.timezone.utc)
     entries, chain = read_copy(copy)
     problems, notes = [], []
     listed = {entry["file"] for entry in entries}
     for entry in entries:
         path = copy / RECORD_FOLDER / entry["file"]
-        if not path.is_file():
+        if not path.is_file() and keep_days is not None and (as_of - entry["when"]).days >= keep_days:
+            notes.append(f"deleted after the retention period: {entry['file']}")
+        elif not path.is_file():
             problems.append(f"MISSING IN THE COPY: {entry['file']}")
         elif er.sha256(path.read_bytes()) != entry["sha256"]:
             problems.append(f"CHANGED IN THE COPY: {entry['file']}")
@@ -149,8 +151,11 @@ def check(copy, roots, state=None, since=None, max_delay_hours=48.0):
         else:
             problems.append(f"NO TIMESTAMP: {day}" if when is None else
                             f"LATE: {day} is proven only since {when:%Y-%m-%d %H:%M} UTC, so it could have been written later than it says")
+    if as_of - entries[-1]["when"] > limit:
+        problems.append(f"OLD COPY: the newest record is from {entries[-1]['when']:%Y-%m-%d %H:%M} UTC. Newer ones were never copied, or "
+                        "somebody removed them. If you downloaded it earlier, name that day with --as-of")
     if state:
-        found, more = compare(copy, chain, entries, state, limit)
+        found, more = compare(copy, chain, entries, state, limit, as_of)
         problems, notes = problems + found, notes + more
     lines = [f"{len(entries)} records from {entries[0]['file'][:10]} to {entries[-1]['file'][:10]}, "
              f"{in_time} with an outside timestamp within {max_delay_hours:g} hours", *notes, *problems]
@@ -165,6 +170,14 @@ def day(text):
     return dt.date.fromisoformat(text).isoformat()
 
 
+def end_of_day(text):
+    """The end of a past day, or now for today."""
+    now, start = dt.datetime.now(dt.timezone.utc), dt.datetime.combine(dt.date.fromisoformat(text), dt.time(), dt.timezone.utc)
+    if start > now:
+        raise ValueError("in the future")
+    return min(start + dt.timedelta(days=1), now)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--copy", type=Path, required=True, help="folder with the downloaded copy")
@@ -172,11 +185,15 @@ def main(argv=None):
     parser.add_argument("--state", type=Path, help="ISMS_STATE of the system, to compare it with the copy")
     parser.add_argument("--since", type=day, help="first day that needs a timestamp in time (YYYY-MM-DD)")
     parser.add_argument("--max-delay-hours", type=float, default=48.0, help="longest time between a record and its timestamp")
+    parser.add_argument("--as-of", type=end_of_day, help="day of the download (YYYY-MM-DD, UTC), if it wasn't today")
+    parser.add_argument("--keep-days", type=int, help="retention period: an older record may be missing in the copy, a newer one may not")
     args = parser.parse_args(argv)
+    if args.keep_days is not None and args.keep_days < 1:
+        parser.error("--keep-days must be at least 1")
     if not 0 < args.max_delay_hours < 24 * 366:
         parser.error("--max-delay-hours is out of range")
     try:
-        lines, ok = check(args.copy, args.roots, args.state, args.since, args.max_delay_hours)
+        lines, ok = check(args.copy, args.roots, args.state, args.since, args.max_delay_hours, args.as_of, args.keep_days)
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         lines, ok = [f"CAN'T CHECK: {exc}"], False
     print("\n".join(lines))

@@ -263,10 +263,15 @@ class CopyTests(unittest.TestCase):
         self.run_copy(False, "ONLY IN THE COPY")
         with patch.object(collect, "RECORDS_KEEP_DAYS", 7.5):
             self.run_copy()
-            for key in (f"records/{self.name(8)}", f"index/{self.name(8, '.jsonl')}"):
-                del self.server.objects[key]
+            del self.server.objects[f"records/{self.name(8)}"]
             self.run_copy()
-            self.assertNotIn(f"index/{self.name(8, '.jsonl')}", self.server.objects)
+            self.assertNotIn(f"records/{self.name(8)}", self.server.objects)
+            options = {"max_delay_hours": 24 * 9}
+            self.audit(True, f"deleted after the retention period: {self.name(8)}", keep_days=8, **options)
+            self.audit(False, f"MISSING IN THE COPY: {self.name(8)}", keep_days=9, **options)
+            self.audit(False, f"MISSING IN THE COPY: {self.name(8)}", **options)
+            del self.server.objects[f"index/{self.name(8, '.jsonl')}"]  # without it nobody can check the later ones
+            self.run_copy(False, f"MISSING IN THE COPY: index/{self.name(8, '.jsonl')}")
 
     def test_storage_that_refuses_or_answers_nonsense_fails(self):
         for status in (302, 403, 500):
@@ -390,6 +395,14 @@ class CopyTests(unittest.TestCase):
         self.server.objects = {key: data for key, data in self.server.objects.items() if self.name(3, "") not in key}
         self.audit(False, f"NOT IN THE COPY: {self.name(3)}", max_delay_hours=36)
 
+    def test_a_copy_that_stopped_is_found_without_newer_records(self):
+        self.run_copy()
+        self.store(0)
+        later = {"since": self.name(1, ""), "as_of": self.now + dt.timedelta(days=10)}
+        self.audit(False, f"NOT IN THE COPY: {self.name(0)}", "OLD COPY", **later)
+        self.audit(False, "OLD COPY", state=False, **later)
+        self.audit(True, f"NOT IN THE COPY: {self.name(0)}", since=self.name(1, ""), as_of=self.now + dt.timedelta(hours=20))
+
     def test_the_earliest_later_timestamp_counts(self):
         times = {1: [NOW], 3: [NOW + dt.timedelta(days=2), NOW + dt.timedelta(days=1)]}
         self.assertEqual([NOW, NOW, NOW + dt.timedelta(days=1), NOW + dt.timedelta(days=1), None], proof.proven([{}] * 5, times))
@@ -407,11 +420,14 @@ class CopyTests(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()) as out:
             self.assertEqual(1, proof.main(args))
             self.assertEqual(0, proof.main([*args, "--max-delay-hours", "300"]))
+            self.assertEqual(0, proof.main([*args, "--max-delay-hours", "300", "--keep-days", "7", "--as-of", self.name(0, "")]))
             self.assertEqual(1, proof.main(["--copy", str(self.dir / "nothing"), "--roots", str(self.service.roots)]))
         self.assertIn("CAN'T CHECK", out.getvalue())
-        for wrong in ("0", "nan", "inf"):
+        for option, wrong in (("--max-delay-hours", "0"), ("--max-delay-hours", "nan"), ("--max-delay-hours", "inf"), ("--keep-days", "0"),
+                              ("--as-of", self.name(-1, "")), ("--as-of", "yesterday")):
             with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
-                proof.main([*args, "--max-delay-hours", wrong])
+                proof.main([*args, option, wrong])
+        self.assertEqual(dt.datetime(2026, 1, 16, tzinfo=dt.timezone.utc), proof.end_of_day("2026-01-15"))
 
 
 class CollectorTests(unittest.TestCase):

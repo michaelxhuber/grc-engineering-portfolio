@@ -181,14 +181,14 @@ def copy(storage, wanted, entries, confirmed, now):
     problems, there = [], storage.list()
     objects = {key: data for parts in wanted.values() for key, data in parts.items()}
     old = {Path(entry["file"]).stem for entry in entries if expired(entry, now)}
-    earlier = {Path(entry["file"]).stem for entry in entries[:confirmed]} - old
+    earlier = {Path(entry["file"]).stem for entry in entries[:confirmed]}
     problems += [f"DIFFERENT IN THE COPY: {key}" for key, data in objects.items() if key in there and there[key] != md5(data)]
     # After the retention period, the record may be deleted here and still be there.
     problems += [f"ONLY IN THE COPY: {key}" for key in sorted(there) if key not in objects
                  and not (key.startswith(f"{RECORD_FOLDER}/") and key.removeprefix(f"{RECORD_FOLDER}/").removesuffix(".json") in old)]
     for day, parts in wanted.items():
         for key, data in parts.items():
-            if key in there or day in old:
+            if key in there or (day in old and key.startswith(f"{RECORD_FOLDER}/")):  # the index and the timestamps stay
                 continue
             # Timestamps can arrive later. Everything else of an earlier day was there after the last good run.
             if day in earlier and not key.startswith(f"{STAMP_FOLDER}/"):

@@ -2,7 +2,7 @@
 
 A standard-library Python collector that checks parts of 24 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
 
-The 390 collector tests use fixtures. Running them requires no access to the systems being assessed.
+The 391 collector tests use fixtures. Running them requires no access to the systems being assessed.
 
 The collector needs Linux and the Python version named in the [configuration guide](CONFIGURATION.md), which lists every setting and what each check needs. The [sample](sample/) shows its output for an invented host.
 
@@ -239,6 +239,8 @@ python3 evidence_proof.py --copy download --roots timestamp-roots.pem --state st
 ```
 
 `LATE` means that a record got its first timestamp more than 48 hours after the time it claims, so it could have been written later. This is expected for records from before the first timestamp. `--since` names the first day that needs one in time.
+
+`OLD COPY` means that nothing newer than 48 hours is in the copy. If you downloaded it on an earlier day, name that day with `--as-of`. With `--keep-days`, records older than the retention period may be missing. Delete only the folder `records` then, because the later records can't be checked without the old index lines.
 
 What stays open:
 
