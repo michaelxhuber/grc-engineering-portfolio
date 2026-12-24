@@ -36,7 +36,7 @@ class WeakenedPipelineTests(unittest.TestCase):
         self.root = Path(folder.name)
         subprocess.run(["git", "init", "-q", str(self.root)], check=True)
         for name in pc.tracked(pc.ROOT, ".github/*", "*.sh", "*Makefile", "*requirements*.txt", "*package-lock.json",
-                               "*.py", "*_test.rego", "ruff.toml"):
+                               "*package.json", "*.tf", "*.py", "*_test.rego", "ruff.toml"):
             (self.root / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(pc.ROOT / name, self.root / name)
 
@@ -243,7 +243,7 @@ class WeakenedPipelineTests(unittest.TestCase):
             self.assertEqual(1, pc.main(self.root))
             shutil.rmtree(self.root / ".github")
             self.assertEqual(1, pc.main(self.root))
-        self.assertEqual(4, output.getvalue().count("FAIL"))
+        self.assertEqual(5, output.getvalue().count("FAIL"))
 
 
 class SearchTests(unittest.TestCase):
