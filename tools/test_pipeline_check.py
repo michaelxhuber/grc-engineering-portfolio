@@ -152,11 +152,13 @@ class WeakenedPipelineTests(unittest.TestCase):
             ("ruff.toml", '"S607"', '"S607", "S602"', "rules differ"),
             ("ruff.toml", '= ["S101"]', '= ["S"]', "rules differ"),
             ("ruff.toml", "[lint]", 'exclude = ["tools"]\n[lint]', "rules differ"),
-            (code, "import", f"import os  {off}\nimport", "every rule off"),
-            (code, "import", f"import os  {off}: some text\nimport", "every rule off"),
-            (code, "import", f"import os  {off.upper()}\nimport", "every rule off"),
+            (code, "import", f"import os  {off}\nimport", "must read"),
+            (code, "import", f"import os  {off}: some text\nimport", "must read"),
+            (code, "import", f"import os  {off.upper()}\nimport", "must read"),
             (code, "import", f"import os  {off}: S108\nimport", "without a reason"),
-            (code, "import", f"import os  {off}: F401, S108 - ok\nimport", "without a reason"),
+            (code, "import", f"import os  {off}: F401, S108 - ok\nimport", "must read"),
+            *((code, "import", f"import os  {off}{codes} - never opened\nimport", "must read")
+              for codes in (": F401S108", ": F401,,S108", ": F401 S108", ":S108", " : S108", ": s108")),
             (code, "import", "# " + "ruff: noqa: S108\nimport", "more than one line"),
             (code, "import", "# " + "flake8: noqa\nimport", "more than one line"),
         ]

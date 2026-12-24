@@ -260,10 +260,11 @@ def suppressed_findings(name: str, text: str) -> list[str]:
         if re.search(r"#\s*(?:ruff|flake8)\s*:", line, flags=re.I):
             problems.append(f"{name}:{number}: switches rules off for more than one line")
         for comment in re.findall(r"#\s*noqa\b(.*)", line, flags=re.I):
-            codes = re.match(r":\s*([A-Z]+\d+(?:[,\s]+[A-Z]+\d+)*)(.*)", comment)
+            # ruff also accepts other spellings, such as joined codes. Only this one shows clearly what is off.
+            codes = re.fullmatch(r": ([A-Z]+\d+(?:, [A-Z]+\d+)*)( - \w.{9,})?", comment)
             if not codes:
-                problems.append(f"{name}:{number}: switches every rule off")
-            elif re.search(r"\bS\d", codes[1]) and not re.match(r" - \w.{9,}", codes[2]):
+                problems.append(f"{name}:{number}: must read 'noqa: RULE' or 'noqa: RULE - reason'")
+            elif re.search(r"\bS\d", codes[1]) and not codes[2]:
                 problems.append(f"{name}:{number}: accepts a security finding without a reason")
     return problems
 
