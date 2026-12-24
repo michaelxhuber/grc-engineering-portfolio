@@ -28,6 +28,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+import evidence_records
+
 HERE = Path(__file__).resolve().parent
 ENV = os.environ.get
 OUT = Path(ENV("ISMS_OUT", str(HERE)))
@@ -104,6 +106,9 @@ CAPACITY_MIN_MEMORY = float(ENV("ISMS_CAPACITY_MIN_MEMORY_PERCENT", "10"))  # me
 CAPACITY_MIN_DAYS = float(ENV("ISMS_CAPACITY_MIN_DAYS", "30"))  # a disk that will be full sooner fails
 CAPACITY_HISTORY_DAYS = 30  # days of use that the forecast looks at
 CAPACITY_FORECAST_DAYS, CAPACITY_FORECAST_VALUES = 14, 7  # a shorter or thinner history gives no forecast
+RECORDS_KEEP_DAYS = float(ENV("ISMS_RECORDS_KEEP_DAYS", "1095"))  # retention of the stored registers (A.5.28, A.5.33)
+RECORDS_MAX_GAP_HOURS = float(ENV("ISMS_RECORDS_MAX_GAP_HOURS", "48"))
+RECORDS_GAP_DAYS = 30  # an older gap can't be repaired, so it doesn't fail the check for years
 SAVE_STATE = True  # False with --check: collect and print, write no state file
 DPKG_VERIFY_HOURS = float(ENV("ISMS_DPKG_VERIFY_HOURS", "24"))  # rerun dpkg --verify at most this often
 NPM_GLOBAL = ENV("ISMS_NPM_GLOBAL", "1") == "1"   # also check globally installed npm packages against OSV
@@ -1793,6 +1798,52 @@ def capacity():
     return not full and not soon and memory >= CAPACITY_MIN_MEMORY, detail, NOW
 
 
+def stored_records():
+    """Entries, newest link and problems of the stored registers. None before the first record."""
+    if not (0 < RECORDS_KEEP_DAYS < math.inf and 0 < RECORDS_MAX_GAP_HOURS < math.inf):
+        raise ValueError("a limit for the records is out of range")
+    folder = STATE / "records"
+    return evidence_records.inspect(folder, NOW, RECORDS_KEEP_DAYS) if folder.exists() else None
+
+
+def shown(names, what):
+    return f"; {len(names)} {what}: {', '.join(names[:3])}" if names else ""
+
+
+def evidence_integrity():
+    """Whether the stored registers still match the hashes and the linked index that were written with them."""
+    try:
+        records = stored_records()
+    except ValueError as exc:
+        return False, str(exc), None
+    if records is None:
+        return True, "no stored evidence yet, the next real run stores the first record", None
+    entries, link, found = records
+    detail = (f"{len(entries)} records since {entries[0]['when']:%Y-%m-%d}, index without a break, newest link {link[:12]}"
+              + shown(found["changed"], "CHANGED") + shown(found["unlisted"], "NOT IN THE INDEX"))
+    return not found["changed"] and not found["unlisted"], detail, entries[-1]["when"]
+
+
+def record_retention():
+    """Whether the stored registers are complete for the retention period and protected against writing."""
+    try:
+        records = stored_records()
+    except ValueError as exc:
+        return False, str(exc), None
+    if records is None:
+        return True, "no records yet, the next real run stores the first one", None
+    entries, _, found = records
+    times = [entry["when"] for entry in entries]
+    gaps = [f"after {before:%Y-%m-%d}" for before, after in zip(times, times[1:], strict=False)
+            if (after - before).total_seconds() > RECORDS_MAX_GAP_HOURS * 3600 and (NOW - after).days < RECORDS_GAP_DAYS]
+    kept = [when for when in times if (NOW - when).days < RECORDS_KEEP_DAYS]
+    detail = (f"{len(kept)} records of the last {RECORDS_KEEP_DAYS:g} days, the oldest from {min(kept, default=times[0]):%Y-%m-%d}"
+              + shown(found["missing"], "MISSING") + shown(found["changed"], "CHANGED")
+              + shown(gaps, f"GAPS above {RECORDS_MAX_GAP_HOURS:g} hours in the last {RECORDS_GAP_DAYS} days")
+              + shown(found["writable"], "NOT WRITE-PROTECTED"))
+    return not (found["missing"] or found["changed"] or gaps or found["writable"]), detail, times[-1]
+
+
 CONTROLS = [
     ("A.8.32", "Change management", change_management, 24 * 30, "Change Control Procedure"),
     ("A.8.29", "Security testing in development and acceptance", security_testing, 24 * 7, "Secure Development and Testing Control"),
@@ -1812,6 +1863,8 @@ CONTROLS = [
     ("A.8.17", "Clock synchronization", clock_sync, 1, "Clock Synchronization Control"),
     ("A.8.6", "Capacity management", capacity, 24, "Capacity Management Oversight"),
     ("A.8.7", "Protection against malware", malware_protection, 48, "Malware Protection Control"),
+    ("A.5.28", "Collection of evidence", evidence_integrity, RECORDS_MAX_GAP_HOURS, "Incident Management Control"),
+    ("A.5.33", "Protection of records", record_retention, RECORDS_MAX_GAP_HOURS, "Records Protection and Management Control"),
 ]
 
 
@@ -2003,6 +2056,7 @@ def main(argv=None):
             register_bytes=reg_text.encode("utf-8"),
             incomplete_sources=incomplete,
         )
+    evidence_records.store(STATE / "records", reg_text.encode("utf-8"), NOW)
     if HISTORY:  # before the Markdown page and the dashboard, so both include this run
         line = NOW.isoformat(timespec="seconds") + " " + " ".join(f"{r['control']}={r['status']}" for r in reg["controls"])
         with open(STATE / "history.log", "a", encoding="utf-8") as fh:

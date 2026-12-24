@@ -172,6 +172,26 @@
       "data_source": "live"
     },
     {
+      "artefact_id": "ART-486EC9EB",
+      "control_id": "A.5.28",
+      "operation": "Compare the collector's stored registers with their hashes and with an index whose lines are linked",
+      "implementation": "evidence-collector/collect.py:evidence_integrity",
+      "test": "evidence-collector/test_evidence_records.py:test_every_change_of_the_index_breaks_it",
+      "evidence_id": "A.5.28.evidence-hashes",
+      "coverage": "partial",
+      "data_source": "live"
+    },
+    {
+      "artefact_id": "ART-DF15A6DF",
+      "control_id": "A.5.33",
+      "operation": "Require the collector's stored registers for the whole retention period, without recent gaps and protected against writing",
+      "implementation": "evidence-collector/collect.py:record_retention",
+      "test": "evidence-collector/test_evidence_records.py:test_a_missing_record_fails_only_within_the_retention_period",
+      "evidence_id": "A.5.33.evidence-retention",
+      "coverage": "partial",
+      "data_source": "live"
+    },
+    {
       "artefact_id": "ART-E328C310",
       "control_id": "A.8.17",
       "operation": "Host NTP clock synchronization check",

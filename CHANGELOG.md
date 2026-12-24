@@ -5,6 +5,7 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 ## [Unreleased]
 
 ### Added
+- The evidence collector stores one register per day with linked hashes. New checks for parts of A.5.28 and A.5.33 find changed, missing or unlisted records, recent gaps and missing write protection. They need no settings, but only the owner may be able to write to `ISMS_STATE`.
 - [`tools/personal_data_check.py`](tools/personal_data_check.py) looks for email addresses, phone numbers, IBANs and payment card numbers in every file of this repository, for a part of A.5.34. CI fails for a value that isn't on a [list with reasons](tools/allowed-personal-data.json) and for a file that it can't read. The output never shows the value.
 - [`check_exports.py`](engineering/grc-labs/export-checks/README.md) compares exported lists with rules from one file. The first five rules find accounts, devices and badges of leavers, badge use after the last day, and people who hold two roles that exclude each other. They cover parts of A.5.3, A.5.11, A.5.18, A.6.5 and A.7.2 with invented data. A list that is missing, cut off, old or unreadable never passes.
 - The evidence collector checks part of A.8.6: space and inodes of every disk file system, the memory that programs can still get, and whether a disk would be full within 30 days at its average growth. It needs no settings.

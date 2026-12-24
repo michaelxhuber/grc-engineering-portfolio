@@ -708,10 +708,10 @@
       "title": "Collection of evidence",
       "template": "isms-templates/incident-management-control.md",
       "script": {
-        "checks_now": null,
-        "planned": "Whether stored evidence still matches its recorded hash and custody entries have no gap",
+        "checks_now": "Whether the registers that the evidence collector stores each day still match their hashes, and whether the linked index of them has no break",
+        "planned": null,
         "waits_for_real_system": false,
-        "not_proven": "That the evidence was collected lawfully, completely and before it changed"
+        "not_proven": "Evidence from incidents or investigations, whether the evidence was collected lawfully and completely, or a change by somebody who rebuilds the files and the index together"
       },
       "manual": {
         "test": "isms-templates/incident-management-control.md#test-procedure",
@@ -830,10 +830,10 @@
       "title": "Protection of records",
       "template": "isms-templates/records-protection-and-management-control.md",
       "script": {
-        "checks_now": null,
-        "planned": "Whether records exist for the full retention period, are write-protected and match their hashes",
+        "checks_now": "Whether the registers that the evidence collector stores exist for the set retention period, without recent gaps, write-protected and unchanged",
+        "planned": null,
         "waits_for_real_system": false,
-        "not_proven": "That the right records were kept, or that the retention period is legally correct"
+        "not_proven": "All other records, whether the right records are kept, whether the retention period is legally correct, or whether they are deleted afterwards"
       },
       "manual": {
         "test": "isms-templates/records-protection-and-management-control.md#test-procedure",

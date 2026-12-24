@@ -1,6 +1,6 @@
 {
   "assessment-results": {
-    "uuid": "1938a633-0c76-5fdf-82ae-eebae5e908d2",
+    "uuid": "f7dfcec3-3f79-5e7f-a1e2-ea4fcc35e416",
     "metadata": {
       "title": "Synthetic example host Automated Assessment Results (ISO/IEC 27001:2022)",
       "published": "2026-01-15T12:00:00Z",
@@ -40,9 +40,9 @@
     },
     "results": [
       {
-        "uuid": "4be85c9c-cf55-5c49-8ab8-2972fd09f39c",
+        "uuid": "946962d5-94ba-5a10-b402-625a163404cf",
         "title": "ISO/IEC 27001:2022 Annex A Automated Checks",
-        "description": "Automated checks for parts of ISO/IEC 27001:2022 Annex A controls at 2026-01-15T12:00:00Z: 17 of 18 checks passed (1 fail, 0 stale). A passed check does not show that the whole control is effective.",
+        "description": "Automated checks for parts of ISO/IEC 27001:2022 Annex A controls at 2026-01-15T12:00:00Z: 19 of 20 checks passed (1 fail, 0 stale). A passed check does not show that the whole control is effective.",
         "start": "2026-01-15T12:00:00Z",
         "end": "2026-01-15T12:00:00Z",
         "props": [
@@ -52,11 +52,11 @@
           },
           {
             "name": "checks-total",
-            "value": "18"
+            "value": "20"
           },
           {
             "name": "checks-pass",
-            "value": "17"
+            "value": "19"
           },
           {
             "name": "checks-fail",
@@ -145,6 +145,12 @@
                 },
                 {
                   "control-id": "A.8.7"
+                },
+                {
+                  "control-id": "A.5.28"
+                },
+                {
+                  "control-id": "A.5.33"
                 }
               ]
             }
@@ -1001,6 +1007,100 @@
             ],
             "collected": "2026-01-15T12:00:00Z",
             "expires": "2026-01-17T12:00:00Z"
+          },
+          {
+            "uuid": "4eb25139-9b2f-5a47-a5ae-5e12dff89a83",
+            "title": "A.5.28 Collection of evidence automated check",
+            "description": "40 records since 2025-12-06, index without a break, newest link 7942b3a8cafb",
+            "props": [
+              {
+                "name": "control-id",
+                "value": "A.5.28"
+              },
+              {
+                "name": "collector-status",
+                "value": "pass"
+              },
+              {
+                "name": "freshness-window-hours",
+                "value": "48.0"
+              },
+              {
+                "name": "applies-template",
+                "value": "Incident Management Control"
+              }
+            ],
+            "methods": [
+              "TEST"
+            ],
+            "types": [
+              "control-objective"
+            ],
+            "origins": [
+              {
+                "actors": [
+                  {
+                    "type": "assessment-platform",
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
+                  }
+                ]
+              }
+            ],
+            "relevant-evidence": [
+              {
+                "href": "#5612cab5-54f2-568d-876a-1a2260d1b97f",
+                "description": "Control A.5.28 (Collection of evidence) record in evidence-register.json; applies template Incident Management Control."
+              }
+            ],
+            "collected": "2026-01-14T12:00:00Z",
+            "expires": "2026-01-16T12:00:00Z"
+          },
+          {
+            "uuid": "aaa59a05-a2f2-5431-b649-4a1a43b4c088",
+            "title": "A.5.33 Protection of records automated check",
+            "description": "40 records of the last 1095 days, the oldest from 2025-12-06",
+            "props": [
+              {
+                "name": "control-id",
+                "value": "A.5.33"
+              },
+              {
+                "name": "collector-status",
+                "value": "pass"
+              },
+              {
+                "name": "freshness-window-hours",
+                "value": "48.0"
+              },
+              {
+                "name": "applies-template",
+                "value": "Records Protection and Management Control"
+              }
+            ],
+            "methods": [
+              "EXAMINE"
+            ],
+            "types": [
+              "control-objective"
+            ],
+            "origins": [
+              {
+                "actors": [
+                  {
+                    "type": "assessment-platform",
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
+                  }
+                ]
+              }
+            ],
+            "relevant-evidence": [
+              {
+                "href": "#5612cab5-54f2-568d-876a-1a2260d1b97f",
+                "description": "Control A.5.33 (Protection of records) record in evidence-register.json; applies template Records Protection and Management Control."
+              }
+            ],
+            "collected": "2026-01-14T12:00:00Z",
+            "expires": "2026-01-16T12:00:00Z"
           }
         ],
         "findings": [
@@ -1849,6 +1949,100 @@
                 "observation-uuid": "83816636-f2fc-5863-a73d-db0bc2b0555b"
               }
             ]
+          },
+          {
+            "uuid": "f8804558-1192-5d12-aa71-46c10aa9fdfe",
+            "title": "A.5.28 hashes and linked index of the collector's stored evidence: pass",
+            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.5.28 (Collection of evidence): hashes and linked index of the collector's stored evidence. It does not show whether the whole control is effective. 40 records since 2025-12-06, index without a break, newest link 7942b3a8cafb",
+            "props": [
+              {
+                "name": "control-id",
+                "value": "A.5.28"
+              },
+              {
+                "name": "collector-status",
+                "value": "pass"
+              },
+              {
+                "name": "coverage",
+                "value": "partial"
+              },
+              {
+                "name": "applies-template",
+                "value": "Incident Management Control"
+              }
+            ],
+            "origins": [
+              {
+                "actors": [
+                  {
+                    "type": "assessment-platform",
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
+                  }
+                ]
+              }
+            ],
+            "target": {
+              "type": "objective-id",
+              "target-id": "A.5.28.evidence-hashes",
+              "title": "A.5.28 hashes and linked index of the collector's stored evidence",
+              "status": {
+                "state": "satisfied",
+                "reason": "pass"
+              }
+            },
+            "related-observations": [
+              {
+                "observation-uuid": "4eb25139-9b2f-5a47-a5ae-5e12dff89a83"
+              }
+            ]
+          },
+          {
+            "uuid": "d2397181-b795-58d6-be30-537c73ab5bfb",
+            "title": "A.5.33 retention, gaps and write protection of the collector's stored evidence: pass",
+            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.5.33 (Protection of records): retention, gaps and write protection of the collector's stored evidence. It does not show whether the whole control is effective. 40 records of the last 1095 days, the oldest from 2025-12-06",
+            "props": [
+              {
+                "name": "control-id",
+                "value": "A.5.33"
+              },
+              {
+                "name": "collector-status",
+                "value": "pass"
+              },
+              {
+                "name": "coverage",
+                "value": "partial"
+              },
+              {
+                "name": "applies-template",
+                "value": "Records Protection and Management Control"
+              }
+            ],
+            "origins": [
+              {
+                "actors": [
+                  {
+                    "type": "assessment-platform",
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
+                  }
+                ]
+              }
+            ],
+            "target": {
+              "type": "objective-id",
+              "target-id": "A.5.33.evidence-retention",
+              "title": "A.5.33 retention, gaps and write protection of the collector's stored evidence",
+              "status": {
+                "state": "satisfied",
+                "reason": "pass"
+              }
+            },
+            "related-observations": [
+              {
+                "observation-uuid": "aaa59a05-a2f2-5431-b649-4a1a43b4c088"
+              }
+            ]
           }
         ]
       }
@@ -1881,7 +2075,7 @@
               "hashes": [
                 {
                   "algorithm": "SHA-256",
-                  "value": "1a10730db6ef32828585778a60d44820727e9cb4db43c8b272d97fed65b0daf1"
+                  "value": "bbd98cadbbdee82bb0e09387f49da96699bf7cd2b3068add4cdeca2907767419"
                 }
               ]
             }

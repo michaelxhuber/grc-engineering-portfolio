@@ -66,6 +66,8 @@ CONTROL_METHODS: dict[str, list[str]] = {
     "A.8.6": ["EXAMINE"],             # disk space, inodes, growth and memory
     "A.8.17": ["EXAMINE"],            # timedatectl NTP synchronization check
     "A.8.7": ["TEST"],                # dpkg --verify integrity + SUID/SGID package check
+    "A.5.28": ["TEST"],               # hashes and linked index of the stored registers
+    "A.5.33": ["EXAMINE"],            # retention, gaps and write protection of the stored registers
 }
 
 # The part of each control that its check tests: objective name for the target ID, and a short description.
@@ -89,6 +91,8 @@ CONTROL_OBJECTIVES: dict[str, tuple[str, str]] = {
     "A.8.6": ("host-capacity", "disk space, inodes and memory of the host against limits, with a growth forecast"),
     "A.8.17": ("clock-sync", "clock synchronization of the host"),
     "A.8.7": ("package-integrity", "integrity of installed packages and set-ID files"),
+    "A.5.28": ("evidence-hashes", "hashes and linked index of the collector's stored evidence"),
+    "A.5.33": ("evidence-retention", "retention, gaps and write protection of the collector's stored evidence"),
 }
 
 
