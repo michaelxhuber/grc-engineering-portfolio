@@ -1,0 +1,8 @@
+badge_id,person_id,status,blocked_on
+B-01,P-01,active,
+B-02,P-02,active,
+B-03,P-03,blocked,2026-11-16
+B-04,P-04,active,
+B-05,P-05,active,
+B-06,P-06,active,
+B-07,P-07,active,

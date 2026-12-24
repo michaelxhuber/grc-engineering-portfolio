@@ -60,10 +60,10 @@
       "title": "Segregation of duties",
       "template": "isms-templates/segregation-of-duties-control.md",
       "script": {
-        "checks_now": null,
-        "planned": "Compare role assignments with a list of forbidden pairs; flag self-approved changes",
+        "checks_now": "Whether one person holds two roles from a list of forbidden pairs",
+        "planned": "Flag self-approved changes",
         "waits_for_real_system": true,
-        "not_proven": "Conflicts outside the listed systems, or two accounts used by one person"
+        "not_proven": "Conflicts that the list doesn't name, other systems, or two accounts used by one person"
       },
       "manual": {
         "test": "isms-templates/segregation-of-duties-control.md#test-procedure",
@@ -257,9 +257,9 @@
       "title": "Return of assets",
       "template": "isms-templates/asset-inventory-management.md",
       "script": {
-        "checks_now": null,
-        "planned": "Compare leavers with the asset register for devices that are still assigned",
-        "waits_for_real_system": true,
+        "checks_now": "Whether devices of leavers are still assigned or came back later than 7 days after the last day",
+        "planned": null,
+        "waits_for_real_system": false,
         "not_proven": "That the device was physically returned, or that a missing record is noticed"
       },
       "manual": {
@@ -441,9 +441,9 @@
       "title": "Access rights",
       "template": "isms-templates/access-and-identity-security-management.md",
       "script": {
-        "checks_now": "Active IAM access keys without use for 90 days",
-        "planned": "Find leavers whose access is still active",
-        "waits_for_real_system": true,
+        "checks_now": "Active IAM access keys without use for 90 days, and accounts of leavers that are still active or were disabled later than 1 day after the last day",
+        "planned": null,
+        "waits_for_real_system": false,
         "not_proven": "That the approval was sensible or that the remaining access is needed"
       },
       "manual": {
@@ -1048,9 +1048,9 @@
       "title": "Responsibilities after termination or change of employment",
       "template": "isms-templates/post-termination-information-security-responsibilities.md",
       "script": {
-        "checks_now": null,
-        "planned": "Join two separate exports, HR leavers and the account list, and compare each leaver with the account status and disable time",
-        "waits_for_real_system": true,
+        "checks_now": "Whether accounts of leavers are still active or were disabled later than 1 day after the last day",
+        "planned": null,
+        "waits_for_real_system": false,
         "not_proven": "Leavers that HR did not record, shared credentials, and duties that continue after leaving"
       },
       "manual": {
@@ -1168,9 +1168,9 @@
       "title": "Physical entry",
       "template": "isms-templates/physical-entry-security-control.md",
       "script": {
-        "checks_now": null,
-        "planned": "Compare badge permissions with current staff, and badge log entries with leavers",
-        "waits_for_real_system": true,
+        "checks_now": "Whether badges of leavers are still active or were blocked later than 3 days after the last day, and whether the badge log shows use after it",
+        "planned": null,
+        "waits_for_real_system": false,
         "not_proven": "Tailgating, lent badges and doors without a reader"
       },
       "manual": {

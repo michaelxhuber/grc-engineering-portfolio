@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "data": "synthetic",
+  "lists": {
+    "people": {
+      "file": "people.csv",
+      "exported_on": "2026-12-01",
+      "rows": 7
+    },
+    "accounts": {
+      "file": "accounts.csv",
+      "exported_on": "2026-12-01",
+      "rows": 9
+    },
+    "devices": {
+      "file": "devices.csv",
+      "exported_on": "2026-12-01",
+      "rows": 7
+    },
+    "badges": {
+      "file": "badges.csv",
+      "exported_on": "2026-12-01",
+      "rows": 7
+    },
+    "badge_log": {
+      "file": "badge_log.csv",
+      "exported_on": "2026-12-01",
+      "rows": 6,
+      "from": "2026-11-01"
+    },
+    "roles": {
+      "file": "roles.csv",
+      "exported_on": "2026-12-01",
+      "rows": 4
+    },
+    "role_assignments": {
+      "file": "role_assignments.csv",
+      "exported_on": "2026-12-01",
+      "rows": 5
+    },
+    "role_conflicts": {
+      "file": "role_conflicts.csv",
+      "exported_on": "2026-12-01",
+      "rows": 2
+    }
+  }
+}

@@ -1,0 +1,344 @@
+#!/usr/bin/env python3
+"""Compare exported lists, such as people and accounts, with the rules in rules.json.
+
+    python3 check_exports.py fixtures/example --as-of 2026-12-01
+    python3 check_exports.py path/to/exports --json
+
+The folder holds CSV files and a manifest.json that says when each list was exported and how many rows it has.
+A list that is missing, empty, cut off, old or unreadable is an error and never a pass. The output names IDs of
+people, accounts, devices and badges, so treat a report on real data as confidential.
+
+Exit code: 0 if every rule passed, 1 if a rule has findings, 2 if a rule couldn't be tested.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import datetime as dt
+import json
+import re
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ISO_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+# IDs and role names end up in a report. This leaves out line breaks and characters with a meaning in Markdown.
+SAFE_TEXT = re.compile(r"[\w.@:/+-](?:[\w.@:/+ -]{0,98}[\w.@:/+-])?")
+CONTROL_ID = re.compile(r"A\.[5-8]\.[1-9][0-9]?")
+DATA_KINDS = ("synthetic", "real")
+
+RULES_KEYS = {"schema_version", "max_export_age_days", "rules"}
+COMMON_KEYS = {"id", "controls", "title", "type", "list", "not_proven"}
+TYPE_KEYS = {"closed_after_leaving": {"key", "open", "closed", "closed_on", "grace_days", "late_within_days"},
+             "no_activity_after_leaving": {"key", "date"},
+             "forbidden_pairs": {"catalogue", "conflicts"}}
+
+
+class CannotTest(ValueError):
+    """The rule has no reliable answer. This never counts as a pass."""
+
+
+def exact_keys(name: str, value: object, keys: set[str]) -> dict:
+    if not isinstance(value, dict) or set(value) != keys:
+        raise CannotTest(f"{name} must have exactly these fields: {', '.join(sorted(keys))}")
+    return value
+
+
+def text(name: str, value: object) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise CannotTest(f"{name} must be text")
+    return value
+
+
+def number(name: str, value: object, low: int, high: int) -> int:
+    if type(value) is not int or not low <= value <= high:
+        raise CannotTest(f"{name} must be a whole number from {low} to {high}")
+    return value
+
+
+def date(name: str, value: object) -> dt.date:
+    if isinstance(value, str) and ISO_DATE.fullmatch(value):
+        try:
+            return dt.date.fromisoformat(value)
+        except ValueError:
+            pass
+    raise CannotTest(f"{name} must be a date such as 2026-12-01")
+
+
+def read_json(path: Path) -> object:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise CannotTest(f"can't read {path.name}: {type(error).__name__}") from error
+
+
+def load_rules(path: Path) -> dict:
+    data = exact_keys(path.name, read_json(path), RULES_KEYS)
+    if data["schema_version"] != 1:
+        raise CannotTest(f"{path.name} has an unknown schema_version")
+    number("max_export_age_days", data["max_export_age_days"], 1, 31)
+    if not isinstance(data["rules"], list) or not data["rules"]:
+        raise CannotTest(f"{path.name} has no rules")
+    seen = set()
+    for rule in data["rules"]:
+        kind = rule.get("type") if isinstance(rule, dict) else None
+        if not isinstance(kind, str) or kind not in TYPE_KEYS:
+            raise CannotTest(f"unknown rule type {kind!r}")
+        name = f"rule {rule.get('id')!r}"
+        exact_keys(name, rule, COMMON_KEYS | TYPE_KEYS[kind])
+        for key in ("id", "title", "list", "not_proven", *(TYPE_KEYS[kind] & {"key", "closed_on", "date", "catalogue",
+                                                                              "conflicts"})):
+            text(f"{name}: {key}", rule[key])
+        if rule["id"] in seen:
+            raise CannotTest(f"{name} exists twice")
+        seen.add(rule["id"])
+        controls = rule["controls"]
+        if not (isinstance(controls, list) and controls and len(set(map(str, controls))) == len(controls)
+                and all(isinstance(item, str) and CONTROL_ID.fullmatch(item) for item in controls)):
+            raise CannotTest(f"{name}: controls must be a list of Annex A IDs")
+        if kind == "closed_after_leaving":
+            number(f"{name}: grace_days", rule["grace_days"], 0, 90)
+            number(f"{name}: late_within_days", rule["late_within_days"], 1, 3660)
+            if text(f"{name}: open", rule["open"]) == text(f"{name}: closed", rule["closed"]):
+                raise CannotTest(f"{name}: open and closed must differ")
+    return data
+
+
+class Exports:
+    """Reads the lists of one folder and refuses every list that it can't trust."""
+
+    def __init__(self, folder: Path, as_of: dt.date, max_age_days: int):
+        self.folder, self.as_of, self.max_age_days = folder, as_of, max_age_days
+        manifest = exact_keys("manifest.json", read_json(folder / "manifest.json"), {"schema_version", "data", "lists"})
+        if manifest["schema_version"] != 1:
+            raise CannotTest("manifest.json has an unknown schema_version")
+        if manifest["data"] not in DATA_KINDS:
+            raise CannotTest(f"manifest.json: data must be one of: {', '.join(DATA_KINDS)}")
+        if not isinstance(manifest["lists"], dict):
+            raise CannotTest("manifest.json: lists must be an object")
+        self.data, self.lists = manifest["data"], manifest["lists"]
+
+    def exported_on(self, name: str) -> dt.date:
+        """The day of the export. A list from the future or an old one is refused."""
+        if name not in self.lists:
+            raise CannotTest(f"manifest.json has no list {name!r}")
+        entry = self.lists[name]
+        if not isinstance(entry, dict) or set(entry) - {"from"} != {"file", "exported_on", "rows"}:
+            raise CannotTest(f"{name}: the manifest entry needs file, exported_on and rows")
+        day = date(f"{name}: exported_on", entry["exported_on"])
+        if day > self.as_of:
+            raise CannotTest(f"{name}: the export date is in the future")
+        if (self.as_of - day).days > self.max_age_days:
+            raise CannotTest(f"{name}: the export is older than {self.max_age_days} days")
+        return day
+
+    def starts_on(self, name: str) -> dt.date:
+        """The first day that a log covers. Without it, a log without entries for a period would look clean."""
+        end = self.exported_on(name)
+        start = date(f"{name}: from", self.lists[name].get("from"))
+        if start > end:
+            raise CannotTest(f"{name}: the log starts after its export date")
+        return start
+
+    def rows(self, name: str, columns: tuple[str, ...]) -> list[dict[str, str]]:
+        """All rows with these columns. Other columns are ignored and never reported."""
+        self.exported_on(name)
+        entry = self.lists[name]
+        file = text(f"{name}: file", entry["file"])
+        if Path(file).name != file or "\\" in file:
+            raise CannotTest(f"{name}: file must be a file name in the same folder")
+        expected = number(f"{name}: rows", entry["rows"], 1, 10_000_000)
+        try:
+            with (self.folder / file).open(encoding="utf-8-sig", newline="") as handle:
+                reader = csv.reader(handle, strict=True)
+                header = next(reader, [])
+                found = [row for row in reader if row]
+        except (OSError, UnicodeDecodeError, csv.Error) as error:
+            raise CannotTest(f"{name}: can't read {file}: {type(error).__name__}") from error
+        missing = [column for column in columns if header.count(column) != 1]
+        if missing:
+            raise CannotTest(f"{name}: these columns must exist exactly once: {', '.join(missing)}")
+        if any(len(row) != len(header) for row in found):
+            raise CannotTest(f"{name}: a row has more or fewer cells than the header")
+        if len(found) != expected:
+            raise CannotTest(f"{name}: {len(found)} rows, but the manifest says {expected}. The list may be cut off")
+        places = [header.index(column) for column in columns]
+        return [dict(zip(columns, (row[place] for place in places), strict=True)) for row in found]
+
+
+def identifier(name: str, value: str) -> str:
+    """An ID or role as written. Outer spaces are refused, because they would silently break a comparison."""
+    if not SAFE_TEXT.fullmatch(value):
+        raise CannotTest(f"{name} is empty, too long, or has outer spaces or unusual characters")
+    return value
+
+
+def unique(name: str, values: list[str]) -> list[str]:
+    if len({value.casefold() for value in values}) != len(values):
+        raise CannotTest(f"{name}: an entry exists twice, or differs only in upper and lower case")
+    return values
+
+
+def last_days(exports: Exports, name: str) -> dict[str, dt.date | None]:
+    """The last working day of each person, or None. A people list older than the other list would miss new leavers."""
+    if exports.exported_on("people") < exports.exported_on(name):
+        raise CannotTest(f"people: the export is older than the list {name!r}")
+    rows = exports.rows("people", ("person_id", "last_day"))
+    ids = unique("people", [identifier("people: person_id", row["person_id"]) for row in rows])
+    return {person: date("people: last_day", row["last_day"]) if row["last_day"] else None
+            for person, row in zip(ids, rows, strict=True)}
+
+
+def person_of(name: str, row: dict[str, str]) -> str | None:
+    return identifier(f"{name}: person_id", row["person_id"]) if row["person_id"] else None
+
+
+def closed_after_leaving(rule: dict, exports: Exports) -> tuple[int, list[tuple[str, str]]]:
+    """Accounts, devices or badges of leavers must be closed in time. An open one needs a known person."""
+    name = rule["list"]
+    people = last_days(exports, name)
+    today, grace = exports.exported_on(name), dt.timedelta(days=rule["grace_days"])
+    rows = exports.rows(name, (rule["key"], "person_id", "status", rule["closed_on"]))
+    unique(name, [identifier(f"{name}: {rule['key']}", row[rule["key"]]) for row in rows])
+    findings = []
+    for row in rows:
+        item, person, closed_on = row[rule["key"]], person_of(name, row), row[rule["closed_on"]]
+        if row["status"] not in (rule["open"], rule["closed"]):
+            raise CannotTest(f"{name}: unknown status. Expected {rule['open']} or {rule['closed']}")
+        is_open = row["status"] == rule["open"]
+        if is_open == bool(closed_on):
+            raise CannotTest(f"{name}: {item} needs {rule['closed_on']} if it is {rule['closed']}, and only then")
+        closed = None if is_open else date(f"{name}: {rule['closed_on']}", closed_on)
+        if closed and closed > today:
+            raise CannotTest(f"{name}: {item} has a date after the export")
+        if person not in people:
+            if is_open:
+                findings.append((item, f"{rule['open']}, but its person isn't in the people list"))
+            continue
+        left = people[person]
+        if left is None:
+            continue
+        due = left + grace
+        if is_open and today > due:
+            findings.append((item, f"still {rule['open']} {(today - left).days} days after the last day of {person}"))
+        elif closed and closed > due and (today - closed).days <= rule["late_within_days"]:
+            findings.append((item, f"{rule['closed']} {(closed - left).days} days after the last day of {person}"))
+    return sum(left is not None and today > left + grace for left in people.values()), findings
+
+
+def no_activity_after_leaving(rule: dict, exports: Exports) -> tuple[int, list[tuple[str, str]]]:
+    """A log must have no entry of a leaver after the last day, and no entry of an unknown person."""
+    name = rule["list"]
+    people = last_days(exports, name)
+    start, end = exports.starts_on(name), exports.exported_on(name)
+    counts: dict[tuple[str, str], int] = {}
+    for row in exports.rows(name, (rule["key"], "person_id", rule["date"])):
+        item, person = identifier(f"{name}: {rule['key']}", row[rule["key"]]), person_of(name, row)
+        day = date(f"{name}: {rule['date']}", row[rule["date"]])
+        if not start <= day <= end:
+            raise CannotTest(f"{name}: an entry is outside the period of the log")
+        left = people.get(person)
+        if person not in people:
+            reason = "used by somebody who isn't in the people list"
+        elif left is not None and day > left:
+            reason = f"used after the last day of {person}"
+        else:
+            continue
+        counts[item, reason] = counts.get((item, reason), 0) + 1
+    findings = [(item, f"{reason} ({count} {'entry' if count == 1 else 'entries'})")
+                for (item, reason), count in counts.items()]
+    return sum(left is not None and left < end for left in people.values()), findings
+
+
+def forbidden_pairs(rule: dict, exports: Exports) -> tuple[int, list[tuple[str, str]]]:
+    """No person may hold two roles that exclude each other. Every role must be in the catalogue."""
+    name = rule["list"]
+    people = last_days(exports, name)
+    catalogue = set(unique(rule["catalogue"], [identifier(f"{rule['catalogue']}: role", row["role"])
+                                               for row in exports.rows(rule["catalogue"], ("role",))]))
+    pairs = {tuple(sorted((row["role_a"], row["role_b"])))
+             for row in exports.rows(rule["conflicts"], ("role_a", "role_b"))}
+    if any(first == second for first, second in pairs):
+        raise CannotTest(f"{rule['conflicts']}: a role can't exclude itself")
+    held: dict[str, set[str]] = {}
+    findings = []
+    for row in exports.rows(name, ("person_id", "role")):
+        person = identifier(f"{name}: person_id", row["person_id"])
+        held.setdefault(person, set()).add(row["role"])
+    # A misspelled role would never match, so the pair would silently protect nothing.
+    if not {role for pair in pairs for role in pair} <= catalogue:
+        raise CannotTest(f"{rule['conflicts']}: a role isn't in the catalogue. Check the spelling")
+    if not set().union(*held.values()) <= catalogue:
+        raise CannotTest(f"{name}: a role isn't in the catalogue. Check the spelling")
+    for person, roles in held.items():
+        if person not in people:
+            findings.append((person, "has a role, but isn't in the people list"))
+        findings += [(person, f"holds both {first} and {second}") for first, second in pairs
+                     if first in roles and second in roles]
+    return len(held), findings
+
+
+CHECKS = {"closed_after_leaving": closed_after_leaving, "no_activity_after_leaving": no_activity_after_leaving,
+          "forbidden_pairs": forbidden_pairs}
+
+
+def evaluate(folder: Path, rules: dict, as_of: dt.date) -> dict:
+    exports = Exports(folder, as_of, rules["max_export_age_days"])
+    results = []
+    for rule in rules["rules"]:
+        cases, findings, status, error = 0, [], "error", None
+        try:
+            cases, findings = CHECKS[rule["type"]](rule, exports)
+            status = "fail" if findings else "pass" if cases else "not tested"
+        except CannotTest as problem:
+            error = str(problem)
+        results.append({"evidence_ids": [f"{control}.{rule['id']}" for control in rule["controls"]],
+                        "title": rule["title"], "status": status, "cases": cases, "error": error,
+                        "findings": [{"id": item, "reason": reason} for item, reason in sorted(set(findings))],
+                        "not_proven": rule["not_proven"]})
+    return {"schema_version": 1, "as_of": as_of.isoformat(), "data": exports.data, "results": results}
+
+
+def render(report: dict) -> str:
+    kind = ("**Invented data.** The results show that the rules work, not that a real control does."
+            if report["data"] == "synthetic" else
+            "**Real data.** The IDs belong to real people. Keep this report confidential.")
+    lines = ["# Export checks", "", f"As of {report['as_of']}. {kind}", "",
+             "| Check | Result | Compared | Evidence IDs |", "|---|---|---|---|"]
+    lines += [f"| {row['title']} | {row['status'].capitalize()} | {row['cases']} people | {', '.join(row['evidence_ids'])} |"
+              for row in report["results"]]
+    for row in report["results"]:
+        lines += ["", f"## {row['title']}", ""]
+        if row["error"]:
+            lines += [f"**Not tested:** {row['error']}.", ""]
+        elif row["status"] == "not tested":
+            lines += ["**Not tested:** the lists have no case for this rule.", ""]
+        lines += [f"- `{item['id']}`: {item['reason']}" for item in row["findings"]] + ([""] if row["findings"] else [])
+        lines.append(f"Not proven: {row['not_proven']}.")
+    return "\n".join([*lines, ""])
+
+
+def exit_code(report: dict) -> int:
+    statuses = {row["status"] for row in report["results"]}
+    return 2 if statuses - {"pass", "fail"} or not statuses else int("fail" in statuses)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("folder", type=Path, help="folder with manifest.json and the CSV files")
+    parser.add_argument("--rules", type=Path, default=HERE / "rules.json")
+    parser.add_argument("--as-of", help="test as of this date instead of today (UTC)")
+    parser.add_argument("--json", action="store_true", help="print JSON instead of Markdown")
+    args = parser.parse_args(argv)
+    try:
+        as_of = date("--as-of", args.as_of) if args.as_of is not None else dt.datetime.now(dt.timezone.utc).date()
+        report = evaluate(args.folder, load_rules(args.rules), as_of)
+    except CannotTest as error:
+        print(f"Not tested: {error}", file=sys.stderr)
+        return 2
+    print(json.dumps(report, indent=2) if args.json else render(report), end="\n" if args.json else "")
+    return exit_code(report)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
