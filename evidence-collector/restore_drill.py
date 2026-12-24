@@ -149,7 +149,7 @@ def check_content(expected, plan, target):
             if connection.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
                 raise ValueError(f"{database['path']} is damaged")
             table = database["table"].replace('"', '""')
-            rows = connection.execute(f'SELECT count(*) FROM "{table}"').fetchone()[0]
+            rows = connection.execute(f'SELECT count(*) FROM "{table}"').fetchone()[0]  # noqa: S608 - quoted above, a table name can't be a parameter
             if rows < database["min_rows"]:
                 raise ValueError(f"{database['path']} has only {rows} rows in {database['table']}")
 

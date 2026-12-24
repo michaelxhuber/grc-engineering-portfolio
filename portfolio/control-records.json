@@ -2135,10 +2135,10 @@
       "title": "Secure coding",
       "template": "isms-templates/secure-coding-control.md",
       "script": {
-        "checks_now": null,
-        "planned": "Whether static analysis ran on the merged commit and has no open high findings",
+        "checks_now": "Whether CI searches all Python code of this repository for security mistakes, stops at each finding and accepts an exception only with a reason",
+        "planned": null,
         "waits_for_real_system": false,
-        "not_proven": "Logic errors and everything the scanner has no rule for"
+        "not_proven": "Logic errors, everything the scanner has no rule for, JavaScript, Rego and Terraform code, whether the reason for an exception is right, or whether developers are trained"
       },
       "manual": {
         "test": "isms-templates/secure-coding-control.md#test-procedure",

@@ -12,7 +12,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-rng = random.Random(20261213)  # nosec B311
+rng = random.Random(20261213)  # noqa: S311 - repeatable invented data
 START = date(2026, 7, 1)
 
 
