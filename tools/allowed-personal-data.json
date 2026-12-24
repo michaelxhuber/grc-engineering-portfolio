@@ -35,6 +35,14 @@
     },
     {
       "kind": "email address",
+      "value": "support@github.com",
+      "files": [
+        "tools/check_commits.py"
+      ],
+      "reason": "Public support address of GitHub, used by Dependabot to sign its commits off"
+    },
+    {
+      "kind": "email address",
       "value": "sec-cert@nist.gov",
       "files": [
         "engineering/oscal-control-lookup/data/nist-800-53-rev5-oscal.json.gz"

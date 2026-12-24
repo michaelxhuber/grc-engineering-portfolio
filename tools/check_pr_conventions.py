@@ -15,6 +15,8 @@ BRANCH = re.compile(r"(?:feat|fix|docs|test|chore)/[A-Za-z0-9][A-Za-z0-9._/-]*")
 NUMBER = r"(?:0|[1-9][0-9]*)"
 VERSION = re.compile(rf" \(v({NUMBER}\.{NUMBER}\.{NUMBER})\)$")
 TOOL = r"\b(?:Conftest|Docker|GitHub Actions|Linux|OPA|Open Policy Agent|Python|Rego|Terraform)\b"
+# GitHub sets the account of a pull request, and no person can register a name with brackets.
+DEPENDABOT = {"login": "dependabot[bot]", "id": 49699333, "type": "Bot"}
 CHANGELOG = Path(__file__).resolve().parents[1] / "CHANGELOG.md"
 
 
@@ -69,7 +71,17 @@ def misplaced_version(summary: str) -> bool:
     return bool(bare and not re.search(rf"(?:{TOOL}|\bfrom|\bto)\s+$", summary[:bare.start()]))
 
 
+def from_dependabot(pr: dict) -> bool:
+    """Whether Dependabot opened this from its own branch in this repository. The branch name alone proves nothing."""
+    user = pr.get("user") or {}
+    head, base = (((pr.get(side) or {}).get("repo") or {}).get("full_name") for side in ("head", "base"))
+    return (all(user.get(key) == value for key, value in DEPENDABOT.items())
+            and bool(head) and head == base and pr["head"]["ref"].startswith("dependabot/"))
+
+
 def problems(pr: dict, changelog: str) -> list[str]:
+    if from_dependabot(pr):
+        return []  # Dependabot writes its own texts, with quotes from release notes. main() still checks the commits.
     errors = []
     if not BRANCH.fullmatch(pr["head"]["ref"]):
         errors.append("Start the branch with feat/, fix/, docs/, test/ or chore/ and add a descriptive slug.")

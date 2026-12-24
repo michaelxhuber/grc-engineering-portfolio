@@ -111,7 +111,11 @@ Each bug goes through the same steps:
 - [ ] After publishing, `gh release verify vX.Y.Z` succeeds, and so does `gh release verify-asset vX.Y.Z FILE` for each attached file. If not, say so in the release notes.
 - [ ] After publishing, clone the tag into an empty folder and run `./scripts/verify-all.sh` there.
 
-Every three months, look for newer versions of the pinned tools and actions. Update them in one pull request, so that a new failure has one possible cause.
+## Updates
+
+[Dependabot](.github/dependabot.yml) looks for new versions of the GitHub Actions, Python packages, npm packages and Terraform providers once a month. It opens one pull request for each of these four types. If security updates are on in the repository settings, a fix for a known vulnerability gets its own pull request as soon as GitHub reports it. Nothing merges by itself: every update needs a green QA gate and a merge by the owner. If an update breaks a check, fix the cause or leave the pull request open. Don't loosen the check.
+
+Dependabot can't update the tools that CI downloads with a checksum: OPA, Conftest, gitleaks, Terraform and the reference schemas. Look for newer versions of them every three months, and update them in one pull request.
 
 ## Known limits
 

@@ -100,6 +100,7 @@ If a commit breaks a rule, fix it before you push. If you have already pushed it
 - **Title:** an imperative sentence in sentence case. If the PR adds or changes a check for one to three Annex A controls, name them at the end, for example `(A.8.32)`. For more controls, list them in the description. Leave out a version number on normal PRs; add one in parentheses at the end only when the PR ships a release, for example `(v1.3.2)`.
 - **Body:** a short summary of what changed and why, then `## Verification` with what you ran and the results.
 - **Label:** add one of `documentation`, `bug`, `enhancement`, `evidence-collector` or `accessibility` when you open the PR.
+- **Dependabot:** its own pull requests skip the rules for branch, title, body and label. The commit rules still apply. A new folder with dependencies goes into `.github/dependabot.yml`; `tools/test_dependabot.py` checks the list.
 - Keep each pull request to one change. Link an issue (`Fixes #N`) and say how to reproduce a bug.
 
 ## Skills
