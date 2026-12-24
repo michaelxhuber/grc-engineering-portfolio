@@ -21,6 +21,7 @@ from public_words import PUBLIC_WORDS  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 NOREPLY = re.compile(r"(?:\d+\+)?[A-Za-z0-9-]+(?:\[bot\])?@users\.noreply\.github\.com")
+DEPENDABOT_SIGN_OFF = "support@github.com"  # Dependabot signs its commits off with this public address
 WEB_COMMITTER = "noreply@github.com"  # GitHub commits merges and web edits with this address
 AGENTS = r"(?:claude|codex|copilot|cursor|gemini|agy|antigravity)"
 AGENT_BRANDS = rf"(?:{AGENTS}|anthropic|openai)"
@@ -63,7 +64,7 @@ def message_problems(message: str) -> list[str]:
     if SESSION_LINK.search(message):
         errors.append("remove the link to an AI session")
     if any(not NOREPLY.fullmatch(a) for t in PERSON_TRAILER.findall(message) for a in ADDRESS.findall(t)
-           if not a.lower().endswith("@anthropic.com")):
+           if not a.lower().endswith("@anthropic.com") and a != DEPENDABOT_SIGN_OFF):
         errors.append("use a GitHub noreply address in the trailer")
     if has_task_id(message):
         errors.append("remove the internal task ID (a public product name belongs in tools/public_words.py)")
