@@ -806,10 +806,10 @@
       "title": "Intellectual property rights",
       "template": "isms-templates/intellectual-property-rights-control.md",
       "script": {
-        "checks_now": null,
-        "planned": "Whether package licences in the SBOM are on the approved list",
+        "checks_now": "Whether every Python and npm package that this repository installs names a licence from an approved list",
+        "planned": null,
         "waits_for_real_system": false,
-        "not_proven": "Commercial licence counts, copied content, or licences with missing metadata"
+        "not_proven": "Whether a package names its licence correctly, whether its conditions are met, the licences of GitHub actions and downloaded tools, commercial licence counts, or copied content"
       },
       "manual": {
         "test": "isms-templates/intellectual-property-rights-control.md#test-procedure",
@@ -2135,10 +2135,10 @@
       "title": "Secure coding",
       "template": "isms-templates/secure-coding-control.md",
       "script": {
-        "checks_now": null,
-        "planned": "Whether static analysis ran on the merged commit and has no open high findings",
+        "checks_now": "Whether CI searches all Python code of this repository for security mistakes, stops at each finding and accepts an exception only with a reason",
+        "planned": null,
         "waits_for_real_system": false,
-        "not_proven": "Logic errors and everything the scanner has no rule for"
+        "not_proven": "Logic errors, everything the scanner has no rule for, JavaScript, Rego and Terraform code, whether the reason for an exception is right, or whether developers are trained"
       },
       "manual": {
         "test": "isms-templates/secure-coding-control.md#test-procedure",

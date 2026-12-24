@@ -30,7 +30,7 @@ class UnitCoverageTests(unittest.TestCase):
         self.tracked_files = "host-scripts/systemd/check.service\nREADME.md\n"
         self.patches = [patch.object(collect, "UNIT_DIR", self.dir),
                         patch.object(collect, "CONFIG_REPO", "example-org/config-repo"),
-                        patch.object(collect, "GIT_DIR", "/tmp/fake-git"),
+                        patch.object(collect, "GIT_DIR", "/tmp/fake-git"),  # noqa: S108 - never opened
                         patch.object(collect, "run", self.fake_run),
                         patch.object(collect, "gh_json", self.fake_gh),
                         patch.object(collect, "repo_git", lambda *a: done(0, self.tracked_files))]

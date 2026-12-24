@@ -16,7 +16,7 @@ from pathlib import Path
 def select(rows: list[dict[str, str]], size: int, seed: int) -> list[dict[str, str]]:
     if size >= len(rows):
         return list(rows)
-    rng = random.Random(seed)  # nosec B311
+    rng = random.Random(seed)  # noqa: S311 - a repeatable audit sample needs a fixed seed
     picked = sorted(rng.sample(range(len(rows)), size))
     return [rows[i] for i in picked]
 

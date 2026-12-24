@@ -1,0 +1,36 @@
+{
+  "note": "Licences that the packages of this repository may have. A new entry is a decision of the owner, made with the merge of the pull request that adds it.",
+  "approved": ["0BSD", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "CC0-1.0", "CNRI-Python", "ISC", "MIT", "MPL-2.0", "PSF-2.0", "Zlib"],
+  "names": {
+    "Apache 2.0": "Apache-2.0",
+    "Apache License 2.0": "Apache-2.0",
+    "BSD 3-Clause License": "BSD-3-Clause",
+    "MIT License": "MIT",
+    "PSFL": "PSF-2.0",
+    "License :: OSI Approved :: MIT License": "MIT",
+    "License :: OSI Approved :: Mozilla Public License 2.0 (MPL 2.0)": "MPL-2.0",
+    "License :: OSI Approved :: Python Software Foundation License": "PSF-2.0"
+  },
+  "families": [
+    "License :: OSI Approved :: Apache Software License",
+    "License :: OSI Approved :: BSD License"
+  ],
+  "reviewed": {
+    "actionlint-py": {
+      "licence": "MIT",
+      "sha256": "82b08bbd2d37382c5e95b021f79cbea878d3f15e8ddc2e98ff0e0ac0a155310b"
+    },
+    "pandas": {
+      "licence": "BSD-3-Clause",
+      "sha256": "1dea2e80ed1cbd0233f84cee4486b29689f133babaccf4d295e51c43051f3216"
+    },
+    "pip-api": {
+      "licence": "Apache-2.0",
+      "sha256": "14ed54990120efea26042269885df36e1b53db858bf04b40c8cfc8c5e12f6fb1"
+    },
+    "pip-audit": {
+      "licence": "Apache-2.0",
+      "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+    }
+  }
+}

@@ -6,7 +6,7 @@
   "note": "Mechanical ISMS-to-code-to-evidence traceability. Enforced in CI by tools/validate_templates.py. Reference-only crosswalks (engineering/oscal-control-lookup/) are explicitly excluded from enforcement claims.",
   "data_sources": {
     "live": "The check reads a real system when you run it. The saved sample in evidence-collector/sample/ comes from an invented host.",
-    "repository": "The check reads this repository's own files, such as the CI workflow. It doesn't read GitHub's settings or past runs.",
+    "repository": "The check reads this repository's own files, such as the CI workflow, or the packages that it installs. It doesn't read GitHub's settings or past runs.",
     "synthetic": "The evidence comes from invented accounts, lists, plans or requests. It shows that the check works, not that a real control does.",
     "historical": "The evidence comes from a real environment that no longer exists."
   },
@@ -328,6 +328,26 @@
       "implementation": "tools/pipeline_check.py:required_tests",
       "test": "tools/test_pipeline_check.py:test_a_weaker_test_run_fails",
       "evidence_id": "A.8.25.required-tests",
+      "coverage": "partial",
+      "data_source": "repository"
+    },
+    {
+      "artefact_id": "ART-F818537B",
+      "control_id": "A.5.32",
+      "operation": "Require a licence from the approved list for every installed Python package and every locked npm package",
+      "implementation": "tools/licence_check.py:check",
+      "test": "tools/test_licence_check.py:test_each_way_to_name_a_licence",
+      "evidence_id": "A.5.32.package-licences",
+      "coverage": "partial",
+      "data_source": "repository"
+    },
+    {
+      "artefact_id": "ART-49EE9ABB",
+      "control_id": "A.8.28",
+      "operation": "Require CI to search all Python code for security mistakes, to fail at each finding, and to accept an exception only with a rule and a reason",
+      "implementation": "tools/pipeline_check.py:secure_coding",
+      "test": "tools/test_pipeline_check.py:test_a_weaker_search_for_security_mistakes_fails",
+      "evidence_id": "A.8.28.python-security-rules",
       "coverage": "partial",
       "data_source": "repository"
     },
