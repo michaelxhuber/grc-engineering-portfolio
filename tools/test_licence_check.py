@@ -127,10 +127,9 @@ class PackageTests(unittest.TestCase):
 
     def test_a_failed_pip_is_a_problem(self):
         for code, out in ((1, ""), (0, "Would install x-1.0")):
-            real = subprocess.run
             answer = subprocess.CompletedProcess([], code, out, "")
-            with self.subTest(code=code), patch.object(
-                    lc.subprocess, "run", lambda command, **options: answer if "pip" in command else real(command, **options)):
+            with self.subTest(code=code), patch.object(lc, "tracked", return_value=[]), \
+                    patch.object(lc.subprocess, "run", return_value=answer):
                 self.assertTrue(lc.incomplete(self.root))
 
     def test_npm_packages_need_an_approved_licence(self):
