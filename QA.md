@@ -118,7 +118,7 @@ Each bug goes through the same steps:
 
 [Dependabot](.github/dependabot.yml) looks for new versions of the GitHub Actions, Python packages, npm packages and Terraform providers once a month. It opens one pull request for each of these four types. If security updates are on in the repository settings, a fix for a known vulnerability gets its own pull request as soon as GitHub reports it. Nothing merges by itself: every update needs a green QA gate and a merge by the owner. If an update breaks a check, fix the cause or leave the pull request open. Don't loosen the check.
 
-Dependabot can't update the tools that CI downloads with a checksum: OPA, Conftest, gitleaks, Terraform and the reference schemas. Look for newer versions of them every three months, and update them in one pull request.
+Dependabot can't update the tools that CI downloads with a checksum: OPA, Conftest, gitleaks, Terraform and the reference schemas. Look for newer versions of them every three months, and update them in one pull request. The checksums are in [`checks.yml`](.github/workflows/checks.yml), not downloaded with the tools, so a replaced download fails. For a new version, download the file, compare its SHA-256 with the one that the project publishes, and write it into the workflow.
 
 ## Known limits
 

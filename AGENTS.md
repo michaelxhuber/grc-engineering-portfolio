@@ -39,7 +39,7 @@ CI (`.github/workflows/checks.yml`) runs the same checks on every pull request, 
 ## Rules
 
 - **Stay fail-closed.** In `evidence-collector/` and the policy code, a missing configuration, file or permission must produce `fail` or `error`, never `pass`. Add a test for every new check, covering both the passing and the failing case.
-- **New test folders and tools.** Add a new test folder to `checks.yml` and `verify-all.sh`, and pin every new tool. Add each Python requirements file to the dependency audit and the licence check, and every new QA job to the final gate. `tools/pipeline_check.py` checks the lists.
+- **New test folders and tools.** Add a new test folder to `scripts/test-python.sh`, the one list that CI and `verify-all.sh` use. Pin every new tool. If CI downloads it, write its SHA-256 into `checks.yml`: a checksum from the same place as the file protects nothing. Add each Python requirements file to the dependency audit and the licence check, and every new QA job to the final gate. `tools/pipeline_check.py` checks the lists.
 - **Security findings.** `ruff` reports security mistakes as `S` rules. Fix a finding. If it is harmless, accept it on that line with the rule and a reason: `# noqa: S108 - never opened`.
 - **Standard library only** for the Python in `evidence-collector/`, `engineering/oscal-control-lookup/`, `tools/` and `.agents/skills/`. Don't add dependencies without asking.
 - **No private data.** Don't commit:
@@ -55,7 +55,7 @@ CI (`.github/workflows/checks.yml`) runs the same checks on every pull request, 
 - **Self-assessment.** The JSON files in `audit/` are the source. After a change, run `python3 audit/work_papers.py audit/2026-12`. Never enter a decision, a result or a signature that the owner didn't give, and don't rewrite a signed paper to match later changes.
 - **Example risk register.** `portfolio/risk-register.json` holds invented risks and the reason why each control applies. After a change, run `python3 tools/risk_register.py --update`. It also writes the last column of `portfolio/soa.md`. Keep every risk invented, and never use one to support a conclusion about a control.
 - **Write for public readers.** Docs, code comments and PR text in this repository are read by people outside it. Describe only what is in this repository; don't mention other repositories, hosts or internal workflows. `tools/private_mentions.py` finds many of these, in files as well as in commits and pull request texts. It stores the names as hashes. Don't write such a name down to explain a finding.
-- **Keep the counts true.** If you add tests, templates or controls, update the numbers in `README.md`, `evidence-collector/README.md` and `llms.txt`.
+- **Keep the counts true.** If you add templates or controls, update the numbers in `README.md`, `evidence-collector/README.md` and `llms.txt`. Don't write down how many tests or labs there are: the number changes often and says little.
 - **Changelog.** Add a line under `## [Unreleased]` in `CHANGELOG.md` for every user-visible change. Cut a numbered version heading and Git tag only when shipping a release, following Semantic Versioning and the release checklist in [QA.md](QA.md).
 
 ## Code Review Rules

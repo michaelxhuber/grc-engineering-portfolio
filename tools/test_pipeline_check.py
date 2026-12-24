@@ -61,7 +61,11 @@ class WeakenedPipelineTests(unittest.TestCase):
             (pc.CHECKS, "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1", "actions/checkout@v7", "fixed commit"),
             (pc.CHECKS, "run: scripts/lint.sh", "run: pip install ruff", "fixed version"),
             ("scripts/lint.sh", "set -euo pipefail", "npx eslint", "scripts/lint.sh: install"),
-            (pc.CHECKS, "sha256sum --check opa.sha256", "sha256sum opa.sha256", "without a checksum test"),
+            (pc.CHECKS, '"$OPA_SHA256" opa | sha256sum --check --strict', '"$OPA_SHA256" opa', "without a checksum test"),
+            *((pc.CHECKS, "          printf '%s  %s\\n' \"$OPA_SHA256\" opa | sha256sum",
+               f"          curl -L https://github.com/o/o/releases/download/v1.2.3/{name} -o sums\n          sha256sum --check sums\n"
+               "          printf '%s  %s\\n' \"$OPA_SHA256\" opa | sha256sum", "the same place")
+              for name in ("opa.sha256", "checksums.txt", "SHA256SUMS")),
             (pc.CHECKS, "    runs-on: ubuntu-24.04\n", "    runs-on: ubuntu-24.04\n    container: python:3\n", "container"),
             (pc.CHECKS, f"            -r {DEV} \\\n            -r engineering", "            -r engineering", f"{DEV}: CI doesn't"),
             (pc.CHECKS, 'bin/pip-audit" --strict', 'bin/pip-audit"', f"{DEV}: CI doesn't"),
@@ -87,7 +91,9 @@ class WeakenedPipelineTests(unittest.TestCase):
                 self.assert_found(pc.pinned_supply_chain, name, old, new, problem)
 
     def test_a_weaker_test_run_fails(self):
-        suite = "python3 -B -m unittest discover -s engineering/oscal-control-lookup/tests -p 'test_*.py' -v"
+        suite = "\"$PYTHON\" -B -m unittest discover -s engineering/oscal-control-lookup/tests -p 'test_*.py'"
+        step = "        run: scripts/test-python.sh"
+        plain = "not a plain test command"
         lost = "Python tests in engineering/oscal-control-lookup/tests"
         job = "    name: Static checks and collector coverage\n"
         lab = f"{pc.POLICY_LAB}/scripts/run-foundation-checks.sh"
@@ -96,19 +102,29 @@ class WeakenedPipelineTests(unittest.TestCase):
             (pc.CHECKS, "\non:\n", "\n'on':\n", "triggers"),
             (pc.CHECKS, "  contents: read", "  contents: write", "read-only"),
             (pc.CHECKS, "        run: scripts/lint.sh", "        continue-on-error: true\n        run: scripts/lint.sh", "ignore a failure"),
-            (pc.CHECKS, suite, suite + " || true", "ignore a failure"),
+            (pc.CHECKS, step, step + " || true", "ignore a failure"),
             (pc.CHECKS, "        run: scripts/lint.sh", "        if: false\n        run: scripts/lint.sh", "skip a job or a step"),
-            (pc.CHECKS, "discover -s tools -p", "discover -s other -p", "Python tests in tools"),
+            (pc.SUITES, "discover -s tools -p", "discover -s other -p", "checks.yml: Python tests in tools"),
+            (pc.SUITES, "discover -s tools -p", "discover -s other -p", "verify-all.sh: Python tests in tools"),
+            (pc.CHECKS, step, "        run: echo scripts/test-python.sh", "checks.yml: Python tests in tools"),
+            (pc.CHECKS, step, "        env:\n          PYTHON: 'true'\n" + step, "PYTHON is set"),
+            (pc.CHECKS, "coverage run --branch", "echo coverage run --branch", "coverage limit"),
+            (pc.CHECKS, "--fail-under=88", "--fail-under=8", "coverage limit"),
             # The command is still in the file, but it doesn't run or its result is lost.
-            (pc.CHECKS, suite, "echo " + suite, lost),
-            (pc.CHECKS, suite, "true # " + suite, lost),
-            (pc.CHECKS, suite, suite + " | cat", lost),
-            (pc.CHECKS, suite, suite + " &", lost),
-            (pc.CHECKS, suite, suite + "; true", lost),
-            (pc.CHECKS, suite, f"if false; then {suite}; fi", lost),
-            (pc.CHECKS, suite, f"if false; then\n          {suite}\n          fi", "skip a job or a step"),
-            (pc.CHECKS, suite, "exit 0\n          " + suite, "skip a job or a step"),
-            (pc.CHECKS, suite, "set +e\n          " + suite, "ignore a failure"),
+            (pc.SUITES, suite, "echo " + suite, plain),
+            (pc.SUITES, suite, "true # " + suite, lost),
+            (pc.SUITES, suite, "# " + suite, lost),
+            (pc.SUITES, suite, suite + " || true", plain),
+            (pc.SUITES, suite, suite + " | cat", plain),
+            (pc.SUITES, suite, suite + " &", plain),
+            (pc.SUITES, suite, suite + "; true", plain),
+            (pc.SUITES, suite, f"if false; then\n{suite}\nfi", plain),
+            (pc.SUITES, suite, "exit 0\n" + suite, plain),
+            (pc.SUITES, suite, "set +e\n" + suite, plain),
+            (pc.SUITES, "set -euo pipefail", "set -uo pipefail", "first commands"),
+            (pc.SUITES, "PYTHON:-python3", "PYTHON:-true", "first commands"),
+            (pc.CHECKS, step, "        run: |\n          exit 0\n          scripts/test-python.sh", "skip a job or a step"),
+            (pc.CHECKS, step, "        run: |\n          set +e\n          scripts/test-python.sh", "ignore a failure"),
             (pc.CHECKS, "    steps:\n", "    defaults:\n      run:\n        shell: sh {0}\n    steps:\n", "ignore a failure"),
             (pc.CHECKS, "        shell: bash\n", "        shell: bash {0}\n", "ignore a failure"),
             (pc.CHECKS, "        run: scripts/lint.sh", "        'if': false\n        run: scripts/lint.sh", "in quotes"),
@@ -117,7 +133,7 @@ class WeakenedPipelineTests(unittest.TestCase):
             (pc.CHECKS, "    if: always()\n", "    if: always()\n    if: false\n", "skip a job or a step"),
             (lab, 'opa test "${policy_dir}"', 'opa check "${policy_dir}"', "policies/terraform"),
             (lab, 'project_dir}/policies/terraform"', 'project_dir}/agent/policies"', "policies/terraform"),
-            (pc.VERIFY_ALL, "discover -s tools", "discover -s other", "verify-all.sh: Python tests in tools"),
+            (pc.VERIFY_ALL, "scripts/test-python.sh", "scripts/other.sh", "verify-all.sh: Python tests in tools"),
             (pc.VERIFY_ALL, "opa test engineering/compliance-pipeline/policies/", "opa test x/", "Rego tests in engineering"),
             (pc.CHECKS, "    if: always()\n", "", "after a failed job"),
             (pc.CHECKS, "    permissions: {}\n", "", "no permissions"),

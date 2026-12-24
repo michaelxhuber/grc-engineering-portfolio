@@ -23,8 +23,7 @@ echo "==> 1/5 Repository, ISMS template/clause/traceability, freeze, privacy, an
 passed+=("Repository, ISMS, pipeline, freeze and privacy checks")
 
 echo "==> 2/5 Python stdlib unit tests (tools, evidence collector, compliance-pipeline, OSCAL lookup, GRC tools)"
-"$PYTHON" -B -m unittest discover -s tools -p 'test_*.py'
-"$PYTHON" -B -m unittest discover -s audit/tests -p 'test_*.py'
+PYTHON="$PYTHON" scripts/test-python.sh
 if "$PYTHON" -c "import coverage" 2>/dev/null; then
   (
     export COVERAGE_FILE
@@ -39,13 +38,6 @@ else
   "$PYTHON" -B -m unittest discover -s evidence-collector -p 'test_*.py'
   skipped+=("Collector coverage (coverage unavailable)")
 fi
-"$PYTHON" -B -m unittest discover -s engineering/compliance-pipeline/tests -p 'test_*.py'
-"$PYTHON" -B -m unittest discover -s engineering/oscal-control-lookup/tests -p 'test_*.py'
-"$PYTHON" -B -m unittest discover -s engineering/grc-labs/iam-audit/tests -p 'test_*.py'
-"$PYTHON" -B -m unittest discover -s engineering/grc-labs/export-checks/tests -p 'test_*.py'
-"$PYTHON" -B -m unittest discover -s engineering/grc-labs/manual-tests/tests -p 'test_*.py'
-"$PYTHON" -B -m unittest discover -s engineering/grc-labs/control-status/tests -p 'test_*.py'
-"$PYTHON" -B -m unittest discover -s .agents/skills/adapt-isms-template/scripts -p 'test_*.py'
 passed+=("Python stdlib suites")
 if [[ -n "${OSCAL_SCHEMA_PATH:-}" ]]; then
   passed+=("OSCAL schema validation (collector and published sample)")

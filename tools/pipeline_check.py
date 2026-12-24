@@ -23,6 +23,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CHECKS = ".github/workflows/checks.yml"
 VERIFY_ALL = "scripts/verify-all.sh"
+SUITES = "scripts/test-python.sh"
+# The only lines that the list of suites may contain besides the suites. Anything else could hide a failure.
+SUITES_FRAME = ["set -euo pipefail", 'cd "$(dirname "${BASH_SOURCE[0]}")/.."', 'PYTHON="${PYTHON:-python3}"']
+# The collector isn't in the list, because CI measures its coverage while its tests run.
+COVERAGE = [r"coverage run --branch --source=evidence-collector --omit='\*/test_\*' "
+            r"-m unittest discover -s evidence-collector -p 'test_\*\.py'",
+            r"coverage report --show-missing --fail-under=(?:8[89]|9\d|100)"]
 POLICY_LAB = "engineering/grc-labs/grc-policy-as-code"
 TRIGGERS = [
     "  pull_request:",
@@ -84,7 +91,18 @@ def joined(text: str) -> str:
     return re.sub(r"\\\n\s*", "", commands(text))
 
 
-def python_suites_missing(text: str, folders: set[str]) -> set[str]:
+def suite_list_problems(text: str) -> list[str]:
+    """Every line of the list is its frame or one plain test command."""
+    lines = [line for line in commands(text).splitlines() if line.strip()]
+    if lines[:len(SUITES_FRAME)] != SUITES_FRAME:
+        return [f"{SUITES}: the first commands must be: {'; '.join(SUITES_FRAME)}"]
+    suite = re.compile(r"\"\$PYTHON\" -B -m unittest discover -s [\w./-]+ -p 'test_\*\.py'")
+    return [f"{SUITES}: not a plain test command: {line}" for line in lines[len(SUITES_FRAME):] if not suite.fullmatch(line)]
+
+
+def python_suites_missing(text: str, folders: set[str], suites: str = "") -> set[str]:
+    if re.search(rf"^\s*(?:run: )?(?:PYTHON=\"\$PYTHON\" )?{re.escape(SUITES)}$", joined(text), flags=re.M):
+        text = f"{text}\n{suites}"
     # Match the whole line. Text around the command, such as "echo", "|| true" or "&", can hide a failure.
     python = r"(?:python3?|\"\$[\w/$-]+\")"
     return folders - set(re.findall(rf"^\s*(?:run: )?{python} -B -m unittest discover -s (\S+) -p 'test_\*\.py'(?: -v)?$",
@@ -123,6 +141,10 @@ def unverified_downloads(text: str) -> list[str]:
             if re.search(r"\burllib|\burlretrieve\b|\brequests\.get\b", line):
                 problems.append(line.strip())
             if not re.search(r"\b(?:curl|wget)\s", line):
+                continue
+            # Whoever replaces the file can replace the checksum next to it, so the checksum belongs into this repository.
+            if re.search(r"\S*(?:sha256|checksum|\.sig\b)\S*", " ".join(re.findall(r"https?://\S+", line)), flags=re.I):
+                problems.append(line.strip())
                 continue
             target = re.search(r"\s(?:-o|--output|-O)\s+([^\s|;&]+)\s*$", line)
             verified = False
@@ -178,7 +200,8 @@ def pinned_supply_chain(root: Path = ROOT) -> list[str]:
         text = (root / name).read_text(encoding="utf-8")
         problems += [f"{name}: action without a fixed commit: {use}" for use in unpinned_actions(text)]
         problems += [f"{name}: install without a fixed version: {line}" for line in unpinned_installs(text)]
-        problems += [f"{name}: download without a checksum test: {line}" for line in unverified_downloads(text)]
+        problems += [f"{name}: download without a checksum test, or a checksum from the same place as the file: {line}"
+                     for line in unverified_downloads(text)]
         if name in workflows:
             problems += [f"{name}: container image: {line.strip()}" for line in
                          re.findall(r"^\s*(?:image|container|services):.*", commands(text), flags=re.M)]
@@ -254,8 +277,10 @@ def required_tests(root: Path = ROOT) -> list[str]:
     if not (root / CHECKS).is_file():
         return [f"{CHECKS} is missing"]
     text = (root / CHECKS).read_text(encoding="utf-8")
+    suites = (root / SUITES).read_text(encoding="utf-8")
+    problems += suite_list_problems(suites)
     lab_script = (root / POLICY_LAB / "scripts/run-foundation-checks.sh").read_text(encoding="utf-8")
-    for label, patterns, find in (("Python", ("test_*.py", "**/test_*.py"), python_suites_missing),
+    for label, patterns, find in (("Python", ("test_*.py", "**/test_*.py"), partial(python_suites_missing, suites=suites)),
                                   ("Rego", ("*_test.rego",), partial(rego_suites_missing, lab_script=lab_script))):
         folders = {str(Path(name).parent) for name in tracked(root, *patterns)}
         if not folders:
@@ -263,6 +288,10 @@ def required_tests(root: Path = ROOT) -> list[str]:
         for name in (CHECKS, VERIFY_ALL):
             missing = find((root / name).read_text(encoding="utf-8"), folders)
             problems += [f"{name}: {label} tests in {folder} don't run" for folder in sorted(missing)]
+    if not all(re.search(rf"^\s*{command}$", joined(text), flags=re.M) for command in COVERAGE):
+        problems.append(f"{CHECKS}: the collector tests don't run with a coverage limit of at least 88%")
+    if re.search(r"^\s*(?:- )?PYTHON\s*:", commands(text), flags=re.M):
+        problems.append(f"{CHECKS}: PYTHON is set, so {SUITES} could run another program instead of the tests")
     return problems + workflow_problems(text)
 
 
