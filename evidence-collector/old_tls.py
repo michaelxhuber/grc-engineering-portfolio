@@ -7,6 +7,9 @@ import socket
 import ssl
 import warnings
 
+# The answer "protocol version not supported" (alert 70), as OpenSSL names it.
+REFUSALS = {"TLSV1_ALERT_PROTOCOL_VERSION"}
+
 
 def context(side):
     """Settings that allow only TLS 1.0 and 1.1. They're used for this question and never carry data."""
@@ -41,10 +44,14 @@ def can_test():
 
 
 def accepted(host, port):
-    """The old version that the service agrees to, or None if it refuses. A timeout or another failure is an error."""
+    """The old version that the service agrees to, or None if it says that it doesn't support the version.
+
+    Every other end is an error. A cut connection or an unreadable answer can have many reasons."""
     with socket.create_connection((host, port), timeout=10) as connection:
         try:
             with context(ssl.PROTOCOL_TLS_CLIENT).wrap_socket(connection, server_hostname=host) as tls:
                 return tls.version()
-        except (ssl.SSLError, ConnectionResetError):
-            return None
+        except ssl.SSLError as exc:
+            if exc.reason in REFUSALS:
+                return None
+            raise
