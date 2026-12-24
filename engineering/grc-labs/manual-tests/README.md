@@ -37,6 +37,8 @@ To get a reminder, run the script once a week with a scheduler and send the repo
 | `--csv` | The open work as a table, for a ticket system or a spreadsheet |
 | `--plan 8` | A plan with at most 8 tests a month: overdue tests first, tests with a due date before that date, and the missing ones in the free places |
 
+A report on real data also says when, on which computer and from which log it was made. Each line of the CSV says whether the data is real or invented.
+
 A name that isn't in the log is an error, so a typing mistake doesn't look like a person without work.
 
 ## Use your own log
@@ -97,7 +99,7 @@ If the tester picks the items, nobody can rule out that they picked the easy one
 python3 draw_sample.py changes-2026.csv --key change_id --seed "A.8.32 2026"
 ```
 
-The output has the size of the list, its SHA-256 and the sample: every item if there are 25 or fewer, otherwise 25. Everybody with the same list and seed gets the same sample, also if the rows are in another order. Use the control and the year as the seed, so that nobody can try seeds until the sample looks good. After one deviation, `--size 50` adds 25 more items to the first ones.
+The output has the size of the list, its SHA-256, the method and the sample: every item if there are 25 or fewer, otherwise 25. Everybody with the same list and seed gets the same sample, also if the rows are in another order. Use the control and the year as the seed, so that nobody can try seeds until the sample looks good. After one deviation, `--size 50` adds 25 more items to the first ones.
 
 The script refuses a list with a missing or double ID. It can't tell whether the list has every item, so compare the size with the system that made it.
 
@@ -126,6 +128,7 @@ The report also asks about tests of 3 or more controls with the same evidence, a
 ## Limits
 
 - The script reads the log and nothing else. It can't tell whether a test really happened, whether the evidence shows what the record says, or whether the numbers are right.
+- It relies on the dates that somebody entered. Twelve tests written on one afternoon with old dates look like twelve months of work. Compare the dates with those of the evidence files, and keep a copy of the log after each report, which shows when an entry appeared.
 - It compares names as text. Two spellings of one person look like two people.
 - A report without open work means that the tests were done. It doesn't mean that the controls are effective.
 

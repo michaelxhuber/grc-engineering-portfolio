@@ -22,6 +22,7 @@ import datetime as dt
 import hashlib
 import io
 import json
+import platform
 import re
 import sys
 from pathlib import Path
@@ -118,7 +119,7 @@ def test_problems(test: dict, known: dict[str, dict], as_of: dt.date) -> list[st
         return [f"unknown control {test['control']!r}"]
     control, found = known[test["control"]], []
     if past_date(test["date"], as_of) is None:
-        found.append("the date must be a past day such as 2026-12-01")
+        found.append(f"the date must be a past day such as 2026-12-01, not {test['date']!r}")
     if not (answered(test["tester"]) and answered(test["control_owner"])):
         found.append("the tester or the control owner is missing or only a placeholder")
     elif same_person(test["tester"], test["control_owner"]):
@@ -133,7 +134,7 @@ def test_problems(test: dict, known: dict[str, dict], as_of: dt.date) -> list[st
     if not (isinstance(test["evidence"], list) and test["evidence"] and all(map(answered, test["evidence"]))):
         found.append("no evidence, or only a placeholder")
     if test["result"] not in ("passed", "failed"):
-        found.append('the result must be "passed" or "failed"')
+        found.append(f'the result must be "passed" or "failed", not {test["result"]!r}')
     numbers = [test[key] for key in ("population", "tested", "deviations")]
     if not all(type(number) is int and number >= 0 for number in numbers):
         return [*found, "population, tested and deviations must be whole numbers without quotation marks"]
@@ -250,7 +251,7 @@ def evaluate(log: dict, known: dict[str, dict], as_of: dt.date, folder: Path | N
     return {"as_of": str(as_of), "data": log["data"], "controls": rows, "findings": states,
             "records_that_do_not_count": [{"id": key, "control": tests[key].get("control"), "problems": problems[key]}
                                           for key in sorted(problems)],
-            "failed_tests_without_finding": without, "owner": None, "plan": None,
+            "failed_tests_without_finding": without, "made": None, "owner": None, "plan": None,
             "evidence_without_checksum": unchecked if folder else None,
             "changed_records": None, "looks_copied": looks_copied(tests), "many_on_one_day": many_on_one_day(tests)}
 
@@ -367,13 +368,13 @@ def open_work(report: dict) -> list[list[str]]:
 def render_csv(report: dict) -> str:
     def safe(value: object) -> str:
         """A spreadsheet runs a cell that starts with one of these characters as a formula."""
-        plain = " ".join(str("" if value is None else value).split())
+        plain = printable(value)
         return "'" + plain if plain[:1] in tuple("=+-@") else plain
 
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\n")
-    writer.writerow(["kind", "id", "control", "what", "owner", "state", "next"])
-    writer.writerows([safe(value) for value in row] for row in open_work(report))
+    writer.writerow(["kind", "id", "control", "what", "owner", "state", "next", "data"])
+    writer.writerows([safe(value) for value in [*row, report["data"]]] for row in open_work(report))
     return out.getvalue()
 
 
@@ -383,8 +384,37 @@ def needs_work(report: dict) -> bool:
                 or any(row["state"] != "closed" for row in report["findings"]))
 
 
+def printable(value: object) -> str:
+    """Text on one line. Characters that control a terminal or the direction of writing become spaces."""
+    text = "" if value is None else str(value)
+    return " ".join("".join(char if char.isprintable() else " " for char in text).split())
+
+
 def cell(value: object) -> str:
-    return "" if value is None else str(value).replace("|", "\\|").replace("\n", " ")
+    """Text for a table, without HTML. A list gets one line for each item."""
+    if isinstance(value, list):
+        return "<br>".join(map(cell, value))
+    return printable(value).replace("|", "\\|").replace("<", "&lt;")
+
+
+def made(log: Path) -> dict:
+    """When, where and from which files somebody made a report on real data. Examples stay the same on every computer."""
+    return {"at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "ran_on": platform.node(), "log": log.name,
+            **{f"{name}_sha256": hashlib.sha256(path.read_bytes()).hexdigest()
+               for name, path in (("log", log), ("manual_tests", Path(__file__)), ("control_records", ROOT / DATA))}}
+
+
+def write_out(content: str) -> bool:
+    """Print a report in UTF-8, also from a scheduler without a language setting. False if it didn't arrive as a whole."""
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(encoding="utf-8")
+    try:
+        print(content, end="", flush=True)
+    except OSError as error:
+        print(f"Can't write the report: {error.strerror}", file=sys.stderr)
+        sys.stdout = None  # Python would try to write the rest again at the end
+        return False
+    return True
 
 
 def table(head: list[str], rows: list[list[object]]) -> list[str]:
@@ -404,6 +434,9 @@ def render(report: dict) -> str:
                                             "about a real control." if report["data"] == "invented" else
                                             "A test that is in date doesn't mean that the control is effective. A person "
                                             "draws that conclusion."), "",
+             *([f"Made on {report['made']['at']} on {cell(report['made']['ran_on'])} from {cell(report['made']['log'])} "
+                f"{report['made']['log_sha256'][:12]}, with `manual_tests.py` {report['made']['manual_tests_sha256'][:12]} and the control records "
+                f"{report['made']['control_records_sha256'][:12]} (start of the SHA-256).", ""] if report["made"] else []),
              *([f"**Only the work of {cell(report['owner'])}.** A control without any test record has no owner in the log, "
                 "so it isn't listed here.", ""] if report["owner"] else []),
              *table(["What", "Number"], [
@@ -423,11 +456,13 @@ def render(report: dict) -> str:
     if without:
         lines += ["## Failed tests without a finding", "",
                   "Add a finding with an owner, a due date and a date for the retest.", "",
-                  *(f"- {key}" for key in without), ""]
+                  *(f"- {cell(key)}" for key in without), ""]
     if broken:
         lines += ["## Test records that don't count", "", *table(["Record", "Control", "Problem"], [
             [row["id"], row["control"], "; ".join(row["problems"])] for row in broken])]
-    if report["evidence_without_checksum"]:
+    if report["evidence_without_checksum"] is None:
+        lines += ["Nobody compared the evidence files with their checksums for this report. `--evidence` does that.", ""]
+    elif report["evidence_without_checksum"]:
         lines += ["## Evidence without a checksum", "", "Nobody can tell whether it changed after the test.", "", *table(["Record", "Evidence"], [
             [row["id"], row["evidence"]] for row in report["evidence_without_checksum"]])]
     if report["changed_records"] is not None:
@@ -482,12 +517,13 @@ def main(argv: list[str] | None = None) -> int:
             report = only_for(report, log, args.owner)
         if args.plan is not None:
             report["plan"] = make_plan(report, args.plan)
+        if report["data"] == "real":
+            report["made"] = made(args.log)
     except CannotRead as error:
         print(f"No report: {error}", file=sys.stderr)
         return 2
-    print(json.dumps(report, indent=2, ensure_ascii=False) if args.json else render_csv(report) if args.csv else render(report),
-          end="\n" if args.json else "")
-    return 1 if needs_work(report) else 0
+    content = json.dumps(report, indent=2, ensure_ascii=False) + "\n" if args.json else render_csv(report) if args.csv else render(report)
+    return int(needs_work(report)) if write_out(content) else 2
 
 
 if __name__ == "__main__":

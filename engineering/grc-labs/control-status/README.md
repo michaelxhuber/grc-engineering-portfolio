@@ -37,11 +37,17 @@ You get the [example page](reports/example.md). All data in it is invented. Add 
 
 A result of a server check is old after one day, and a result of exported lists after 7 days.
 
+Next to each reason, the page shows what passed for the same control. A pass never removes a finding of another source. If a report on exported lists is missing, or a rule of [`rules.json`](../export-checks/rules.json) didn't run, its controls say so.
+
+A control that doesn't apply, with a reason in the log of the manual tests, has no gaps. A failed check still puts it on top, because it may apply after all.
+
+The last table names the files behind the page with their date and SHA-256. Each reason names the source, the rule or record and the date.
+
 ## What the page doesn't say
 
 - It never calls a control effective. A script checks only a part of a control, so a control with a passed script still needs its manual test. The conclusion belongs in the [control records](../../../portfolio/controls.md).
 - It shows no overall percentage. 80 finished controls say nothing about the risk of the other 13.
-- It refuses to mix invented data with real results. The register has no field for this, so use `--invented-register` for an example.
+- It refuses to mix invented data with real results. For an example register without that mark, use `--invented-register`.
 - It trusts its inputs. Whoever can change them can change the page.
 
 The page can name people, devices and weaknesses. Keep a page with real data confidential, and outside this repository.

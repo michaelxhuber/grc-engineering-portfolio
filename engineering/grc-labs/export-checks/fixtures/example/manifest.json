@@ -5,17 +5,23 @@
     "people": {
       "file": "people.csv",
       "exported_on": "2026-12-01",
-      "rows": 7
+      "rows": 7,
+      "source": "HR system",
+      "exported_by": "HR"
     },
     "accounts": {
       "file": "accounts.csv",
       "exported_on": "2026-12-01",
-      "rows": 9
+      "rows": 9,
+      "source": "Directory service",
+      "exported_by": "IT operations"
     },
     "devices": {
       "file": "devices.csv",
       "exported_on": "2026-12-01",
-      "rows": 7
+      "rows": 7,
+      "source": "Device register",
+      "exported_by": "IT operations"
     },
     "badges": {
       "file": "badges.csv",

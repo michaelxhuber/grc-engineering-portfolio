@@ -34,6 +34,8 @@ Add a finding with an owner, a due date and a date for the retest.
 | MT-09 | A.5.12 | the sample is too small: 10 of 400, needed 25 |
 | MT-11 | A.5.35 | the extra step of this control isn't done |
 
+Nobody compared the evidence files with their checksums for this report. `--evidence` does that.
+
 ## Next tests
 
 | Control | Due | Last result | Manual test |

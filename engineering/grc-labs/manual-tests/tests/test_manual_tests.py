@@ -8,6 +8,8 @@ import datetime as dt
 import hashlib
 import io
 import json
+import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -188,7 +190,8 @@ class WorkListTests(unittest.TestCase):
         for bad in ("=1+1", "+1", "-1", "@x", " \t=1", "\r=1"):
             found = report(self.TESTS, [{**FINDING, "finding": bad + ", a\nb"}], KNOWN)
             rows = list(csv.reader(io.StringIO(tool.render_csv(found))))
-            self.assertEqual({7}, {len(row) for row in rows})
+            self.assertEqual({8}, {len(row) for row in rows})
+            self.assertEqual({"invented"}, {row[7] for row in rows[1:]})
             self.assertTrue(rows[1][3].startswith("'"), rows[1])
             self.assertFalse([value for row in rows for value in row if value[:1] in tuple("=+-@\t\r") and value])
         self.assertEqual(["finding", "failed test without a finding", "test record that doesn't count"], [row[0] for row in rows[1:4]])
@@ -362,6 +365,29 @@ class CommandTests(unittest.TestCase):
         self.assertGreater(len(plan), 80)
         self.assertTrue(self.run_main(self.EXAMPLE, "--as-of", AS_OF, "--csv")[1].startswith("kind,id,control"))
         self.assertIn("Nobody changed", self.run_main(self.EXAMPLE, "--as-of", AS_OF, "--previous", self.EXAMPLE)[1])
+
+    def test_report_on_real_data_names_its_log(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "log.json"
+            path.write_text(json.dumps({"data": "real", "tests": [], "findings": []}), encoding="utf-8")
+            made = json.loads(self.run_main(str(path), "--as-of", AS_OF, "--json")[1])["made"]
+            self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), made["log_sha256"])
+            self.assertIn(f"log.json {made['log_sha256'][:12]}", self.run_main(str(path), "--as-of", AS_OF)[1])
+        self.assertIsNone(json.loads(self.run_main(self.EXAMPLE, "--as-of", AS_OF, "--json")[1])["made"])
+
+    def test_report_arrives_in_utf8_or_counts_as_an_error(self):
+        with tempfile.TemporaryDirectory() as folder:
+            log = json.loads(Path(self.EXAMPLE).read_text(encoding="utf-8"))
+            log["findings"][1]["owner"] = "Jürgen <b>\x1b[31m"
+            path = Path(folder) / "log.json"
+            path.write_text(json.dumps(log), encoding="utf-8")
+            command = [sys.executable, tool.__file__, str(path), "--as-of", str(AS_OF)]
+            plain = {**os.environ, "LC_ALL": "C", "PYTHONUTF8": "0", "PYTHONCOERCECLOCALE": "0"}
+            out = subprocess.run(command, env=plain, capture_output=True, check=False).stdout.decode("utf-8")  # noqa: S603 - runs only this repository's own code
+            self.assertIn("Jürgen &lt;b> [31m", out)
+            with open("/dev/full", "w", encoding="ascii") as full:
+                result = subprocess.run(command, stdout=full, stderr=subprocess.PIPE, check=False)  # noqa: S603 - runs only this repository's own code
+            self.assertEqual((2, b"Can't write the report: No space left on device\n"), (result.returncode, result.stderr))
 
     def test_the_report_covers_every_control(self):
         found = json.loads(self.run_main(self.EXAMPLE, "--as-of", AS_OF, "--json")[1])

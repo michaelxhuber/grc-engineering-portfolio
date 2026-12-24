@@ -4,13 +4,20 @@
 record: the file, its SHA-256, the time, and the SHA-256 of the line before. A changed, removed or inserted line
 breaks the link of the next one. Whoever can write to the folder can still rebuild everything, so compare the
 newest link with a copy that is kept elsewhere.
+
+    python3 evidence_records.py path/to/records --from 2026-01-01 --to 2026-06-30 --control A.8.13
+
+shows for a period how often each check passed, which days have no record, and which limits changed. The exit code is
+0 if every day has an unchanged record, 1 if one is missing, changed or holds invented data, and 2 if the records can't be read.
 """
+import argparse
 import datetime as dt
 import fcntl
 import hashlib
 import json
 import os
 import stat
+import sys
 import tempfile
 from pathlib import Path
 
@@ -127,3 +134,94 @@ def _store(folder, register, now, first):
         new.chmod(mode)
         new.replace(path)
     return True
+
+
+def conditions(register):
+    """What must stay the same for two results to mean the same: the limits, the program files and the computer."""
+    settings, version = register.get("settings"), register.get("collector")
+    found = dict(settings) if isinstance(settings, dict) else {}
+    if isinstance(version, dict):
+        found["collector (SHA-256)"] = str(version.get("sha256"))[:12]
+    return found | ({"computer": register["ran_on"]} if "ran_on" in register else {})
+
+
+def period(folder, first, last):
+    """Count the results of a period. A day without a record, or with a changed one, is never a pass."""
+    entries = {entry["when"].date(): entry for entry in read_index(folder)[0]}
+    missing, changed, invented, changes, before = [], [], [], [], {}
+    controls = {}
+    days = [first + dt.timedelta(days=number) for number in range((last - first).days + 1)]
+    for day in days:
+        path = folder / f"{day}.json"
+        if day not in entries or not (path.is_symlink() or path.exists()):
+            missing.append(str(day))
+            continue
+        data = b"" if path.is_symlink() else path.read_bytes()
+        if sha256(data) != entries[day]["sha256"]:
+            changed.append(str(day))
+            continue
+        try:
+            register = json.loads(data)
+            if dt.datetime.fromisoformat(register["collected_at"]).astimezone(dt.timezone.utc).date() != day:
+                raise ValueError("it holds the results of another day")
+            rows = {row["control"]: row["status"] for row in register["controls"]}
+            if len(rows) != len(register["controls"]) or not set(rows.values()) <= {"pass", "fail", "stale"}:
+                raise ValueError("a check is there twice or has an unknown status")
+        except (ValueError, KeyError, TypeError, AttributeError) as error:
+            raise ValueError(f"{path.name} has an unknown format: {error}") from error
+        if register.get("data", "real") != "real":  # records from before this field are real
+            invented.append(str(day))
+        for control, status in rows.items():
+            found = controls.setdefault(control, {"pass": 0, "fail": 0, "stale": 0, "days_not_passed": []})
+            found[status] += 1
+            if status != "pass":
+                found["days_not_passed"].append(f"{day} {status}")
+        now = conditions(register)
+        changes += [f"{day}: {name} was {before[name]} and is now {now[name]}" for name in sorted(set(before) & set(now)) if before[name] != now[name]]
+        before |= now
+    for found in controls.values():
+        found["missing"] = len(days) - found["pass"] - found["fail"] - found["stale"]
+    return {"from": str(first), "to": str(last), "days": len(days), "days_without_record": missing, "days_with_changed_record": changed,
+            "days_with_invented_data": invented, "changes": changes, "controls": dict(sorted(controls.items()))}
+
+
+def period_text(report):
+    recorded = report["days"] - len(report["days_without_record"]) - len(report["days_with_changed_record"])
+    lines = [f"Stored results from {report['from']} to {report['to']} (UTC): {recorded} of {report['days']} days have an unchanged record.",
+             "Each record holds the first run of its day. It covers a part of the control, so it doesn't show that the control is effective."]
+    for name, key in (("Days without a record", "days_without_record"), ("Days with a changed record", "days_with_changed_record"),
+                      ("Days with invented data", "days_with_invented_data"), ("Changed limits, program files or computer", "changes")):
+        lines.append(f"{name}: {', '.join(report[key]) or 'none'}")
+    for control, row in report["controls"].items():
+        lines += ["", f"{control}: {row['pass']} passed, {row['fail']} failed, {row['stale']} stale, {row['missing']} without a result"]
+        lines += [f"  {day}" for day in row["days_not_passed"]]
+    return "\n".join(lines)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Show the stored results of a period, with the days that have no record.")
+    parser.add_argument("folder", type=Path, help="the folder ISMS_STATE/records")
+    parser.add_argument("--from", dest="first", type=dt.date.fromisoformat, required=True, metavar="DATE", help="first day, such as 2026-01-01")
+    parser.add_argument("--to", dest="last", type=dt.date.fromisoformat, required=True, metavar="DATE", help="last day")
+    parser.add_argument("--control", help="only this control, such as A.8.13")
+    parser.add_argument("--json", action="store_true", help="print JSON instead of text")
+    args = parser.parse_args(argv)
+    try:
+        if args.first > args.last:
+            raise ValueError("--from is after --to")
+        if args.last > dt.datetime.now(dt.timezone.utc).date():
+            raise ValueError("--to is in the future")
+        report = period(args.folder, args.first, args.last)
+        if args.control:
+            if args.control not in report["controls"]:
+                raise ValueError(f"no result for {args.control} in this period")
+            report["controls"] = {args.control: report["controls"][args.control]}
+    except (OSError, ValueError, TypeError) as error:
+        print(f"Can't read the records: {error}", file=sys.stderr)
+        return 2
+    print(json.dumps(report, indent=2) if args.json else period_text(report))
+    return int(bool(report["days_without_record"] or report["days_with_changed_record"] or report["days_with_invented_data"]))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,6 +1,6 @@
 {
   "assessment-results": {
-    "uuid": "a4e2a7bf-1336-5df3-9624-438932d02727",
+    "uuid": "6e652f92-49f9-5088-b885-e7f2bf282704",
     "metadata": {
       "title": "Synthetic example host Automated Assessment Results (ISO/IEC 27001:2022)",
       "published": "2026-01-15T12:00:00Z",
@@ -40,7 +40,7 @@
     },
     "results": [
       {
-        "uuid": "f28d70ee-7fbf-5335-8372-24d793ddddf7",
+        "uuid": "22154168-c502-585a-bdbf-7492be62d11e",
         "title": "ISO/IEC 27001:2022 Annex A Automated Checks",
         "description": "Automated checks for parts of ISO/IEC 27001:2022 Annex A controls at 2026-01-15T12:00:00Z: 23 of 24 checks passed (1 fail, 0 stale). A passed check does not show that the whole control is effective.",
         "start": "2026-01-15T12:00:00Z",
@@ -444,9 +444,9 @@
             "expires": "2026-01-16T12:00:00Z"
           },
           {
-            "uuid": "c321929f-8ef1-569e-a79f-d7e1856c9db9",
+            "uuid": "4afcb5d3-e068-50eb-adf3-33e8d13e2831",
             "title": "A.8.24 Use of cryptography automated check",
-            "description": "1 TLS endpoints verified against the system trust store; fewest days to expiry: 60",
+            "description": "1 TLS endpoints verified against the system trust store; fewest days to expiry: 60 (limit 14), on 2026-03-16",
             "props": [
               {
                 "name": "control-id",
@@ -600,9 +600,9 @@
             "expires": "2026-01-15T12:59:00Z"
           },
           {
-            "uuid": "a74da9c4-17f7-582a-a100-3819e6373330",
+            "uuid": "5f3eaaea-bba9-5330-8c3e-e3aa6a18cea3",
             "title": "A.8.13 Information backup automated check",
-            "description": "off-site encrypted backup (restic): last success 8.0 h ago; unit result: success; timer: active; restore drill 30 days ago: 1840 files and 1 databases usable, data restored in 41 seconds",
+            "description": "off-site encrypted backup (restic): last success 8.0 h ago (limit 36 h); unit result: success; timer: active; restore drill 30 days ago: 1840 files and 1 databases usable, data restored in 41 seconds",
             "props": [
               {
                 "name": "control-id",
@@ -1672,9 +1672,9 @@
             ]
           },
           {
-            "uuid": "f742dc8a-be12-5907-9c75-f1d4ab1508f5",
+            "uuid": "ef104a96-f1c7-5a11-98f5-588a61bc0aa1",
             "title": "A.8.24 trust and expiry of served TLS certificates: pass",
-            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.8.24 (Use of cryptography): trust and expiry of served TLS certificates. It does not show whether the whole control is effective. 1 TLS endpoints verified against the system trust store; fewest days to expiry: 60",
+            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.8.24 (Use of cryptography): trust and expiry of served TLS certificates. It does not show whether the whole control is effective. 1 TLS endpoints verified against the system trust store; fewest days to expiry: 60 (limit 14), on 2026-03-16",
             "props": [
               {
                 "name": "control-id",
@@ -1714,7 +1714,7 @@
             },
             "related-observations": [
               {
-                "observation-uuid": "c321929f-8ef1-569e-a79f-d7e1856c9db9"
+                "observation-uuid": "4afcb5d3-e068-50eb-adf3-33e8d13e2831"
               }
             ]
           },
@@ -1813,9 +1813,9 @@
             ]
           },
           {
-            "uuid": "c711ea43-9c90-5d17-bfc4-782c2d991fa2",
+            "uuid": "4b60d08e-7ade-5896-b971-33bb0a199aca",
             "title": "A.8.13 result and age of the newest backup, and the last restore drill if one is configured: pass",
-            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.8.13 (Information backup): result and age of the newest backup, and the last restore drill if one is configured. It does not show whether the whole control is effective. off-site encrypted backup (restic): last success 8.0 h ago; unit result: success; timer: active; restore drill 30 days ago: 1840 files and 1 databases usable, data restored in 41 seconds",
+            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.8.13 (Information backup): result and age of the newest backup, and the last restore drill if one is configured. It does not show whether the whole control is effective. off-site encrypted backup (restic): last success 8.0 h ago (limit 36 h); unit result: success; timer: active; restore drill 30 days ago: 1840 files and 1 databases usable, data restored in 41 seconds",
             "props": [
               {
                 "name": "control-id",
@@ -1855,7 +1855,7 @@
             },
             "related-observations": [
               {
-                "observation-uuid": "a74da9c4-17f7-582a-a100-3819e6373330"
+                "observation-uuid": "5f3eaaea-bba9-5330-8c3e-e3aa6a18cea3"
               }
             ]
           },
@@ -2595,7 +2595,7 @@
               "hashes": [
                 {
                   "algorithm": "SHA-256",
-                  "value": "ac8f6f3246d26df66489aa964e84777732854d8e2e249fda029edba28ed304ae"
+                  "value": "47903d8e20eb1609dac65a5b503f6891ee6d5ecc825c70da7c5c9408106eff09"
                 }
               ]
             }

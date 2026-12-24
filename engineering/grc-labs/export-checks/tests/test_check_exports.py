@@ -4,9 +4,12 @@ from __future__ import annotations
 import contextlib
 import csv
 import datetime as dt
+import hashlib
 import io
 import json
+import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -256,7 +259,7 @@ class ExportChecksTests(unittest.TestCase):
             with self.subTest(list=name):
                 columns, rows = self.table(name)
                 self.add(name, *cells)
-                self.refused(evidence_id, "exists twice")
+                self.refused(evidence_id, "exist twice")
                 self.write(name, columns, rows)
 
     def test_unusual_id_or_role_is_refused_in_every_list(self) -> None:
@@ -278,17 +281,17 @@ class ExportChecksTests(unittest.TestCase):
         text = original.decode()
         cases = {
             "cut off": (text.rsplit("acc-99", 1)[0], "may be cut off"),
-            "empty": ("", "must exist exactly once"),
+            "empty": ("", "accounts.csv is empty"),
             "only a header": (text.splitlines()[0] + "\n", "may be cut off"),
-            "semicolons only in the first line": (text.replace(",", ";", 3), "fewer cells"),
+            "semicolons only in the first line": (text.replace(",", ";", 3), "cells, but the header has 4"),
             "tabs": (text.replace(",", "\t"), "must exist exactly once"),
-            "renamed column": (text.replace("account_id", "Konto", 1), "account_id. The file has: 'Konto', 'person_id'"),
-            "no column names": (text.split("\n", 1)[1], "The first line doesn't look like column names"),
+            "renamed column": (text.replace("account_id", "Konto", 1), "account_id. The file has in line 1: 'Konto', 'person_id'"),
+            "no column names": (text.split("\n", 1)[1], "Line 1 doesn't look like column names"),
             "column twice": (text.replace("disabled_on", "status", 1), "must exist exactly once"),
-            "row too short": (text.replace("acc-01,P-01,active,", "acc-01,P-01,active"), "fewer cells"),
+            "row too short": (text.replace("acc-01,P-01,active,", "acc-01,P-01,active"), "cells, but the header has 4"),
             "open quote": (text.replace("acc-99", '"acc-99'), "can't read"),
             "not UTF-8": (original.replace(b"acc-99", b"acc-\xff"), "it isn't UTF-8"),
-            "account twice": (text.replace("acc-99", "ACC-01"), "exists twice"),
+            "account twice": (text.replace("acc-99", "ACC-01"), "exist twice"),
             "outer space": (text.replace("acc-99", " acc-99"), "outer spaces"),
             "Markdown in an ID": (text.replace("acc-99", "acc|99"), "unusual characters"),
             "space in a person ID": (text.replace("acc-03,P-03", "acc-03,P-03 "), "outer spaces"),
@@ -383,7 +386,7 @@ class ExportChecksTests(unittest.TestCase):
         self.refused("A.6.5.leaver-accounts", "older than the list")
         self.manifest(people={"exported_on": "2026-12-01"})
         self.add("people", "p-03", "")
-        self.refused("A.6.5.leaver-accounts", "exists twice")
+        self.refused("A.6.5.leaver-accounts", "exist twice")
 
     def test_log_must_cover_its_period(self) -> None:
         for start, reason in ((None, "must be a date"), ("2026-12-02", "starts after"), ("2026-11-10", "outside the period")):
@@ -441,6 +444,24 @@ class ExportChecksTests(unittest.TestCase):
         self.change("training", "P-01", completed_on="2024-01-01")
         self.assertEqual({}, self.found("A.6.3.training"))
 
+    def test_person_is_found_in_upper_and_lower_case(self) -> None:
+        self.change("accounts", "acc-04", person_id="p-04", status="active", disabled_on="")
+        self.assertIn("after the last day of P-04", self.found("A.6.5.leaver-accounts")["acc-04"])
+        self.change("role_assignments", "P-01", person_id="p-01")
+        self.assertEqual({}, self.found("A.5.3.role-conflicts"))
+
+    def test_message_names_the_line_the_value_and_the_double_entries(self) -> None:
+        self.change("people", "P-04", last_day="30.10.2026")
+        self.refused("A.6.5.leaver-accounts", "last_day of P-04 must be a date such as 2026-12-01, not '30.10.2026'")
+        self.change("people", "P-04", last_day="2026-10-30")
+        self.add("people", "Total: 7", "")
+        self.refused("A.6.5.leaver-accounts", "line 9 looks like a total")
+        self.change("people", "Total: 7", person_id="Total-7")
+        for number in range(7):
+            self.add("accounts", f"twin-{number}", "P-01", "active", "")
+            self.add("accounts", f"twin-{number}", "P-01", "active", "")
+        self.refused("A.6.5.leaver-accounts", "'twin-0', 'twin-1', 'twin-2', 'twin-3', 'twin-4' and 2 more")
+
     def test_person_needs_training_until_the_last_day(self) -> None:
         for last_day, expected in (("2026-11-30", False), ("2026-12-01", True), ("", True)):
             with self.subTest(last_day=last_day):
@@ -456,7 +477,7 @@ class ExportChecksTests(unittest.TestCase):
 
     def test_untrusted_retention_list_is_refused(self) -> None:
         for name, entry, change, reason in (("retention_limits", "applications", {"store": "Applications"}, "without a limit"),
-                                            ("retention_limits", "applications", {"store": "Support tickets"}, "exists twice"),
+                                            ("retention_limits", "applications", {"store": "Support tickets"}, "exist twice"),
                                             ("retention_limits", "applications", {"keep_days": "0"}, "number of days"),
                                             ("retention_limits", "applications", {"keep_days": ""}, "number of days"),
                                             ("stored_records", "REC-1", {"created_on": ""}, "must be a date"),
@@ -558,7 +579,7 @@ class ExportChecksTests(unittest.TestCase):
                 before = self.table(name)
                 columns, rows = before
                 self.write(name, columns, [*rows, {**rows[0], column: rows[0][column].lower()}])
-                self.refused(evidence_id, "exists twice")
+                self.refused(evidence_id, "exist twice")
                 self.write(name, *before)
 
     def test_list_of_expected_entries_must_be_current(self) -> None:
@@ -664,6 +685,57 @@ class ExportChecksTests(unittest.TestCase):
         self.change("managed_devices", "LT-101", encrypted="no")
         self.assertEqual({"LT-101"}, set(self.found("A.7.9.portable-devices")))
 
+    def test_report_names_every_list_it_read(self) -> None:
+        self.manifest(accounts={"source": "Example | directory", "exported_by": "IT", "exported_on": "2026-11-30"}, people={"exported_on": "2026-11-30"})
+        report = tool.evaluate(self.folder, RULES, AS_OF, ["leaver-accounts"])
+        self.assertEqual(["accounts", "people"], [row["list"] for row in report["lists"]])
+        accounts = report["lists"][0]
+        self.assertEqual(hashlib.sha256((self.folder / "accounts.csv").read_bytes()).hexdigest(), accounts["sha256"])
+        page = tool.render(report)
+        self.assertIn(f"| accounts | 2026-11-30 | {accounts['rows']} | Example \\| directory | IT | `{accounts['sha256'][:12]}` |", page)
+        self.assertIn("| not named | not named |", tool.render(tool.evaluate(self.folder, RULES, AS_OF, ["labels"])))
+        self.assertNotIn("different days", page)
+        self.assertIn(f"1 of {len(RULES['rules'])} rules ran on 2 lists.", page)
+        self.assertIn(f"{report['people_without_last_day']} people have no last day", page)
+        self.manifest(people={"exported_on": "2026-12-01"})
+        self.assertIn("different days", tool.render(tool.evaluate(self.folder, RULES, AS_OF, ["leaver-accounts"])))
+        self.manifest(accounts={"source": " "})
+        self.refused("A.6.5.leaver-accounts", "accounts: source must be text")
+
+    def test_report_on_real_data_says_when_where_and_with_which_rules(self) -> None:
+        self.assertIsNone(tool.evaluate(self.folder, RULES, AS_OF)["made"])
+        path = self.folder / "manifest.json"
+        path.write_text(path.read_text(encoding="utf-8").replace('"synthetic"', '"real"'), encoding="utf-8")
+        looser = self.folder / "looser.json"
+        looser.write_text((LAB / "rules.json").read_text(encoding="utf-8").replace('"grace_days": 1,', '"grace_days": 60,'), encoding="utf-8")
+        reports = []
+        for rules in (LAB / "rules.json", looser):
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                tool.main([str(self.folder), "--as-of", "2026-12-01", "--json", "--rules", str(rules)])
+            reports.append(json.loads(out.getvalue()))
+        self.assertNotEqual(reports[0]["made"]["rules_sha256"], reports[1]["made"]["rules_sha256"])
+        self.assertEqual([1, 60], [report["results"][0]["limits"]["grace_days"] for report in reports])
+        self.assertIn(reports[1]["made"]["rules_sha256"][:12], tool.render(reports[1]))
+
+    def test_every_number_of_a_rule_is_a_limit_in_the_report(self) -> None:
+        for rule in RULES["rules"]:
+            numbers = re.findall(r": ([0-9]+)", json.dumps({key: value for key, value in rule.items() if key != "title"}))
+            self.assertEqual(sorted(map(int, numbers)), sorted(tool.limits(rule).values()), rule["id"])
+
+    def test_page_stays_readable_with_many_findings(self) -> None:
+        for number in range(60):
+            self.add("accounts", f"acc-{number:03}x", "nobody", "active", "")
+        report = tool.evaluate(self.folder, RULES, AS_OF, ["leaver-accounts"])
+        self.assertEqual(60, len(report["results"][0]["findings"]))
+        self.assertIn("- and 10 more of 60. The JSON report", tool.render(report))
+        self.assertNotIn("acc-055x", tool.render(report))
+
+    def test_report_that_does_not_arrive_is_an_error(self) -> None:
+        with open("/dev/full", "w", encoding="ascii") as full:
+            result = subprocess.run([sys.executable, str(LAB / "check_exports.py"), str(self.folder), "--as-of", "2026-12-01"],  # noqa: S603 - runs only this repository's own code
+                                    stdout=full, stderr=subprocess.PIPE, text=True)
+        self.assertEqual((2, "Can't write the report: No space left on device\n"), (result.returncode, result.stderr))
+
     def test_exception_ends(self) -> None:
         self.change("managed_devices", "LT-103", last_check_in="2026-11-01")
         self.accept({"until": "2026-12-01"})
@@ -690,7 +762,7 @@ class ExportChecksTests(unittest.TestCase):
         self.assertEqual({"LT-103"}, set(self.found("A.7.9.portable-devices")))
         without = {key: value for key, value in self.EXCEPTION.items() if key != "problem"}
         (self.folder / "exceptions.json").write_text(json.dumps([without]), encoding="utf-8")
-        with self.assertRaisesRegex(tool.CannotTest, "exactly these fields"):
+        with self.assertRaisesRegex(tool.CannotTest, "unknown or missing: .problem."):
             tool.evaluate(self.folder, RULES, AS_OF)
 
     def test_exception_with_gaps_refuses_the_folder(self) -> None:
@@ -720,7 +792,7 @@ class ExportChecksTests(unittest.TestCase):
             tool.evaluate(self.folder, RULES, AS_OF)
 
     def test_free_text_of_an_exception_cannot_change_the_report(self) -> None:
-        self.assertEqual("a \\[b\\](c) \\<i\\> \\| d", tool.line("a [b](c)\n<i> | d"))
+        self.assertEqual("a \\[b\\](c) \\<i\\> \\| d", tool.line("a [b](c)\n<i> |\x1b d"))
 
     def test_only_the_chosen_rules_run_and_the_report_says_so(self) -> None:
         self.manifest(accounts=None)

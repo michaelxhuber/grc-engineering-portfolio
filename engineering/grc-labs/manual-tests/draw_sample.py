@@ -19,7 +19,12 @@ import json
 import sys
 from pathlib import Path
 
-SAMPLE = 25  # the templates ask for every item up to 25, and for at least 25 of more
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import manual_tests  # noqa: E402
+
+SAMPLE = manual_tests.SAMPLE
+METHOD = "the entries with the lowest SHA-256 of the seed, a zero byte and the entry, in UTF-8"
 
 
 class CannotDraw(ValueError):
@@ -78,9 +83,9 @@ def main(argv: list[str] | None = None) -> int:
     except CannotDraw as error:
         print(f"No sample: {error}", file=sys.stderr)
         return 2
-    print(json.dumps({"file": args.list.name, "sha256": digest, "key": args.key, "seed": args.seed, "population": len(ids),
-                      "sample": draw(ids, args.seed, args.size)}, indent=2, ensure_ascii=False))
-    return 0
+    report = {"file": args.list.name, "sha256": digest, "key": args.key, "seed": args.seed, "population": len(ids), "method": METHOD,
+              "sample": draw(ids, args.seed, args.size)}
+    return 0 if manual_tests.write_out(json.dumps(report, indent=2, ensure_ascii=False) + "\n") else 2
 
 
 if __name__ == "__main__":

@@ -90,6 +90,18 @@ You get the [example report](reports/example.md). It has at least one finding fo
 
 If you have only some of the lists, name the rules that you can test, for example `--rule leaver-devices --rule leaver-badges`. The report then says which rules it left out.
 
+The page shows the first 50 findings of a rule. The JSON report has all of them.
+
+## What the report says about itself
+
+- **Lists:** each list with its export date, its number of rows and the start of its SHA-256. In the manifest, you can add `source` and `exported_by`. Without them, the page says `not named`.
+- **Rules:** how many rules of the file ran, and the limits of each rule. If somebody loosens a limit, two reports differ there.
+- **Origin:** a report on real data has the time, the computer and the SHA-256 of the program and the rules.
+
+People are compared by `person_id` and never by name, so two people with the same name stay two people. Upper and lower case don't matter for a person. Somebody without a last day counts as employed. The report says how many people that are, because a leaver without a date looks the same. The last day itself still counts as a working day, and a closing is late when more days have passed than the limit. "Today" is the day in UTC. Shortly after midnight in Europe, that is still the day before, so a new finding can appear one run later.
+
+The owner of a control also owns its rules, their limits and the lists. The [control records](../../../portfolio/controls.md) show which rule belongs to which control.
+
 ## Accept a finding for a limited time
 
 Not every finding needs a fix now. A laptop in repair can't report to the device management. To accept such a finding, add an `exceptions.json` to the folder with the lists:

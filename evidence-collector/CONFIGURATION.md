@@ -23,6 +23,10 @@ A number has no unit, so write `24` and not `24h`. A wrong number stops the run 
 
 As a systemd service, set `NoNewPrivileges=yes` and `User=`, and pass the settings through `EnvironmentFile=`. A timer decides how often it runs. A.8.15, A.8.16 and A.8.17 have a freshness window of one hour, so their last result says little after that.
 
+The exit code of `collect.py` is `0` if it wrote all files, also if checks failed. Any other exit code means that the run itself didn't work, for example because the disk is full or a setting is wrong. To get an alarm for failed checks, read `status` in `evidence-register.json`.
+
+The output names weaknesses of the system. By default, every account of the computer can read new files, so set `UMask=0027` in the service, or run `umask 027` before a manual run.
+
 ## What each check needs
 
 | Control | Needs |
