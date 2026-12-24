@@ -681,7 +681,7 @@ def listener_class(addr):
     """Classify a listening address as loopback, vpn (Tailscale CGNAT or ULA range) or public."""
     import ipaddress
     host = addr.split("%", 1)[0].strip("[]")
-    if host in ("*", "0.0.0.0", "::"):
+    if host in ("*", "0.0.0.0", "::"):  # noqa: S104 - compared with listeners, never opened
         return "public"
     try:
         ip = ipaddress.ip_address(host)
@@ -1480,8 +1480,8 @@ def osv_vulnerable(packages, ecosystem="npm", ignore=None):
     for start in range(0, len(pkgs), 500):
         chunk = pkgs[start:start + 500]
         body = json.dumps({"queries": [{"package": {"name": n, "ecosystem": ecosystem}, "version": v} for n, v in chunk]})
-        req = urllib.request.Request(OSV_URL, data=body.encode(), headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=60) as resp:
+        req = urllib.request.Request(OSV_URL, data=body.encode(), headers={"Content-Type": "application/json"})  # noqa: S310 - the operator sets this address
+        with urllib.request.urlopen(req, timeout=60) as resp:  # noqa: S310 - the operator sets this address
             results = json.load(resp)["results"]
         if not isinstance(results, list) or len(results) != len(chunk):
             raise ValueError("incomplete OSV answer")
