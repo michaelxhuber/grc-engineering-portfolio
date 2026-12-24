@@ -1,6 +1,6 @@
 {
   "assessment-results": {
-    "uuid": "6a77c9a2-ff9e-5055-85bc-7f2281b7d8f4",
+    "uuid": "1938a633-0c76-5fdf-82ae-eebae5e908d2",
     "metadata": {
       "title": "Synthetic example host Automated Assessment Results (ISO/IEC 27001:2022)",
       "published": "2026-01-15T12:00:00Z",
@@ -40,9 +40,9 @@
     },
     "results": [
       {
-        "uuid": "7c879468-e0a8-5aa9-9f8f-a0f49b6a5176",
+        "uuid": "4be85c9c-cf55-5c49-8ab8-2972fd09f39c",
         "title": "ISO/IEC 27001:2022 Annex A Automated Checks",
-        "description": "Automated checks for parts of ISO/IEC 27001:2022 Annex A controls at 2026-01-15T12:00:00Z: 16 of 17 checks passed (1 fail, 0 stale). A passed check does not show that the whole control is effective.",
+        "description": "Automated checks for parts of ISO/IEC 27001:2022 Annex A controls at 2026-01-15T12:00:00Z: 17 of 18 checks passed (1 fail, 0 stale). A passed check does not show that the whole control is effective.",
         "start": "2026-01-15T12:00:00Z",
         "end": "2026-01-15T12:00:00Z",
         "props": [
@@ -52,11 +52,11 @@
           },
           {
             "name": "checks-total",
-            "value": "17"
+            "value": "18"
           },
           {
             "name": "checks-pass",
-            "value": "16"
+            "value": "17"
           },
           {
             "name": "checks-fail",
@@ -139,6 +139,9 @@
                 },
                 {
                   "control-id": "A.8.17"
+                },
+                {
+                  "control-id": "A.8.6"
                 },
                 {
                   "control-id": "A.8.7"
@@ -904,6 +907,53 @@
             ],
             "collected": "2026-01-15T12:00:00Z",
             "expires": "2026-01-15T13:00:00Z"
+          },
+          {
+            "uuid": "24044814-0c24-5eb6-8f32-0b32ce4e79c4",
+            "title": "A.8.6 Capacity management automated check",
+            "description": "2 disk file systems, at most 64% of space and 9% of inodes used (limit 85%); full in 340 days at the earliest (limit 30); 65% of memory available (limit 10%)",
+            "props": [
+              {
+                "name": "control-id",
+                "value": "A.8.6"
+              },
+              {
+                "name": "collector-status",
+                "value": "pass"
+              },
+              {
+                "name": "freshness-window-hours",
+                "value": "24"
+              },
+              {
+                "name": "applies-template",
+                "value": "Capacity Management Oversight"
+              }
+            ],
+            "methods": [
+              "EXAMINE"
+            ],
+            "types": [
+              "control-objective"
+            ],
+            "origins": [
+              {
+                "actors": [
+                  {
+                    "type": "assessment-platform",
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
+                  }
+                ]
+              }
+            ],
+            "relevant-evidence": [
+              {
+                "href": "#5612cab5-54f2-568d-876a-1a2260d1b97f",
+                "description": "Control A.8.6 (Capacity management) record in evidence-register.json; applies template Capacity Management Oversight."
+              }
+            ],
+            "collected": "2026-01-15T12:00:00Z",
+            "expires": "2026-01-16T12:00:00Z"
           },
           {
             "uuid": "83816636-f2fc-5863-a73d-db0bc2b0555b",
@@ -1707,6 +1757,53 @@
             ]
           },
           {
+            "uuid": "46a556fc-7221-571b-a451-d7cb7d7fc6f7",
+            "title": "A.8.6 disk space, inodes and memory of the host against limits, with a growth forecast: pass",
+            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.8.6 (Capacity management): disk space, inodes and memory of the host against limits, with a growth forecast. It does not show whether the whole control is effective. 2 disk file systems, at most 64% of space and 9% of inodes used (limit 85%); full in 340 days at the earliest (limit 30); 65% of memory available (limit 10%)",
+            "props": [
+              {
+                "name": "control-id",
+                "value": "A.8.6"
+              },
+              {
+                "name": "collector-status",
+                "value": "pass"
+              },
+              {
+                "name": "coverage",
+                "value": "partial"
+              },
+              {
+                "name": "applies-template",
+                "value": "Capacity Management Oversight"
+              }
+            ],
+            "origins": [
+              {
+                "actors": [
+                  {
+                    "type": "assessment-platform",
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
+                  }
+                ]
+              }
+            ],
+            "target": {
+              "type": "objective-id",
+              "target-id": "A.8.6.host-capacity",
+              "title": "A.8.6 disk space, inodes and memory of the host against limits, with a growth forecast",
+              "status": {
+                "state": "satisfied",
+                "reason": "pass"
+              }
+            },
+            "related-observations": [
+              {
+                "observation-uuid": "24044814-0c24-5eb6-8f32-0b32ce4e79c4"
+              }
+            ]
+          },
+          {
             "uuid": "b9fa98ae-8753-5661-a4c1-8ab6db26b4dc",
             "title": "A.8.7 integrity of installed packages and set-ID files: pass",
             "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.8.7 (Protection against malware): integrity of installed packages and set-ID files. It does not show whether the whole control is effective. dpkg verify 0 h ago: 0 changed program files, 0 changed config files, 0 missing, 0 unreadable, 0 not checked (permission denied); 1 SUID/SGID files, 0 from no package",
@@ -1784,7 +1881,7 @@
               "hashes": [
                 {
                   "algorithm": "SHA-256",
-                  "value": "fbc57c12cb3d8571577f0414d39ebd59c2d3a0a1ec6682f9b40c7950904b5a16"
+                  "value": "1a10730db6ef32828585778a60d44820727e9cb4db43c8b272d97fed65b0daf1"
                 }
               ]
             }

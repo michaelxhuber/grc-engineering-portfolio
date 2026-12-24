@@ -1607,10 +1607,10 @@
       "title": "Capacity management",
       "template": "isms-templates/capacity-management-oversight.md",
       "script": {
-        "checks_now": null,
-        "planned": "Disk, inode and memory use against a threshold, and days until full",
+        "checks_now": "Whether space and inodes of each disk file system and the memory of the host stay within their limits, and whether a disk would be full within 30 days at its average growth",
+        "planned": null,
         "waits_for_real_system": false,
-        "not_proven": "Whether the forecast fits business plans; other bottlenecks"
+        "not_proven": "Processor, network and cloud limits, short peaks between two runs, network drives, whether anybody acts on a warning, or whether the forecast fits business plans"
       },
       "manual": {
         "test": "isms-templates/capacity-management-oversight.md#test-procedure",

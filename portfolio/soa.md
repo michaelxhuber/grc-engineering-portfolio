@@ -1,6 +1,6 @@
 # Statement of Applicability
 
-ISO/IEC 27001:2022 clause 6.1.3. 93 Annex A controls, 93 applicable. Statuses describe the designed target of the template library, not a live operation. The [evidence collector](../evidence-collector/README.md) tests a smaller part of 17 controls on one Linux host, often with other means than this target design names. For example, it does not look for EDR, a SIEM or MFA. [traceability.json](../traceability.json) lists what each check covers. Control titles only; the ISO text is not reproduced.
+ISO/IEC 27001:2022 clause 6.1.3. 93 Annex A controls, 93 applicable. Statuses describe the designed target of the template library, not a live operation. The [evidence collector](../evidence-collector/README.md) tests a smaller part of 18 controls on one Linux host, often with other means than this target design names. For example, it does not look for EDR, a SIEM or MFA. [traceability.json](../traceability.json) lists what each check covers. Control titles only; the ISO text is not reproduced.
 
 **Applies because** links each control to the risks it treats in the [example risk register](risk-register.md) or names a law, a contract or a requirement of the management system. The risks belong to an invented company and show the method.
 
