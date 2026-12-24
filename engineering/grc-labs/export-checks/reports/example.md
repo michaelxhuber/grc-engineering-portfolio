@@ -152,8 +152,11 @@ Not proven: Paper on desks, and whether people lock the screen when they leave.
 
 ## Laptops and phones are encrypted and reported in the last 14 days
 
-- `LT-103`: hasn't reported in the last 14 days
 - `LT-105`: isn't encrypted
+
+Accepted for now:
+
+- `LT-103`: hasn't reported in the last 14 days. Accepted until 2026-12-18 by CISO: The device is with the repair service and comes back on 11 December
 
 Not proven: Physical care of the device, and devices without management.
 
