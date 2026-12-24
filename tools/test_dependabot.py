@@ -40,10 +40,12 @@ class DependabotTests(unittest.TestCase):
 
     def test_a_folder_without_updates_fails(self):
         self.assertEqual([f"{DEPENDABOT} is missing"], self.problems(None))
-        for name in ("requirements.txt", "tools/deep/requirements-dev.txt", "other/package.json", "other/x.tf",
-                     "other/pyproject.toml", "actions/x/action.yml"):
+        for name, missing in (("requirements.txt", "pip in /"), ("tools/deep/requirements-dev.txt", "pip in /tools/deep"),
+                              ("other/package.json", "npm in /other"), ("other/x.tf", "terraform in /other"),
+                              ("other/pyproject.toml", "pip in /other"), (".hidden/requirements.txt", "pip in /.hidden"),
+                              (".github/actions/x/action.yml", "github-actions in /.github/actions/x")):
             with self.subTest(name=name):
-                self.assertEqual(1, len(self.problems(SETTINGS, name)))
+                self.assertEqual([f"{DEPENDABOT}: {missing} is missing"], self.problems(SETTINGS, name))
         for kind, folder in (("github-actions", "/"), ("pip", "/tools"), ("npm", "/lab"), ("terraform", "/lab")):
             with self.subTest(kind=kind):
                 self.assertEqual(1, len(self.problems(SETTINGS.replace(ENTRY.format(kind, folder), ""))))

@@ -202,6 +202,11 @@ def pinned_supply_chain(root: Path = ROOT) -> list[str]:
     return problems
 
 
+def folders_of(root: Path, *patterns: str) -> set[str]:
+    """The folders of the files, written from the top of the repository: "/" or "/.github/actions/x"."""
+    return {(Path("/") / name).parent.as_posix() for name in tracked(root, *patterns)}
+
+
 def updated_folders(text: str) -> dict[str, list[str]]:
     """The folders in Dependabot's settings. A line in another form is an error, so it can't switch updates off unseen."""
     body = "".join(line + "\n" for line in text.splitlines() if line.strip() and not line.lstrip().startswith("#"))
@@ -222,10 +227,9 @@ def dependency_updates(root: Path = ROOT) -> list[str]:
     except ValueError as error:
         return [f"{DEPENDABOT}: {error}"]
     # "/" stands for all workflows. An action of this repository can use other actions too.
-    wanted = {"github-actions": {"/"} | {"/" + Path(name).parent.as_posix().removeprefix(".")
-                                         for name in tracked(root, "*action.yml", "*action.yaml")}}
+    wanted = {"github-actions": {"/"} | folders_of(root, "*action.yml", "*action.yaml")}
     for kind, patterns in MANIFESTS.items():
-        wanted[kind] = {"/" + Path(name).parent.as_posix().removeprefix(".") for name in tracked(root, *patterns)}
+        wanted[kind] = folders_of(root, *patterns)
     problems = []
     for kind in sorted(wanted.keys() | found.keys()):
         listed = set(found.get(kind, []))
