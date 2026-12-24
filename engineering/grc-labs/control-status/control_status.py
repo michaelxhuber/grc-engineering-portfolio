@@ -91,6 +91,11 @@ def export_rules() -> dict[str, set[str]]:
     return {rule["id"]: set(rule["controls"]) for rule in read_json(RULES)["rules"]}
 
 
+def ended(item: dict, as_of: dt.date) -> bool:
+    """Whether the exception for a finding is over. Its last day still counts."""
+    return dt.date.fromisoformat(item["until"]) < as_of
+
+
 def from_exports(data: object, known: dict[str, dict], as_of: dt.date) -> tuple[dict[str, list[tuple[int, str]]], list[str]]:
     """Findings and errors of check_exports.py, and the rules that nobody ran."""
     if isinstance(data, dict) and data.get("schema_version") != 1:
@@ -108,10 +113,14 @@ def from_exports(data: object, known: dict[str, dict], as_of: dt.date) -> tuple[
         kept = row.get("accepted", [])
         if not isinstance(kept, list) or not all(isinstance(item, dict) for item in kept) or (row["status"] == "accepted" and not kept):
             raise CannotUse(f"the export report has unclear accepted findings in {row['title']!r}")
-        why = []
+        if not all(past_date(item.get("until"), dt.date.max) for item in kept):
+            raise CannotUse(f"the export report has an accepted finding without a valid end date in {row['title']!r}")
         rule = ".".join(str(row["evidence_ids"][0]).split(".")[3:])
         ran.add(rule)
         name = f'exported lists of {day}, {rule}, "{row["title"]}"'
+        # The report can be some days old, so an exception that was valid then may have ended since.
+        why = [(NOW, f"{name}: {item.get('id')} {item.get('reason')}, accepted only until {item['until']}")
+               for item in kept if ended(item, as_of)]
         if row["status"] == "fail":
             if not row["findings"] or not all(isinstance(item, dict) and {"id", "reason"} <= set(item) for item in row["findings"]):
                 raise CannotUse(f"the export report has no findings for the failed rule {row['title']!r}")
@@ -221,7 +230,7 @@ def evaluate(register: object, exports: object, log: dict | None, as_of: dt.date
         parts.append(found)
     accepted: dict[str, list[str]] = {}
     for row in exports["results"] if exports is not None else []:
-        for item in row.get("accepted", []):
+        for item in (item for item in row.get("accepted", []) if not ended(item, as_of)):
             for control in dict.fromkeys(".".join(str(name).split(".")[:3]) for name in row["evidence_ids"]):
                 accepted.setdefault(control, []).append(f"{item.get('id')} {item.get('reason')}, until {item.get('until')} by "
                                                         f"{item.get('approved_by')}: {item.get('accepted_because')}")

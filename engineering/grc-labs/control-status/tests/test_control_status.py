@@ -120,6 +120,20 @@ class OverviewTests(unittest.TestCase):
             digest = tool.hashlib.sha256(path.read_bytes()).hexdigest()[:12]
         self.assertIn(f"| exports | lists.json | 2026-12-01, oldest list from 2026-11-28 | `{digest}` |", out.getvalue())
 
+    def test_an_exception_that_ended_after_the_report_is_a_finding_again(self) -> None:
+        kept = next(row for row in self.exports["results"] if row.get("accepted"))["accepted"][0]
+        yesterday = (AS_OF - tool.dt.timedelta(days=1)).isoformat()
+        for until, accepted in ((AS_OF.isoformat(), 1), (yesterday, 0)):
+            with self.subTest(until):
+                kept["until"] = until
+                row = self.view("exports")["A.7.9"]
+                self.assertEqual(accepted, len(row["accepted"]))
+                self.assertEqual(not accepted, any(f"accepted only until {until}" in why for why in row["why"]))
+        for until in (None, "soon", 5):
+            kept["until"] = until
+            with self.assertRaisesRegex(tool.CannotUse, "without a valid end date"):
+                self.view("exports")
+
     def test_every_open_item_of_the_manual_tests_is_named(self) -> None:
         view = self.view("log")
         text = json.dumps(view)
