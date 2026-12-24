@@ -21,8 +21,10 @@ def sha256(data):
 def read_index(folder):
     """The linked entries, oldest first. Raises ValueError at the first line that doesn't fit."""
     entries, link, last = [], START, None
-    # Without the last line break. In a file that was cut off, this cuts the last line too, so it can't be read.
-    for number, line in enumerate((folder / INDEX).read_bytes()[:-1].split(b"\n"), 1):
+    data = (folder / INDEX).read_bytes()
+    if not data.endswith(b"\n"):
+        raise ValueError("the index is cut off or damaged at its end")
+    for number, line in enumerate(data[:-1].split(b"\n"), 1):
         try:
             entry = json.loads(line)
             when = dt.datetime.fromisoformat(entry["stored_at"])
@@ -57,6 +59,10 @@ def inspect(folder, now, keep_days):
     # Whoever may write to a folder can replace what is in it.
     found["writable"] += [path.name for path in (folder / INDEX, folder, folder.parent)
                           if path.stat().st_mode & (stat.S_IWGRP | stat.S_IWOTH)]
+    # Further up, the sticky bit stops others from renaming a folder that isn't theirs, as in /tmp.
+    above = {*folder.absolute().parents, *folder.resolve().parents} - {folder.parent}
+    found["writable"] += sorted(path.name or "/" for path in above if path.stat().st_mode & (stat.S_IWGRP | stat.S_IWOTH)
+                                and not path.stat().st_mode & stat.S_ISVTX)
     return entries, link, found
 
 
