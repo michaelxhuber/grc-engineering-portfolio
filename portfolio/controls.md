@@ -25,8 +25,8 @@ Each of the 93 controls in ISO/IEC 27001:2022 Annex A has one record. It says wh
 
 | Script | Controls |
 |---|---|
-| A check exists for a part of the control | 31 |
-| A check is planned | 8 |
+| A check exists for a part of the control | 32 |
+| A check is planned | 7 |
 | A check is possible, but it needs a real system that this repository doesn't include | 26 |
 | No useful script, manual test only | 28 |
 
@@ -35,7 +35,7 @@ The existing checks use different data. One control can have checks of more than
 | Data | Meaning | Controls |
 |---|---|---|
 | Live | The check reads a real system when you run it | 18 |
-| Repository | The check reads the files of this repository. CI runs it for every change | 3 |
+| Repository | The check reads the files of this repository. CI runs it for every change | 4 |
 | Synthetic | The check uses invented data and shows only that the check works | 10 |
 | Historical | The evidence comes from a real environment that no longer exists | 3 |
 
@@ -151,7 +151,7 @@ The existing checks use different data. One control can have checks of more than
 | **A.8.25** [Secure development life cycle](../isms-templates/secure-development-lifecycle-control.md)<br>Applies because: Risk [EX-07](risk-register.md#ex-07-a-faulty-or-insecure-change-reaches-the-live-product) | **Now (repository):** Whether every test suite runs in CI for each pull request, and whether the final gate passes only after every job succeeded | That security was considered in design, that the tests find every weakness, or that GitHub blocks a merge without the gate (part of the A.8.4 check) | [Test](../isms-templates/secure-development-lifecycle-control.md#test-procedure) | Not concluded |
 | **A.8.26** [Application security requirements](../isms-templates/application-security-control.md)<br>Applies because: Risk [EX-07](risk-register.md#ex-07-a-faulty-or-insecure-change-reaches-the-live-product) | None | The whole control, for example that the requirements are complete and right for the risk | [Test](../isms-templates/application-security-control.md#test-procedure) | Not concluded |
 | **A.8.27** [Secure system architecture and engineering principles](../isms-templates/secure-system-engineering-control.md)<br>Applies because: Risk [EX-07](risk-register.md#ex-07-a-faulty-or-insecure-change-reaches-the-live-product) | None | The whole control, for example that the architecture is sound | [Test](../isms-templates/secure-system-engineering-control.md#test-procedure) | Not concluded |
-| **A.8.28** [Secure coding](../isms-templates/secure-coding-control.md)<br>Applies because: Risk [EX-07](risk-register.md#ex-07-a-faulty-or-insecure-change-reaches-the-live-product) | **Planned:** Whether static analysis ran on the merged commit and has no open high findings | Logic errors and everything the scanner has no rule for | [Test](../isms-templates/secure-coding-control.md#test-procedure) | Not concluded |
+| **A.8.28** [Secure coding](../isms-templates/secure-coding-control.md)<br>Applies because: Risk [EX-07](risk-register.md#ex-07-a-faulty-or-insecure-change-reaches-the-live-product) | **Now (repository):** Whether CI searches all Python code of this repository for security mistakes, stops at each finding and accepts an exception only with a reason | Logic errors, everything the scanner has no rule for, JavaScript, Rego and Terraform code, whether the reason for an exception is right, or whether developers are trained | [Test](../isms-templates/secure-coding-control.md#test-procedure) | Not concluded |
 | **A.8.29** [Security testing in development and acceptance](../isms-templates/secure-development-and-testing-control.md)<br>Applies because: Risk [EX-07](risk-register.md#ex-07-a-faulty-or-insecure-change-reaches-the-live-product) | **Now (live):** Whether the named test job succeeded in every run on main in the last 7 days | That the newest commit was tested, or that the tests cover the relevant risks | [Test](../isms-templates/secure-development-and-testing-control.md#test-procedure) | Not concluded |
 | **A.8.30** [Outsourced development](../isms-templates/outsourced-development-oversight.md)<br>Applies because: Risk [EX-08](risk-register.md#ex-08-a-supplier-or-software-library-brings-in-an-attacker) | **Open, needs a real system:** Whether commits from suppliers passed the same review and tests | That the supplier develops securely | [Test](../isms-templates/outsourced-development-oversight.md#test-procedure) | Not concluded |
 | **A.8.31** [Separation of development, test and production environments](../isms-templates/environment-segregation-control.md)<br>Applies because: Risk [EX-07](risk-register.md#ex-07-a-faulty-or-insecure-change-reaches-the-live-product), [EX-12](risk-register.md#ex-12-real-customer-data-ends-up-in-a-test-system) | **Open, needs a real system:** Whether test and production use separate accounts, networks and credentials in the Terraform plan | Shared admin accounts and manual connections made later | [Test](../isms-templates/environment-segregation-control.md#test-procedure) | Not concluded |

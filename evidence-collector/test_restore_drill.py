@@ -19,7 +19,7 @@ from synthetic_host import NOW, SyntheticHost, ago
 
 HERE = Path(__file__).resolve().parent
 PLAN = {"schema": 1, "max_backup_age_hours": 36, "max_restore_bytes": 1_000_000, "min_files": 3,
-        "files": ["/srv/notes/index.md"], "databases": [{"path": "/tmp/stage-*/app.sqlite3", "table": "orders", "min_rows": 2}]}
+        "files": ["/srv/notes/index.md"], "databases": [{"path": "/tmp/stage-*/app.sqlite3", "table": "orders", "min_rows": 2}]}  # noqa: S108 - invented path inside a snapshot
 
 
 def example_data(folder):

@@ -16,7 +16,7 @@ The worst bug in a compliance tool is a check that passes although the control h
 
 | Level | Question | Where |
 |---|---|---|
-| Static checks | Does the code contain typical mistakes? | [`scripts/lint.sh`](scripts/lint.sh): ruff, ShellCheck and actionlint |
+| Static checks | Does the code contain typical mistakes, including security mistakes? | [`scripts/lint.sh`](scripts/lint.sh): ruff, ShellCheck and actionlint |
 | Unit tests | Does each check pass and fail when it should? | `test_*.py` and `*_test.rego` next to the code |
 | Negative tests | Does a broken Terraform plan, an empty file or a missing tool lead to a failure? | Conftest steps in [`checks.yml`](.github/workflows/checks.yml), [`test_fail_closed.py`](evidence-collector/test_fail_closed.py), [`test_evidence_gaps.py`](evidence-collector/test_evidence_gaps.py) |
 | End-to-end tests | Do the parts work together? | [MCP demo](engineering/mcp-policy-gate/README.md#run-the-demo), [GitLab gate](engineering/grc-labs/gitlab-ci-gate/README.md), [policy lab](engineering/grc-labs/grc-policy-as-code/README.md#run-the-foundation) |
@@ -46,7 +46,7 @@ The functional tests use synthetic data and need no cloud account. CI downloads 
 
 Resolve merge conflicts before relying on a PR run. A fork may need a maintainer to authorize its first run. Never switch to a privileged trigger to execute proposed code.
 
-[`pipeline_check.py`](tools/pipeline_check.py) checks the trigger block, job dependencies, success rule, suite commands, action references, download checksums, Python pins, npm lock file and audited manifests. It is also the check for a part of A.5.21 and A.8.25 on the [process page](portfolio/controls.md). It reads files and can't see GitHub's settings. [`test_qa_gates.py`](tools/test_qa_gates.py) checks the job table and runs the success rule with failed, skipped and missing jobs. The audit includes transitive Python packages resolved for the runner. Transitive versions can change between runs. Advisory checks cannot rule out unknown issues.
+[`pipeline_check.py`](tools/pipeline_check.py) checks the trigger block, job dependencies, success rule, suite commands, action references, download checksums, Python pins, npm lock file and audited manifests. It also checks that the search for security mistakes covers all Python code and that every accepted finding has a reason. These are the checks for parts of A.5.21, A.8.25 and A.8.28 on the [process page](portfolio/controls.md). It reads files and can't see GitHub's settings. [`test_qa_gates.py`](tools/test_qa_gates.py) checks the job table and runs the success rule with failed, skipped and missing jobs. The audit includes transitive Python packages resolved for the runner. Transitive versions can change between runs. Advisory checks cannot rule out unknown issues.
 
 ## Run the checks yourself
 

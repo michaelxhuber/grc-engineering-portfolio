@@ -7,6 +7,7 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 ### Added
 - [`check_exports.py`](engineering/grc-labs/export-checks/README.md) compares exported lists with rules from one file. The first five rules find accounts, devices and badges of leavers, badge use after the last day, and people who hold two roles that exclude each other. They cover parts of A.5.3, A.5.11, A.5.18, A.6.5 and A.7.2 with invented data. A list that is missing, cut off, old or unreadable never passes.
 - The evidence collector checks part of A.8.6: space and inodes of every disk file system, the memory that programs can still get, and whether a disk would be full within 30 days at its average growth. It needs no settings.
+- CI searches all Python code for typical security mistakes, such as a command that is started through a shell with outside input. An accepted finding needs a reason in the code. [`tools/pipeline_check.py`](tools/pipeline_check.py) checks these rules for a part of A.8.28.
 - [`tools/licence_check.py`](tools/licence_check.py) compares the licence of every Python and npm package with an [approved list](tools/approved-licences.json), for a part of A.5.32. CI fails for a licence that isn't on the list, is missing or can't be read.
 
 ## [1.13.0] - 2026-12-24

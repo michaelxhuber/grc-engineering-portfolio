@@ -1,3 +1,10 @@
-# Only rules that find bugs. Formatting is not checked.
+# Rules that find bugs (E9, F, B) and security mistakes (S). Formatting is not checked.
+# tools/pipeline_check.py compares this file with the expected rules for A.8.28.
 [lint]
-select = ["E9", "F", "B"]
+select = ["E9", "F", "B", "S"]
+# Both rules report every started program. S602, S604 and S605 still report a program started through a shell.
+ignore = ["S603", "S607"]
+
+[lint.per-file-ignores]
+# A test may use assert. Other code may not, because python -O removes it.
+"**/test_*.py" = ["S101"]
