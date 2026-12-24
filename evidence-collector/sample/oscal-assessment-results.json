@@ -1,6 +1,6 @@
 {
   "assessment-results": {
-    "uuid": "e2c5629f-c904-50fb-83a6-e430960fe5bd",
+    "uuid": "a4e2a7bf-1336-5df3-9624-438932d02727",
     "metadata": {
       "title": "Synthetic example host Automated Assessment Results (ISO/IEC 27001:2022)",
       "published": "2026-01-15T12:00:00Z",
@@ -40,7 +40,7 @@
     },
     "results": [
       {
-        "uuid": "500bb704-7bfd-5a57-ba6d-64cb1cde7822",
+        "uuid": "f28d70ee-7fbf-5335-8372-24d793ddddf7",
         "title": "ISO/IEC 27001:2022 Annex A Automated Checks",
         "description": "Automated checks for parts of ISO/IEC 27001:2022 Annex A controls at 2026-01-15T12:00:00Z: 23 of 24 checks passed (1 fail, 0 stale). A passed check does not show that the whole control is effective.",
         "start": "2026-01-15T12:00:00Z",
@@ -81,6 +81,18 @@
                   {
                     "name": "oscal-bridge",
                     "value": "oscal.py"
+                  },
+                  {
+                    "name": "collector-commit",
+                    "value": "1111111111111111111111111111111111111111"
+                  },
+                  {
+                    "name": "collector-sha256",
+                    "value": "2222222222222222222222222222222222222222222222222222222222222222"
+                  },
+                  {
+                    "name": "collector-changed-files",
+                    "value": "0"
                   }
                 ]
               }
@@ -189,6 +201,10 @@
               {
                 "name": "applies-template",
                 "value": "Change Control Procedure"
+              },
+              {
+                "name": "items-checked",
+                "value": "1"
               }
             ],
             "methods": [
@@ -214,6 +230,7 @@
               }
             ],
             "collected": "2026-01-15T07:00:00Z",
+            "remarks": "Looked at 1 changes to main in 30 days. Source of the list: every commit on the first-parent line of main, from GitHub. Not in the list: changes made directly on a system, and other repositories.",
             "expires": "2026-02-14T07:00:00Z"
           },
           {
@@ -236,6 +253,10 @@
               {
                 "name": "applies-template",
                 "value": "Secure Development and Testing Control"
+              },
+              {
+                "name": "items-checked",
+                "value": "1"
               }
             ],
             "methods": [
@@ -261,6 +282,7 @@
               }
             ],
             "collected": "2026-01-15T07:00:00Z",
+            "remarks": "Looked at 1 completed runs in 7 days. Source of the list: the runs of one workflow on main, from GitHub. Not in the list: other workflows, and tests that nobody wrote.",
             "expires": "2026-01-22T07:00:00Z"
           },
           {
@@ -283,6 +305,10 @@
               {
                 "name": "applies-template",
                 "value": "Source Code Access Management"
+              },
+              {
+                "name": "items-checked",
+                "value": "3"
               }
             ],
             "methods": [
@@ -308,6 +334,7 @@
               }
             ],
             "collected": "2026-01-15T12:00:00Z",
+            "remarks": "Looked at 3 entries of the review. Source of the list: the owner's access review of one repository. Not in the list: installed GitHub Apps and personal access tokens.",
             "expires": "2026-01-16T12:00:00Z"
           },
           {
@@ -330,6 +357,10 @@
               {
                 "name": "applies-template",
                 "value": "Data Leakage Prevention"
+              },
+              {
+                "name": "items-checked",
+                "value": "1"
               }
             ],
             "methods": [
@@ -356,6 +387,7 @@
               }
             ],
             "collected": "2026-01-15T07:00:00Z",
+            "remarks": "Looked at 1 repositories. Source of the list: the repositories in the settings. Not in the list: repositories and files that nobody added to the settings.",
             "expires": "2026-01-17T07:00:00Z"
           },
           {
@@ -378,6 +410,10 @@
               {
                 "name": "applies-template",
                 "value": "Network Security Control"
+              },
+              {
+                "name": "items-checked",
+                "value": "2"
               }
             ],
             "methods": [
@@ -404,6 +440,7 @@
               }
             ],
             "collected": "2026-01-15T12:00:00Z",
+            "remarks": "Looked at 2 listening TCP sockets. Source of the list: every listening TCP socket, from ss. Not in the list: UDP services, and firewalls outside this system.",
             "expires": "2026-01-16T12:00:00Z"
           },
           {
@@ -426,6 +463,10 @@
               {
                 "name": "applies-template",
                 "value": "Cryptography Management and Key Control"
+              },
+              {
+                "name": "items-checked",
+                "value": "1"
               }
             ],
             "methods": [
@@ -451,6 +492,7 @@
               }
             ],
             "collected": "2026-01-15T12:00:00Z",
+            "remarks": "Looked at 1 TLS endpoints. Source of the list: every endpoint that Tailscale serves. Not in the list: TLS of other services, and encryption of stored data.",
             "expires": "2026-01-16T12:00:00Z"
           },
           {
@@ -473,6 +515,10 @@
               {
                 "name": "applies-template",
                 "value": "Configuration Management Control"
+              },
+              {
+                "name": "items-checked",
+                "value": "1"
               }
             ],
             "methods": [
@@ -498,6 +544,7 @@
               }
             ],
             "collected": "2026-01-15T07:00:00Z",
+            "remarks": "Looked at 1 locally added units. Source of the list: the systemd unit folder of this system. Not in the list: changed settings files, cron jobs and containers.",
             "expires": "2026-01-23T07:00:00Z"
           },
           {
@@ -520,6 +567,10 @@
               {
                 "name": "applies-template",
                 "value": "Anomalous Activity Monitoring Control"
+              },
+              {
+                "name": "items-checked",
+                "value": "1"
               }
             ],
             "methods": [
@@ -545,6 +596,7 @@
               }
             ],
             "collected": "2026-01-15T11:59:00Z",
+            "remarks": "Looked at 1 monitored service. Source of the list: the sync client in the settings. Not in the list: every other service.",
             "expires": "2026-01-15T12:59:00Z"
           },
           {
@@ -567,6 +619,10 @@
               {
                 "name": "applies-template",
                 "value": "Information Backup Verification"
+              },
+              {
+                "name": "items-checked",
+                "value": "1"
               }
             ],
             "methods": [
@@ -593,6 +649,7 @@
               }
             ],
             "collected": "2026-01-15T04:00:00Z",
+            "remarks": "Looked at 1 backup job. Source of the list: the backup job in the settings. Not in the list: data that the job leaves out.",
             "expires": "2026-01-22T04:00:00Z"
           },
           {
@@ -615,6 +672,10 @@
               {
                 "name": "applies-template",
                 "value": "Privileged Access Rights Management"
+              },
+              {
+                "name": "items-checked",
+                "value": "16"
               }
             ],
             "methods": [
@@ -641,6 +702,7 @@
               }
             ],
             "collected": "2026-01-15T12:00:00Z",
+            "remarks": "Looked at 16 entries of the review. Source of the list: the root access review of this system. Not in the list: what the approved scripts do, and other systems.",
             "expires": "2026-01-16T12:00:00Z"
           },
           {
@@ -663,6 +725,10 @@
               {
                 "name": "applies-template",
                 "value": "Privileged Utility Program Management"
+              },
+              {
+                "name": "items-checked",
+                "value": "3"
               }
             ],
             "methods": [
@@ -688,6 +754,7 @@
               }
             ],
             "collected": "2026-01-15T05:00:00Z",
+            "remarks": "Looked at 3 entries of the review. Source of the list: the sudo rights in the root access review. Not in the list: programs that need no sudo.",
             "expires": "2026-01-16T07:00:00Z"
           },
           {
@@ -710,6 +777,10 @@
               {
                 "name": "applies-template",
                 "value": "Software Installation Management"
+              },
+              {
+                "name": "items-checked",
+                "value": "36"
               }
             ],
             "methods": [
@@ -735,6 +806,7 @@
               }
             ],
             "collected": "2026-01-15T05:00:00Z",
+            "remarks": "Looked at 36 entries of the review. Source of the list: the software review of this system. Not in the list: software in containers and home folders.",
             "expires": "2026-01-16T07:00:00Z"
           },
           {
@@ -757,6 +829,10 @@
               {
                 "name": "applies-template",
                 "value": "Logging Management"
+              },
+              {
+                "name": "items-checked",
+                "value": "2"
               }
             ],
             "methods": [
@@ -782,6 +858,7 @@
               }
             ],
             "collected": "2026-01-15T11:59:00Z",
+            "remarks": "Looked at 2 logs. Source of the list: the system journal and the log in the settings. Not in the list: events that a program doesn't log.",
             "expires": "2026-01-15T12:59:00Z"
           },
           {
@@ -804,6 +881,10 @@
               {
                 "name": "applies-template",
                 "value": "Secure Authentication Control"
+              },
+              {
+                "name": "items-checked",
+                "value": "3"
               }
             ],
             "methods": [
@@ -829,6 +910,7 @@
               }
             ],
             "collected": "2026-01-15T11:30:00Z",
+            "remarks": "Looked at 3 login settings. Source of the list: the login settings of sshd. Not in the list: logins of web services and at the console.",
             "expires": "2026-01-16T11:30:00Z"
           },
           {
@@ -851,6 +933,10 @@
               {
                 "name": "applies-template",
                 "value": "Vulnerability Management Control"
+              },
+              {
+                "name": "items-checked",
+                "value": "1"
               }
             ],
             "methods": [
@@ -877,6 +963,7 @@
               }
             ],
             "collected": "2026-01-15T06:00:00Z",
+            "remarks": "Looked at 1 pending updates and global npm packages. Source of the list: pending updates from apt and global packages from npm. Not in the list: containers, and software installed by hand.",
             "expires": "2026-01-17T06:00:00Z"
           },
           {
@@ -899,6 +986,10 @@
               {
                 "name": "applies-template",
                 "value": "Clock Synchronization Control"
+              },
+              {
+                "name": "items-checked",
+                "value": "1"
               }
             ],
             "methods": [
@@ -924,6 +1015,7 @@
               }
             ],
             "collected": "2026-01-15T12:00:00Z",
+            "remarks": "Looked at 1 clock. Source of the list: the clock of this system, from timedatectl. Not in the list: every other system.",
             "expires": "2026-01-15T13:00:00Z"
           },
           {
@@ -946,6 +1038,10 @@
               {
                 "name": "applies-template",
                 "value": "Capacity Management Oversight"
+              },
+              {
+                "name": "items-checked",
+                "value": "2"
               }
             ],
             "methods": [
@@ -971,6 +1067,7 @@
               }
             ],
             "collected": "2026-01-15T12:00:00Z",
+            "remarks": "Looked at 2 disk file systems. Source of the list: every mounted disk file system, from the kernel. Not in the list: network drives and quotas.",
             "expires": "2026-01-16T12:00:00Z"
           },
           {
@@ -993,6 +1090,10 @@
               {
                 "name": "applies-template",
                 "value": "Malware Protection Control"
+              },
+              {
+                "name": "items-checked",
+                "value": "1"
               }
             ],
             "methods": [
@@ -1018,6 +1119,7 @@
               }
             ],
             "collected": "2026-01-15T12:00:00Z",
+            "remarks": "Looked at 1 SUID/SGID files, besides all packaged files. Source of the list: packaged files from dpkg and set-ID files from find. Not in the list: other files, and programs that run only in memory.",
             "expires": "2026-01-17T12:00:00Z"
           },
           {
@@ -1040,6 +1142,10 @@
               {
                 "name": "applies-template",
                 "value": "Incident Management Control"
+              },
+              {
+                "name": "items-checked",
+                "value": "40"
               }
             ],
             "methods": [
@@ -1065,6 +1171,7 @@
               }
             ],
             "collected": "2026-01-14T12:00:00Z",
+            "remarks": "Looked at 40 stored registers. Source of the list: the index of the stored registers. Not in the list: a folder that somebody rebuilt together with its index.",
             "expires": "2026-01-16T12:00:00Z"
           },
           {
@@ -1087,6 +1194,10 @@
               {
                 "name": "applies-template",
                 "value": "Records Protection and Management Control"
+              },
+              {
+                "name": "items-checked",
+                "value": "40"
               }
             ],
             "methods": [
@@ -1112,6 +1223,7 @@
               }
             ],
             "collected": "2026-01-14T12:00:00Z",
+            "remarks": "Looked at 40 stored registers. Source of the list: the index of the stored registers. Not in the list: records from before the first line, and other records.",
             "expires": "2026-01-16T12:00:00Z"
           },
           {
@@ -1134,6 +1246,10 @@
               {
                 "name": "applies-template",
                 "value": "Threat Intelligence Management"
+              },
+              {
+                "name": "items-checked",
+                "value": "2"
               }
             ],
             "methods": [
@@ -1159,6 +1275,7 @@
               }
             ],
             "collected": "2026-01-15T12:00:00Z",
+            "remarks": "Looked at 2 source packages. Source of the list: every installed package, from dpkg. Not in the list: npm packages, containers, and software installed by hand.",
             "expires": "2026-01-17T12:00:00Z"
           },
           {
@@ -1181,6 +1298,10 @@
               {
                 "name": "applies-template",
                 "value": "ICT Continuity Readiness Control"
+              },
+              {
+                "name": "items-checked",
+                "value": "1"
               }
             ],
             "methods": [
@@ -1206,6 +1327,7 @@
               }
             ],
             "collected": "2025-12-16T12:00:00Z",
+            "remarks": "Looked at 1 restore drill. Source of the list: the stamp of the last restore drill. Not in the list: the recovery of a whole system.",
             "expires": "2026-03-18T12:00:00Z"
           },
           {
@@ -1228,6 +1350,10 @@
               {
                 "name": "applies-template",
                 "value": "Network Services Security"
+              },
+              {
+                "name": "items-checked",
+                "value": "1"
               }
             ],
             "methods": [
@@ -1253,6 +1379,7 @@
               }
             ],
             "collected": "2026-01-15T12:00:00Z",
+            "remarks": "Looked at 1 TLS endpoints. Source of the list: every endpoint that Tailscale serves. Not in the list: DNS, the VPN itself, and services that something else offers.",
             "expires": "2026-01-16T12:00:00Z"
           },
           {
@@ -1275,6 +1402,10 @@
               {
                 "name": "applies-template",
                 "value": "Compliance Review Control"
+              },
+              {
+                "name": "items-checked",
+                "value": "23"
               }
             ],
             "methods": [
@@ -1300,6 +1431,7 @@
               }
             ],
             "collected": "2026-01-15T12:00:00Z",
+            "remarks": "Looked at 23 checks. Source of the list: the other checks of this run. Not in the list: policies without a check.",
             "expires": "2026-01-16T12:00:00Z"
           }
         ],
@@ -2463,7 +2595,7 @@
               "hashes": [
                 {
                   "algorithm": "SHA-256",
-                  "value": "497b1b224e418386ca2ca10cbb2f4cb0a4103bbfcfceb7177ff3aeead4fc7329"
+                  "value": "ac8f6f3246d26df66489aa964e84777732854d8e2e249fda029edba28ed304ae"
                 }
               ]
             }

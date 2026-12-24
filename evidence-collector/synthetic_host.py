@@ -17,12 +17,14 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import collect
+import collector_version
 import evidence_records
 import old_tls
 
 REPO = "example-org/example-config"
 BLOCK = 2 ** 26  # invented block size: a disk has 1000 blocks
 NOW = dt.datetime(2026, 1, 15, 12, 0, tzinfo=dt.timezone.utc)
+VERSION = {"commit": "1" * 40, "changed_files": [], "sha256": "2" * 64}  # invented, or every edit would change the sample
 FILES = ("ufw.conf", "ufw-default", "20auto-upgrades", "apt-stamp", "sync.prom", "backup.json", "restore.json", "sshd.json",
          "access.json", "root-access.json", "software.json", "status", "mounts", "meminfo", "os-release")
 
@@ -119,6 +121,7 @@ class SyntheticHost:
                 OS_RELEASE=self.dir / "os-release", KERNEL="6.8.0-1-generic",
                 NPM_GLOBAL=True, NPM_PREFIXES=(), VULN_IGNORE=(), SBOM=True, ssl=tls, socket=MagicMock()),
             patch.object(urllib.request, "urlopen", self.urlopen),
+            patch.object(collector_version, "version", lambda: dict(VERSION)),
             patch.multiple(old_tls, can_test=lambda: True, accepted=lambda host, port: self.old_tls),
         ]
         for p in self.patches:

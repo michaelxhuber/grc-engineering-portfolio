@@ -2,7 +2,7 @@
 
 A standard-library Python collector that checks parts of 24 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
 
-The 341 collector tests use fixtures. Running them requires no access to the systems being assessed.
+The 354 collector tests use fixtures. Running them requires no access to the systems being assessed.
 
 The collector needs Linux and the Python version named in the [configuration guide](CONFIGURATION.md), which lists every setting and what each check needs. The [sample](sample/) shows its output for an invented host.
 
@@ -186,6 +186,26 @@ Copy only the stamp to the collector and set `ISMS_RESTORE_STAMP`. It holds coun
 With `ISMS_RESTORE_TARGET_MINUTES` set, A.5.30 compares the measured time with your target. The measured time covers only the restore of the data. It doesn't prove a recovery time objective, because a full recovery also needs a new system. The drill can't tell whether everything important is in the backup. It compares machine names, so a renamed copy of the same machine would count as another one. A disk that ignores upper and lower case, as on most Macs, fails the drill if two different files in one folder have names that differ only in that. The drill also fails if `restic` can't restore something as a normal user. If the machine crashes during a drill, delete the folder `restore-drill-*` in the folder for temporary files yourself. The stamp isn't signed.
 
 **No malware scanner, by design.** For a small, single-purpose Linux server, I judged that a signature scanner adds too little detection to justify running it. A.8.7 therefore checks program integrity and unexpected privileged files. This detects signs of tampering, not malware itself, and covers the control only in part. If you run a scanner or EDR, use its coverage and alert reports as your main evidence for A.8.7.
+
+## How an auditor can check the result
+
+**Which program wrote it?** The register and the OSCAL file name the commit of the collector, the program files that differ from it, and one SHA-256 over all program files. A program can't prove its own integrity, because a changed collector could write any hash. So compare the hash on another machine, in a fresh copy of the repository at that commit:
+
+```bash
+python3 collector_version.py --register evidence-register.json
+```
+
+`SAME` means that the register names exactly these program files. It doesn't prove that they wrote it: somebody with root rights could change the result and keep the hash. To see that, run the collector again yourself, or compare the newest link of the stored evidence with a copy that the system can't change. If the collector runs from a copy without Git, the commit is unknown, but the hash still works.
+
+**Did it look at everything?** "All 120 accounts are fine" says little if the system has 135. Each result therefore has three fields:
+
+| Field | Meaning |
+|---|---|
+| `looked_at` | How many items the check looked at. It is empty if the check couldn't read its evidence. |
+| `list_from` | Where the list of items comes from |
+| `not_in_list` | What this list leaves out |
+
+The numbers come from the system itself, so an item that the source doesn't know stays unseen. Compare the total with a second source where you have one. The [comparison of exported lists](../engineering/grc-labs/export-checks/README.md) does this with invented data, for example for devices that are missing from a list.
 
 ## Design choices
 

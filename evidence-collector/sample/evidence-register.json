@@ -1,5 +1,10 @@
 {
   "collected_at": "2026-01-15T12:00:00+00:00",
+  "collector": {
+    "commit": "1111111111111111111111111111111111111111",
+    "changed_files": [],
+    "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+  },
   "controls": [
     {
       "control": "A.8.32",
@@ -8,7 +13,13 @@
       "detail": "1 first-parent changes to main in 30 days: 1 via merged PR, 0 without verified PR, PRs without verified approval: 0",
       "evidence_time": "2026-01-15T07:00:00+00:00",
       "freshness_window_hours": 720,
-      "template": "Change Control Procedure"
+      "template": "Change Control Procedure",
+      "looked_at": {
+        "items": 1,
+        "what": "changes to main in 30 days"
+      },
+      "list_from": "every commit on the first-parent line of main, from GitHub",
+      "not_in_list": "changes made directly on a system, and other repositories"
     },
     {
       "control": "A.8.29",
@@ -17,7 +28,13 @@
       "detail": "CI test job on main (example-config), last 7 days: 1 of 1 completed runs passed; 0 cancelled by a newer run",
       "evidence_time": "2026-01-15T07:00:00+00:00",
       "freshness_window_hours": 168,
-      "template": "Secure Development and Testing Control"
+      "template": "Secure Development and Testing Control",
+      "looked_at": {
+        "items": 1,
+        "what": "completed runs in 7 days"
+      },
+      "list_from": "the runs of one workflow on main, from GitHub",
+      "not_in_list": "other workflows, and tests that nobody wrote"
     },
     {
       "control": "A.8.4",
@@ -26,7 +43,13 @@
       "detail": "main: pull request required, force push blocked, deletion blocked, 1 named checks required; access review 20 days ago: 2 collaborators, 0 open invitations, 1 deploy keys, 0 bypass actors; 0 differences from the approved list",
       "evidence_time": "2026-01-15T12:00:00+00:00",
       "freshness_window_hours": 24,
-      "template": "Source Code Access Management"
+      "template": "Source Code Access Management",
+      "looked_at": {
+        "items": 3,
+        "what": "entries of the review"
+      },
+      "list_from": "the owner's access review of one repository",
+      "not_in_list": "installed GitHub Apps and personal access tokens"
     },
     {
       "control": "A.8.12",
@@ -35,7 +58,13 @@
       "detail": "CI secret scan on main: 1 of 1 repos passed (example-config: pass 5 h ago)",
       "evidence_time": "2026-01-15T07:00:00+00:00",
       "freshness_window_hours": 48,
-      "template": "Data Leakage Prevention"
+      "template": "Data Leakage Prevention",
+      "looked_at": {
+        "items": 1,
+        "what": "repositories"
+      },
+      "list_from": "the repositories in the settings",
+      "not_in_list": "repositories and files that nobody added to the settings"
     },
     {
       "control": "A.8.20",
@@ -44,7 +73,13 @@
       "detail": "host firewall on, default inbound DROP; TCP ports bound beyond the VPN: 22 (allowed: 22); 1 HTTPS services on the VPN only; public Funnel entries: 0",
       "evidence_time": "2026-01-15T12:00:00+00:00",
       "freshness_window_hours": 24,
-      "template": "Network Security Control"
+      "template": "Network Security Control",
+      "looked_at": {
+        "items": 2,
+        "what": "listening TCP sockets"
+      },
+      "list_from": "every listening TCP socket, from ss",
+      "not_in_list": "UDP services, and firewalls outside this system"
     },
     {
       "control": "A.8.24",
@@ -53,7 +88,13 @@
       "detail": "1 TLS endpoints verified against the system trust store; fewest days to expiry: 60",
       "evidence_time": "2026-01-15T12:00:00+00:00",
       "freshness_window_hours": 24,
-      "template": "Cryptography Management and Key Control"
+      "template": "Cryptography Management and Key Control",
+      "looked_at": {
+        "items": 1,
+        "what": "TLS endpoints"
+      },
+      "list_from": "every endpoint that Tailscale serves",
+      "not_in_list": "TLS of other services, and encryption of stored data"
     },
     {
       "control": "A.8.9",
@@ -62,7 +103,13 @@
       "detail": "latest config-repo CI on main: success (configuration validation and tests); 1 locally added units, 0 in no reviewed repository",
       "evidence_time": "2026-01-15T07:00:00+00:00",
       "freshness_window_hours": 192,
-      "template": "Configuration Management Control"
+      "template": "Configuration Management Control",
+      "looked_at": {
+        "items": 1,
+        "what": "locally added units"
+      },
+      "list_from": "the systemd unit folder of this system",
+      "not_in_list": "changed settings files, cron jobs and containers"
     },
     {
       "control": "A.8.16",
@@ -71,7 +118,13 @@
       "detail": "sync client up (unit active), 0 restart(s); last synced 1 min ago; metrics updated 1 min ago",
       "evidence_time": "2026-01-15T11:59:00+00:00",
       "freshness_window_hours": 1,
-      "template": "Anomalous Activity Monitoring Control"
+      "template": "Anomalous Activity Monitoring Control",
+      "looked_at": {
+        "items": 1,
+        "what": "monitored service"
+      },
+      "list_from": "the sync client in the settings",
+      "not_in_list": "every other service"
     },
     {
       "control": "A.8.13",
@@ -80,7 +133,13 @@
       "detail": "off-site encrypted backup (restic): last success 8.0 h ago; unit result: success; timer: active; restore drill 30 days ago: 1840 files and 1 databases usable, data restored in 41 seconds",
       "evidence_time": "2026-01-15T04:00:00+00:00",
       "freshness_window_hours": 168,
-      "template": "Information Backup Verification"
+      "template": "Information Backup Verification",
+      "looked_at": {
+        "items": 1,
+        "what": "backup job"
+      },
+      "list_from": "the backup job in the settings",
+      "not_in_list": "data that the job leaves out"
     },
     {
       "control": "A.8.2",
@@ -89,7 +148,13 @@
       "detail": "collector process: no-new-privileges set; not root; capabilities none; administrator groups: none; root access review 7 hours ago: 1 accounts with user ID 0, 1 members of administrator groups, 2 SSH keys of root, 9 scheduled root jobs, 3 sudo rights; 0 differences from the approved list",
       "evidence_time": "2026-01-15T12:00:00+00:00",
       "freshness_window_hours": 24,
-      "template": "Privileged Access Rights Management"
+      "template": "Privileged Access Rights Management",
+      "looked_at": {
+        "items": 16,
+        "what": "entries of the review"
+      },
+      "list_from": "the root access review of this system",
+      "not_in_list": "what the approved scripts do, and other systems"
     },
     {
       "control": "A.8.18",
@@ -98,7 +163,13 @@
       "detail": "root access review 7 hours ago: 3 sudo rights; 0 differences from the approved list",
       "evidence_time": "2026-01-15T05:00:00+00:00",
       "freshness_window_hours": 26.0,
-      "template": "Privileged Utility Program Management"
+      "template": "Privileged Utility Program Management",
+      "looked_at": {
+        "items": 3,
+        "what": "entries of the review"
+      },
+      "list_from": "the sudo rights in the root access review",
+      "not_in_list": "programs that need no sudo"
     },
     {
       "control": "A.8.19",
@@ -107,7 +178,13 @@
       "detail": "software review 7 hours ago: 24 requested packages, 5 package sources, keys and settings, 3 npm, pip, snap and Flatpak packages, 4 programs without a package; 0 differences from the approved list",
       "evidence_time": "2026-01-15T05:00:00+00:00",
       "freshness_window_hours": 26.0,
-      "template": "Software Installation Management"
+      "template": "Software Installation Management",
+      "looked_at": {
+        "items": 36,
+        "what": "entries of the review"
+      },
+      "list_from": "the software review of this system",
+      "not_in_list": "software in containers and home folders"
     },
     {
       "control": "A.8.15",
@@ -116,7 +193,13 @@
       "detail": "systemd-journald active; sync client journal heartbeat 1 min ago; metrics updated 1 min ago",
       "evidence_time": "2026-01-15T11:59:00+00:00",
       "freshness_window_hours": 1,
-      "template": "Logging Management"
+      "template": "Logging Management",
+      "looked_at": {
+        "items": 2,
+        "what": "logs"
+      },
+      "list_from": "the system journal and the log in the settings",
+      "not_in_list": "events that a program doesn't log"
     },
     {
       "control": "A.8.5",
@@ -125,7 +208,13 @@
       "detail": "SSH login: password yes, keyboard-interactive no, public key yes; root login no; source: sshd -T stamp 30 min old",
       "evidence_time": "2026-01-15T11:30:00+00:00",
       "freshness_window_hours": 24,
-      "template": "Secure Authentication Control"
+      "template": "Secure Authentication Control",
+      "looked_at": {
+        "items": 3,
+        "what": "login settings"
+      },
+      "list_from": "the login settings of sshd",
+      "not_in_list": "logins of web services and at the console"
     },
     {
       "control": "A.8.8",
@@ -134,7 +223,13 @@
       "detail": "automatic security updates on; last run 2026-01-15T06:00+00:00 (6 h ago); 0 security updates pending (0 new since the last run, 0 left pending by a run); 0 other updates pending; reboot not required; npm tooling: 1 packages, 0 with known vulnerabilities",
       "evidence_time": "2026-01-15T06:00:00+00:00",
       "freshness_window_hours": 48,
-      "template": "Vulnerability Management Control"
+      "template": "Vulnerability Management Control",
+      "looked_at": {
+        "items": 1,
+        "what": "pending updates and global npm packages"
+      },
+      "list_from": "pending updates from apt and global packages from npm",
+      "not_in_list": "containers, and software installed by hand"
     },
     {
       "control": "A.8.17",
@@ -143,7 +238,13 @@
       "detail": "NTP enabled; clock synchronised",
       "evidence_time": "2026-01-15T12:00:00+00:00",
       "freshness_window_hours": 1,
-      "template": "Clock Synchronization Control"
+      "template": "Clock Synchronization Control",
+      "looked_at": {
+        "items": 1,
+        "what": "clock"
+      },
+      "list_from": "the clock of this system, from timedatectl",
+      "not_in_list": "every other system"
     },
     {
       "control": "A.8.6",
@@ -152,7 +253,13 @@
       "detail": "2 disk file systems, at most 64% of space and 9% of inodes used (limit 85%); full in 340 days at the earliest (limit 30); 65% of memory available (limit 10%)",
       "evidence_time": "2026-01-15T12:00:00+00:00",
       "freshness_window_hours": 24,
-      "template": "Capacity Management Oversight"
+      "template": "Capacity Management Oversight",
+      "looked_at": {
+        "items": 2,
+        "what": "disk file systems"
+      },
+      "list_from": "every mounted disk file system, from the kernel",
+      "not_in_list": "network drives and quotas"
     },
     {
       "control": "A.8.7",
@@ -161,7 +268,13 @@
       "detail": "dpkg verify 0 h ago: 0 changed program files, 0 changed config files, 0 missing, 0 unreadable, 0 not checked (permission denied); 1 SUID/SGID files, 0 from no package",
       "evidence_time": "2026-01-15T12:00:00+00:00",
       "freshness_window_hours": 48,
-      "template": "Malware Protection Control"
+      "template": "Malware Protection Control",
+      "looked_at": {
+        "items": 1,
+        "what": "SUID/SGID files, besides all packaged files"
+      },
+      "list_from": "packaged files from dpkg and set-ID files from find",
+      "not_in_list": "other files, and programs that run only in memory"
     },
     {
       "control": "A.5.28",
@@ -170,7 +283,13 @@
       "detail": "40 records since 2025-12-06, index without a break, newest link 7942b3a8cafb",
       "evidence_time": "2026-01-14T12:00:00+00:00",
       "freshness_window_hours": 48.0,
-      "template": "Incident Management Control"
+      "template": "Incident Management Control",
+      "looked_at": {
+        "items": 40,
+        "what": "stored registers"
+      },
+      "list_from": "the index of the stored registers",
+      "not_in_list": "a folder that somebody rebuilt together with its index"
     },
     {
       "control": "A.5.33",
@@ -179,7 +298,13 @@
       "detail": "40 records of the last 1095 days, the oldest from 2025-12-06",
       "evidence_time": "2026-01-14T12:00:00+00:00",
       "freshness_window_hours": 48.0,
-      "template": "Records Protection and Management Control"
+      "template": "Records Protection and Management Control",
+      "looked_at": {
+        "items": 40,
+        "what": "stored registers"
+      },
+      "list_from": "the index of the stored registers",
+      "not_in_list": "records from before the first line, and other records"
     },
     {
       "control": "A.5.7",
@@ -188,7 +313,13 @@
       "detail": "1200 known exploited vulnerabilities, catalogue of 2026-01-12; 2 source packages of Ubuntu:24.04:LTS compared, with a kernel; none affects an installed version",
       "evidence_time": "2026-01-15T12:00:00+00:00",
       "freshness_window_hours": 48,
-      "template": "Threat Intelligence Management"
+      "template": "Threat Intelligence Management",
+      "looked_at": {
+        "items": 2,
+        "what": "source packages"
+      },
+      "list_from": "every installed package, from dpkg",
+      "not_in_list": "npm packages, containers, and software installed by hand"
     },
     {
       "control": "A.5.30",
@@ -197,7 +328,13 @@
       "detail": "restore drill 30 days ago: 1840 files and 1 databases usable, data restored in 41 seconds; target 30 minutes met; rebuilding the system isn't included",
       "evidence_time": "2025-12-16T12:00:00+00:00",
       "freshness_window_hours": 2208.0,
-      "template": "ICT Continuity Readiness Control"
+      "template": "ICT Continuity Readiness Control",
+      "looked_at": {
+        "items": 1,
+        "what": "restore drill"
+      },
+      "list_from": "the stamp of the last restore drill",
+      "not_in_list": "the recovery of a whole system"
     },
     {
       "control": "A.8.21",
@@ -206,7 +343,13 @@
       "detail": "1 TLS endpoints, normal connections use TLSv1.3; all refuse TLS 1.0 and 1.1",
       "evidence_time": "2026-01-15T12:00:00+00:00",
       "freshness_window_hours": 24,
-      "template": "Network Services Security"
+      "template": "Network Services Security",
+      "looked_at": {
+        "items": 1,
+        "what": "TLS endpoints"
+      },
+      "list_from": "every endpoint that Tailscale serves",
+      "not_in_list": "DNS, the VPN itself, and services that something else offers"
     },
     {
       "control": "A.5.36",
@@ -215,7 +358,13 @@
       "detail": "22 of 23 checks for 11 policies pass; open: Access Management Policy: A.8.5 for 0 days; history since 2025-12-26",
       "evidence_time": "2026-01-15T12:00:00+00:00",
       "freshness_window_hours": 24,
-      "template": "Compliance Review Control"
+      "template": "Compliance Review Control",
+      "looked_at": {
+        "items": 23,
+        "what": "checks"
+      },
+      "list_from": "the other checks of this run",
+      "not_in_list": "policies without a check"
     }
   ]
 }

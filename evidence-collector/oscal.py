@@ -224,6 +224,9 @@ def build_assessment_results(
         ]
         if template:
             obs_props.append({"name": "applies-template", "value": template})
+        looked_at = entry.get("looked_at")
+        if looked_at:
+            obs_props.append({"name": "items-checked", "value": str(looked_at["items"])})
 
         obs_obj: dict[str, Any] = {
             "uuid": obs_uuid,
@@ -244,6 +247,9 @@ def build_assessment_results(
             ],
             "collected": obs_collected,
         }
+        if looked_at and entry.get("list_from"):
+            obs_obj["remarks"] = (f"Looked at {looked_at['items']} {looked_at['what']}. Source of the list: {entry['list_from']}. "
+                                  f"Not in the list: {entry['not_in_list']}.")
         if raw_ev_time:
             obs_obj["expires"] = _expires_utc(raw_ev_time, window_hours)
         observations.append(obs_obj)
@@ -388,6 +394,7 @@ def build_assessment_results(
                                     "props": [
                                         {"name": "implementation", "value": "collect.py"},
                                         {"name": "oscal-bridge", "value": "oscal.py"},
+                                        *_version_props(register.get("collector")),
                                     ],
                                 }
                             ]
@@ -413,6 +420,16 @@ def build_assessment_results(
             },
         }
     }
+
+
+def _version_props(found: Any) -> list[dict[str, str]]:
+    """Commit, program hash and changed files of the collector that wrote the register."""
+    if not isinstance(found, dict):
+        return []
+    changed = found.get("changed_files")
+    props = {"collector-commit": found.get("commit"), "collector-sha256": found.get("sha256"),
+             "collector-changed-files": None if changed is None else str(len(changed))}
+    return [{"name": name, "value": str(value)} for name, value in props.items() if value]
 
 
 def write_assessment_results(

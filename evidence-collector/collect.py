@@ -29,9 +29,11 @@ import sys
 import tempfile
 from pathlib import Path
 
+import collector_version
 import evidence_records
 import known_exploited
 import old_tls
+from check_scope import SCOPE
 from evidence_records import write_whole
 
 HERE = Path(__file__).resolve().parent
@@ -156,6 +158,7 @@ KEV_MAX_DAYS = number("ISMS_KEV_MAX_DAYS", "21")  # age of the newest release of
 OS_RELEASE = Path("/etc/os-release")
 KERNEL = os.uname().release
 OPEN_MAX_DAYS = number("ISMS_OPEN_MAX_DAYS", "14")  # a check that hasn't passed for longer fails A.5.36
+LOOKED_AT = None  # what the check that runs now looked at, see looked_at()
 SAVE_STATE = True  # False with --check: collect and print, write no state file
 DPKG_VERIFY_HOURS = number("ISMS_DPKG_VERIFY_HOURS", "24")  # rerun dpkg --verify at most this often
 NPM_GLOBAL = switch("ISMS_NPM_GLOBAL", "1")   # also check globally installed npm packages against OSV
@@ -167,6 +170,12 @@ FUTURE_TOLERANCE_HOURS = 0.25  # a collector run takes a few minutes, so a sourc
 # Every other conclusion (cancelled, skipped, neutral) says nothing about the tested content.
 DECIDED = ("success", "failure", "timed_out", "action_required", "startup_failure")
 RUN_LIMIT = 1000  # most CI runs that one check reads
+
+
+def looked_at(number, what):
+    """Each check calls this with the size of its list. A pass says little if nobody knows how many items it covers."""
+    global LOOKED_AT
+    LOOKED_AT = {"items": number, "what": what}
 
 
 def run(cmd, timeout=120, **kw):
@@ -482,6 +491,7 @@ def change_management():
     if not CHANGE_REPO:
         return False, "ISMS_CHANGE_REPO not configured", None
     rows = _first_parent_commits_api(30)
+    looked_at(len(rows), "changes to main in 30 days")
     unmatched = 0
     unapproved = []
     owner_merged = 0
@@ -548,6 +558,7 @@ def read_review(stamp, setting, label, parts, max_hours, shown=None, repo=None):
     if data.get("ok") is not (not any(differences.values())):
         return False, None, f"{label} stamp contradicts itself"
     shown = shown or tuple(parts)
+    looked_at(sum(counts[key] for key in shown), "entries of the review")
     current = when if fresh(when, max_hours) else None
     different = sum(differences[key] for key in shown)
     age = max(0.0, age_h(when))
@@ -621,6 +632,7 @@ def security_testing():
     week = main_runs(7, repo=repo, workflow=workflow)
     decided = [x for x in week if x["conclusion"] in DECIDED]
     superseded = len(week) - len(decided)
+    looked_at(len(decided), "completed runs in 7 days")
     if not decided:
         return True, f"no completed CI run on main in 7 days ({superseded} cancelled), so nothing to assess", None
     # Even a green run can have skipped or renamed the test job. Check every run in the window.
@@ -654,6 +666,7 @@ def _data_leakage_ci():
     specs = _parse_dlp_specs(DLP_REPOS)
     if not specs:
         return False, "ISMS_DLP_REPOS is empty", None
+    looked_at(len(specs), "repositories")
     all_ok = True
     times = []
     parts = []
@@ -706,6 +719,7 @@ def data_leakage():
         r = run([LEAK_GATE, "--full", str(tree)], timeout=900, stdin=subprocess.DEVNULL)
     m = re.search(r"scanned=(\d+) real=(\d+)", r.stdout + r.stderr)
     scanned, real = (int(m.group(1)), int(m.group(2))) if m else (0, -1)
+    looked_at(scanned, "tracked files")
     return (r.returncode == 0 and real == 0 and scanned > 0,
             f"full leak-gate scan of the tracked tree: {scanned} files, {real} real findings", NOW)
 
@@ -748,6 +762,7 @@ def public_tcp_ports():
     if result.returncode != 0 or not result.stdout.strip():
         # No socket list (for example a sandbox without netlink) must not read as "no public ports".
         raise RuntimeError("could not list listening sockets")
+    looked_at(len(result.stdout.splitlines()), "listening TCP sockets")
     ports = set()
     for line in result.stdout.splitlines():
         fields = line.split()
@@ -792,6 +807,7 @@ def network_security():
 
 def cryptography():
     status = serve_status()
+    looked_at(len(status.get("Web", {})), "TLS endpoints")
     days = []
     for hostport in status.get("Web", {}):
         host, port = hostport.rsplit(":", 1)
@@ -876,6 +892,7 @@ def configuration_management():
                     if x["status"] != "completed" or x["conclusion"] != "success")
     ci_ok = not failed
     local = local_units()
+    looked_at(len(local), "locally added units")
     managed = managed_unit_names(sha)
     untracked = [u for u in local if u not in managed]
     ok = ci_ok and not untracked
@@ -908,6 +925,7 @@ def _read_sync_metrics():
 
 
 def monitoring():
+    looked_at(1, "monitored service")
     if SYNC_METRICS:
         metrics, err = _read_sync_metrics()
         if err:
@@ -1012,6 +1030,7 @@ def restore_drill():
 
 def backup():
     """The newest backup and, if configured, the last restore drill (A.8.13)."""
+    looked_at(1, "backup job")
     ok, detail, when = newest_backup()
     drill_ok, current, drill = restore_drill()
     # A good drill that is only too old leaves no current evidence time, so collect() reports "stale".
@@ -1161,6 +1180,7 @@ def collector_privileges():
 
 
 def logging_control():
+    looked_at(2, "logs")
     if SYNC_METRICS:
         journal_state = unit_property(JOURNAL_UNIT, "ActiveState")
         journal_ok = journal_state == "active"
@@ -1303,6 +1323,7 @@ def secure_authentication_from_stamp():
 
 
 def secure_authentication():
+    looked_at(3, "login settings")
     if SSHD_STAMP:
         return secure_authentication_from_stamp()
     # sshd uses the first global value for each keyword. Even a later file can contain
@@ -1586,6 +1607,7 @@ def vulnerabilities():
     if not listing:  # apt always prints a heading
         raise RuntimeError("apt list returned no output")
     pending = [l for l in listing if "/" in l]
+    looked_at(len(pending), "pending updates")
     security = [l for l in pending if "-security" in l.split()[0]]
     new, survived, readable = security_backlog(security, last)
     reboot = REBOOT_FLAG.exists()
@@ -1618,6 +1640,7 @@ def vulnerabilities():
         except (OSError, RuntimeError, ValueError, AttributeError, subprocess.SubprocessError) as exc:
             return False, detail + f"; npm tooling: package list failed ({type(exc).__name__})", last
         try:
+            looked_at(len(pending) + len(packages), "pending updates and global npm packages")
             hits = osv_vulnerable(packages, ignore=active_ignore)
         except (OSError, ValueError, KeyError) as exc:
             return False, detail + f"; npm tooling: OSV query failed ({type(exc).__name__})", last
@@ -1712,6 +1735,7 @@ def malware_protection():
     """Integrity of packaged programs and set-id files (A.8.7 without a signature scanner)."""
     verify, verified_at = dpkg_verify_cached()
     setid, unowned, denied = unowned_setid_files()
+    looked_at(len(setid), "SUID/SGID files, besides all packaged files")
     changed = verify["changed_programs"]
     ok = not changed and not unowned and not verify["missing"] and not verify["unreadable"]
     detail = (f"dpkg verify {age_h(verified_at):.0f} h ago: {len(changed)} changed program files"
@@ -1723,6 +1747,7 @@ def malware_protection():
     return ok, detail, verified_at
 
 def clock_sync():
+    looked_at(1, "clock")
     result = run(["timedatectl", "show", "-p", "NTP", "-p", "NTPSynchronized"])
     if result.returncode:
         return False, "clock status unavailable", None
@@ -1822,6 +1847,7 @@ def capacity():
         # Like df: space that is reserved for root counts as neither used nor free. Some file systems have no inode limit.
         percent[mount] = (100 * taken / (taken + info.f_bavail),
                           100 * (info.f_files - info.f_ffree) / info.f_files if info.f_files else 0)
+    looked_at(len(used), "disk file systems")
     values = dict(line.split(":", 1) for line in MEMINFO.read_text(encoding="utf-8").splitlines())
     total, available = (int(values[name].split()[0]) for name in ("MemTotal", "MemAvailable"))
     memory = 100 * available / total
@@ -1849,7 +1875,9 @@ def stored_records():
     if not (0 < RECORDS_KEEP_DAYS < math.inf and 0 < RECORDS_MAX_GAP_HOURS < math.inf):
         raise ValueError("a limit for the records is out of range")
     folder = STATE / "records"
-    return evidence_records.inspect(folder, NOW, RECORDS_KEEP_DAYS) if folder.exists() else None
+    records = evidence_records.inspect(folder, NOW, RECORDS_KEEP_DAYS) if folder.exists() else None
+    looked_at(len(records[0]) if records else 0, "stored registers")
+    return records
 
 
 def shown(names, what):
@@ -1898,6 +1926,7 @@ def known_exploited_packages():
         raise RuntimeError("dpkg-query failed")
     release = known_exploited.ecosystem(OS_RELEASE.read_text(encoding="utf-8"))
     packages, kernel = known_exploited.source_packages(listing.stdout, KERNEL)
+    looked_at(len(packages), "source packages")
     catalogue, published = known_exploited.read_catalogue(KEV_URL)
     found, nameless = known_exploited.findings(OSV_URL, release, packages)
     hits = {cve: names for cve, names in found.items() if cve in catalogue}
@@ -1938,6 +1967,7 @@ def policy_compliance(rows):
         return False, "ISMS_HISTORY is off, so nobody can tell how long a check has been open", None
     if not rows:
         return False, "no check ran", None
+    looked_at(len(rows), "checks")
     runs = sorted(((when, statuses) for when, statuses in read_history() if when <= NOW), key=lambda entry: entry[0])
     if not runs:
         return True, "no earlier run in history.log yet, so nobody can tell how long a check has been open", None
@@ -1970,6 +2000,7 @@ def recovery_time():
         return False, "no restore drill configured", None
     if not 0 < RESTORE_TARGET_MINUTES < math.inf:
         return False, "no target for the restore time (ISMS_RESTORE_TARGET_MINUTES)", None
+    looked_at(1, "restore drill")
     ok, current, detail = restore_drill()
     if not ok:
         return False, detail, None
@@ -1982,6 +2013,7 @@ def recovery_time():
 def network_services():
     """Whether each served TLS endpoint uses TLS 1.2 or newer and refuses older versions."""
     endpoints = sorted(serve_status().get("Web", {}))
+    looked_at(len(endpoints), "TLS endpoints")
     if not endpoints:
         return False, "no TLS endpoint found", None
     if not old_tls.can_test():
@@ -2048,20 +2080,26 @@ def reason(exc):
 
 
 def collect():
+    global LOOKED_AT
     rows = []
     for cid, name, fn, window_h, template in CONTROLS:
+        LOOKED_AT = None
         try:
             ok, detail, when = fn(rows) if fn is policy_compliance else fn()
         except Exception as exc:  # evidence that cannot be collected is a failure, not an omission
             ok, detail, when = False, f"collection failed: {type(exc).__name__}{reason(exc)}", None
         if ok and in_future(when):
             ok, detail = False, detail + "; the evidence time is in the future"
+        if not ok and when is None:  # it couldn't read its evidence, so it didn't look at the whole list
+            LOOKED_AT = None
         age = age_h(when)
         status = "fail" if not ok else ("stale" if age is None or age > window_h else "pass")
         rows.append({"control": cid, "name": name, "status": status, "detail": detail,
                      "evidence_time": when.isoformat(timespec="seconds") if when else None,
-                     "freshness_window_hours": window_h, "template": template})
-    return {"collected_at": NOW.isoformat(timespec="seconds"), "controls": rows}
+                     "freshness_window_hours": window_h, "template": template, "looked_at": LOOKED_AT})
+        if cid in SCOPE:
+            rows[-1]["list_from"], rows[-1]["not_in_list"] = SCOPE[cid]
+    return {"collected_at": NOW.isoformat(timespec="seconds"), "collector": collector_version.version(), "controls": rows}
 
 
 
@@ -2156,7 +2194,8 @@ def markdown(reg):
              f"> [!{kind}] {title}",
              f"> Collected {when} by `collect.py`. "
              f"The checks test parts of {len(rows)} Annex A controls. A pass does not show that a whole control is effective. "
-             "If this time is more than a day old, treat every row as stale.", ""]
+             "If this time is more than a day old, treat every row as stale.",
+             f"> {collector_version.text(reg.get('collector'))}", ""]
     history = read_history()
     lines += trend(history, [r["control"] for r in rows])
     if bad:
@@ -2169,6 +2208,13 @@ def markdown(reg):
         window = f"{r['freshness_window_hours'] // 24} d" if r["freshness_window_hours"] >= 24 else f"{r['freshness_window_hours']} h"
         lines.append(f"| {r['control']} {r['name']} | {icon[r['status']]} {r['status']} | {table_cell(r['detail'])} | "
                      f"{r['evidence_time'] or '—'} | {window} | {r['template']} |")
+    counted = [r for r in rows if r.get("list_from")]
+    if counted:
+        lines += ["", "## What each check looked at", "", "| Control | Looked at | List comes from | Not in the list |", "|---|---|---|---|"]
+        for r in counted:
+            items = r.get("looked_at")
+            lines.append(f"| {r['control']} | {items['items']} {table_cell(items['what'])} | " if items else f"| {r['control']} | unknown | ")
+            lines[-1] += f"{r['list_from']} | {r['not_in_list']} |"
     runs = history[-HISTORY_LINES:]
     if runs:
         lines += ["", f"## Last {len(runs)} runs", "", "| Run (UTC) | Result |", "|---|---|"]
