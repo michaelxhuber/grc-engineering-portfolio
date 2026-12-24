@@ -22,6 +22,7 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 - CI runs the two reviews that need root on Ubuntu 26.04 with its real tools. [`tools/try_reviews.py`](tools/try_reviews.py) changes every part that they compare and expects them to name each change. The unit tests use prepared answers, so they can't notice a new version of `apt` or `sudo` that answers differently.
 
 ### Changed
+- A pull request description may end with the footer that Claude Code on the web adds. Commit messages and every other AI line, session link or requester line are still rejected.
 - The OSCAL target ID for A.8.2 is now `A.8.2.collector-privileges-and-root-access`, because the check covers more than the collector process.
 - The OSCAL target IDs of the evidence collector name the tested part of a control, for example `A.8.24.tls-certificates` instead of `A.8.24_obj`. The properties `controls-total`, `controls-pass`, `controls-fail` and `controls-stale` are now `checks-total`, `checks-pass`, `checks-fail` and `checks-stale`. Update any script that reads the old names.
 
