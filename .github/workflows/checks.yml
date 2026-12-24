@@ -160,6 +160,9 @@ jobs:
       - name: Check Python, shell scripts and workflows
         run: scripts/lint.sh
 
+      - name: Test with ruff that the search for security mistakes leaves out no file
+        run: python3 -B -m unittest discover -s tools -p 'test_pipeline_check.py' -v
+
       - name: Measure which collector branches the tests reach
         run: |
           coverage run --branch --source=evidence-collector --omit='*/test_*' \

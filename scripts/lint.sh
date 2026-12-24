@@ -14,7 +14,8 @@ if (( ${#missing[@]} )); then
   exit 127
 fi
 
-ruff check . .agents/skills
+# ruff would leave out folders and files that an ignore file names, but it checks each file that the command names.
+git ls-files -z --cached --others --exclude-standard '*.py' | xargs -0 ruff check --
 
 # The hook has no .sh suffix.
 scripts=()

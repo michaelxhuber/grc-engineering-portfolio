@@ -133,7 +133,7 @@ class WeakenedPipelineTests(unittest.TestCase):
                 self.assert_found(pc.required_tests, name, old, new, problem)
 
     def test_a_weaker_search_for_security_mistakes_fails(self):
-        step, search, code = "        run: scripts/lint.sh", "ruff check . .agents/skills", "tools/check_frozen.py"
+        step, search, code = "        run: scripts/lint.sh", pc.SEARCH, "tools/check_frozen.py"
         off = "# " + "noqa"  # not in one piece, or this file would switch rules off itself
         cases = [
             (pc.CHECKS, step, "        run: echo scripts/lint.sh", "no step runs"),
@@ -142,8 +142,8 @@ class WeakenedPipelineTests(unittest.TestCase):
             (pc.CHECKS, "'[\"repo-and-python\",", "'[", "require every job"),
             (pc.LINT, search, "# " + search, "doesn't stop"),
             (pc.LINT, search, search + " || true", "doesn't stop"),
-            (pc.LINT, search, search + " --exit-zero", "doesn't stop"),
-            (pc.LINT, search, "ruff check tools", "doesn't stop"),
+            (pc.LINT, "ruff check --", "ruff check --exit-zero --", "doesn't stop"),
+            (pc.LINT, search, "ruff check .", "doesn't stop"),
             (pc.LINT, "set -euo pipefail", "set -uo pipefail", "doesn't stop"),
             (pc.LINT, search, "set +e\n" + search, "hide a finding"),
             (pc.LINT, search, "exit 0\n" + search, "hide a finding"),
@@ -168,17 +168,23 @@ class WeakenedPipelineTests(unittest.TestCase):
         off = "x = 1  # " + "noqa"
         self.assertEqual([], pc.suppressed_findings("a.py", f"{off}: S108 - never opened\n{off}: E402\n"))
 
-    def test_code_that_the_search_leaves_out_fails(self):
-        for name in (".hidden/a.py", "tools/build/a.py", ".agents/other/a.py", ".agents/skills/x/venv/a.py"):
+    @unittest.skipUnless(shutil.which("ruff"), "ruff isn't installed")
+    def test_the_search_finds_a_mistake_in_a_place_that_ruff_leaves_out(self):
+        search = f"set -euo pipefail\n{pc.SEARCH}"
+        subprocess.run(["git", "add", "-A"], cwd=self.root, check=True)
+        for ignore in (".gitignore", ".ignore", ".git/info/exclude"):
+            (self.root / ignore).write_text("*.py\n", encoding="utf-8")
+        self.assertEqual(0, subprocess.run(["bash", "-c", search], cwd=self.root, capture_output=True).returncode)
+        for name in ("tools/zz.py", ".hidden/a.py", "tools/build/a.py", ".agents/skills/x/venv/a.py"):
             with self.subTest(file=name):
                 path = self.root / name
                 path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text("x = 1\n", encoding="utf-8")
-                self.assertEqual([f"{name}: ruff doesn't search this file"], pc.secure_coding(self.root))
-                path.unlink()
-        (self.root / ".gitignore").write_text("check_frozen.py\n", encoding="utf-8")
-        subprocess.run(["git", "add", "-f", "tools/check_frozen.py"], cwd=self.root, check=True)
-        self.assertEqual(["tools/check_frozen.py: ruff doesn't search this file"], pc.secure_coding(self.root))
+                path.write_text("import os\nos.system('ls ' + input())\n", encoding="utf-8")
+                subprocess.run(["git", "add", "-f", name], cwd=self.root, check=True)
+                result = subprocess.run(["bash", "-c", search], cwd=self.root, capture_output=True, text=True)
+                self.assertNotEqual(0, result.returncode)
+                self.assertIn("S605", result.stdout)
+                subprocess.run(["git", "rm", "-qf", name], cwd=self.root, check=True)
 
     def test_a_second_rule_file_or_no_code_fails(self):
         for name in ("tools/ruff.toml", "pyproject.toml", "tools/.ruff.toml"):

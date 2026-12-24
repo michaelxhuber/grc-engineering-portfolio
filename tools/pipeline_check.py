@@ -44,8 +44,8 @@ OTHER_INSTALLERS = (r"\b(?:npm (?!ci --ignore-scripts(?:\n|$)|ci before |audit )
 RUFF_RULES = ["[lint]", 'select = ["E9", "F", "B", "S"]', 'ignore = ["S603", "S607"]',
               "[lint.per-file-ignores]", '"**/test_*.py" = ["S101"]']
 LINT = "scripts/lint.sh"
-# ruff leaves these folders out unless the command names them.
-UNSEARCHED = {"build", "buck-out", "dist", "node_modules", "site-packages", "venv", "_build", "__pypackages__"}
+# With the names of all files, no ignore file and no default of ruff can leave one out.
+SEARCH = "git ls-files -z --cached --others --exclude-standard '*.py' | xargs -0 ruff check --"
 
 
 def tracked(root: Path, *patterns: str) -> list[str]:
@@ -277,7 +277,7 @@ def secure_coding(root: Path = ROOT) -> list[str]:
     if not re.search(r"^        run: scripts/lint\.sh$", text, flags=re.M):
         problems.append(f"{CHECKS}: no step runs {LINT}")
     lint = commands((root / LINT).read_text(encoding="utf-8")).splitlines()
-    if "ruff check . .agents/skills" not in lint or "set -euo pipefail" not in lint:
+    if SEARCH not in lint or "set -euo pipefail" not in lint:
         problems.append(f"{LINT}: it doesn't stop after a finding in the Python code")
     if any(re.search(r"\bset \+|\bexit 0\b|\btrap\b", line) for line in lint):
         problems.append(f"{LINT}: a command can hide a finding")
@@ -290,12 +290,7 @@ def secure_coding(root: Path = ROOT) -> list[str]:
     files = tracked(root, "*.py")
     if not files:
         problems.append("no Python code found")
-    ignored = subprocess.run(["git", "ls-files", "-z", "-ci", "--exclude-standard", "--", "*.py"],
-                             cwd=root, check=True, capture_output=True, text=True).stdout.split("\0")
     for name in files:
-        folders = Path(name.removeprefix(".agents/skills/")).parts[:-1]
-        if name in ignored or any(folder.startswith(".") or folder in UNSEARCHED for folder in folders):
-            problems.append(f"{name}: ruff doesn't search this file")
         problems += suppressed_findings(name, (root / name).read_text(encoding="utf-8"))
     return problems
 
