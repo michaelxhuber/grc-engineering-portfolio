@@ -139,7 +139,7 @@ As a systemd service, set `NoNewPrivileges=yes` and `User=`, and pass the settin
 | `ISMS_NPM_GLOBAL` | `1` | `1` checks global npm packages against OSV |
 | `ISMS_NPM_PREFIXES` | not set | Comma-separated extra global npm prefixes (absolute paths) to scan in addition to the default global prefix. The software review for A.8.19 uses them too. |
 | `ISMS_OSV_URL` | `https://api.osv.dev/v1/querybatch` | OSV service. It receives package names and versions. |
-| `ISMS_KEV_URL` | CISA's JSON feed | Catalogue of known exploited vulnerabilities (A.5.7) |
+| `ISMS_KEV_URL` | `https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json` | CISA's catalogue of known exploited vulnerabilities (A.5.7) |
 | `ISMS_KEV_MAX_DAYS` | `21` | Highest age of its newest release |
 | `ISMS_VULN_IGNORE` | not set | Comma-separated vulnerability IDs that you accept, for A.8.8 and A.5.7. Append `@YYYY-MM-DD` (inclusive UTC date) to expire an acceptance automatically; expired, duplicate or malformed entries fail A.8.8. |
 | `ISMS_DPKG_VERIFY_HOURS` | `24` | Hours before the package check runs again |
