@@ -90,16 +90,20 @@ class OldVersionTests(unittest.TestCase):
         context.set_ciphers("ALL:@SECLEVEL=0")
 
         def serve():
-            connection, _ = server.accept()
-            with connection:
+            while True:  # one connection for each old version
                 try:
-                    if answer is None:
-                        context.wrap_socket(connection, server_side=True).close()
-                    else:
-                        connection.recv(1000)
-                        connection.sendall(answer)
-                except OSError:
-                    pass
+                    connection, _ = server.accept()
+                except OSError:  # the test has its answer
+                    return
+                with connection:
+                    try:
+                        if answer is None:
+                            context.wrap_socket(connection, server_side=True).close()
+                        else:
+                            connection.recv(1000)
+                            connection.sendall(answer)
+                    except OSError:
+                        pass
 
         with socket.create_server(("127.0.0.1", 0)) as server:
             thread = threading.Thread(target=serve)
@@ -107,6 +111,7 @@ class OldVersionTests(unittest.TestCase):
             try:
                 return old_tls.accepted("127.0.0.1", server.getsockname()[1])
             finally:
+                server.shutdown(socket.SHUT_RDWR)
                 thread.join(10)
 
     def test_old_versions_are_found_and_their_refusal_too(self):
@@ -117,6 +122,7 @@ class OldVersionTests(unittest.TestCase):
             old, less_old = versions.TLSv1, versions.TLSv1_1
         self.assertEqual("TLSv1", self.ask(old, old))
         self.assertEqual("TLSv1.1", self.ask(less_old, versions.TLSv1_3))
+        self.assertEqual("TLSv1.1", self.ask(less_old, less_old))
         self.assertIsNone(self.ask(versions.TLSv1_2, versions.TLSv1_3))
 
     def test_only_a_clear_refusal_counts_as_one(self):
@@ -152,15 +158,20 @@ class OldVersionTests(unittest.TestCase):
             self.assertFalse(old_tls.can_test())
 
     def test_a_blocked_old_version_is_noticed(self):
-        def modern(side):
+        real = old_tls.context
+
+        def modern(side, version):
             return ssl.SSLContext(side)
 
-        def broken(side):
+        def broken(side, version):
             raise ssl.SSLError("not supported")
         with patch.object(old_tls, "context", broken):
             self.assertFalse(old_tls.can_test())
         with patch.object(old_tls, "context", modern):  # no common cipher without a certificate
             self.assertFalse(old_tls.can_test())
+        for blocked in old_tls.old_versions():  # some systems turn off only one of the two
+            with patch.object(old_tls, "context", lambda side, version, off=blocked: broken(side, version) if version == off else real(side, version)):
+                self.assertFalse(old_tls.can_test(), blocked)
 
 
 if __name__ == "__main__":
