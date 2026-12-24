@@ -96,6 +96,14 @@ SOFTWARE_STAMP = ENV("ISMS_SOFTWARE_STAMP", "")  # JSON stamp of software_review
 SOFTWARE_STAMP_MAX_HOURS = float(ENV("ISMS_SOFTWARE_STAMP_MAX_HOURS", "26"))
 SOFTWARE_PARTS = {"requested_packages": "requested packages", "package_sources": "package sources, keys and settings",
                   "other_packages": "npm, pip, snap and Flatpak packages", "unowned_programs": "programs without a package"}
+MOUNTS = Path("/proc/self/mounts")
+MEMINFO = Path("/proc/meminfo")
+statvfs = os.statvfs
+CAPACITY_MAX_USED = float(ENV("ISMS_CAPACITY_MAX_USED_PERCENT", "85"))  # used space and used inodes (A.8.6)
+CAPACITY_MIN_MEMORY = float(ENV("ISMS_CAPACITY_MIN_MEMORY_PERCENT", "10"))  # memory that programs can still get
+CAPACITY_MIN_DAYS = float(ENV("ISMS_CAPACITY_MIN_DAYS", "30"))  # a disk that will be full sooner fails
+CAPACITY_HISTORY_DAYS = 30  # days of use that the forecast looks at
+CAPACITY_FORECAST_DAYS, CAPACITY_FORECAST_VALUES = 14, 7  # a shorter or thinner history gives no forecast
 SAVE_STATE = True  # False with --check: collect and print, write no state file
 DPKG_VERIFY_HOURS = float(ENV("ISMS_DPKG_VERIFY_HOURS", "24"))  # rerun dpkg --verify at most this often
 NPM_GLOBAL = ENV("ISMS_NPM_GLOBAL", "1") == "1"   # also check globally installed npm packages against OSV
@@ -1672,6 +1680,100 @@ def clock_sync():
     ntp, synced = vals.get("NTP") == "yes", vals.get("NTPSynchronized") == "yes"
     return ntp and synced, f"NTP {'enabled' if ntp else 'DISABLED'}; clock {'synchronised' if synced else 'NOT synchronised'}", NOW
 
+
+def file_systems():
+    """One reachable mount point for each disk file system: the root file system and everything on a device or ZFS."""
+    entries, top = [], {}
+    for line in MOUNTS.read_text(encoding="utf-8").splitlines():
+        source, target, kind, _, _, _ = (re.sub(r"\\([0-7]{3})", lambda m: chr(int(m[1], 8)), part) for part in line.split(" "))
+        entries.append((source, target, kind))
+        top[target] = source  # a later mount covers an earlier one at the same place
+    if "/" not in top:
+        raise RuntimeError("no root file system")
+    chosen = {top["/"]: "/"}
+    for source, _, kind in entries:
+        # Read-only images are always full, and /dev/fuse is not a disk.
+        if source in chosen or kind in ("squashfs", "iso9660", "erofs") or source == "/dev/fuse":
+            continue
+        if source.startswith("/dev/") or kind == "zfs":
+            targets = [target for target, covering in top.items() if covering == source]
+            if not targets:
+                raise RuntimeError("a disk file system is hidden from the collector")
+            chosen[source] = min(targets, key=lambda target: (len(target), target))
+    return sorted(chosen.values())
+
+
+def capacity_history(used):
+    """Add today's use to the stored history. Returns {mount point: {day number: used bytes}} for the last days."""
+    path, today = STATE / "capacity-history.json", NOW.date()
+    stored = json.loads(path.read_text(encoding="utf-8"))["used_bytes"] if path.exists() else {}
+    history = {}
+    for mount, days in stored.items():
+        for day, value in days.items():
+            day = dt.date.fromisoformat(day)
+            if type(value) is not int or value < 0:
+                raise ValueError("damaged capacity history")
+            if 0 < (today - day).days <= CAPACITY_HISTORY_DAYS:
+                history.setdefault(mount, {})[day] = value
+    for mount, value in used.items():
+        history.setdefault(mount, {})[today] = value
+    if SAVE_STATE:
+        STATE.mkdir(parents=True, exist_ok=True)
+        new = path.with_name(path.name + ".new")
+        new.write_text(json.dumps({"used_bytes": {m: {d.isoformat(): v for d, v in sorted(days.items())}
+                                                  for m, days in sorted(history.items())}}, indent=1) + "\n", encoding="utf-8")
+        new.replace(path)
+    return history
+
+
+def days_until_full(days, free):
+    """Days until `free` bytes are used up at the average growth, infinity without growth, None if the history is too short."""
+    points = [(day.toordinal(), value) for day, value in days.items()]
+    first, last = min(points)[0], max(points)[0]
+    if last - first < CAPACITY_FORECAST_DAYS or len(points) < CAPACITY_FORECAST_VALUES:
+        return None
+    mean_day, mean_used = (sum(column) / len(points) for column in zip(*points, strict=True))
+    growth = (sum((day - mean_day) * (value - mean_used) for day, value in points)
+              / sum((day - mean_day) ** 2 for day, _ in points))
+    return free / growth if growth > 0 else math.inf
+
+
+def capacity():
+    """Space and inodes of every disk file system, its growth, and the memory that programs can still get."""
+    if not (0 < CAPACITY_MAX_USED < 100 and 0 < CAPACITY_MIN_MEMORY < 100 and 0 < CAPACITY_MIN_DAYS < math.inf):
+        return False, "a capacity limit is out of range", None
+    used, free, percent = {}, {}, {}
+    for mount in file_systems():
+        info = statvfs(mount)
+        taken = info.f_blocks - info.f_bfree
+        if info.f_blocks <= 0 or taken + info.f_bavail <= 0:
+            raise RuntimeError("no size for a file system")
+        used[mount], free[mount] = taken * info.f_frsize, info.f_bavail * info.f_frsize
+        # Like df: space that is reserved for root counts as neither used nor free. Some file systems have no inode limit.
+        percent[mount] = (100 * taken / (taken + info.f_bavail),
+                          100 * (info.f_files - info.f_ffree) / info.f_files if info.f_files else 0)
+    values = dict(line.split(":", 1) for line in MEMINFO.read_text(encoding="utf-8").splitlines())
+    total, available = (int(values[name].split()[0]) for name in ("MemTotal", "MemAvailable"))
+    memory = 100 * available / total
+    history = capacity_history(used)
+    forecast = {mount: days_until_full(history[mount], free[mount]) for mount in used}
+    known = [days for days in forecast.values() if days is not None]
+    full = [mount for mount in used if not max(percent[mount]) <= CAPACITY_MAX_USED]
+    soon = [mount for mount, days in forecast.items() if days is not None and not days >= CAPACITY_MIN_DAYS]
+    earliest = min(known, default=math.inf)
+    detail = (f"{len(used)} disk file systems, at most {max(p[0] for p in percent.values()):.0f}% of space and "
+              f"{max(p[1] for p in percent.values()):.0f}% of inodes used (limit {CAPACITY_MAX_USED:g}%)"
+              + (f", ABOVE THE LIMIT: {', '.join(full[:3])}" if full else "") + "; "
+              + ("" if not known else "no growth; " if earliest == math.inf
+                 else f"full in {earliest:.0f} days at the earliest (limit {CAPACITY_MIN_DAYS:g})"
+                 + (f", TOO SOON: {', '.join(soon[:3])}" if soon else "") + "; ")
+              + (f"no forecast yet for {len(used) - len(known)}, needs {CAPACITY_FORECAST_DAYS} days of history; "
+                 if len(known) < len(used) else "")
+              + f"{memory:.0f}% of memory available (limit {CAPACITY_MIN_MEMORY:g}%)"
+              + ("" if memory >= CAPACITY_MIN_MEMORY else ", TOO LOW"))
+    return not full and not soon and memory >= CAPACITY_MIN_MEMORY, detail, NOW
+
+
 CONTROLS = [
     ("A.8.32", "Change management", change_management, 24 * 30, "Change Control Procedure"),
     ("A.8.29", "Security testing in development and acceptance", security_testing, 24 * 7, "Secure Development and Testing Control"),
@@ -1689,6 +1791,7 @@ CONTROLS = [
     ("A.8.5", "Secure authentication", secure_authentication, 24, "Secure Authentication Control"),
     ("A.8.8", "Management of technical vulnerabilities", vulnerabilities, 48, "Vulnerability Management Control"),
     ("A.8.17", "Clock synchronization", clock_sync, 1, "Clock Synchronization Control"),
+    ("A.8.6", "Capacity management", capacity, 24, "Capacity Management Oversight"),
     ("A.8.7", "Protection against malware", malware_protection, 48, "Malware Protection Control"),
 ]
 

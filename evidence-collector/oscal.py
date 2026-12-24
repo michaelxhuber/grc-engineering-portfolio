@@ -63,6 +63,7 @@ CONTROL_METHODS: dict[str, list[str]] = {
     "A.8.15": ["EXAMINE"],            # journald active check + Sync heartbeat inspection
     "A.8.5": ["EXAMINE"],             # sshd_config & Match block evaluation
     "A.8.8": ["EXAMINE", "TEST"],     # apt pending updates + OSV vulnerability batch query
+    "A.8.6": ["EXAMINE"],             # disk space, inodes, growth and memory
     "A.8.17": ["EXAMINE"],            # timedatectl NTP synchronization check
     "A.8.7": ["TEST"],                # dpkg --verify integrity + SUID/SGID package check
 }
@@ -85,6 +86,7 @@ CONTROL_OBJECTIVES: dict[str, tuple[str, str]] = {
     "A.8.15": ("journal-and-heartbeat", "journal service and metric writer heartbeat"),
     "A.8.5": ("ssh-key-only-login", "SSH server login settings"),
     "A.8.8": ("updates-and-advisories", "pending security updates and package advisories"),
+    "A.8.6": ("host-capacity", "disk space, inodes and memory of the host against limits, with a growth forecast"),
     "A.8.17": ("clock-sync", "clock synchronization of the host"),
     "A.8.7": ("package-integrity", "integrity of installed packages and set-ID files"),
 }

@@ -62,4 +62,4 @@ For each first-parent commit on `main` in the last 30 days, `change_management()
 
 The [collector guide](README.md#what-counts-as-evidence) describes the GitHub permissions, matching rules and limits. A recorded approval cannot tell you how thoroughly someone reviewed the change. In the synthetic sample, the invented change has such an approval.
 
-[Five-minute reviewer guide](../REVIEWER-GUIDE.md) · [All 17 collector checks](README.md#what-it-checks) · [Portfolio overview](../README.md)
+[Five-minute reviewer guide](../REVIEWER-GUIDE.md) · [All 18 collector checks](README.md#what-it-checks) · [Portfolio overview](../README.md)
