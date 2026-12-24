@@ -33,6 +33,7 @@ SHOWN = 3  # findings of one rule before "and 4 more"
 # What to do first. The number sorts the page.
 NOW, SOON, LATER = 1, 2, 3
 NO_EXPORTS = "the page has no report on exported lists, and a rule covers a part of this control"
+NO_REGISTER = "the page has no results of the evidence collector, and it checks a part of this control"
 LABELS = {NOW: "Do first", SOON: "Then", LATER: "Plan"}
 
 
@@ -60,6 +61,20 @@ def rows_of(name: str, data: object, key: str, fields: dict[str, type | tuple[ty
     return rows
 
 
+def live_controls() -> list[str]:
+    """The controls with a check of the evidence collector."""
+    return [control for control, checks in recorded_checks(ROOT).items() if any(check["data_source"] == "live" for check in checks)]
+
+
+def evidence_end(row: dict) -> dt.date:
+    """The last day on which the evidence of a passed check is recent enough. The collector decides how long that is."""
+    try:
+        hours = dt.timedelta(hours=row["freshness_window_hours"])
+        return (parse_timestamp(row["evidence_time"]) + hours).astimezone(dt.timezone.utc).date()
+    except (KeyError, TypeError, ValueError, OverflowError) as error:
+        raise CannotUse(f"the register needs evidence_time and freshness_window_hours for the passed check of {row['control']}") from error
+
+
 def from_register(data: object, known: dict[str, dict], as_of: dt.date) -> dict[str, list[tuple[int, str]]]:
     """Failed, stale and missing results of the evidence collector."""
     rows = rows_of("the register", data, "controls", {"control": str, "status": str, "detail": str})
@@ -78,10 +93,12 @@ def from_register(data: object, known: dict[str, dict], as_of: dt.date) -> dict[
             found[control] = [(NOW, f"the server check of {day} failed: {row['detail']}")]
         elif row["status"] == "stale":
             found[control] = [(SOON, f"the server check of {day} is stale: {row['detail']}")]
+        elif (end := evidence_end(row)) < as_of:
+            found[control] = [(SOON, f"the evidence of the server check of {day} counted only until {end}")]
         if (as_of - day).days > 1:
             found.setdefault(control, []).append((SOON, f"the result of the server check is old, from {day}"))
-    for control, checks in recorded_checks(ROOT).items():
-        if control not in results and any(check["data_source"] == "live" for check in checks):
+    for control in live_controls():
+        if control not in results:
             found[control] = [(SOON, "the register has no result of the server check")]
     return found
 
@@ -217,6 +234,8 @@ def evaluate(register: object, exports: object, log: dict | None, as_of: dt.date
     parts, left_out = [], []
     if register is not None:
         parts.append(from_register(register, known, as_of))
+    else:
+        parts.append({control: [(LATER, NO_REGISTER)] for control in live_controls()})
     if exports is not None:
         found, left_out = from_exports(exports, known, as_of)
         parts.append(found)

@@ -142,6 +142,17 @@ class FindingTests(unittest.TestCase):
                     result = report(order, findings, KNOWN)
                     self.assertEqual([last], [row["last_test"] for row in result["controls"] if row["last_test"]])
 
+    def test_a_failed_test_with_a_missing_field_never_stops_the_report(self):
+        for field in self.FAILED:
+            if field == "id":
+                continue
+            with self.subTest(missing=field):
+                failed = {key: value for key, value in self.FAILED.items() if key != field}
+                result = report([failed, self.RETEST], [self.CLOSED], KNOWN)
+                self.assertEqual([failed["id"]], [row["id"] for row in result["records_that_do_not_count"]])
+                if field in ("control", "date", "result"):
+                    self.assertEqual("incomplete", result["findings"][0]["state"])
+
     def test_a_finding_is_closed_only_by_a_retest_that_passed(self):
         self.assertEqual("open", self.state(FINDING))
         self.assertEqual("overdue", self.state({**FINDING, "due": "2026-11-30"}))

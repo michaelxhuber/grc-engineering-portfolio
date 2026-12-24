@@ -35,7 +35,7 @@ You get the [example page](reports/example.md). All data in it is invented. Add 
 | Plan | A manual test that is due within 30 days |
 | Only the manual test is missing | Nobody did a complete manual test yet, and nothing else is wrong |
 
-A result of a server check is old after one day, and a result of exported lists after 7 days.
+A passed server check counts until its evidence is too old for the evidence collector, which can be the same day. Every result of a server check is old after one day, and a result of exported lists after 7 days.
 
 Next to each reason, the page shows what passed for the same control. A pass never removes a finding of another source. If a report on exported lists is missing, or a rule of [`rules.json`](../export-checks/rules.json) didn't run, its controls say so.
 

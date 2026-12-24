@@ -462,24 +462,30 @@ def meets(name: str, item: dict, value: str, today: dt.date, catalogue: set[str]
     return (today - day).days <= item["within_days"]
 
 
+def spelled_like(known: list[str], items: list[str]) -> list[str]:
+    """The items in the spelling of another list. No list holds two entries that differ only in upper and lower case."""
+    spelling = {item.casefold(): item for item in known}
+    return [spelling.get(item.casefold(), item) for item in items]
+
+
 def row_values(rule: dict, exports: Exports) -> tuple[int, list[tuple[str, str]]]:
     """Every row must have acceptable values. The population finds entries that the list leaves out."""
     name, key, today = rule["list"], rule["key"], exports.exported_on(rule["list"])
     rows, _ = selected(exports, name, key, rule["only"], rule["known"], tuple(item["column"] for item in rule["require"]))
-    present, expected = {row[key] for row in rows}, set()
-    findings = []
+    findings, expected = [], set()
     if rule["population"]:
         source = rule["population"]
         other, until = source["list"], source["until"]
         if exports.exported_on(other) < today:
             raise CannotTest(f"{other}: the export is older than the list {name!r}")
-        members, _ = selected(exports, other, source["key"], source["only"], source["known"], (until,) if until else ())
+        members, ids = selected(exports, other, source["key"], source["only"], source["known"], (until,) if until else ())
         expected = {row[source["key"]] for row in members
                     if not until or not row[until] or date(f"{other}: {until} of {row[source['key']]}", row[until]) >= today}
+        rows = [{**row, key: item} for row, item in zip(rows, spelled_like(ids, [row[key] for row in rows]), strict=True)]
+        present = {row[key] for row in rows}
         findings += [(item, f"is missing. The list {other} expects it") for item in expected - present]
         if not source["report_extra"]:  # for example the old training of people who left
             rows = [row for row in rows if row[key] in expected]
-            present &= expected
         else:
             findings += [(item, f"isn't expected by the list {other}") for item in present - expected]
     for item in rule["require"]:
@@ -490,14 +496,14 @@ def row_values(rule: dict, exports: Exports) -> tuple[int, list[tuple[str, str]]
                                             for row in exports.rows(target, (column,))]))
         findings += [(row[key], item["problem"]) for row in rows
                      if not meets(f"{name}: {row[key]}", item, row[item["column"]], today, catalogue)]
-    return len(expected | present), findings
+    return len(expected | {row[key] for row in rows}), findings
 
 
 def same_entries(rule: dict, exports: Exports) -> tuple[int, list[tuple[str, str]]]:
     """Two lists must name the same entries."""
     rows, _ = selected(exports, rule["list"], rule["key"], rule["only"], rule["known"])
     _, other = selected(exports, rule["other"], rule["other_key"], {}, {})
-    first, second = {row[rule["key"]] for row in rows}, set(other)
+    first, second = set(spelled_like(other, [row[rule["key"]] for row in rows])), set(other)
     findings = [(item, rule["missing"]) for item in first - second] + [(item, rule["extra"]) for item in second - first]
     return len(first | second), findings
 

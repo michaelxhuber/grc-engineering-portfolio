@@ -450,6 +450,18 @@ class ExportChecksTests(unittest.TestCase):
         self.change("role_assignments", "P-01", person_id="p-01")
         self.assertEqual({}, self.found("A.5.3.role-conflicts"))
 
+    def test_two_lists_may_spell_an_entry_in_another_case(self) -> None:
+        before = tool.evaluate(self.folder, RULES, AS_OF)["results"]
+        for name, key in (("training", "person_id"), ("managed_devices", "device_id"), ("erasure_certificates", "serial_number"),
+                          ("sensors", "sensor_id")):
+            columns, rows = self.table(name)
+            self.write(name, columns, [{**row, key: row[key].lower()} for row in rows])
+        for old, new in zip(before, tool.evaluate(self.folder, RULES, AS_OF)["results"], strict=True):
+            with self.subTest(rule=old["title"]):
+                seen = [[(item["id"].casefold(), item["reason"]) for item in row["findings"] + row["accepted"]] for row in (old, new)]
+                self.assertEqual(sorted(seen[0]), sorted(seen[1]))
+                self.assertEqual(old["error"], new["error"])
+
     def test_message_names_the_line_the_value_and_the_double_entries(self) -> None:
         self.change("people", "P-04", last_day="30.10.2026")
         self.refused("A.6.5.leaver-accounts", "last_day of P-04 must be a date such as 2026-12-01, not '30.10.2026'")
