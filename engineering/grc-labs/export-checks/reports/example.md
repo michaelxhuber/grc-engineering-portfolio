@@ -16,7 +16,7 @@ As of 2026-12-01. **Invented data.** The results show that the rules work, not t
 | Security incidents are contained in time | Fail | 3 entries | A.5.26.response-time |
 | Closed incidents are reviewed within 14 days | Fail | 2 entries | A.5.27.incident-review |
 | Actions from incident reviews aren't overdue | Fail | 2 entries | A.5.27.incident-actions |
-| Everybody finished the security training in the last 365 days | Fail | 5 entries | A.6.3.training |
+| Everybody finished the security training in the last 365 days | Fail | 4 entries | A.6.3.training |
 | Remote access needs MFA and a managed device | Fail | 3 entries | A.6.7.remote-access |
 | Cameras and door sensors work and record | Fail | 3 entries | A.7.4.cameras-and-doors |
 | Temperature, water and smoke sensors work and had an alarm test | Fail | 3 entries | A.7.5.environment-sensors |
