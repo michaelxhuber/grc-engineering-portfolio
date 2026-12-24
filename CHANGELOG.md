@@ -5,6 +5,7 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 ## [Unreleased]
 
 ### Added
+- [`manual_tests.py`](engineering/grc-labs/manual-tests/README.md) runs the routine around the manual control tests. It lists the tests that are due, the test records with gaps, failed tests without a finding, and findings without a fix or a passed retest. A person still does each test and draws the conclusion.
 - [`check_exports.py`](engineering/grc-labs/export-checks/README.md) has 27 more rules, for parts of 26 more controls. They read lists such as managed devices, incidents, sensors and test data. Seven rules also find entries that a list leaves out, because they compare it with a second source. All data is invented.
 - The evidence collector checks parts of A.5.30 and A.8.21: whether the last restore drill met a target time, and whether the served endpoints refuse TLS 1.0 and 1.1. A.5.30 fails until `ISMS_RESTORE_TARGET_MINUTES` is set.
 - The evidence collector checks parts of A.5.7 and A.5.36: whether an installed Debian or Ubuntu package has a known exploited vulnerability, and whether a check of a policy has been open for more than 14 days. A.5.7 sends the names and versions of the installed packages to OSV.

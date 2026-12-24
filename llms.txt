@@ -38,7 +38,7 @@ Risk → Requirement → Implementation → Test → Evidence → Assessment →
 ## Reference material
 
 - [Offline NIST SP 800-53 lookup](engineering/oscal-control-lookup/README.md) — Reference mappings to six target frameworks.
-- [Engineering labs](engineering/grc-labs/README.md) — Eight projects including the agent policy reused by the proxy.
+- [Engineering labs](engineering/grc-labs/README.md) — Nine projects including the agent policy reused by the proxy.
 
 ## Optional
 

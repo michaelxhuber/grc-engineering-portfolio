@@ -13,6 +13,8 @@ Each of the 93 controls in ISO/IEC 27001:2022 Annex A has one record. It says wh
 4. **Conclusion:** the tester decides from the manual test, with the script result as one input.
 5. **Follow-up:** each finding gets an owner, a due date and a retest.
 
+The [manual test routine](../engineering/grc-labs/manual-tests/README.md) lists the tests that are due, the records with gaps and the findings that are still open.
+
 **Rules:**
 
 - A script result never sets a conclusion.
