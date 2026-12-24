@@ -45,6 +45,19 @@ class PatternTests(unittest.TestCase):
                     with self.subTest(kind=kind, text=text):
                         self.assertIn(kind, kinds(text))
 
+    def test_every_character_that_a_mailbox_name_may_hold_is_known(self):
+        for char in "!#$%&'*+-/=?^_`{|}~.0Zß":
+            for name in ("anna" + char, char + "anna", "an" + char + "na"):
+                with self.subTest(name=name):
+                    self.assertEqual([check.EMAIL], kinds(name + AT + "firma.de"))
+        for name in ('"anna muster"', '"anna' + AT + 'x"', '"anna\\""', '"' + "a" * 64 + '"', '"' + '\\"' * 63 + 'a"'):
+            with self.subTest(name=name):
+                self.assertEqual(check.EMAIL, kinds(f'to {name}' + AT + "firma.de")[-1])
+        self.assertEqual([(1, check.EMAIL, MAIL)], check.find("to=" + MAIL))
+        for text in ("'@media.print'", '{"name": "@scope.pkg"}', "`@decorator.name`"):
+            with self.subTest(text=text):
+                self.assertEqual([], kinds(text))
+
     def test_other_values_are_not_found(self):
         for text in ("anna" + AT + "example.com", "a" + AT + "sub.example.org", "a" + AT + "firma.example", "root" + AT + "localhost",
                      "example-tool@1.0.0", "pkg@1.0.0-1", "actions/checkout@v7.0.1", "2026-12-24 10:00:00", "1766570400000",
@@ -56,7 +69,7 @@ class PatternTests(unittest.TestCase):
     def test_long_lines_take_no_more_time_than_their_length(self):
         # A pattern that tries every start and every length needs minutes for these.
         started = time.monotonic()
-        for text in ("a", "a.", "a@", "a@a.", "+1", "+1 ", "00 1", "tel 0", "tel ", "DE12", "DE12 ", "4 ", "-", " ", MAIL + "\n"):
+        for text in ("a", "a.", "a@", "a@a.", "+1", "+1 ", "00 1", "tel 0", "tel ", "DE12", "DE12 ", "4 ", "-", " ", "=", "=@a.de", '"', '"@a.de', "\\", MAIL + "\n"):
             check.find(text * (50_000 // len(text)))
         self.assertLess(time.monotonic() - started, 30)
 
@@ -156,10 +169,12 @@ class RepositoryTests(unittest.TestCase):
     def test_a_file_that_cannot_be_read_fails(self):
         with mock.patch.object(check, "MAX_BYTES", 1000):
             for data in (MAIL.encode("utf-16"), MAIL.encode("utf-16-le"), b"\xff\xfe", b"\x89PNG\r\n\x1a\n\0", b"\x1f\x8bcut", b"PK\x03\x04cut",
-                         gzip.compress(MAIL.encode())[:-6], gzip.compress(b"a" * 1001)):
+                         gzip.compress(MAIL.encode())[:-6], gzip.compress(b"a" * 1001), b"a" * 1001):
                 with self.subTest(data=data[:8]):
                     self.write("b.bin", data)
                     self.assertIn("b.bin: can't be read", "".join(self.found()))
+            self.write("b.bin", b"a" * 1000)
+            self.assertEqual([], self.found())
         (self.root / "b.bin").unlink()
         (self.root / "a.md").unlink()  # Git still lists it
         self.assertIn("a.md: can't be read", "".join(self.found()))
