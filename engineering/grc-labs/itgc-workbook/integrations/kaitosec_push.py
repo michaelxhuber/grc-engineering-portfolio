@@ -80,7 +80,7 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 def urllib_transport(method, url, headers, body, timeout):
     if urllib.parse.urlsplit(url).scheme != "https":
         raise PushError("refusing a non-https URL")
-    req = urllib.request.Request(url, data=body, method=method, headers=headers)  # noqa: S310
+    req = urllib.request.Request(url, data=body, method=method, headers=headers)  # noqa: S310 - https only, checked above
     try:
         with urllib.request.build_opener(_NoRedirect).open(req, timeout=timeout) as resp:  # nosec B310
             return resp.status, resp.read()

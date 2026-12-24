@@ -23,7 +23,7 @@ VALID_PDCA = {"plan", "do", "check", "act"}
 # No check here covers a whole control, so there is no value for full coverage.
 VALID_COVERAGE = {"partial", "historical-demo", "policy-only"}
 VALID_DATA_SOURCES = {"live", "repository", "synthetic", "historical"}
-REPOSITORY_CHECKS = ("tools/pipeline_check.py:", "tools/personal_data_check.py:")
+REPOSITORY_CHECKS = ("tools/pipeline_check.py:", "tools/licence_check.py:", "tools/personal_data_check.py:")
 ARTEFACT_ID_RE = re.compile(r"^ART-[0-9A-F]{8}$")
 REQUIRED_TRACE_KEYS = (
     "artefact_id",

@@ -533,7 +533,7 @@ def _merge_credential_report(iam: Any, users: list[dict[str, Any]], errors: list
             if None in row or None in row.values() or password not in ("true", "false") or mfa not in ("true", "false"):
                 errors.append(f"iam:GetCredentialReport has an incomplete or invalid row for {name}")
                 continue
-            user["password_enabled"] = password == "true"
+            user["password_enabled"] = password == "true"  # noqa: S105 - a column of the report, no secret
             user["mfa_active"] = mfa == "true"
             user["password_last_used"] = _csv_dt(row.get("password_last_used")) or user.get("password_last_used")
             key1 = row.get("access_key_1_id")

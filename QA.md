@@ -16,7 +16,7 @@ The worst bug in a compliance tool is a check that passes although the control h
 
 | Level | Question | Where |
 |---|---|---|
-| Static checks | Does the code contain typical mistakes? | [`scripts/lint.sh`](scripts/lint.sh): ruff, ShellCheck and actionlint |
+| Static checks | Does the code contain typical mistakes, including security mistakes? | [`scripts/lint.sh`](scripts/lint.sh): ruff, ShellCheck and actionlint |
 | Unit tests | Does each check pass and fail when it should? | `test_*.py` and `*_test.rego` next to the code |
 | Negative tests | Does a broken Terraform plan, an empty file or a missing tool lead to a failure? | Conftest steps in [`checks.yml`](.github/workflows/checks.yml), [`test_fail_closed.py`](evidence-collector/test_fail_closed.py), [`test_evidence_gaps.py`](evidence-collector/test_evidence_gaps.py) |
 | End-to-end tests | Do the parts work together? | [MCP demo](engineering/mcp-policy-gate/README.md#run-the-demo), [GitLab gate](engineering/grc-labs/gitlab-ci-gate/README.md), [policy lab](engineering/grc-labs/grc-policy-as-code/README.md#run-the-foundation) |
@@ -38,7 +38,7 @@ The functional tests use synthetic data and need no cloud account. CI downloads 
 | Root reviews with the real tools of Ubuntu 26.04 | A new version of `apt`, `sudo`, `sshd` or `systemctl` that answers differently from the prepared examples in the unit tests |
 | OPA / Rego and Conftest fail-closed checks | Policies that let a broken configuration pass |
 | Terraform, Rego and Wasm parity | Terraform code that no longer validates, a browser policy that decides differently from OPA |
-| Python and npm dependency advisories | Known vulnerabilities in the resolved Python requirements and the policy lab lockfile |
+| Python and npm dependency advisories | Known vulnerabilities in the resolved Python requirements and the policy lab lockfile, and a licence from the [approved list](tools/approved-licences.json) for every package |
 | Gitleaks 8.30.1 and byte-level privacy scan | Secrets and private data, also in old commits, and changes to frozen files |
 | QA gate | A missing, failed, cancelled or skipped job being mistaken for a successful review |
 
@@ -46,7 +46,7 @@ The functional tests use synthetic data and need no cloud account. CI downloads 
 
 Resolve merge conflicts before relying on a PR run. A fork may need a maintainer to authorize its first run. Never switch to a privileged trigger to execute proposed code.
 
-[`pipeline_check.py`](tools/pipeline_check.py) checks the trigger block, job dependencies, success rule, suite commands, action references, download checksums, Python pins, npm lock file and audited manifests. It is also the check for a part of A.5.21 and A.8.25 on the [process page](portfolio/controls.md). It reads files and can't see GitHub's settings. [`test_qa_gates.py`](tools/test_qa_gates.py) checks the job table and runs the success rule with failed, skipped and missing jobs. The audit includes transitive Python packages resolved for the runner. Transitive versions can change between runs. Advisory checks cannot rule out unknown issues.
+[`pipeline_check.py`](tools/pipeline_check.py) checks the trigger block, job dependencies, success rule, suite commands, action references, download checksums, Python pins, npm lock file and audited manifests. It also checks that the search for security mistakes covers all Python code and that every accepted finding has a reason. These are the checks for parts of A.5.21, A.8.25 and A.8.28 on the [process page](portfolio/controls.md). It reads files and can't see GitHub's settings. [`test_qa_gates.py`](tools/test_qa_gates.py) checks the job table and runs the success rule with failed, skipped and missing jobs. The audit includes transitive Python packages resolved for the runner. Transitive versions can change between runs. Advisory checks cannot rule out unknown issues.
 
 ## Run the checks yourself
 
@@ -56,7 +56,7 @@ python3 -m venv .venv
 PATH="$PWD/.venv/bin:$PATH" ./scripts/verify-all.sh
 ```
 
-The runner lists any skips. To include schema checks, set `OSCAL_SCHEMA_PATH` to the NIST 1.2.2 assessment results schema, `MCP_OSCAL_PATH` to the [demo output](engineering/mcp-policy-gate/README.md#run-the-demo), `OSCAL_MODEL_SCHEMA_DIR` to the [component and profile schema directory](engineering/compliance-pipeline/oscal/README.md) and `CYCLONEDX_SCHEMA_DIR` to the CycloneDX 1.6.2 schema directory. CI separately runs the root reviews on a real system, the dependency audits, Terraform plan, Wasm comparison, minimum Python version and full-history secret scan.
+The runner lists any skips. To include the licence check, set `LICENCE_PYTHON` to the Python of its environment. To include schema checks, set `OSCAL_SCHEMA_PATH` to the NIST 1.2.2 assessment results schema, `MCP_OSCAL_PATH` to the [demo output](engineering/mcp-policy-gate/README.md#run-the-demo), `OSCAL_MODEL_SCHEMA_DIR` to the [component and profile schema directory](engineering/compliance-pipeline/oscal/README.md) and `CYCLONEDX_SCHEMA_DIR` to the CycloneDX 1.6.2 schema directory. CI separately runs the root reviews on a real system, the dependency audits, Terraform plan, Wasm comparison, minimum Python version and full-history secret scan.
 
 To repeat the online dependency checks from a clean checkout, use a separate environment.
 
@@ -70,6 +70,8 @@ tools/.venv/bin/pip-audit --strict -r tools/requirements-audit.txt -r tools/requ
 ```
 
 [`try_reviews.py`](tools/try_reviews.py) adds a root account and other risky changes. It runs only on a runner that GitHub hosts and deletes after the job.
+
+For the licences, follow the steps at the top of [`licence_check.py`](tools/licence_check.py). If a package isn't approved, replace it, or add its licence to the list in a pull request that says why. If the licence can't be read, read the package's licence file and add the result with the SHA-256 of the file under `reviewed`.
 
 If an audit fails, check the advisory and its dependency chain. Upgrade or remove the affected dependency, then run that audit again. A failed download leaves the result unknown and blocks the gate.
 
