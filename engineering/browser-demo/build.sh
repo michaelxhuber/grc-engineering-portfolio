@@ -46,7 +46,7 @@ build_policy gate mcp/gate/result "$agent/policies" "$agent/data/data.json" \
   engineering/mcp-policy-gate/policy/mcp_gate.rego engineering/mcp-policy-gate/policy/data/tool_catalog.json
 
 commit="$(git -C "$root" rev-parse HEAD)"
-python3 -B - "$out" "$lab/agent/data/data.json" "$gate/policy/data/tool_catalog.json" "$root/engineering/grc-labs/assurance-dashboard" "$commit" <<'PYTHON'
+python3 -B - "$out" "$lab/agent/data/data.json" "$gate/policy/data/tool_catalog.json" "$root/evidence-collector" "$commit" <<'PYTHON'
 import json
 import sys
 from pathlib import Path

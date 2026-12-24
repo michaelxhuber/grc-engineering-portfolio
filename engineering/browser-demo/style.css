@@ -1,4 +1,4 @@
-/* Colours come from tokens.css, which build.sh writes from the design tokens of the assurance dashboard. */
+/* Colours come from tokens.css, which build.sh writes from the design tokens of the evidence collector. */
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
 main, footer { max-width: 44rem; margin: 0 auto; padding: 2rem 1rem; }
