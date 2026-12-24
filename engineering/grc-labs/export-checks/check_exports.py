@@ -3,18 +3,20 @@
 
     python3 check_exports.py fixtures/example --as-of 2026-12-01
     python3 check_exports.py path/to/exports --json
+    python3 check_exports.py path/to/exports --rule leaver-devices --rule leaver-badges
 
 The folder holds CSV files and a manifest.json that says when each list was exported and how many rows it has.
 A list that is missing, empty, cut off, old or unreadable is an error and never a pass. The output names IDs of
 people, accounts, devices and badges, so treat a report on real data as confidential.
 
-Exit code: 0 if every rule passed, 1 if a rule has findings, 2 if a rule couldn't be tested.
+Exit code: 0 if every rule passed or has only accepted findings, 1 if a rule has findings, 2 if a rule couldn't be tested.
 """
 from __future__ import annotations
 
 import argparse
 import csv
 import datetime as dt
+import io
 import json
 import re
 import sys
@@ -26,6 +28,9 @@ ISO_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 # IDs and role names end up in a report. This leaves out line breaks and characters with a meaning in Markdown.
 SAFE_TEXT = re.compile(r"[\w.@:/+-](?:[\w.@:/+ -]{0,98}[\w.@:/+-])?")
 CONTROL_ID = re.compile(r"A\.[5-8]\.[1-9][0-9]?")
+EXCEPTION_KEYS = {"evidence_id", "entry", "reason", "approved_by", "until"}
+EXCEPTION_MAX_DAYS = 365
+PLACEHOLDERS = {"tbd", "todo", "tba", "na", "none", "x", "xx", "xxx", "unknown", "test", ""}
 DATA_KINDS = ("synthetic", "real")
 
 RULES_KEYS = {"schema_version", "max_export_age_days", "rules"}
@@ -84,9 +89,27 @@ def time(name: str, value: str) -> dt.datetime:
     raise CannotTest(f"{name} must be a UTC time such as 2026-12-01T08:30Z")
 
 
+def shown(value: str) -> str:
+    """A value from a list for a message. Unusual characters could break the report, so they stay out."""
+    return repr(value) if SAFE_TEXT.fullmatch(value) else "an empty cell" if not value.strip() else "a value with unusual characters"
+
+
+def columns_of(header: list[str]) -> str:
+    """Without column names, the first line is an entry, which can hold personal data."""
+    if not header or any(char.isdigit() or char == "@" for cell in header for char in cell):
+        return "The first line doesn't look like column names"
+    return f"The file has: {', '.join(map(shown, header))}"
+
+
+def unknown_value(name: str, item: str, column: str, value: str, known: list[str]) -> CannotTest:
+    return CannotTest(f"{name}: {item} has an unknown value in {column}: {shown(value)}. Accepted: {', '.join(known)}")
+
+
 def read_json(path: Path) -> object:
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        return json.loads(path.read_text(encoding="utf-8-sig"))
+    except json.JSONDecodeError as error:
+        raise CannotTest(f"can't read {path.name}: {error.msg} in line {error.lineno}, column {error.colno}") from error
     except (OSError, ValueError) as error:
         raise CannotTest(f"can't read {path.name}: {type(error).__name__}") from error
 
@@ -194,6 +217,8 @@ class Exports:
 
     def __init__(self, folder: Path, as_of: dt.date, max_age_days: int):
         self.folder, self.as_of, self.max_age_days = folder, as_of, max_age_days
+        if not (folder / "manifest.json").is_file():
+            raise CannotTest(f"{folder.name or folder} must be a folder with a manifest.json and the CSV files. See README.md")
         manifest = exact_keys("manifest.json", read_json(folder / "manifest.json"), {"schema_version", "data", "lists"})
         if manifest["schema_version"] != 1:
             raise CannotTest("manifest.json has an unknown schema_version")
@@ -234,15 +259,20 @@ class Exports:
             raise CannotTest(f"{name}: file must be a file name in the same folder")
         expected = number(f"{name}: rows", entry["rows"], 1, 10_000_000)
         try:
-            with (self.folder / file).open(encoding="utf-8-sig", newline="") as handle:
-                reader = csv.reader(handle, strict=True)
-                header = next(reader, [])
-                found = [row for row in reader if row]
-        except (OSError, UnicodeDecodeError, csv.Error) as error:
+            content = (self.folder / file).read_text(encoding="utf-8-sig")
+            first = content.split("\n", 1)[0]
+            # Excel uses a semicolon in countries with a decimal comma.
+            reader = csv.reader(io.StringIO(content, newline=""), strict=True, delimiter=";" if ";" in first and "," not in first else ",")
+            header = next(reader, [])
+            # Excel can add rows of empty cells. In a list with one column, such a row could be a lost entry.
+            found = [row for row in reader if row and (len(header) == 1 or any(cell.strip() for cell in row))]
+        except UnicodeDecodeError as error:
+            raise CannotTest(f"{name}: can't read {file}, because it isn't UTF-8. In Excel, save it as 'CSV UTF-8'") from error
+        except (OSError, csv.Error) as error:
             raise CannotTest(f"{name}: can't read {file}: {type(error).__name__}") from error
         missing = [column for column in columns if header.count(column) != 1]
         if missing:
-            raise CannotTest(f"{name}: these columns must exist exactly once: {', '.join(missing)}")
+            raise CannotTest(f"{name}: these columns must exist exactly once: {', '.join(missing)}. {columns_of(header)}")
         if any(len(row) != len(header) for row in found):
             raise CannotTest(f"{name}: a row has more or fewer cells than the header")
         if len(found) != expected:
@@ -270,7 +300,7 @@ def last_days(exports: Exports, name: str) -> dict[str, dt.date | None]:
         raise CannotTest(f"people: the export is older than the list {name!r}")
     rows = exports.rows("people", ("person_id", "last_day"))
     ids = unique("people", [identifier("people: person_id", row["person_id"]) for row in rows])
-    return {person: date("people: last_day", row["last_day"]) if row["last_day"] else None
+    return {person: date(f"people: last_day of {person}", row["last_day"]) if row["last_day"] else None
             for person, row in zip(ids, rows, strict=True)}
 
 
@@ -289,11 +319,11 @@ def closed_after_leaving(rule: dict, exports: Exports) -> tuple[int, list[tuple[
     for row in rows:
         item, person, closed_on = row[rule["key"]], person_of(name, row), row[rule["closed_on"]]
         if row["status"] not in (rule["open"], rule["closed"]):
-            raise CannotTest(f"{name}: unknown status. Expected {rule['open']} or {rule['closed']}")
+            raise unknown_value(name, item, "status", row["status"], [rule["open"], rule["closed"]])
         is_open = row["status"] == rule["open"]
         if is_open == bool(closed_on):
             raise CannotTest(f"{name}: {item} needs {rule['closed_on']} if it is {rule['closed']}, and only then")
-        closed = None if is_open else date(f"{name}: {rule['closed_on']}", closed_on)
+        closed = None if is_open else date(f"{name}: {rule['closed_on']} of {item}", closed_on)
         if closed and closed > today:
             raise CannotTest(f"{name}: {item} has a date after the export")
         if person not in people:
@@ -319,7 +349,7 @@ def no_activity_after_leaving(rule: dict, exports: Exports) -> tuple[int, list[t
     counts: dict[tuple[str, str], int] = {}
     for row in exports.rows(name, (rule["key"], "person_id", rule["date"])):
         item, person = identifier(f"{name}: {rule['key']}", row[rule["key"]]), person_of(name, row)
-        day = date(f"{name}: {rule['date']}", row[rule["date"]])
+        day = date(f"{name}: {rule['date']} of {item}", row[rule["date"]])
         if not start <= day <= end:
             raise CannotTest(f"{name}: an entry is outside the period of the log")
         left = people.get(person)
@@ -371,7 +401,7 @@ def selected(exports: Exports, name: str, key: str, only: dict, known: dict,
     for row, item in zip(rows, ids, strict=True):
         for column, values in known.items():
             if row[column] not in values:
-                raise CannotTest(f"{name}: {item} has an unknown value in {column}")
+                raise unknown_value(name, item, column, row[column], values)
     return [row for row in rows if all(row[column] in values for column, values in only.items())], ids
 
 
@@ -416,7 +446,7 @@ def row_values(rule: dict, exports: Exports) -> tuple[int, list[tuple[str, str]]
             raise CannotTest(f"{other}: the export is older than the list {name!r}")
         members, _ = selected(exports, other, source["key"], source["only"], source["known"], (until,) if until else ())
         expected = {row[source["key"]] for row in members
-                    if not until or not row[until] or date(f"{other}: {until}", row[until]) >= today}
+                    if not until or not row[until] or date(f"{other}: {until} of {row[source['key']]}", row[until]) >= today}
         findings += [(item, f"is missing. The list {other} expects it") for item in expected - present]
         if source["report_extra"]:
             findings += [(item, f"isn't expected by the list {other}") for item in present - expected]
@@ -440,8 +470,8 @@ def done_in_time(rule: dict, exports: Exports) -> tuple[int, list[tuple[str, str
     findings = []
     for row in rows:
         item, limit = row[rule["key"]], rule["limit_hours"][row[rule["limit_by"]]]
-        start = time(f"{name}: {rule['start']}", row[rule["start"]])
-        end = time(f"{name}: {rule['end']}", row[rule["end"]]) if row[rule["end"]] else None
+        start = time(f"{name}: {rule['start']} of {item}", row[rule["start"]])
+        end = time(f"{name}: {rule['end']} of {item}", row[rule["end"]]) if row[rule["end"]] else None
         if not first <= start.date() <= last or end and not start <= end or end and end.date() > last:
             raise CannotTest(f"{name}: {item} has times in the wrong order or outside the period of the list")
         due = start + dt.timedelta(hours=limit)
@@ -466,7 +496,7 @@ def within_retention(rule: dict, exports: Exports) -> tuple[int, list[tuple[str,
     rows, _ = selected(exports, name, rule["key"], rule["only"], rule["known"], (rule["date"], rule["limit_by"]))
     findings = []
     for row in rows:
-        item, store, day = row[rule["key"]], row[rule["limit_by"]], date(f"{name}: {rule['date']}", row[rule["date"]])
+        item, store, day = row[rule["key"]], row[rule["limit_by"]], date(f"{name}: {rule['date']} of {row[rule['key']]}", row[rule["date"]])
         if store not in limits:
             raise CannotTest(f"{name}: {item} is in a store without a limit in {rule['limits']}")
         if day > today:
@@ -501,7 +531,7 @@ def one_group_only(rule: dict, exports: Exports) -> tuple[int, list[tuple[str, s
         item = identifier(f"{name}: {rule['key']}", row[rule["key"]])
         for column, values in rule["known"].items():
             if row[column] not in values:
-                raise CannotTest(f"{name}: {item} has an unknown value in {column}")
+                raise unknown_value(name, item, column, row[column], values)
         groups.setdefault(item.casefold(), set()).add(row[group])
         spelling.setdefault(item.casefold(), item)
     missing = set(rule["known"][group]) - set().union(*groups.values())
@@ -517,32 +547,105 @@ CHECKS = {"closed_after_leaving": closed_after_leaving, "no_activity_after_leavi
           "one_group_only": one_group_only}
 
 
-def evaluate(folder: Path, rules: dict, as_of: dt.date) -> dict:
+def load_exceptions(folder: Path, rules: dict, as_of: dt.date) -> list[dict]:
+    """Findings that somebody accepted for a limited time. One entry that isn't complete refuses the whole file."""
+    path = folder / "exceptions.json"
+    if not (path.exists() or path.is_symlink()):
+        return []
+    rows, known, seen = read_json(path), {f"{control}.{rule['id']}": rule["id"] for rule in rules["rules"] for control in rule["controls"]}, set()
+    if not isinstance(rows, list):
+        raise CannotTest("exceptions.json must be a list")
+    for position, row in enumerate(rows, 1):
+        name = f"exceptions.json: exception {position}"
+        optional = {"problem"} & set(row) if isinstance(row, dict) else set()
+        for key, value in exact_keys(name, row, EXCEPTION_KEYS | optional).items():
+            if "".join(char for char in text(f"{name}: {key}", value).casefold() if char.isalnum()) in PLACEHOLDERS:
+                raise CannotTest(f"{name}: {key} is only a placeholder")
+        if row["evidence_id"] not in known:
+            raise CannotTest(f"{name}: unknown evidence ID {shown(row['evidence_id'])}")
+        if (date(f"{name}: until", row["until"]) - as_of).days > EXCEPTION_MAX_DAYS:
+            raise CannotTest(f"{name}: until must be within {EXCEPTION_MAX_DAYS} days, so that somebody decides again")
+        row["rule"] = known[row["evidence_id"]]
+        same = (row["rule"], row["entry"], row.get("problem"))
+        if same in seen:
+            raise CannotTest(f"{name}: the same finding is accepted twice")
+        seen.add(same)
+    return rows
+
+
+def accept(rule: dict, findings: list[tuple[str, str]], exceptions: list[dict], as_of: dt.date) -> tuple[list, list, list]:
+    """Split the findings of a rule into open and accepted ones. The third list names the exceptions without effect."""
+    accepted, without_effect = {}, []
+    for row in (row for row in exceptions if row["rule"] == rule["id"]):
+        own = [(item, reason) for item, reason in findings if item == row["entry"]]
+        hits = [finding for finding in own if row.get("problem", "") in finding[1]]
+        if not hits:
+            why = "no finding matches it any more"
+        elif row["until"] < as_of.isoformat():
+            why = f"it expired on {row['until']}"
+        elif len(hits) > 1:  # otherwise a new problem of the same entry would be accepted with the old one
+            why = "the entry has more than one finding, so the exception must name the text of one in problem"
+        else:
+            accepted[hits[0]] = row
+            continue
+        without_effect.append({**{key: row[key] for key in ("evidence_id", "entry", "reason", "until")}, "why": why})
+    return [finding for finding in findings if finding not in accepted], [
+        {"id": item, "reason": reason, "accepted_because": row["reason"], "approved_by": row["approved_by"], "until": row["until"]}
+        for (item, reason), row in sorted(accepted.items())], without_effect
+
+
+def evaluate(folder: Path, rules: dict, as_of: dt.date, only: list[str] | None = None) -> dict:
     exports = Exports(folder, as_of, rules["max_export_age_days"])
-    results = []
+    exceptions = load_exceptions(folder, rules, as_of)
+    names = [rule["id"] for rule in rules["rules"]]
+    for name in only or []:
+        if name not in names:
+            raise CannotTest(f"unknown rule {name!r}. The rules are: {', '.join(names)}")
+    results, unused = [], []
     for rule in rules["rules"]:
+        if only and rule["id"] not in only:
+            continue
+        accepted: list[dict] = []
         cases, findings, status, error = 0, [], "error", None
         try:
             cases, findings = CHECKS[rule["type"]](rule, exports)
-            status = "fail" if findings else "pass" if cases else "not tested"
+            findings, accepted, without_effect = accept(rule, sorted(set(findings)), exceptions, as_of)
+            unused += without_effect
+            status = "fail" if findings else "accepted" if accepted else "pass" if cases else "not tested"
         except CannotTest as problem:
             error = str(problem)
         results.append({"evidence_ids": [f"{control}.{rule['id']}" for control in rule["controls"]],
                         "title": rule["title"], "status": status, "cases": cases,
                         "counted": "people" if rule["type"] in COUNTS_PEOPLE else "entries", "error": error,
-                        "findings": [{"id": item, "reason": reason} for item, reason in sorted(set(findings))],
+                        "findings": [{"id": item, "reason": reason} for item, reason in findings],
+                        "accepted": accepted,
                         "not_proven": rule["not_proven"]})
-    return {"schema_version": 1, "as_of": as_of.isoformat(), "data": exports.data, "results": results}
+    return {"schema_version": 1, "as_of": as_of.isoformat(), "data": exports.data, "notice": NOTICES[exports.data], "results": results,
+            "exceptions_without_effect": unused, "rules_left_out": [name for name in names if only and name not in only]}
+
+
+NOTICES = {"synthetic": "Invented data. The results show that the rules work, not that a real control does.",
+           "real": "Real data. The IDs belong to real people. Keep this report confidential."}
+
+
+def line(value: str) -> str:
+    """Free text on one line, without characters that start a link, code or HTML in Markdown."""
+    return re.sub(r"([\\`*_\[\]<>|])", r"\\\1", " ".join(value.split()))
 
 
 def render(report: dict) -> str:
-    kind = ("**Invented data.** The results show that the rules work, not that a real control does."
-            if report["data"] == "synthetic" else
-            "**Real data.** The IDs belong to real people. Keep this report confidential.")
+    kind = "**{}.** {}".format(*report["notice"].split(". ", 1))
     lines = ["# Export checks", "", f"As of {report['as_of']}. {kind}", "",
              "| Check | Result | Compared | Evidence IDs |", "|---|---|---|---|"]
     lines += [f"| {row['title']} | {row['status'].capitalize()} | {row['cases']} {row['counted']} | {', '.join(row['evidence_ids'])} |"
               for row in report["results"]]
+    if report["rules_left_out"]:
+        lines += ["", f"**Only {len(report['results'])} of {len(report['results']) + len(report['rules_left_out'])} rules ran.** "
+                      f"Left out: {', '.join(report['rules_left_out'])}."]
+    if report["exceptions_without_effect"]:
+        lines += ["", "## Exceptions without effect", ""]
+        lines += [f"- `{line(row['entry'])}` in {row['evidence_id']}: {row['why']}. Reason given: {line(row['reason'])}"
+                  for row in report["exceptions_without_effect"]]
     for row in report["results"]:
         lines += ["", f"## {row['title']}", ""]
         if row["error"]:
@@ -550,13 +653,17 @@ def render(report: dict) -> str:
         elif row["status"] == "not tested":
             lines += ["**Not tested:** the lists have no case for this rule.", ""]
         lines += [f"- `{item['id']}`: {item['reason']}" for item in row["findings"]] + ([""] if row["findings"] else [])
+        if row["accepted"]:
+            lines += ["Accepted for now:", ""]
+            lines += [f"- `{item['id']}`: {item['reason']}. Accepted until {item['until']} by {line(item['approved_by'])}: "
+                      f"{line(item['accepted_because'])}" for item in row["accepted"]] + [""]
         lines.append(f"Not proven: {row['not_proven']}.")
     return "\n".join([*lines, ""])
 
 
 def exit_code(report: dict) -> int:
     statuses = {row["status"] for row in report["results"]}
-    return 2 if statuses - {"pass", "fail"} or not statuses else int("fail" in statuses)
+    return 2 if statuses - {"pass", "accepted", "fail"} or not statuses else int("fail" in statuses)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -564,11 +671,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("folder", type=Path, help="folder with manifest.json and the CSV files")
     parser.add_argument("--rules", type=Path, default=HERE / "rules.json")
     parser.add_argument("--as-of", help="test as of this date instead of today (UTC)")
+    parser.add_argument("--rule", action="append", metavar="ID", help="run only this rule. Can be used more than once")
     parser.add_argument("--json", action="store_true", help="print JSON instead of Markdown")
     args = parser.parse_args(argv)
     try:
         as_of = date("--as-of", args.as_of) if args.as_of is not None else dt.datetime.now(dt.timezone.utc).date()
-        report = evaluate(args.folder, load_rules(args.rules), as_of)
+        report = evaluate(args.folder, load_rules(args.rules), as_of, args.rule)
     except CannotTest as error:
         print(f"Not tested: {error}", file=sys.stderr)
         return 2

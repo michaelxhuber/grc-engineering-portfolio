@@ -11,6 +11,8 @@ import hashlib
 import json
 import os
 import stat
+import tempfile
+from pathlib import Path
 
 INDEX = "index.jsonl"
 START = "0" * 64  # link of the first line
@@ -18,6 +20,29 @@ START = "0" * 64  # link of the first line
 
 def sha256(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def write_whole(path, content):
+    """Replace a file in one step. A full disk or a power cut leaves the old file, never half of the new one."""
+    path = Path(os.path.realpath(path))  # a link stays a link
+    data = content.encode("utf-8") if isinstance(content, str) else content
+    handle, name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
+    try:
+        with os.fdopen(handle, "wb") as new:
+            new.write(data)
+            new.flush()
+            os.fsync(new.fileno())
+        os.chmod(name, stat.S_IMODE(path.stat().st_mode) if path.exists() else 0o666 & ~_umask())
+        os.replace(name, path)
+    except BaseException:
+        os.unlink(name)
+        raise
+
+
+def _umask():
+    mask = os.umask(0o022)
+    os.umask(mask)
+    return mask
 
 
 def read_index(folder):

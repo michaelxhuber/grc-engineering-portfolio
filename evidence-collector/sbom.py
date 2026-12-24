@@ -22,6 +22,8 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+from evidence_records import write_whole
+
 SPEC_VERSION = "1.6"
 SCHEMA_URI = "http://cyclonedx.org/schema/bom-1.6.schema.json"
 OUTPUT_NAME = "sbom.cdx.json"
@@ -338,7 +340,7 @@ def write_sbom(
         raise ValueError("Generated CycloneDX SBOM failed validation: " + "; ".join(errors))
     out_dir.mkdir(parents=True, exist_ok=True)
     target = out_dir / OUTPUT_NAME
-    target.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
+    write_whole(target, json.dumps(doc, indent=2) + "\n")
     return target
 
 

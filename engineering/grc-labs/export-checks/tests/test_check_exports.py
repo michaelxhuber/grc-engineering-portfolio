@@ -280,20 +280,27 @@ class ExportChecksTests(unittest.TestCase):
             "cut off": (text.rsplit("acc-99", 1)[0], "may be cut off"),
             "empty": ("", "must exist exactly once"),
             "only a header": (text.splitlines()[0] + "\n", "may be cut off"),
-            "semicolons": (text.replace(",", ";"), "must exist exactly once"),
+            "semicolons only in the first line": (text.replace(",", ";", 3), "fewer cells"),
+            "tabs": (text.replace(",", "\t"), "must exist exactly once"),
+            "renamed column": (text.replace("account_id", "Konto", 1), "account_id. The file has: 'Konto', 'person_id'"),
+            "no column names": (text.split("\n", 1)[1], "The first line doesn't look like column names"),
             "column twice": (text.replace("disabled_on", "status", 1), "must exist exactly once"),
             "row too short": (text.replace("acc-01,P-01,active,", "acc-01,P-01,active"), "fewer cells"),
             "open quote": (text.replace("acc-99", '"acc-99'), "can't read"),
-            "not UTF-8": (original.replace(b"acc-99", b"acc-\xff"), "can't read"),
+            "not UTF-8": (original.replace(b"acc-99", b"acc-\xff"), "it isn't UTF-8"),
             "account twice": (text.replace("acc-99", "ACC-01"), "exists twice"),
             "outer space": (text.replace("acc-99", " acc-99"), "outer spaces"),
             "Markdown in an ID": (text.replace("acc-99", "acc|99"), "unusual characters"),
             "space in a person ID": (text.replace("acc-03,P-03", "acc-03,P-03 "), "outer spaces"),
-            "unknown status": (text.replace("acc-01,P-01,active", "acc-01,P-01,Active"), "unknown status"),
+            "unknown status": (text.replace("acc-01,P-01,active", "acc-01,P-01,Active"),
+                               "acc-01 has an unknown value in status: 'Active'. Accepted: active, disabled"),
+            "empty status": (text.replace("acc-01,P-01,active", "acc-01,P-01,"), "status: an empty cell"),
+            "address as first line": (text.replace("account_id", "a@b.example", 1).replace("disabled_on", "x", 1), "doesn't look like column names"),
+            "status with a line break": (text.replace("acc-01,P-01,active", 'acc-01,P-01,"a\nb"'), "a value with unusual characters"),
             "disabled without a date": (text.replace("acc-01,P-01,active,", "acc-01,P-01,disabled,"), "needs disabled_on"),
             "active with a date": (text.replace("acc-01,P-01,active,", "acc-01,P-01,active,2026-11-01"), "needs disabled_on"),
             "date after the export": (text.replace("2026-11-14", "2026-12-02"), "after the export"),
-            "other date format": (text.replace("2026-11-14", "14.11.2026"), "must be a date"),
+            "other date format": (text.replace("2026-11-14", "14.11.2026"), "acc-03 must be a date such as 2026-12-01"),
             "impossible date": (text.replace("2026-11-14", "2026-11-31"), "must be a date"),
         }
         for label, (content, reason) in cases.items():
@@ -305,6 +312,24 @@ class ExportChecksTests(unittest.TestCase):
                 self.assertEqual("pass", self.result("A.7.2.leaver-badges")["status"])
         (self.folder / "accounts.csv").unlink()
         self.refused("A.6.5.leaver-accounts", "can't read")
+
+    def test_list_saved_by_excel_gives_the_same_result(self) -> None:
+        self.add("accounts", "acc-03-old", "P-03", "active", "")
+        expected = self.found("A.6.5.leaver-accounts")
+        path = self.folder / "accounts.csv"
+        text = path.read_text(encoding="utf-8")
+        for label, content in {"byte order mark": "\ufeff" + text, "line ends": text.replace("\n", "\r\n"),
+                               "semicolons": text.replace(",", ";"), "empty rows": text + "\n,,,\n,,,\n",
+                               "all": ("\ufeff" + text + ",,,\n").replace(",", ";").replace("\n", "\r\n")}.items():
+            with self.subTest(label):
+                path.write_bytes(content.encode())
+                self.assertEqual(expected, self.found("A.6.5.leaver-accounts"))
+        self.assertIn("acc-03-old", expected)
+
+    def test_an_empty_row_never_hides_a_missing_one(self) -> None:
+        path = self.folder / "accounts.csv"
+        path.write_text(path.read_text(encoding="utf-8").rsplit("acc-99", 1)[0] + ",,,\n", encoding="utf-8")
+        self.refused("A.6.5.leaver-accounts", "may be cut off")
 
     def test_untrusted_manifest_entry_is_refused(self) -> None:
         path = self.folder / "manifest.json"
@@ -603,6 +628,99 @@ class ExportChecksTests(unittest.TestCase):
             path.write_text(json.dumps(rules), encoding="utf-8")
             with self.assertRaises(tool.CannotTest):
                 tool.load_rules(path)
+
+    def test_wrong_path_or_broken_manifest_says_what_to_do(self) -> None:
+        path = self.folder / "manifest.json"
+        path.write_text(path.read_text(encoding="utf-8").replace("{", "{,", 1), encoding="utf-8")
+        for target, reason in ((self.folder, "in line 1"), (self.folder / "people.csv", "must be a folder with a manifest.json"),
+                               (self.folder / "nothing", "must be a folder with a manifest.json")):
+            with self.subTest(reason), contextlib.redirect_stderr(io.StringIO()) as shown:
+                self.assertEqual(2, tool.main([str(target)]))
+                self.assertIn(reason, shown.getvalue())
+
+    def test_real_data_is_marked_as_confidential(self) -> None:
+        path = self.folder / "manifest.json"
+        path.write_text(path.read_text(encoding="utf-8").replace('"synthetic"', '"real"'), encoding="utf-8")
+        report = tool.evaluate(self.folder, RULES, AS_OF)
+        self.assertIn("confidential", report["notice"])
+        self.assertIn(report["notice"].split(". ", 1)[1], tool.render(report))
+
+    EXCEPTION = {"evidence_id": "A.7.9.portable-devices", "entry": "LT-103", "reason": "In repair", "approved_by": "CISO", "until": "2026-12-18"}
+
+    def accept(self, *rows: dict) -> None:
+        (self.folder / "exceptions.json").write_text(json.dumps([{**self.EXCEPTION, **row} for row in rows]), encoding="utf-8")
+
+    def test_accepted_finding_is_shown_but_not_open(self) -> None:
+        self.change("managed_devices", "LT-103", last_check_in="2026-11-01")
+        row = self.result("A.7.9.portable-devices")
+        self.assertEqual(("accepted", [], ["LT-103"]), (row["status"], row["findings"], [item["id"] for item in row["accepted"]]))
+        report = tool.evaluate(self.folder, RULES, AS_OF, ["portable-devices"])
+        self.assertEqual(0, tool.exit_code(report))
+        self.assertIn("Accepted until 2026-12-18 by CISO: ", tool.render(report))
+        # The same device in another rule stays open.
+        self.assertEqual({"LT-103"}, set(self.found("A.8.1.managed-devices")))
+        self.change("managed_devices", "LT-101", encrypted="no")
+        self.assertEqual({"LT-101"}, set(self.found("A.7.9.portable-devices")))
+
+    def test_exception_ends(self) -> None:
+        self.change("managed_devices", "LT-103", last_check_in="2026-11-01")
+        self.accept({"until": "2026-12-01"})
+        self.assertEqual("accepted", self.result("A.7.9.portable-devices")["status"])
+        self.accept({"until": "2026-11-30"})
+        self.assertEqual({"LT-103"}, set(self.found("A.7.9.portable-devices")))
+        report = tool.evaluate(self.folder, RULES, AS_OF)
+        self.assertEqual(["it expired on 2026-11-30"], [row["why"] for row in report["exceptions_without_effect"]])
+        self.assertIn("it expired on 2026-11-30", tool.render(report))
+
+    def test_exception_without_a_finding_is_named(self) -> None:
+        self.assertEqual(["LT-103"], [row["entry"] for row in tool.evaluate(self.folder, RULES, AS_OF)["exceptions_without_effect"]])
+        self.assertEqual([], tool.evaluate(self.folder, RULES, AS_OF, ["labels"])["exceptions_without_effect"])
+
+    def test_exception_never_covers_a_second_problem(self) -> None:
+        self.change("managed_devices", "LT-103", last_check_in="2026-11-01", encrypted="no")
+        self.assertEqual(2, len(self.result("A.7.9.portable-devices")["findings"]))
+        self.accept({"problem": "hasn't reported"})
+        row = self.result("A.7.9.portable-devices")
+        self.assertEqual((["isn't encrypted"], 1), ([item["reason"] for item in row["findings"]], len(row["accepted"])))
+
+    def test_exception_with_gaps_refuses_the_folder(self) -> None:
+        for change, reason in (({"reason": " "}, "must be text"), ({"approved_by": "TBD"}, "placeholder"), ({"reason": "n/a"}, "placeholder"),
+                               ({"until": "2027-12-02"}, "within 365 days"), ({"until": "soon"}, "must be a date"), ({"note": "x"}, "exactly these fields"),
+                               ({"evidence_id": "A.7.9.laptops"}, "unknown evidence ID"), ({"entry": 5}, "must be text"),
+                               ({"problem": ""}, "must be text")):
+            with self.subTest(change=change), self.assertRaisesRegex(tool.CannotTest, reason):
+                self.accept(change)
+                tool.evaluate(self.folder, RULES, AS_OF)
+        self.accept({}, {})
+        with self.assertRaisesRegex(tool.CannotTest, "accepted twice"):
+            tool.evaluate(self.folder, RULES, AS_OF)
+        self.accept({"until": "2027-12-01"})
+        tool.evaluate(self.folder, RULES, AS_OF)
+        for content in ("{}", "", "[", "[1]", "[[]]", "[null]"):
+            (self.folder / "exceptions.json").write_text(content, encoding="utf-8")
+            with self.assertRaises(tool.CannotTest):
+                tool.evaluate(self.folder, RULES, AS_OF)
+
+    def test_no_file_means_no_exceptions_but_a_broken_link_is_an_error(self) -> None:
+        path = self.folder / "exceptions.json"
+        path.unlink()
+        self.assertEqual([], tool.evaluate(self.folder, RULES, AS_OF)["exceptions_without_effect"])
+        path.symlink_to(self.folder / "nothing")
+        with self.assertRaisesRegex(tool.CannotTest, "can't read exceptions.json"):
+            tool.evaluate(self.folder, RULES, AS_OF)
+
+    def test_free_text_of_an_exception_cannot_change_the_report(self) -> None:
+        self.assertEqual("a \\[b\\](c) \\<i\\> \\| d", tool.line("a [b](c)\n<i> | d"))
+
+    def test_only_the_chosen_rules_run_and_the_report_says_so(self) -> None:
+        self.manifest(accounts=None)
+        report = tool.evaluate(self.folder, RULES, AS_OF, ["leaver-badges", "leaver-devices"])
+        self.assertEqual((2, 0), (len(report["results"]), tool.exit_code(report)))
+        self.assertIn("leaver-accounts", report["rules_left_out"])
+        self.assertIn(f"Only 2 of {len(RULES['rules'])} rules ran", tool.render(report))
+        self.assertNotIn("**Only ", tool.render(tool.evaluate(self.folder, RULES, AS_OF)))
+        with self.assertRaisesRegex(tool.CannotTest, "unknown rule 'badges'"):
+            tool.evaluate(self.folder, RULES, AS_OF, ["leaver-badges", "badges"])
 
     def test_command_reports_unreadable_input(self) -> None:
         for args in ([str(self.folder / "missing")], [str(self.folder), "--as-of", "yesterday"], [str(self.folder)]):

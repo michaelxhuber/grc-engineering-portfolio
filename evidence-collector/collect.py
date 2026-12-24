@@ -14,6 +14,7 @@ Hostnames, IP addresses and secrets are never written: hosts are looked up at ru
 """
 import argparse
 import datetime as dt
+import difflib
 import fnmatch
 import grp
 import json
@@ -21,19 +22,57 @@ import math
 import os
 import re
 import shlex
-import shutil
 import ssl
 import socket
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
 import evidence_records
 import known_exploited
 import old_tls
+from evidence_records import write_whole
 
 HERE = Path(__file__).resolve().parent
-ENV = os.environ.get
+SETTINGS = set()  # the name of every setting, to find misspelled ones
+
+
+def ENV(name, default):
+    SETTINGS.add(name)
+    return os.environ.get(name, default)
+
+
+def number(name, default, kind=float):
+    """A setting that is a number. Anything else stops the run, because a guess could turn a failed check into a passed one."""
+    text = ENV(name, default)
+    try:
+        value = kind(text)
+        if not 0 <= value < math.inf:
+            raise ValueError("no usable limit")
+    except (ValueError, OverflowError):
+        raise SystemExit(f"{name} must be a {'whole ' if kind is int else ''}number such as {default}, without a unit, not {text!r}") from None
+    return value
+
+
+def switch(name, default):
+    """A setting that is on (1) or off (0)."""
+    text = ENV(name, default)
+    if text not in ("0", "1"):
+        raise SystemExit(f"{name} must be 1 (on) or 0 (off), not {text!r}")
+    return text == "1"
+
+
+def misspelled_settings():
+    """One line for each variable that looks like a setting but isn't one, so that a typing mistake isn't silently ignored."""
+    lines = []
+    for name in sorted(set(os.environ) - SETTINGS):
+        meant = difflib.get_close_matches(name, SETTINGS, 1, 0.85) if name.startswith("ISMS_") else []
+        if meant:
+            lines.append(f"{name} isn't a setting and is ignored. Did you mean {meant[0]}?")
+    return lines
+
+
 OUT = Path(ENV("ISMS_OUT", str(HERE)))
 # Authoritative state (history, register, caches). Keep it outside a synced folder:
 # a sync client with an old copy can overwrite files in OUT, but OUT is rewritten every run.
@@ -52,74 +91,74 @@ OWNER_MERGE = ENV("ISMS_CHANGE_OWNER_MERGE", "")
 ACCESS_REPO = ENV("ISMS_ACCESS_REPO", "")      # GitHub owner/name checked by A.8.4 (defaults to ISMS_CHANGE_REPO)
 ACCESS_CHECKS = {c.strip() for c in ENV("ISMS_ACCESS_REQUIRED_CHECKS", "").split(",") if c.strip()}  # checks main must require
 ACCESS_STAMP = ENV("ISMS_ACCESS_STAMP", "")    # JSON stamp of the owner's access review (access_review.py)
-ACCESS_STAMP_MAX_DAYS = float(ENV("ISMS_ACCESS_STAMP_MAX_DAYS", "92"))
+ACCESS_STAMP_MAX_DAYS = number("ISMS_ACCESS_STAMP_MAX_DAYS", "92")
 CONFIG_REPO = ENV("ISMS_CONFIG_REPO", "")       # GitHub owner/name of the server configuration repository
 BRIDGE_LOG = Path(ENV("ISMS_BRIDGE_LOG", str(Path.home() / ".sync-bridge.log")))
 BRIDGE_UNIT = ENV("ISMS_BRIDGE_UNIT", "sync-bridge.service")
 SYNC_METRICS = ENV("ISMS_SYNC_METRICS", "")  # Prometheus textfile for sync client metrics (A.8.15, A.8.16)
 SYNC_METRIC_PREFIX = ENV("ISMS_SYNC_METRIC_PREFIX", "sync_client_")  # metric name prefix in the textfile
 SYNC_UNIT = ENV("ISMS_SYNC_UNIT", "")        # systemd service unit of the Sync client (optional cross-check)
-SYNC_METRICS_MAX_MINUTES = float(ENV("ISMS_SYNC_METRICS_MAX_MINUTES", "10"))
-SYNC_MAX_STALE_MINUTES = float(ENV("ISMS_SYNC_MAX_STALE_MINUTES", "15"))
+SYNC_METRICS_MAX_MINUTES = number("ISMS_SYNC_METRICS_MAX_MINUTES", "10")
+SYNC_MAX_STALE_MINUTES = number("ISMS_SYNC_MAX_STALE_MINUTES", "15")
 JOURNAL_UNIT = ENV("ISMS_JOURNAL_UNIT", "systemd-journald.service")
 BACKUP_DIR = ENV("ISMS_BACKUP_DIR", "")      # directory containing encrypted backup archives (A.8.13)
 BACKUP_GLOB = ENV("ISMS_BACKUP_GLOB", "*.age")
-BACKUP_MAX_HOURS = float(ENV("ISMS_BACKUP_MAX_HOURS", "36"))
-BACKUP_MIN_BYTES = int(ENV("ISMS_BACKUP_MIN_BYTES", "1048576"))
+BACKUP_MAX_HOURS = number("ISMS_BACKUP_MAX_HOURS", "36")
+BACKUP_MIN_BYTES = number("ISMS_BACKUP_MIN_BYTES", "1048576", int)
 BACKUP_UNIT = ENV("ISMS_BACKUP_UNIT", "")    # optional systemd backup service unit (A.8.13)
 BACKUP_TIMER = ENV("ISMS_BACKUP_TIMER", "")  # optional systemd backup timer unit (A.8.13)
 BACKUP_STAMP = ENV("ISMS_BACKUP_STAMP", "")  # optional JSON status stamp written on backup success (A.8.13)
 RESTORE_STAMP = ENV("ISMS_RESTORE_STAMP", "")  # optional JSON stamp of restore_drill.py (A.8.13)
-RESTORE_STAMP_MAX_DAYS = float(ENV("ISMS_RESTORE_STAMP_MAX_DAYS", "92"))
-RESTORE_TARGET_MINUTES = float(ENV("ISMS_RESTORE_TARGET_MINUTES", "0"))  # longest acceptable time to restore the data (A.5.30)
+RESTORE_STAMP_MAX_DAYS = number("ISMS_RESTORE_STAMP_MAX_DAYS", "92")
+RESTORE_TARGET_MINUTES = number("ISMS_RESTORE_TARGET_MINUTES", "0")  # longest acceptable time to restore the data (A.5.30)
 DLP_REPOS = ENV("ISMS_DLP_REPOS", "")        # comma-separated owner/repo:workflow[:job] entries for CI secret scans (A.8.12)
-DLP_MAX_HOURS = float(ENV("ISMS_DLP_MAX_HOURS", "36"))
-HISTORY = ENV("ISMS_HISTORY", "1") == "1"  # append one line per real run to history.log
-OSCAL = ENV("ISMS_OSCAL", "1") == "1"      # emit NIST OSCAL 1.2.2 Assessment Results JSON
-SBOM = ENV("ISMS_SBOM", "1") == "1"        # emit CycloneDX 1.6 JSON SBOM (sbom.cdx.json)
+DLP_MAX_HOURS = number("ISMS_DLP_MAX_HOURS", "36")
+HISTORY = switch("ISMS_HISTORY", "1")  # append one line per real run to history.log
+OSCAL = switch("ISMS_OSCAL", "1")      # emit NIST OSCAL 1.2.2 Assessment Results JSON
+SBOM = switch("ISMS_SBOM", "1")        # emit CycloneDX 1.6 JSON SBOM (sbom.cdx.json)
 REGISTER_TOPICS = ENV("ISMS_REGISTER_TOPICS", "[]")  # YAML value for the register's topics field
 UNIT_DIR = Path(ENV("ISMS_UNIT_DIR", "/etc/systemd/system"))  # locally installed systemd units
 LEAK_GATE = ENV("ISMS_LEAK_GATE", "")        # path to a leak-gate script that accepts --full <dir>
 SSHD_CONFIG = Path(ENV("ISMS_SSHD_CONFIG", "/etc/ssh/sshd_config"))
 SSHD_STAMP = ENV("ISMS_SSHD_STAMP", "")    # optional JSON stamp of `sshd -T`, written by a root timer (A.8.5)
-SSHD_STAMP_MAX_HOURS = float(ENV("ISMS_SSHD_STAMP_MAX_HOURS", "2"))
+SSHD_STAMP_MAX_HOURS = number("ISMS_SSHD_STAMP_MAX_HOURS", "2")
 PUBLIC_PORTS = {p.strip() for p in ENV("ISMS_PUBLIC_PORTS", "22").split(",") if p.strip()}  # TCP ports allowed to bind beyond the VPN
 UFW_CONF = Path(ENV("ISMS_UFW_CONF", "/etc/ufw/ufw.conf"))
 UFW_DEFAULT = Path(ENV("ISMS_UFW_DEFAULT", "/etc/default/ufw"))
 APT_CONF_DIR = Path(ENV("ISMS_APT_CONF_DIR", "/etc/apt/apt.conf.d"))
 APT_STAMP = Path(ENV("ISMS_APT_STAMP", "/var/lib/apt/periodic/unattended-upgrades-stamp"))
 REBOOT_FLAG = Path(ENV("ISMS_REBOOT_FLAG", "/var/run/reboot-required"))
-APT_RUN_MAX_HOURS = float(ENV("ISMS_APT_RUN_MAX_HOURS", "26"))  # a daily update run older than this fails A.8.8
+APT_RUN_MAX_HOURS = number("ISMS_APT_RUN_MAX_HOURS", "26")  # a daily update run older than this fails A.8.8
 # Members of these groups can become root without sudo or a password, for example through a container.
 ADMIN_GROUPS = {"root", "sudo", "admin", "wheel", "docker", "lxd", "incus-admin", "disk", "libvirt", "staff"}
 PROC_STATUS = Path("/proc/self/status")  # privileges of the collector process (A.8.2)
 ROOT_ACCESS_STAMP = ENV("ISMS_ROOT_ACCESS_STAMP", "")  # JSON stamp of root_access_review.py (A.8.2, A.8.18)
-ROOT_ACCESS_STAMP_MAX_HOURS = float(ENV("ISMS_ROOT_ACCESS_STAMP_MAX_HOURS", "26"))
+ROOT_ACCESS_STAMP_MAX_HOURS = number("ISMS_ROOT_ACCESS_STAMP_MAX_HOURS", "26")
 ROOT_ACCESS_PARTS = {"root_accounts": "accounts with user ID 0", "admin_group_members": "members of administrator groups",
                      "root_ssh_keys": "SSH keys of root", "root_jobs": "scheduled root jobs", "sudo_rights": "sudo rights"}
 SOFTWARE_STAMP = ENV("ISMS_SOFTWARE_STAMP", "")  # JSON stamp of software_review.py (A.8.19)
-SOFTWARE_STAMP_MAX_HOURS = float(ENV("ISMS_SOFTWARE_STAMP_MAX_HOURS", "26"))
+SOFTWARE_STAMP_MAX_HOURS = number("ISMS_SOFTWARE_STAMP_MAX_HOURS", "26")
 SOFTWARE_PARTS = {"requested_packages": "requested packages", "package_sources": "package sources, keys and settings",
                   "other_packages": "npm, pip, snap and Flatpak packages", "unowned_programs": "programs without a package"}
 MOUNTS = Path("/proc/self/mountinfo")
 MEMINFO = Path("/proc/meminfo")
 statvfs = os.statvfs
-CAPACITY_MAX_USED = float(ENV("ISMS_CAPACITY_MAX_USED_PERCENT", "85"))  # used space and used inodes (A.8.6)
-CAPACITY_MIN_MEMORY = float(ENV("ISMS_CAPACITY_MIN_MEMORY_PERCENT", "10"))  # memory that programs can still get
-CAPACITY_MIN_DAYS = float(ENV("ISMS_CAPACITY_MIN_DAYS", "30"))  # a disk that will be full sooner fails
+CAPACITY_MAX_USED = number("ISMS_CAPACITY_MAX_USED_PERCENT", "85")  # used space and used inodes (A.8.6)
+CAPACITY_MIN_MEMORY = number("ISMS_CAPACITY_MIN_MEMORY_PERCENT", "10")  # memory that programs can still get
+CAPACITY_MIN_DAYS = number("ISMS_CAPACITY_MIN_DAYS", "30")  # a disk that will be full sooner fails
 CAPACITY_HISTORY_DAYS = 30  # days of use that the forecast looks at
 CAPACITY_FORECAST_DAYS, CAPACITY_FORECAST_VALUES = 14, 7  # a shorter or thinner history gives no forecast
-RECORDS_KEEP_DAYS = float(ENV("ISMS_RECORDS_KEEP_DAYS", "1095"))  # retention of the stored registers (A.5.28, A.5.33)
-RECORDS_MAX_GAP_HOURS = float(ENV("ISMS_RECORDS_MAX_GAP_HOURS", "48"))
+RECORDS_KEEP_DAYS = number("ISMS_RECORDS_KEEP_DAYS", "1095")  # retention of the stored registers (A.5.28, A.5.33)
+RECORDS_MAX_GAP_HOURS = number("ISMS_RECORDS_MAX_GAP_HOURS", "48")
 RECORDS_GAP_DAYS = 30  # an older gap can't be repaired, so it doesn't fail the check for years
 KEV_URL = ENV("ISMS_KEV_URL", "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json")
-KEV_MAX_DAYS = float(ENV("ISMS_KEV_MAX_DAYS", "21"))  # age of the newest release of the catalogue (A.5.7)
+KEV_MAX_DAYS = number("ISMS_KEV_MAX_DAYS", "21")  # age of the newest release of the catalogue (A.5.7)
 OS_RELEASE = Path("/etc/os-release")
 KERNEL = os.uname().release
-OPEN_MAX_DAYS = float(ENV("ISMS_OPEN_MAX_DAYS", "14"))  # a check that hasn't passed for longer fails A.5.36
+OPEN_MAX_DAYS = number("ISMS_OPEN_MAX_DAYS", "14")  # a check that hasn't passed for longer fails A.5.36
 SAVE_STATE = True  # False with --check: collect and print, write no state file
-DPKG_VERIFY_HOURS = float(ENV("ISMS_DPKG_VERIFY_HOURS", "24"))  # rerun dpkg --verify at most this often
-NPM_GLOBAL = ENV("ISMS_NPM_GLOBAL", "1") == "1"   # also check globally installed npm packages against OSV
+DPKG_VERIFY_HOURS = number("ISMS_DPKG_VERIFY_HOURS", "24")  # rerun dpkg --verify at most this often
+NPM_GLOBAL = switch("ISMS_NPM_GLOBAL", "1")   # also check globally installed npm packages against OSV
 NPM_PREFIXES = tuple(p.strip() for p in ENV("ISMS_NPM_PREFIXES", "").split(",") if p.strip())  # extra global npm prefixes
 OSV_URL = ENV("ISMS_OSV_URL", "https://api.osv.dev/v1/querybatch")
 VULN_IGNORE = tuple(v.strip() for v in ENV("ISMS_VULN_IGNORE", "").split(",") if v.strip())  # accepted IDs or ID@YYYY-MM-DD
@@ -1531,8 +1570,7 @@ def security_backlog(security, last):
     new = [n for n in names if n not in survived]
     if SAVE_STATE:
         STATE.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps({n: first[n].isoformat(timespec="seconds") for n in names}, indent=2) + "\n",
-                        encoding="utf-8")
+        write_whole(path, json.dumps({n: first[n].isoformat(timespec="seconds") for n in names}, indent=2) + "\n")
     return new, survived, readable
 
 
@@ -1649,7 +1687,7 @@ def dpkg_verify_cached():
         raise RuntimeError("dpkg verification returned no usable evidence")
     if SAVE_STATE:
         STATE.mkdir(parents=True, exist_ok=True)
-        cache.write_text(json.dumps({"checked_at": NOW.isoformat(timespec="seconds"), "result": parsed}) + "\n")
+        write_whole(cache, json.dumps({"checked_at": NOW.isoformat(timespec="seconds"), "result": parsed}) + "\n")
     return parsed, NOW
 
 
@@ -1663,7 +1701,9 @@ def unowned_setid_files():
     found = result.stdout.splitlines()
     errors = result.stderr.splitlines()
     denied = [e for e in errors if re.fullmatch(r"find: .+: Permission denied", e)]
-    if len(denied) != len(errors) or result.returncode != (1 if denied else 0) or not found:
+    # Temporary files can disappear during the search. What no longer exists can't give anybody rights.
+    gone = [e for e in errors if re.fullmatch(r"find: .+: No such file or directory", e)]
+    if len(denied) + len(gone) != len(errors) or result.returncode != (1 if errors else 0) or not found:
         raise RuntimeError("incomplete SUID/SGID search")
     return found, [f for f in found if run(["dpkg", "-S", f]).returncode != 0], len(denied)
 
@@ -1751,10 +1791,8 @@ def capacity_history(used):
         history.setdefault(mount, {})[today] = value
     if SAVE_STATE:
         STATE.mkdir(parents=True, exist_ok=True)
-        new = path.with_name(path.name + ".new")
-        new.write_text(json.dumps({"used_bytes": {m: {d.isoformat(): v for d, v in sorted(days.items())}
-                                                  for m, days in sorted(history.items())}}, indent=1) + "\n", encoding="utf-8")
-        new.replace(path)
+        write_whole(path, json.dumps({"used_bytes": {m: {d.isoformat(): v for d, v in sorted(days.items())}
+                                                     for m, days in sorted(history.items())}}, indent=1) + "\n")
     return history
 
 
@@ -1993,13 +2031,29 @@ CONTROLS = [
 ]
 
 
+def reason(exc):
+    """Why a check couldn't collect its evidence. Text that could describe the system, such as a path, stays out."""
+    name = getattr(exc, "filename", None)
+    if isinstance(exc, FileNotFoundError) and isinstance(name, str) and "/" not in name:
+        return f", the program {name} isn't installed or not in PATH"
+    if isinstance(exc, subprocess.TimeoutExpired):
+        return f", {Path(exc.cmd[0]).name} took longer than {exc.timeout:g} seconds"
+    place = exc.__traceback__
+    while place and place.tb_next:
+        place = place.tb_next
+    # A message that stands word for word in the code of the collector holds no data of this system.
+    if place and Path(place.tb_frame.f_code.co_filename).parent == HERE and str(exc) and str(exc) in place.tb_frame.f_code.co_consts:
+        return f", {exc}"
+    return ""
+
+
 def collect():
     rows = []
     for cid, name, fn, window_h, template in CONTROLS:
         try:
             ok, detail, when = fn(rows) if fn is policy_compliance else fn()
         except Exception as exc:  # evidence that cannot be collected is a failure, not an omission
-            ok, detail, when = False, f"collection failed: {type(exc).__name__}", None
+            ok, detail, when = False, f"collection failed: {type(exc).__name__}{reason(exc)}", None
         if ok and in_future(when):
             ok, detail = False, detail + "; the evidence time is in the future"
         age = age_h(when)
@@ -2011,8 +2065,8 @@ def collect():
 
 
 
-HISTORY_LINES = int(ENV("ISMS_REGISTER_HISTORY", "12"))  # runs shown in the Markdown history
-TREND_DAYS = int(ENV("ISMS_TREND_DAYS", "7"))  # days shown in the Markdown trend grid
+HISTORY_LINES = number("ISMS_REGISTER_HISTORY", "12", int)  # runs shown in the Markdown history
+TREND_DAYS = number("ISMS_TREND_DAYS", "7", int)  # days shown in the Markdown trend grid
 TREND_CELL = {"pass": "🟩", "fail": "🟥", "mixed": "🟨", None: "⬜"}
 
 
@@ -2133,6 +2187,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.oscal and args.sbom:
         parser.error("--oscal and --sbom cannot be combined")
+    for line in misspelled_settings():
+        print(line, file=sys.stderr)
     global SAVE_STATE
     SAVE_STATE = not args.check
     reg = collect()
@@ -2164,7 +2220,7 @@ def main(argv=None):
         return 0
     OUT.mkdir(parents=True, exist_ok=True)
     STATE.mkdir(parents=True, exist_ok=True)
-    (STATE / "evidence-register.json").write_text(reg_text, encoding="utf-8")
+    write_whole(STATE / "evidence-register.json", reg_text)
     if OSCAL:
         import oscal
         oscal.write_assessment_results(STATE, reg, register_bytes=reg_text.encode("utf-8"))
@@ -2184,8 +2240,10 @@ def main(argv=None):
     evidence_records.store(STATE / "records", reg_text.encode("utf-8"), NOW)
     if HISTORY:  # before the Markdown page and the dashboard, so both include this run
         line = NOW.isoformat(timespec="seconds") + " " + " ".join(f"{r['control']}={r['status']}" for r in reg["controls"])
-        with open(STATE / "history.log", "a", encoding="utf-8") as fh:
-            fh.write(line + "\n")
+        with open(STATE / "history.log", "a+b") as fh:
+            if fh.tell() and (fh.seek(-1, os.SEEK_END), fh.read(1))[1] != b"\n":
+                line = "\n" + line  # an interrupted run left half a line, which must not swallow this one
+            fh.write(line.encode("utf-8") + b"\n")
     if STATE.resolve() != OUT.resolve():  # publish copies of the authoritative files as views
         publish = ["evidence-register.json", "history.log"]
         if OSCAL:
@@ -2194,8 +2252,8 @@ def main(argv=None):
             publish.append("sbom.cdx.json")
         for name in publish:
             if (STATE / name).exists():
-                shutil.copyfile(STATE / name, OUT / name)
-    (OUT / "Evidence register.md").write_text(markdown(reg), encoding="utf-8")
+                write_whole(OUT / name, (STATE / name).read_bytes())
+    write_whole(OUT / "Evidence register.md", markdown(reg))
     import dashboard
     dashboard.build(OUT)
     print(f"Wrote {len(reg['controls'])} checks: " + ", ".join(f"{r['control']} {r['status']}" for r in reg["controls"]))

@@ -84,9 +84,35 @@ You get the [example report](reports/example.md). It has at least one finding fo
 
 | Exit code | Meaning |
 |---|---|
-| `0` | Every rule passed |
+| `0` | Every rule passed or has only accepted findings |
 | `1` | At least one rule has a finding |
 | `2` | At least one rule couldn't be tested. The report shows the findings of the others |
+
+If you have only some of the lists, name the rules that you can test, for example `--rule leaver-devices --rule leaver-badges`. The report then says which rules it left out.
+
+## Accept a finding for a limited time
+
+Not every finding needs a fix now. A laptop in repair can't report to the device management. To accept such a finding, add an `exceptions.json` to the folder with the lists:
+
+```json
+[
+  {
+    "evidence_id": "A.7.9.portable-devices",
+    "entry": "LT-103",
+    "reason": "The device is with the repair service and comes back on 11 December",
+    "approved_by": "CISO",
+    "until": "2026-12-18"
+  }
+]
+```
+
+- The report still shows the finding, with the reason, the approver and the end date.
+- After `until`, the finding is open again. The date can be at most 365 days away, so somebody has to decide again.
+- An exception covers one finding of one entry in one rule. If the entry has several, add `problem` with a part of the text of the accepted one.
+- The report names exceptions that have expired or that no finding matches any more.
+- An exception without a reason, approver or date stops the whole run.
+
+The tool can't tell whether the approver really agreed. Keep the decision where your risk process records it.
 
 ## Use your own lists
 
@@ -105,6 +131,8 @@ Put the CSV files and a `manifest.json` in one folder outside this repository. T
 
 For the other lists, use the columns that the rule names in `rules.json`. The [example folder](fixtures/example) has a file for each.
 
+Save the files as UTF-8 with commas or semicolons. In Excel, that is "CSV UTF-8". Excel can change dates and remove leading zeros of IDs, so export without opening the file there if you can.
+
 Dates look like `2026-12-01`, and times like `2026-12-01T08:30Z` in UTC. The tool ignores other columns. For each list, the manifest needs the export date and the number of rows. Take that number from the system that made the export, not from the file. Otherwise the tool can't notice that rows are missing. A log also needs the first day that it covers, as `from`.
 
 The report shows IDs of people, accounts, devices and badges. Keep a report on real data confidential.
@@ -115,8 +143,10 @@ A rule ends with an error, and never with a pass, if one of its lists:
 
 - is missing, empty, unreadable or has a different number of rows than the manifest says
 - is older than 7 days, or has a date in the future
-- has an unknown status, a wrong date, a duplicate ID, or an ID with a space at the beginning or end
+- has an unknown status, a date in another format such as `14.11.2026`, a duplicate ID, or an ID with a space at the beginning or end
 - names a role that isn't in the list of roles, because a misspelled role would never match
+
+The message names the list, the entry and the value, so you can correct the export.
 
 The people list and other lists of expected entries can't be older than the list they are compared with. If nobody left, the leaver rules say "not tested".
 
