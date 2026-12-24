@@ -30,7 +30,7 @@ EMAIL, PHONE, IBAN, CARD = "email address", "phone number", "IBAN", "payment car
 SPACE = r"[^\S\n]"  # any space, also a non-breaking one, but not a line break
 PATTERNS = {
     # Starts at the @. A pattern for the part before it would take minutes on a very long line.
-    EMAIL: re.compile(r"(?<=[\w%+-])@(?:[\w-]+\.)+[^\W\d_](?:[\w-]*\w)?"),
+    EMAIL: re.compile(r"(?<=[\w.!#$%&'*+/=?^`{|}~\"-])@(?:[\w-]+\.)+[^\W\d_](?:[\w-]*\w)?"),
     PHONE: re.compile(rf"(?<![\w.+])(?:\+|(?<!\d{SPACE})00)[1-9]\d{{0,2}}(?:(?:{SPACE}|[()/.-])*\d){{7,14}}(?![\w])"
                       rf"|(?i:\b(?:tel|telefon|phone|telephone|mobile?|handy|fax)\b[\W_]{{0,8}})"
                       rf"\(?0(?:(?:{SPACE}|[()/.-])*\d){{6,14}}(?!\w)"),
@@ -38,7 +38,11 @@ PATTERNS = {
     IBAN: re.compile(rf"(?<![^\W_])(?=([A-Za-z]{{2}}\d{{2}}(?:(?:{SPACE}|-)?[A-Za-z0-9]){{11,30}}))"),
     CARD: re.compile(rf"(?<![\w.])(?=(\d(?:(?:{SPACE}|-)?\d){{12,18}}))"),
 }
-MAILBOX = re.compile(r"[\w.%+'-]")  # a character of the part before the @
+# The part before the @ may hold all of these characters (RFC 5322), but most of them usually stand around an address,
+# as in "to=name@domain". They count as a part of it only if one of them is right before the @.
+MAILBOX = re.compile(r"[\w.%+'-]")
+MAILBOX_RARE = re.compile(r"[\w.!#$%&'*+/=?^`{|}~-]")
+MAILBOX_QUOTED = re.compile(r'"(?:[^"\\\n]|\\.){1,64}"$')  # up to 64 characters, each with a backslash at most
 # RFC 2606 and RFC 6761 reserve these names, so nobody can own a mailbox there.
 RESERVED = re.compile(r"[.@](?:example\.(?:com|net|org)|example|test|invalid|localhost)$", re.I)
 # Visa, Mastercard, American Express and Discover, by their first digits and length.
@@ -77,6 +81,20 @@ def card(text: str) -> str | None:
     return None
 
 
+def email(text: str, at: int, end: int) -> str | None:
+    """Return the email address with its @ at this position."""
+    if RESERVED.search(text[at:end]):
+        return None
+    if text[at - 1] == '"':
+        quoted = MAILBOX_QUOTED.search(text[max(at - 130, 0):at])
+        return (quoted[0] + text[at:end]).lower() if quoted and re.search(r"\w", quoted[0]) else None
+    start = at
+    allowed = MAILBOX if re.match(r"[\w%+-]", text[at - 1]) else MAILBOX_RARE
+    while start and allowed.match(text[start - 1]):
+        start -= 1
+    return text[start:end].lower() if re.search(r"\w", text[start:at]) else None
+
+
 def find(text: str) -> list[tuple[int, str, str]]:
     """Return line number, kind and value of everything that looks like personal data."""
     found = []
@@ -86,10 +104,7 @@ def find(text: str) -> list[tuple[int, str, str]]:
             line, last = line + text.count("\n", last, match.start()), match.start()
             value: str | None = match[0]
             if kind == EMAIL:
-                start = match.start()
-                while start and MAILBOX.match(text[start - 1]):
-                    start -= 1
-                value = None if RESERVED.search(match[0]) else text[start:match.end()].lower()
+                value = email(text, match.start(), match.end())
             elif kind == PHONE:
                 value = re.sub(r"[^\d+]", "", match[0])
             elif kind == IBAN:
@@ -119,6 +134,16 @@ def spend(budget: list[int], size: int) -> None:
     budget[0] -= size
     if budget[0] < 0:
         raise ValueError("too large")
+
+
+def read(path: Path) -> bytes:
+    """Read a file up to the size limit. Git stores only the target of a link, and the file behind it has its own name."""
+    if path.is_symlink():
+        return os.fsencode(os.readlink(path))
+    with path.open("rb") as handle:
+        data = handle.read(MAX_BYTES + 1)
+    spend([MAX_BYTES], len(data))
+    return data
 
 
 def texts(data: bytes, budget: list[int] | None = None) -> list[str]:
@@ -180,9 +205,7 @@ def problems(root: Path = ROOT) -> tuple[list[str], int]:
     for name in names:
         path = root / name
         try:
-            # Git stores only the target of a link. The file behind it is read under its own name.
-            data = os.fsencode(os.readlink(path)) if path.is_symlink() else path.read_bytes()
-            parts = [name, *texts(data)]
+            parts = [name, *texts(read(path))]
         except (OSError, EOFError, ValueError, RuntimeError, NotImplementedError, zipfile.BadZipFile, zlib.error) as exc:
             result.append(f"{shown(name)}: can't be read as text ({type(exc).__name__}), so it wasn't checked")
             continue
