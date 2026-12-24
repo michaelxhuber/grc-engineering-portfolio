@@ -42,7 +42,12 @@ class DependabotTests(unittest.TestCase):
         self.assertEqual([f"{DEPENDABOT} is missing"], self.problems(None))
         for name, missing in (("requirements.txt", "pip in /"), ("tools/deep/requirements-dev.txt", "pip in /tools/deep"),
                               ("other/package.json", "npm in /other"), ("other/x.tf", "terraform in /other"),
-                              ("other/pyproject.toml", "pip in /other"), (".hidden/requirements.txt", "pip in /.hidden"),
+                              ("other/pyproject.toml", "pip in /other"), ("other/setup.cfg", "pip in /other"),
+                              ("other/requirements.in", "pip in /other"), ("other/uv.lock", "uv in /other"),
+                              ("other/Dockerfile", "docker in /other"), ("other/go.mod", "gomod in /other"),
+                              ("other/Cargo.toml", "cargo in /other"), ("other/Gemfile", "bundler in /other"),
+                              (".gitmodules", "gitsubmodule in /"), (".pre-commit-config.yaml", "pre-commit in /"),
+                              (".hidden/requirements.txt", "pip in /.hidden"),
                               (".github/actions/x/action.yml", "github-actions in /.github/actions/x")):
             with self.subTest(name=name):
                 self.assertEqual([f"{DEPENDABOT}: {missing} is missing"], self.problems(SETTINGS, name))

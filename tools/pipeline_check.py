@@ -42,11 +42,18 @@ OTHER_INSTALLERS = (r"\b(?:npm (?!ci --ignore-scripts(?:\n|$)|ci before |audit )
                     r"|brew install|apt(?:-get)? (?:-\S+ )*install|docker (?:run|pull)|git clone|gh release download)(?!\S)")
 
 DEPENDABOT = ".github/dependabot.yml"
-# Which files show that a folder has dependencies of a type.
+# Which files show that a folder has dependencies of a type. The types from "uv" on aren't in use yet.
 MANIFESTS = {
-    "pip": ("*requirements*.txt", "*pyproject.toml", "*Pipfile", "*setup.py"),
+    "pip": ("*requirements*.txt", "*requirements*.in", "*pyproject.toml", "*setup.cfg", "*setup.py", "*Pipfile"),
     "npm": ("*package.json",),
     "terraform": ("*.tf", "*.terraform.lock.hcl"),
+    "uv": ("*uv.lock",),
+    "docker": ("*Dockerfile*",),
+    "gomod": ("*go.mod",),
+    "cargo": ("*Cargo.toml",),
+    "bundler": ("*Gemfile",),
+    "gitsubmodule": ("*.gitmodules",),
+    "pre-commit": ("*.pre-commit-config.yaml",),
 }
 UPDATE_ENTRY = re.compile(
     r"  - package-ecosystem: (?P<type>[a-z-]+)\n"
