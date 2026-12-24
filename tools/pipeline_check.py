@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Check the build pipeline of this repository for a part of A.5.21 and A.8.25.
+"""Check the build pipeline of this repository for a part of A.5.21, A.8.25 and A.8.28.
 
 A.5.21: actions, tools and dependencies have a fixed version, and CI audits the dependencies for known advisories.
 A.8.25: every test suite runs in CI for each change to main, and the QA gate passes only after every job succeeded.
+A.8.28: CI searches all Python code for security mistakes, and nobody can switch a finding off without a reason.
 
 The script reads workflow files and shell scripts, not GitHub's settings or past runs. It doesn't follow what Python
 scripts download. It looks for mistakes and known shortcuts, and can't recognize every deliberate trick. Anything it
@@ -38,6 +39,13 @@ GATE_COMMAND = f"""jq -e --argjson req "$REQUIRED_JOBS" '{GATE_RULE}' <<< "$RESU
 # Installers that take the newest version unless told otherwise. The pipeline uses none of them.
 OTHER_INSTALLERS = (r"\b(?:npm (?!ci --ignore-scripts(?:\n|$)|ci before |audit )\S+|npx|yarn|pnpm|bunx?|pipx|uvx|conda install|uv (?:pip|tool|run)|go install|cargo install|gem install"
                     r"|brew install|apt(?:-get)? (?:-\S+ )*install|docker (?:run|pull)|git clone|gh release download)(?!\S)")
+
+
+RUFF_RULES = ["[lint]", 'select = ["E9", "F", "B", "S"]', 'ignore = ["S603", "S607"]',
+              "[lint.per-file-ignores]", '"**/test_*.py" = ["S101"]']
+LINT = "scripts/lint.sh"
+# ruff leaves these folders out unless the command names them.
+UNSEARCHED = {"build", "buck-out", "dist", "node_modules", "site-packages", "venv", "_build", "__pypackages__"}
 
 
 def tracked(root: Path, *patterns: str) -> list[str]:
@@ -196,6 +204,12 @@ def required_tests(root: Path = ROOT) -> list[str]:
         for name in (CHECKS, VERIFY_ALL):
             missing = find((root / name).read_text(encoding="utf-8"), folders)
             problems += [f"{name}: {label} tests in {folder} don't run" for folder in sorted(missing)]
+    return problems + workflow_problems(text)
+
+
+def workflow_problems(text: str) -> list[str]:
+    """Ways in which a job in CI can be left out or fail without anybody noticing."""
+    problems = []
     # A path or branch filter would silently leave out pull requests.
     triggers = text.partition("\non:\n")[2].partition("\npermissions:")[0]
     if [line.split("#", 1)[0].rstrip() for line in triggers.splitlines() if line.strip()] != TRIGGERS:
@@ -239,6 +253,53 @@ def gate_problems(text: str) -> list[str]:
     return problems
 
 
+def suppressed_findings(name: str, text: str) -> list[str]:
+    """Comments that switch off a security rule without naming it and giving a reason."""
+    problems = []
+    for number, line in enumerate(text.splitlines(), 1):
+        if re.search(r"#\s*(?:ruff|flake8)\s*:", line, flags=re.I):
+            problems.append(f"{name}:{number}: switches rules off for more than one line")
+        for comment in re.findall(r"#\s*noqa\b(.*)", line, flags=re.I):
+            codes = re.match(r":\s*([A-Z]+\d+(?:[,\s]+[A-Z]+\d+)*)(.*)", comment)
+            if not codes:
+                problems.append(f"{name}:{number}: switches every rule off")
+            elif re.search(r"\bS\d", codes[1]) and not re.match(r" - \w.{9,}", codes[2]):
+                problems.append(f"{name}:{number}: accepts a security finding without a reason")
+    return problems
+
+
+def secure_coding(root: Path = ROOT) -> list[str]:
+    """A.8.28: CI searches every Python file for security mistakes and fails if it finds one."""
+    if not (root / CHECKS).is_file():
+        return [f"{CHECKS} is missing"]
+    text = (root / CHECKS).read_text(encoding="utf-8")
+    problems = workflow_problems(text)
+    if not re.search(r"^        run: scripts/lint\.sh$", text, flags=re.M):
+        problems.append(f"{CHECKS}: no step runs {LINT}")
+    lint = commands((root / LINT).read_text(encoding="utf-8")).splitlines()
+    if "ruff check . .agents/skills" not in lint or "set -euo pipefail" not in lint:
+        problems.append(f"{LINT}: it doesn't stop after a finding in the Python code")
+    if any(re.search(r"\bset \+|\bexit 0\b|\btrap\b", line) for line in lint):
+        problems.append(f"{LINT}: a command can hide a finding")
+    rules = [line for line in commands((root / "ruff.toml").read_text(encoding="utf-8")).splitlines() if line.strip()]
+    if rules != RUFF_RULES:
+        problems.append("ruff.toml: the rules differ from the expected ones")
+    others = tracked(root, "*pyproject.toml", "*ruff.toml")
+    if others != ["ruff.toml"]:
+        problems.append(f"more than one place for the rules: {', '.join(others)}")
+    files = tracked(root, "*.py")
+    if not files:
+        problems.append("no Python code found")
+    ignored = subprocess.run(["git", "ls-files", "-z", "-ci", "--exclude-standard", "--", "*.py"],
+                             cwd=root, check=True, capture_output=True, text=True).stdout.split("\0")
+    for name in files:
+        folders = Path(name.removeprefix(".agents/skills/")).parts[:-1]
+        if name in ignored or any(folder.startswith(".") or folder in UNSEARCHED for folder in folders):
+            problems.append(f"{name}: ruff doesn't search this file")
+        problems += suppressed_findings(name, (root / name).read_text(encoding="utf-8"))
+    return problems
+
+
 def run(check: Callable[[Path], list[str]], root: Path) -> list[str]:
     try:
         return check(root)
@@ -249,7 +310,8 @@ def run(check: Callable[[Path], list[str]], root: Path) -> list[str]:
 def main(root: Path = ROOT) -> int:
     failed = False
     for control, title, check in (("A.5.21", "pinned and audited components", pinned_supply_chain),
-                                  ("A.8.25", "required tests", required_tests)):
+                                  ("A.8.25", "required tests", required_tests),
+                                  ("A.8.28", "search for security mistakes", secure_coding)):
         problems = run(check, root)
         failed = failed or bool(problems)
         print(f"{'FAIL' if problems else 'PASS'} {control} {title}")

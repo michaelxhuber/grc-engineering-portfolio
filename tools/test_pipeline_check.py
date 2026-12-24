@@ -23,6 +23,9 @@ class RepositoryTests(unittest.TestCase):
     def test_every_change_runs_the_required_tests(self):
         self.assertEqual([], pc.required_tests())
 
+    def test_security_rules_apply_to_all_python_code(self):
+        self.assertEqual([], pc.secure_coding())
+
 
 class WeakenedPipelineTests(unittest.TestCase):
     """Work on a copy of the files that the check reads."""
@@ -33,7 +36,7 @@ class WeakenedPipelineTests(unittest.TestCase):
         self.root = Path(folder.name)
         subprocess.run(["git", "init", "-q", str(self.root)], check=True)
         for name in pc.tracked(pc.ROOT, ".github/*", "*.sh", "*Makefile", "*requirements*.txt", "*package-lock.json",
-                               "test_*.py", "**/test_*.py", "*_test.rego"):
+                               "*.py", "*_test.rego", "ruff.toml"):
             (self.root / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(pc.ROOT / name, self.root / name)
 
@@ -51,6 +54,7 @@ class WeakenedPipelineTests(unittest.TestCase):
     def test_the_copy_passes_before_it_is_weakened(self):
         self.assertEqual([], pc.pinned_supply_chain(self.root))
         self.assertEqual([], pc.required_tests(self.root))
+        self.assertEqual([], pc.secure_coding(self.root))
 
     def test_a_weaker_supply_chain_fails(self):
         cases = [
@@ -128,6 +132,69 @@ class WeakenedPipelineTests(unittest.TestCase):
             with self.subTest(file=name, new=new):
                 self.assert_found(pc.required_tests, name, old, new, problem)
 
+    def test_a_weaker_search_for_security_mistakes_fails(self):
+        step, search, code = "        run: scripts/lint.sh", "ruff check . .agents/skills", "tools/check_frozen.py"
+        off = "# " + "noqa"  # not in one piece, or this file would switch rules off itself
+        cases = [
+            (pc.CHECKS, step, "        run: echo scripts/lint.sh", "no step runs"),
+            (pc.CHECKS, step, step + " || true", "ignore a failure"),
+            (pc.CHECKS, step, "        if: false\n" + step, "skip a job or a step"),
+            (pc.CHECKS, "'[\"repo-and-python\",", "'[", "require every job"),
+            (pc.LINT, search, "# " + search, "doesn't stop"),
+            (pc.LINT, search, search + " || true", "doesn't stop"),
+            (pc.LINT, search, search + " --exit-zero", "doesn't stop"),
+            (pc.LINT, search, "ruff check tools", "doesn't stop"),
+            (pc.LINT, "set -euo pipefail", "set -uo pipefail", "doesn't stop"),
+            (pc.LINT, search, "set +e\n" + search, "hide a finding"),
+            (pc.LINT, search, "exit 0\n" + search, "hide a finding"),
+            (pc.LINT, search, "trap 'exit 0' EXIT\n" + search, "hide a finding"),
+            ("ruff.toml", ', "S"]', "]", "rules differ"),
+            ("ruff.toml", '"S607"', '"S607", "S602"', "rules differ"),
+            ("ruff.toml", '= ["S101"]', '= ["S"]', "rules differ"),
+            ("ruff.toml", "[lint]", 'exclude = ["tools"]\n[lint]', "rules differ"),
+            (code, "import", f"import os  {off}\nimport", "every rule off"),
+            (code, "import", f"import os  {off}: some text\nimport", "every rule off"),
+            (code, "import", f"import os  {off.upper()}\nimport", "every rule off"),
+            (code, "import", f"import os  {off}: S108\nimport", "without a reason"),
+            (code, "import", f"import os  {off}: F401, S108 - ok\nimport", "without a reason"),
+            (code, "import", "# " + "ruff: noqa: S108\nimport", "more than one line"),
+            (code, "import", "# " + "flake8: noqa\nimport", "more than one line"),
+        ]
+        for name, old, new, problem in cases:
+            with self.subTest(file=name, new=new):
+                self.assert_found(pc.secure_coding, name, old, new, problem)
+
+    def test_a_reason_or_another_rule_is_accepted(self):
+        off = "x = 1  # " + "noqa"
+        self.assertEqual([], pc.suppressed_findings("a.py", f"{off}: S108 - never opened\n{off}: E402\n"))
+
+    def test_code_that_the_search_leaves_out_fails(self):
+        for name in (".hidden/a.py", "tools/build/a.py", ".agents/other/a.py", ".agents/skills/x/venv/a.py"):
+            with self.subTest(file=name):
+                path = self.root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("x = 1\n", encoding="utf-8")
+                self.assertEqual([f"{name}: ruff doesn't search this file"], pc.secure_coding(self.root))
+                path.unlink()
+        (self.root / ".gitignore").write_text("check_frozen.py\n", encoding="utf-8")
+        subprocess.run(["git", "add", "-f", "tools/check_frozen.py"], cwd=self.root, check=True)
+        self.assertEqual(["tools/check_frozen.py: ruff doesn't search this file"], pc.secure_coding(self.root))
+
+    def test_a_second_rule_file_or_no_code_fails(self):
+        for name in ("tools/ruff.toml", "pyproject.toml", "tools/.ruff.toml"):
+            with self.subTest(file=name):
+                (self.root / name).write_text("[lint]\n", encoding="utf-8")
+                self.assertTrue(any("more than one place" in line for line in pc.secure_coding(self.root)))
+                (self.root / name).unlink()
+        for name in pc.tracked(self.root, "*.py"):
+            (self.root / name).unlink()
+        self.assertIn("no Python code found", pc.secure_coding(self.root))
+        for name in ("ruff.toml", pc.LINT):
+            (self.root / name).unlink()
+            self.assertIn("couldn't finish", pc.run(pc.secure_coding, self.root)[0])
+        (self.root / pc.CHECKS).unlink()
+        self.assertEqual([f"{pc.CHECKS} is missing"], pc.secure_coding(self.root))
+
     def test_a_command_after_the_decision_fails(self):
         with (self.root / pc.CHECKS).open("a", encoding="utf-8") as file:
             file.write("          echo done\n")
@@ -168,7 +235,7 @@ class WeakenedPipelineTests(unittest.TestCase):
             self.assertEqual(1, pc.main(self.root))
             shutil.rmtree(self.root / ".github")
             self.assertEqual(1, pc.main(self.root))
-        self.assertEqual(3, output.getvalue().count("FAIL"))
+        self.assertEqual(4, output.getvalue().count("FAIL"))
 
 
 class SearchTests(unittest.TestCase):

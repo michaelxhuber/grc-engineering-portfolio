@@ -312,6 +312,16 @@
       "data_source": "repository"
     },
     {
+      "artefact_id": "ART-49EE9ABB",
+      "control_id": "A.8.28",
+      "operation": "Require CI to search all Python code for security mistakes, to fail at each finding, and to accept an exception only with a rule and a reason",
+      "implementation": "tools/pipeline_check.py:secure_coding",
+      "test": "tools/test_pipeline_check.py:test_a_weaker_search_for_security_mistakes_fails",
+      "evidence_id": "A.8.28.python-security-rules",
+      "coverage": "partial",
+      "data_source": "repository"
+    },
+    {
       "artefact_id": "ART-B243B62D",
       "control_id": "A.5.3",
       "operation": "Compare exported role assignments with a list of role pairs that one person must not hold together",
