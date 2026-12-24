@@ -86,6 +86,19 @@ class OverviewTests(unittest.TestCase):
         self.assertIn(tool.NO_EXPORTS, view["A.7.9"]["why"])
         self.assertTrue(view["A.8.17"]["needs_attention"] and view["A.7.9"]["needs_attention"])
 
+    def test_a_passed_server_check_counts_only_as_long_as_its_evidence(self) -> None:
+        for control in ("A.8.17", "A.8.32"):  # one hour and 30 days
+            self.assertFalse([why for why in self.view("register")[control]["why"] if "counted only until" in why])
+        next_day = tool.evaluate(self.register, None, None, AS_OF + tool.dt.timedelta(days=1), invented_register=True)
+        why = {row["control"]: "\n".join(row["why"]) for row in next_day["controls"]}
+        self.assertIn("the evidence of the server check of 2026-12-01 counted only until 2026-12-01", why["A.8.17"])
+        self.assertNotIn("counted only until", why["A.8.32"])
+        for change in ({"evidence_time": None}, {"evidence_time": "2026-12-01"}, {"freshness_window_hours": "24"}, {"freshness_window_hours": 1e300}):
+            with self.subTest(change), self.assertRaisesRegex(tool.CannotUse, "for the passed check of A.8.17"):
+                self.setUp()
+                self.row("A.8.17").update(change)
+                self.view("register")
+
     def test_every_problem_of_an_exported_list_is_named(self) -> None:
         self.assertIn("LT-103 still assigned", self.why("A.5.11", "exports"))
         row = next(row for row in self.exports["results"] if "A.5.11.leaver-devices" in row["evidence_ids"])

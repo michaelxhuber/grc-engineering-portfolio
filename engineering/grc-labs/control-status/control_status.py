@@ -66,6 +66,15 @@ def live_controls() -> list[str]:
     return [control for control, checks in recorded_checks(ROOT).items() if any(check["data_source"] == "live" for check in checks)]
 
 
+def evidence_end(row: dict) -> dt.date:
+    """The last day on which the evidence of a passed check is recent enough. The collector decides how long that is."""
+    try:
+        hours = dt.timedelta(hours=row["freshness_window_hours"])
+        return (parse_timestamp(row["evidence_time"]) + hours).astimezone(dt.timezone.utc).date()
+    except (KeyError, TypeError, ValueError, OverflowError) as error:
+        raise CannotUse(f"the register needs evidence_time and freshness_window_hours for the passed check of {row['control']}") from error
+
+
 def from_register(data: object, known: dict[str, dict], as_of: dt.date) -> dict[str, list[tuple[int, str]]]:
     """Failed, stale and missing results of the evidence collector."""
     rows = rows_of("the register", data, "controls", {"control": str, "status": str, "detail": str})
@@ -84,6 +93,8 @@ def from_register(data: object, known: dict[str, dict], as_of: dt.date) -> dict[
             found[control] = [(NOW, f"the server check of {day} failed: {row['detail']}")]
         elif row["status"] == "stale":
             found[control] = [(SOON, f"the server check of {day} is stale: {row['detail']}")]
+        elif (end := evidence_end(row)) < as_of:
+            found[control] = [(SOON, f"the evidence of the server check of {day} counted only until {end}")]
         if (as_of - day).days > 1:
             found.setdefault(control, []).append((SOON, f"the result of the server check is old, from {day}"))
     for control in live_controls():

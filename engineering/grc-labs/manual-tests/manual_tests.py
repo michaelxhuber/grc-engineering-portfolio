@@ -209,7 +209,7 @@ def finding_state(finding: dict, tests: dict[str, dict], complete: set[str], as_
     retest = tests.get(finding["retest"])
     if retest is None or finding["retest"] not in complete:
         return "incomplete", f"the retest {finding['retest']!r} is missing or incomplete"
-    if retest["control"] != test["control"] or past_date(retest["date"], as_of) < fixed:
+    if retest["control"] != test.get("control") or past_date(retest["date"], as_of) < fixed:
         return "incomplete", f"the retest {finding['retest']} is about another control or before the fix"
     if same_person(retest["tester"], finding["owner"]):
         return "incomplete", f"the owner of the fix did the retest {finding['retest']}"
