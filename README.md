@@ -27,6 +27,10 @@ https://github.com/user-attachments/assets/5e42c0b1-b679-4b7d-b7bb-26e5305e5b3b
 
 The video shows the v1.11.0 release and is edited from screen captures. The command output is real; the narration is synthesized with ElevenLabs. The [v1.11.0 release](https://github.com/michaelxhuber/grc-engineering-portfolio/releases/tag/v1.11.0) has the full-quality video and subtitles.
 
+## Run three checks in your browser
+
+On the [demo page](https://michaelxhuber.github.io/grc-engineering-portfolio/), you can disable the account of a leaver, remove the encryption of a storage bucket or let an AI agent ask for a deployment, and see how each check decides. You need no account and no installation. The page runs [the same code](engineering/browser-demo/README.md) as the command line, on invented data.
+
 ## How I review a control
 
 **Risk → Requirement → Implementation → Test → Evidence → Assessment → Limitation**

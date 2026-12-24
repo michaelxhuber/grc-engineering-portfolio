@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Three control checks for ISO/IEC 27001 that run in your browser on invented data.">
+<title>Run three control checks · Michael Huber</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="style.css">
+<script src="vendor/opa-wasm-browser.js" defer></script>
+<script src="app.js" type="module"></script>
+</head>
+<body>
+<main>
+<h1>Run three control checks</h1>
+<p>These checks come from my <a href="https://github.com/michaelxhuber/grc-engineering-portfolio">GRC Engineering Portfolio</a>. Change something and see whether the check notices. All data is invented. The checks run in your browser, and your choices stay there.</p>
+<noscript><p class="result" data-state="error"><strong>Not tested.</strong> The checks need JavaScript.</p></noscript>
+
+<section aria-labelledby="leavers">
+<h2 id="leavers">Leavers with active accounts</h2>
+<p class="ids">ISO/IEC 27001 A.6.5 and A.5.18</p>
+<p>HR knows who left. IT knows which accounts are active. The check compares the two lists as of 1 December 2026. An account must be disabled within one day after the person's last day.</p>
+<table>
+<thead><tr><th scope="col">Account</th><th scope="col">Owner's last day</th><th scope="col">Status</th></tr></thead>
+<tbody id="accounts"></tbody>
+</table>
+<p><button type="button" id="run-leavers">Run the check</button> <span class="note" id="size">Loads Python first, about 13 MB.</span></p>
+<div class="result" id="leavers-result" role="status" hidden></div>
+<p class="note">Try <code>acc-03</code>: disable it on 1 December, then on the last day. Only the second one is in time.</p>
+<p class="source"><a data-source="engineering/grc-labs/export-checks/README.md">Tool, rules and lists</a></p>
+</section>
+
+<section aria-labelledby="buckets">
+<h2 id="buckets">Buckets without encryption</h2>
+<p class="ids">ISO/IEC 27001 A.8.24</p>
+<p>A Terraform plan creates two S3 buckets. One holds the files, and the other holds the access logs and is easy to overlook. The rule rejects the plan if a bucket has no encryption settings.</p>
+<fieldset>
+<legend>Encryption settings in the plan</legend>
+<label><input type="checkbox" id="bucket-primary" checked> <span>Files (<code>primary</code>)</span></label>
+<label><input type="checkbox" id="bucket-log" checked> <span>Access logs (<code>log</code>)</span></label>
+</fieldset>
+<div class="result" id="buckets-result" role="status" hidden></div>
+<p class="note">Not proven: how AWS really stores the files. The rule reads the plan only.</p>
+<p class="source"><a data-source="engineering/compliance-pipeline/CASE-STUDY.md">Case study and rule</a></p>
+</section>
+
+<section aria-labelledby="agent">
+<h2 id="agent">An AI agent acts for a person</h2>
+<p class="ids">ISO/IEC 27001 A.8.2</p>
+<p>A release agent may read tickets and deploy releases. It must not do more than the person who asks. A deployment also needs an approval from somebody else.</p>
+<div class="fields">
+<label>Who asks <select id="person"><option value="employee-042">Security analyst</option><option value="employee-017">Release engineer</option></select></label>
+<label>What the agent should do <select id="tool"><option value="deploy_release">Deploy a release</option><option value="read_ticket">Read a ticket</option></select></label>
+<label>Approved by <select id="approval"><option value="yes">Change manager</option><option value="no">Nobody</option></select></label>
+</div>
+<div class="result" id="agent-result" role="status" hidden></div>
+<p class="note">Not proven: that a denied call never reaches the server. This page has only the rules. The full demo also runs the proxy, checks the signature of the approval and reads the log of the server.</p>
+<p class="source"><a data-source="engineering/mcp-policy-gate/CASE-STUDY.md">Case study and full demo</a></p>
+</section>
+</main>
+<footer>
+<p>A result shows that a check works on an example. It says nothing about a real control.</p>
+<p>Built from commit <a id="commit"></a>. GitHub hosts this page and <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection">logs the IP addresses of visitors</a>. The page sets no cookies and loads nothing from other sites. Python runs with <a href="https://pyodide.org">Pyodide</a> (MPL 2.0), the rules run with <a href="https://github.com/open-policy-agent/npm-opa-wasm">OPA Wasm</a> (Apache 2.0).</p>
+</footer>
+</body>
+</html>

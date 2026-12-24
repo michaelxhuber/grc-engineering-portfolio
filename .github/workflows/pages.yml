@@ -1,0 +1,81 @@
+name: Browser demo
+
+# Publishes engineering/browser-demo to GitHub Pages after each change to main.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  OPA_VERSION: "1.18.2"
+
+jobs:
+  build:
+    name: Build and test the browser demo
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pinned OPA (checksum-verified)
+        shell: bash
+        run: |
+          set -euo pipefail
+          dl=$(mktemp -d "$RUNNER_TEMP/opa.XXXXXX")
+          trap 'rm -rf "$dl"' EXIT
+          cd "$dl"
+          curl -L --fail --silent --show-error \
+            "https://github.com/open-policy-agent/opa/releases/download/v${OPA_VERSION}/opa_linux_amd64_static" -o opa
+          curl -L --fail --silent --show-error \
+            "https://github.com/open-policy-agent/opa/releases/download/v${OPA_VERSION}/opa_linux_amd64_static.sha256" -o opa.sha256
+          sed -i 's/opa_linux_amd64_static/opa/' opa.sha256
+          sha256sum --check opa.sha256
+          chmod +x opa
+          sudo mv opa /usr/local/bin/opa
+          opa version
+
+      - name: Install Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+
+      - name: Install the locked npm packages
+        working-directory: engineering/grc-labs/grc-policy-as-code
+        run: npm ci --ignore-scripts
+
+      - name: Build the page and compare its results with the command line
+        run: |
+          engineering/browser-demo/build.sh "$RUNNER_TEMP/site"
+          SITE="$RUNNER_TEMP/site" BROWSER_PATH=/usr/bin/google-chrome node --test engineering/browser-demo/tests/browser.test.mjs
+
+      - name: Store the page for the next job
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: ${{ runner.temp }}/site
+
+  deploy:
+    name: Publish the browser demo
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

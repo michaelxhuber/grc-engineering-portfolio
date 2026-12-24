@@ -127,6 +127,18 @@ else
   skipped+=("Policy lab Rego tests (opa unavailable)")
 fi
 
+if [[ -n "${BROWSER_PATH:-}" ]]; then
+  (
+    demo=$(mktemp -d "${TMPDIR:-/tmp}/browser-demo.XXXXXX")
+    trap 'rm -rf "$demo"' EXIT
+    engineering/browser-demo/build.sh "$demo/site"
+    SITE="$demo/site" node --test engineering/browser-demo/tests/browser.test.mjs
+  )
+  passed+=("Browser demo")
+else
+  skipped+=("Browser demo (BROWSER_PATH unset)")
+fi
+
 echo "==> 5/6 Static checks (Python, shell scripts, workflows)"
 if command -v ruff >/dev/null 2>&1 && command -v shellcheck >/dev/null 2>&1 && command -v actionlint >/dev/null 2>&1; then
   scripts/lint.sh

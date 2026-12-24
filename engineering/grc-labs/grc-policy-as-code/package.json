@@ -11,6 +11,8 @@
     "test:parity": "node scripts/check-agent-parity.mjs"
   },
   "dependencies": {
-    "@open-policy-agent/opa-wasm": "1.10.0"
+    "@open-policy-agent/opa-wasm": "1.10.0",
+    "playwright-core": "1.66.1",
+    "pyodide": "314.0.8"
   }
 }

@@ -19,7 +19,7 @@ The worst bug in a compliance tool is a check that passes although the control h
 | Static checks | Does the code contain typical mistakes, including security mistakes? | [`scripts/lint.sh`](scripts/lint.sh): ruff, ShellCheck and actionlint |
 | Unit tests | Does each check pass and fail when it should? | `test_*.py` and `*_test.rego` next to the code |
 | Negative tests | Does a broken Terraform plan, an empty file or a missing tool lead to a failure? | Conftest steps in [`checks.yml`](.github/workflows/checks.yml), [`test_fail_closed.py`](evidence-collector/test_fail_closed.py), [`test_evidence_gaps.py`](evidence-collector/test_evidence_gaps.py) |
-| End-to-end tests | Do the parts work together? | [MCP demo](engineering/mcp-policy-gate/README.md#run-the-demo), [GitLab gate](engineering/grc-labs/gitlab-ci-gate/README.md), [policy lab](engineering/grc-labs/grc-policy-as-code/README.md#run-the-foundation) |
+| End-to-end tests | Do the parts work together? | [MCP demo](engineering/mcp-policy-gate/README.md#run-the-demo), [GitLab gate](engineering/grc-labs/gitlab-ci-gate/README.md), [policy lab](engineering/grc-labs/grc-policy-as-code/README.md#run-the-foundation), [browser demo](engineering/browser-demo/tests/browser.test.mjs) |
 | Tests on a real system | Do the reviews that need root understand the tools of a current Ubuntu version? | [`try_reviews.py`](tools/try_reviews.py) |
 | Format tests | Does the output match the published standard? | NIST OSCAL 1.2.2 JSON Schema |
 | Document tests | Are links, counts, clause IDs and settings in the documents true? | [`tools/`](tools/) |
@@ -37,7 +37,7 @@ The functional tests use synthetic data and need no cloud account. CI downloads 
 | Collector tests on the oldest supported Python | Code that needs a newer Python than the documentation says |
 | Root reviews with the real tools of Ubuntu 26.04 | A new version of `apt`, `sudo`, `sshd` or `systemctl` that answers differently from the prepared examples in the unit tests |
 | OPA / Rego and Conftest fail-closed checks | Policies that let a broken configuration pass |
-| Terraform, Rego and Wasm parity | Terraform code that no longer validates, a browser policy that decides differently from OPA |
+| Terraform, Rego and Wasm parity | Terraform code that no longer validates, a browser policy or a [browser demo](engineering/browser-demo/README.md) that decides differently from the command line |
 | Python and npm dependency advisories | Known vulnerabilities in the resolved Python requirements and the policy lab lockfile, and a licence from the [approved list](tools/approved-licences.json) for every package |
 | Gitleaks 8.30.1 and byte-level privacy scan | Secrets and private data, also in old commits, and changes to frozen files |
 | QA gate | A missing, failed, cancelled or skipped job being mistaken for a successful review |
@@ -56,7 +56,7 @@ python3 -m venv .venv
 PATH="$PWD/.venv/bin:$PATH" ./scripts/verify-all.sh
 ```
 
-The runner lists any skips. To include the licence check, set `LICENCE_PYTHON` to the Python of its environment. To include schema checks, set `OSCAL_SCHEMA_PATH` to the NIST 1.2.2 assessment results schema, `MCP_OSCAL_PATH` to the [demo output](engineering/mcp-policy-gate/README.md#run-the-demo), `OSCAL_MODEL_SCHEMA_DIR` to the [component and profile schema directory](engineering/compliance-pipeline/oscal/README.md) and `CYCLONEDX_SCHEMA_DIR` to the CycloneDX 1.6.2 schema directory. CI separately runs the root reviews on a real system, the dependency audits, Terraform plan, Wasm comparison, minimum Python version and full-history secret scan.
+The runner lists any skips. To include the browser demo, run `npm ci --ignore-scripts` in the policy lab and set `BROWSER_PATH` to Chrome or Chromium. To include the licence check, set `LICENCE_PYTHON` to the Python of its environment. To include schema checks, set `OSCAL_SCHEMA_PATH` to the NIST 1.2.2 assessment results schema, `MCP_OSCAL_PATH` to the [demo output](engineering/mcp-policy-gate/README.md#run-the-demo), `OSCAL_MODEL_SCHEMA_DIR` to the [component and profile schema directory](engineering/compliance-pipeline/oscal/README.md) and `CYCLONEDX_SCHEMA_DIR` to the CycloneDX 1.6.2 schema directory. CI separately runs the root reviews on a real system, the dependency audits, Terraform plan, Wasm comparison, minimum Python version and full-history secret scan.
 
 To repeat the online dependency checks from a clean checkout, use a separate environment.
 

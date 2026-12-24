@@ -59,6 +59,15 @@ class QaGateTests(unittest.TestCase):
         self.assertIn("QA gate", names)
         self.assertEqual(len(names), len(set(names)), f"Duplicate workflow check names: {names}")
 
+    def test_workflows_use_the_same_tool_versions(self):
+        versions = {}
+        for path in sorted([*WORKFLOWS.glob("*.yml"), *WORKFLOWS.glob("*.yaml")]):
+            for name, version in re.findall(r'^\s*(\w+_VERSION|[\w-]+-version): "([^"]+)"$', path.read_text(encoding="utf-8"), flags=re.M):
+                if name != "python-version":  # one job tests the oldest supported Python on purpose
+                    versions.setdefault(name, set()).add(version)
+        self.assertIn("OPA_VERSION", versions)
+        self.assertEqual({}, {name: found for name, found in versions.items() if len(found) > 1})
+
     def test_documented_test_counts_are_true(self):
         for suite, document, phrase in COUNTS:
             with self.subTest(suite=suite):

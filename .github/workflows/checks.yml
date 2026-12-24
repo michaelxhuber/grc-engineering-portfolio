@@ -295,6 +295,11 @@ jobs:
           ./scripts/build-agent-wasm.sh
           node scripts/check-agent-parity.mjs
 
+      - name: Build the browser demo and compare its results with the command line
+        run: |
+          engineering/browser-demo/build.sh "$RUNNER_TEMP/site"
+          SITE="$RUNNER_TEMP/site" BROWSER_PATH=/usr/bin/google-chrome node --test engineering/browser-demo/tests/browser.test.mjs
+
   dependency-audit:
     name: Python and npm dependency advisories
     runs-on: ubuntu-24.04

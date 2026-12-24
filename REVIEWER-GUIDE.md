@@ -9,6 +9,8 @@ target_bucket = aws_s3_bucket.log.id
 
 S3 records requests to `primary` and writes the access logs to `log`. That's the bucket I'd inspect to find out how the files were encrypted. This [seven-stage review](README.md#how-i-review-a-control) starts with the proposed settings and works out what evidence I'd still need from AWS.
 
+To try the same encryption rule without installing anything, open the [demo page](https://michaelxhuber.github.io/grc-engineering-portfolio/).
+
 You can follow the links on GitHub or [clone the repository](README.md#verify-the-repository) and run the commands from its root. You'll need Conftest and Python 3 for the walkthrough. Both read saved files, so you can work offline.
 
 ## 1. Risk

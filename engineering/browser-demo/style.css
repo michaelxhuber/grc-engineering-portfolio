@@ -1,0 +1,45 @@
+/* Colours come from tokens.css, which build.sh writes from the design tokens of the assurance dashboard. */
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main, footer { max-width: 44rem; margin: 0 auto; padding: 2rem 1rem; }
+h1 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 .75rem; }
+h2 { font-size: 1.25rem; line-height: 1.3; margin: 0; }
+p { margin: .75rem 0; }
+a { color: var(--accent); }
+code { font: .92em ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
+section { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 1.25rem; margin: 1.5rem 0; }
+.ids, .note, .source, footer { color: var(--ink-2); font-size: .9rem; }
+.ids { margin: .125rem 0 .75rem; }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+th:last-child, td:last-child { width: 48%; padding-right: 0; }
+th, td { text-align: left; padding: .5rem .5rem .5rem 0; border-top: 1px solid var(--line); vertical-align: middle; }
+thead th { border-top: 0; color: var(--ink-2); font-size: .85rem; font-weight: 600; }
+tbody th { font-weight: 400; }
+select, button { font: inherit; font-weight: 400; min-height: 44px; border-radius: 8px; border: 1px solid var(--line-strong); }
+select { width: 100%; padding: 0 .5rem; background: var(--surface); color: var(--ink); }
+button { padding: 0 1rem; background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; cursor: pointer; }
+button:hover { background: var(--accent-hover); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+fieldset { border: 0; margin: 0; padding: 0; }
+legend { padding: 0; font-weight: 600; }
+fieldset label { display: flex; align-items: center; gap: .6rem; min-height: 44px; }
+input[type="checkbox"] { width: 1.35rem; height: 1.35rem; margin: 0; accent-color: var(--accent); }
+.fields { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
+.fields label { display: grid; gap: .25rem; font-weight: 600; align-content: end; }
+.result { margin: 1rem 0; padding: .75rem 1rem; border-radius: 8px; background: var(--surface-2); color: var(--ink); overflow-wrap: anywhere; }
+.result ul { margin: .5rem 0 0; padding-left: 1.1rem; }
+.result p { margin: .5rem 0 0; font-size: .9rem; }
+.result[data-state="pass"] { background: var(--ok-tint); }
+.result[data-state="fail"] { background: var(--bad-tint); }
+.result[data-state="wait"], .result[data-state="error"] { background: var(--warn-tint); }
+[data-state="pass"] > strong { color: var(--ok); }
+[data-state="fail"] > strong { color: var(--bad); }
+[data-state="wait"] > strong, [data-state="error"] > strong { color: var(--warn); }
+footer { padding-top: 0; }
+@media (max-width: 30rem) {
+  section { padding: 1rem; }
+  th:last-child, td:last-child { width: 55%; }
+  td, th { font-size: .9rem; }
+  select { padding: 0 .25rem; }
+}
+[hidden] { display: none; }
