@@ -27,7 +27,7 @@ The [offline TLS test](test_collect.py) holds the clock fixed and changes the ce
 
 ## 5. Evidence
 
-The collector also ran against a synthetic host. The [OSCAL observation](sample/oscal-assessment-results.json#L385-L431 "A.8.24 Use of cryptography automated check") in that sample records **60 days** of remaining certificate validity at 12:00 UTC on 15 January 2026. Its evidence window ends 24 hours later. The [linked finding](sample/oscal-assessment-results.json#L1192-L1238 "A.8.24 trust and expiry of served TLS certificates: pass") records `satisfied` for `A.8.24.tls-certificates`, the part of A.8.24 that this check covers. Host, certificate and dates are invented. The sample shows the format and the decision, not a real endpoint.
+The collector also ran against a synthetic host. The [OSCAL observation](sample/oscal-assessment-results.json#L385-L431 "A.8.24 Use of cryptography automated check") in that sample records **60 days** of remaining certificate validity at 12:00 UTC on 15 January 2026. Its evidence window ends 24 hours later. The [linked finding](sample/oscal-assessment-results.json#L1242-L1288 "A.8.24 trust and expiry of served TLS certificates: pass") records `satisfied` for `A.8.24.tls-certificates`, the part of A.8.24 that this check covers. Host, certificate and dates are invented. The sample shows the format and the decision, not a real endpoint.
 
 ## 6. Assessment
 
