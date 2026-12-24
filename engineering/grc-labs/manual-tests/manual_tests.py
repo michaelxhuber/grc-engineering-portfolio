@@ -260,19 +260,22 @@ def changed_records(old: dict, new: dict) -> list[dict]:
     if old["data"] != new["data"]:
         raise CannotRead("the older log has another kind of data")
     found = []
-    for kind, key in (("test", "tests"), ("finding", "findings")):
-        for name, before in old[key].items():
-            after = new[key].get(name)
+    for kind, key in (("test", "tests"), ("finding", "findings"), ("control", "not_applicable")):
+        rows = [{str(row.get("control")): row for row in log[key] if isinstance(row, dict)} if kind == "control" else log[key]
+                for log in (old, new)]
+        for name, before in rows[0].items():
+            after = rows[1].get(name)
             if after is None:
-                found.append({"kind": kind, "id": name, "change": "was deleted"})
+                found.append({"kind": kind, "id": name, "change": "applies again" if kind == "control" else "was deleted"})
                 continue
             for field in sorted(set(before) | set(after)):
                 one, other = before.get(field), after.get(field)
                 if json.dumps(one) != json.dumps(other) and not (kind == "finding" and field in ("fixed_on", "retest") and one is None):
                     found.append({"kind": kind, "id": name, "change": f"{field} was {json.dumps(one, ensure_ascii=False)} "
                                                                       f"and is now {json.dumps(other, ensure_ascii=False)}"})
-    excluded = [{row.get("control") for row in log["not_applicable"] if isinstance(row, dict)} for log in (old, new)]
-    return found + [{"kind": "control", "id": name, "change": "doesn't apply any more"} for name in sorted(map(str, excluded[1] - excluded[0]))]
+        if kind == "control":  # unlike a new test, this takes a control off the list
+            found += [{"kind": kind, "id": name, "change": "doesn't apply any more"} for name in sorted(set(rows[1]) - set(rows[0]))]
+    return found
 
 
 def looks_copied(tests: dict[str, dict]) -> list[dict]:
