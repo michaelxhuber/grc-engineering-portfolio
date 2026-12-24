@@ -2,6 +2,8 @@
 
 As of 2026-12-01. **Invented data.** The results show that the rules work, not that a real control does.
 
+32 of 32 rules ran on 37 lists.
+
 | Check | Result | Compared | Evidence IDs |
 |---|---|---|---|
 | Accounts of leavers are disabled within 1 day | Fail | 2 people | A.6.5.leaver-accounts, A.5.18.leaver-accounts |
@@ -16,7 +18,7 @@ As of 2026-12-01. **Invented data.** The results show that the rules work, not t
 | Security incidents are contained in time | Fail | 3 entries | A.5.26.response-time |
 | Closed incidents are reviewed within 14 days | Fail | 2 entries | A.5.27.incident-review |
 | Actions from incident reviews aren't overdue | Fail | 2 entries | A.5.27.incident-actions |
-| Everybody finished the security training in the last 365 days | Fail | 5 entries | A.6.3.training |
+| Everybody finished the security training in the last 365 days | Fail | 4 entries | A.6.3.training |
 | Remote access needs MFA and a managed device | Fail | 3 entries | A.6.7.remote-access |
 | Cameras and door sensors work and record | Fail | 3 entries | A.7.4.cameras-and-doors |
 | Temperature, water and smoke sensors work and had an alarm test | Fail | 3 entries | A.7.5.environment-sensors |
@@ -37,11 +39,58 @@ As of 2026-12-01. **Invented data.** The results show that the rules work, not t
 | Development, test and production share no accounts, networks or credentials | Fail | 6 entries | A.8.31.separate-environments |
 | The test data has no real contact details | Fail | 2 entries | A.8.33.test-data |
 
+## Lists
+
+| List | Exported on | Rows | Source | Exported by | SHA-256 |
+|---|---|---|---|---|---|
+| accounts | 2026-12-01 | 9 | Directory service | IT operations | `bd41b78b5231` |
+| allowed\_paths | 2026-12-01 | 2 | not named | not named | `f1819affa4a7` |
+| audit\_accounts | 2026-12-01 | 3 | not named | not named | `576960d9b160` |
+| badge\_log | 2026-12-01 | 6 | not named | not named | `74d3a3c7b1fd` |
+| badges | 2026-12-01 | 7 | not named | not named | `7b823274e628` |
+| connection\_tests | 2026-12-01 | 4 | not named | not named | `500eb521c1df` |
+| critical\_services | 2026-12-01 | 2 | not named | not named | `692fe880dfd3` |
+| devices | 2026-12-01 | 7 | Device register | IT operations | `25b2e05c2c7c` |
+| discovered | 2026-12-01 | 4 | not named | not named | `d8eb220dd4c6` |
+| disposals | 2026-12-01 | 2 | not named | not named | `a4f253f1292c` |
+| documents | 2026-12-01 | 4 | not named | not named | `ab00384f1e02` |
+| environment\_resources | 2026-12-01 | 7 | not named | not named | `a94b8fc9ca08` |
+| erasure\_certificates | 2026-12-01 | 2 | not named | not named | `c878cd393ed9` |
+| events | 2026-12-01 | 4 | not named | not named | `a6f2897df613` |
+| incident\_actions | 2026-12-01 | 3 | not named | not named | `99e535271ffe` |
+| incidents | 2026-12-01 | 3 | not named | not named | `d25d031d465c` |
+| inventory | 2026-12-01 | 5 | not named | not named | `ae31bcb40882` |
+| maintenance | 2026-12-01 | 3 | not named | not named | `60a47f728fd3` |
+| managed\_devices | 2026-12-01 | 4 | not named | not named | `ca610d8e09b6` |
+| masked\_customers | 2026-12-01 | 3 | not named | not named | `97aec2d08b3e` |
+| people | 2026-12-01 | 7 | HR system | HR | `43ad075a37e7` |
+| power\_supplies | 2026-12-01 | 2 | not named | not named | `4a43143a6eff` |
+| production\_customers | 2026-12-01 | 3 | not named | not named | `fba5496cc8b2` |
+| remote\_access | 2026-12-01 | 3 | not named | not named | `f7a9af1dc6d1` |
+| retention\_limits | 2026-12-01 | 2 | not named | not named | `6fafcb695bec` |
+| role\_assignments | 2026-12-01 | 5 | not named | not named | `5d2db227fe8a` |
+| role\_conflicts | 2026-12-01 | 2 | not named | not named | `7460afd27f00` |
+| roles | 2026-12-01 | 4 | not named | not named | `03058ceeb125` |
+| sensor\_plan | 2026-12-01 | 6 | not named | not named | `3908d21dfa37` |
+| sensors | 2026-12-01 | 5 | not named | not named | `c53f95573255` |
+| stored\_records | 2026-12-01 | 4 | not named | not named | `3664154a35fe` |
+| supplier\_changes | 2026-12-01 | 3 | not named | not named | `f8486e55a963` |
+| supported\_systems | 2026-12-01 | 2 | not named | not named | `f9ee0d321533` |
+| test\_customers | 2026-12-01 | 2 | not named | not named | `2e326ec5af33` |
+| training | 2026-12-01 | 3 | not named | not named | `5ca199f5446b` |
+| transfer\_services | 2026-12-01 | 3 | not named | not named | `0ae7eb546853` |
+| web\_filter\_tests | 2026-12-01 | 5 | not named | not named | `14d08c6c6763` |
+
+Every row of these lists was read. Nobody can tell from a list whether the source has more entries.
+3 people have no last day and count as employed. A leaver without a date stays unseen.
+
 ## Accounts of leavers are disabled within 1 day
 
 - `acc-03`: still active 18 days after the last day of P-03
 - `acc-04-admin`: disabled 10 days after the last day of P-04
 - `acc-99`: active, but its person isn't in the people list
+
+Limits: grace days 1, late within days 365.
 
 Not proven: Leavers that HR did not record, shared credentials, and systems without an export.
 
@@ -49,11 +98,15 @@ Not proven: Leavers that HR did not record, shared credentials, and systems with
 
 - `LT-103`: still assigned 18 days after the last day of P-03
 
+Limits: grace days 7, late within days 365.
+
 Not proven: That the device was physically returned, or that a device is missing from the register.
 
 ## Badges of leavers are blocked within 3 days
 
 - `B-04`: still active 32 days after the last day of P-04
+
+Limits: grace days 3, late within days 365.
 
 Not proven: Doors without a reader, mechanical keys, and whether a person needs access to an area.
 
@@ -94,17 +147,23 @@ Not proven: Transfers over other channels, agreements with recipients and verbal
 - `EV-3`: assessed_at came after 7 hours, and the limit is 4
 - `EV-4`: assessed_at is still empty after the limit of 24 hours
 
+Limits: limit hours high 4, limit hours normal 24.
+
 Not proven: That the decision was right, or that every event was reported.
 
 ## Security incidents are contained in time
 
 - `INC-2`: contained_at came after 102 hours, and the limit is 72
 
+Limits: limit hours high 24, limit hours medium 72, limit hours low 168.
+
 Not proven: That the response worked, or that all incidents were logged.
 
 ## Closed incidents are reviewed within 14 days
 
 - `INC-2`: reviewed_at is still empty after the limit of 336 hours
+
+Limits: limit hours high 336, limit hours medium 336, limit hours low 336.
 
 Not proven: That the review found the root cause.
 
@@ -119,6 +178,8 @@ Not proven: That a finished action solved the problem.
 - `P-02`: has no training from the last 365 days
 - `P-06`: is missing. The list people expects it
 - `P-07`: is missing. The list people expects it
+
+Limits: completed on within days 365.
 
 Not proven: That people learned something or act differently.
 
@@ -135,11 +196,15 @@ Not proven: How people work at home, who can see the screen, and remote access t
 - `DOOR-1`: is offline
 - `DOOR-1`: sent no data in the last day
 
+Limits: last data on within days 1.
+
 Not proven: That the coverage is right, or that anyone watches and responds.
 
 ## Temperature, water and smoke sensors work and had an alarm test
 
 - `WATER-1`: had no alarm test in the last 365 days
+
+Limits: last data on within days 1, alarm tested on within days 365.
 
 Not proven: Protection against flood, fire and break-in, which needs an inspection.
 
@@ -147,6 +212,8 @@ Not proven: Protection against flood, fire and break-in, which needs an inspecti
 
 - `LT-105`: locks the screen after more than 10 minutes
 - `LT-106`: is missing. The list devices expects it
+
+Limits: lock after minutes at least 1, lock after minutes at most 10.
 
 Not proven: Paper on desks, and whether people lock the screen when they leave.
 
@@ -157,6 +224,8 @@ Not proven: Paper on desks, and whether people lock the screen when they leave.
 Accepted for now:
 
 - `LT-103`: hasn't reported in the last 14 days. Accepted until 2026-12-18 by CISO: The device is with the repair service and comes back on 11 December
+
+Limits: last check in within days 14.
 
 Not proven: Physical care of the device, and devices without management.
 
@@ -172,6 +241,8 @@ Not proven: Media outside managed devices, and their transport or destruction.
 - `UPS-2`: failed its last test
 - `UPS-2`: had no test in the last 90 days
 - `UPS-2`: has less than 80% battery capacity
+
+Limits: battery percent at least 80, last test on within days 90.
 
 Not proven: That the power lasts long enough under real load.
 
@@ -194,11 +265,15 @@ Not proven: That the data is gone, which needs a sample read of the media.
 - `LT-103`: hasn't reported in the last 14 days
 - `LT-106`: is missing. The list devices expects it
 
+Limits: last check in within days 14.
+
 Not proven: Devices that are in neither list, and what people do with them.
 
 ## Every critical service has two healthy instances
 
 - `login`: has fewer than two healthy instances
+
+Limits: healthy instances at least 2.
 
 Not proven: That failover works, which only a failover test shows.
 
@@ -213,6 +288,8 @@ Not proven: Paths that nobody tried.
 
 - `LT-102`: opened the blocked test domain
 - `LT-105`: had no test in the last 31 days
+
+Limits: tested on within days 31.
 
 Not proven: That new malicious sites are blocked, or that nobody goes around the filter.
 

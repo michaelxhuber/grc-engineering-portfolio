@@ -22,6 +22,7 @@ import datetime as dt
 import hashlib
 import io
 import json
+import platform
 import re
 import sys
 from pathlib import Path
@@ -118,7 +119,7 @@ def test_problems(test: dict, known: dict[str, dict], as_of: dt.date) -> list[st
         return [f"unknown control {test['control']!r}"]
     control, found = known[test["control"]], []
     if past_date(test["date"], as_of) is None:
-        found.append("the date must be a past day such as 2026-12-01")
+        found.append(f"the date must be a past day such as 2026-12-01, not {test['date']!r}")
     if not (answered(test["tester"]) and answered(test["control_owner"])):
         found.append("the tester or the control owner is missing or only a placeholder")
     elif same_person(test["tester"], test["control_owner"]):
@@ -133,7 +134,7 @@ def test_problems(test: dict, known: dict[str, dict], as_of: dt.date) -> list[st
     if not (isinstance(test["evidence"], list) and test["evidence"] and all(map(answered, test["evidence"]))):
         found.append("no evidence, or only a placeholder")
     if test["result"] not in ("passed", "failed"):
-        found.append('the result must be "passed" or "failed"')
+        found.append(f'the result must be "passed" or "failed", not {test["result"]!r}')
     numbers = [test[key] for key in ("population", "tested", "deviations")]
     if not all(type(number) is int and number >= 0 for number in numbers):
         return [*found, "population, tested and deviations must be whole numbers without quotation marks"]
@@ -227,11 +228,18 @@ def evaluate(log: dict, known: dict[str, dict], as_of: dt.date, folder: Path | N
             problems[key] = problems.get(key, []) + found
         unchecked += [{"id": key, "evidence": entry} for entry in open_entries]
     complete, excluded = set(tests) - set(problems), left_out(log, known, as_of)
+    progress = {key: finding_state(finding, tests, complete, as_of) for key, finding in findings.items()}
+    open_tests = {str(finding.get("test")) for key, finding in findings.items() if progress[key][0] != "closed"}
+    settled = {finding["test"] for key, finding in findings.items() if progress[key][0] == "closed"} - open_tests
+
+    def newest(test: dict) -> tuple[str, int]:
+        """Of two tests on one day, the failed one counts, unless a retest closed all of its findings."""
+        return test["date"], 1 if test["result"] != "failed" else 0 if test["id"] in settled else 2
+
     rows = []
     for control, info in known.items():
         own = [tests[key] for key in complete if tests[key]["control"] == control]
-        # Of two tests on one day, the failed one counts.
-        last = max(own, key=lambda test: (test["date"], test["result"] == "failed"), default=None)
+        last = max(own, key=newest, default=None)
         due = last and dt.date.fromisoformat(last["date"]) + dt.timedelta(days=info["max_age_days"])
         state = ("not applicable" if control in excluded else "no complete test" if last is None else "overdue" if due < as_of
                  else "due soon" if (due - as_of).days <= DUE_SOON_DAYS else "in date")
@@ -241,7 +249,7 @@ def evaluate(log: dict, known: dict[str, dict], as_of: dt.date, folder: Path | N
                      "approved_by": excluded[control]["approved_by"] if control in excluded else None})
     states = []
     for key, finding in findings.items():
-        state, action = finding_state(finding, tests, complete, as_of)
+        state, action = progress[key]
         test = tests.get(finding["test"]) if filled(finding.get("test")) else None
         states.append({"id": key, "control": (test or {}).get("control"), "finding": finding.get("finding"),
                        "owner": finding.get("owner"), "state": state, "action": action})
@@ -250,7 +258,7 @@ def evaluate(log: dict, known: dict[str, dict], as_of: dt.date, folder: Path | N
     return {"as_of": str(as_of), "data": log["data"], "controls": rows, "findings": states,
             "records_that_do_not_count": [{"id": key, "control": tests[key].get("control"), "problems": problems[key]}
                                           for key in sorted(problems)],
-            "failed_tests_without_finding": without, "owner": None, "plan": None,
+            "failed_tests_without_finding": without, "made": None, "owner": None, "plan": None,
             "evidence_without_checksum": unchecked if folder else None,
             "changed_records": None, "looks_copied": looks_copied(tests), "many_on_one_day": many_on_one_day(tests)}
 
@@ -260,19 +268,22 @@ def changed_records(old: dict, new: dict) -> list[dict]:
     if old["data"] != new["data"]:
         raise CannotRead("the older log has another kind of data")
     found = []
-    for kind, key in (("test", "tests"), ("finding", "findings")):
-        for name, before in old[key].items():
-            after = new[key].get(name)
+    for kind, key in (("test", "tests"), ("finding", "findings"), ("control", "not_applicable")):
+        rows = [{str(row.get("control")): row for row in log[key] if isinstance(row, dict)} if kind == "control" else log[key]
+                for log in (old, new)]
+        for name, before in rows[0].items():
+            after = rows[1].get(name)
             if after is None:
-                found.append({"kind": kind, "id": name, "change": "was deleted"})
+                found.append({"kind": kind, "id": name, "change": "applies again" if kind == "control" else "was deleted"})
                 continue
             for field in sorted(set(before) | set(after)):
                 one, other = before.get(field), after.get(field)
                 if json.dumps(one) != json.dumps(other) and not (kind == "finding" and field in ("fixed_on", "retest") and one is None):
                     found.append({"kind": kind, "id": name, "change": f"{field} was {json.dumps(one, ensure_ascii=False)} "
                                                                       f"and is now {json.dumps(other, ensure_ascii=False)}"})
-    excluded = [{row.get("control") for row in log["not_applicable"] if isinstance(row, dict)} for log in (old, new)]
-    return found + [{"kind": "control", "id": name, "change": "doesn't apply any more"} for name in sorted(map(str, excluded[1] - excluded[0]))]
+        if kind == "control":  # unlike a new test, this takes a control off the list
+            found += [{"kind": kind, "id": name, "change": "doesn't apply any more"} for name in sorted(set(rows[1]) - set(rows[0]))]
+    return found
 
 
 def looks_copied(tests: dict[str, dict]) -> list[dict]:
@@ -364,13 +375,13 @@ def open_work(report: dict) -> list[list[str]]:
 def render_csv(report: dict) -> str:
     def safe(value: object) -> str:
         """A spreadsheet runs a cell that starts with one of these characters as a formula."""
-        plain = " ".join(str("" if value is None else value).split())
+        plain = printable(value)
         return "'" + plain if plain[:1] in tuple("=+-@") else plain
 
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\n")
-    writer.writerow(["kind", "id", "control", "what", "owner", "state", "next"])
-    writer.writerows([safe(value) for value in row] for row in open_work(report))
+    writer.writerow(["kind", "id", "control", "what", "owner", "state", "next", "data"])
+    writer.writerows([safe(value) for value in [*row, report["data"]]] for row in open_work(report))
     return out.getvalue()
 
 
@@ -380,8 +391,37 @@ def needs_work(report: dict) -> bool:
                 or any(row["state"] != "closed" for row in report["findings"]))
 
 
+def printable(value: object) -> str:
+    """Text on one line. Characters that control a terminal or the direction of writing become spaces."""
+    text = "" if value is None else str(value)
+    return " ".join("".join(char if char.isprintable() else " " for char in text).split())
+
+
 def cell(value: object) -> str:
-    return "" if value is None else str(value).replace("|", "\\|").replace("\n", " ")
+    """Text for a table, without HTML. A list gets one line for each item."""
+    if isinstance(value, list):
+        return "<br>".join(map(cell, value))
+    return printable(value).replace("|", "\\|").replace("<", "&lt;")
+
+
+def made(log: Path) -> dict:
+    """When, where and from which files somebody made a report on real data. Examples stay the same on every computer."""
+    return {"at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "ran_on": platform.node(), "log": log.name,
+            **{f"{name}_sha256": hashlib.sha256(path.read_bytes()).hexdigest()
+               for name, path in (("log", log), ("manual_tests", Path(__file__)), ("control_records", ROOT / DATA))}}
+
+
+def write_out(content: str) -> bool:
+    """Print a report in UTF-8, also from a scheduler without a language setting. False if it didn't arrive as a whole."""
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(encoding="utf-8")
+    try:
+        print(content, end="", flush=True)
+    except OSError as error:
+        print(f"Can't write the report: {error.strerror}", file=sys.stderr)
+        sys.stdout = None  # Python would try to write the rest again at the end
+        return False
+    return True
 
 
 def table(head: list[str], rows: list[list[object]]) -> list[str]:
@@ -401,6 +441,9 @@ def render(report: dict) -> str:
                                             "about a real control." if report["data"] == "invented" else
                                             "A test that is in date doesn't mean that the control is effective. A person "
                                             "draws that conclusion."), "",
+             *([f"Made on {report['made']['at']} on {cell(report['made']['ran_on'])} from {cell(report['made']['log'])} "
+                f"{report['made']['log_sha256'][:12]}, with `manual_tests.py` {report['made']['manual_tests_sha256'][:12]} and the control records "
+                f"{report['made']['control_records_sha256'][:12]} (start of the SHA-256).", ""] if report["made"] else []),
              *([f"**Only the work of {cell(report['owner'])}.** A control without any test record has no owner in the log, "
                 "so it isn't listed here.", ""] if report["owner"] else []),
              *table(["What", "Number"], [
@@ -420,11 +463,13 @@ def render(report: dict) -> str:
     if without:
         lines += ["## Failed tests without a finding", "",
                   "Add a finding with an owner, a due date and a date for the retest.", "",
-                  *(f"- {key}" for key in without), ""]
+                  *(f"- {cell(key)}" for key in without), ""]
     if broken:
         lines += ["## Test records that don't count", "", *table(["Record", "Control", "Problem"], [
             [row["id"], row["control"], "; ".join(row["problems"])] for row in broken])]
-    if report["evidence_without_checksum"]:
+    if report["evidence_without_checksum"] is None:
+        lines += ["Nobody compared the evidence files with their checksums for this report. `--evidence` does that.", ""]
+    elif report["evidence_without_checksum"]:
         lines += ["## Evidence without a checksum", "", "Nobody can tell whether it changed after the test.", "", *table(["Record", "Evidence"], [
             [row["id"], row["evidence"]] for row in report["evidence_without_checksum"]])]
     if report["changed_records"] is not None:
@@ -479,12 +524,13 @@ def main(argv: list[str] | None = None) -> int:
             report = only_for(report, log, args.owner)
         if args.plan is not None:
             report["plan"] = make_plan(report, args.plan)
+        if report["data"] == "real":
+            report["made"] = made(args.log)
     except CannotRead as error:
         print(f"No report: {error}", file=sys.stderr)
         return 2
-    print(json.dumps(report, indent=2, ensure_ascii=False) if args.json else render_csv(report) if args.csv else render(report),
-          end="\n" if args.json else "")
-    return 1 if needs_work(report) else 0
+    content = json.dumps(report, indent=2, ensure_ascii=False) + "\n" if args.json else render_csv(report) if args.csv else render(report)
+    return int(needs_work(report)) if write_out(content) else 2
 
 
 if __name__ == "__main__":

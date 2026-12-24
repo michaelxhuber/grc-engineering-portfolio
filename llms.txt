@@ -20,7 +20,7 @@ Risk → Requirement → Implementation → Test → Evidence → Assessment →
 ## Reproduction
 
 - [Plan checks](engineering/compliance-pipeline/README.md#run-the-checks) — Run Conftest against committed configuration.
-- [Evidence collector](evidence-collector/README.md) — Review 24 Annex A checks, 379 collector tests, NIST OSCAL 1.2.2 output and CycloneDX 1.6 SBOM output.
+- [Evidence collector](evidence-collector/README.md) — Review 24 Annex A checks, 388 collector tests, NIST OSCAL 1.2.2 output and CycloneDX 1.6 SBOM output.
 - [Collector settings](evidence-collector/CONFIGURATION.md) — Every `ISMS_*` setting, its default and what each check needs.
 - [MCP simulation](engineering/mcp-policy-gate/README.md#run-the-demo) — Run `make -C engineering/mcp-policy-gate demo` from the repository root.
 
@@ -44,7 +44,7 @@ Risk → Requirement → Implementation → Test → Evidence → Assessment →
 
 - [Quality assurance](QA.md) — Test levels, bug severities, release checklist and known limits.
 - [Personal data check](tools/personal_data_check.py) — Looks for email addresses, phone numbers, IBANs and payment card numbers in the files of this repository, for a part of A.5.34.
-- [Build pipeline check](tools/pipeline_check.py) — Fixed versions, checksums, required tests and security rules of this repository, for parts of A.5.21, A.8.25 and A.8.28.
+- [Build pipeline check](tools/pipeline_check.py) — Fixed versions, checksums, updates, required tests and security rules of this repository, for parts of A.5.21, A.8.8, A.8.25 and A.8.28.
 - [Licence check](tools/licence_check.py) — Compares the licence of every Python and npm package with an approved list, for a part of A.5.32.
 - [Verify a release](README.md#verify-a-release) — Check the record that GitHub signs for releases after v1.11.0.
 - [Repository checks](.github/workflows/checks.yml) — Pull request and Monday QA gate for test suites, dependency advisories, OSCAL schema validation, policy and privacy checks.

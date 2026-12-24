@@ -382,6 +382,16 @@
       "data_source": "repository"
     },
     {
+      "artefact_id": "ART-37DF5690",
+      "control_id": "A.8.8",
+      "operation": "Require Dependabot settings that look for new versions once a month in every folder with dependencies",
+      "implementation": "tools/pipeline_check.py:dependency_updates",
+      "test": "tools/test_dependabot.py:test_a_folder_without_updates_fails",
+      "evidence_id": "A.8.8.update-search",
+      "coverage": "partial",
+      "data_source": "repository"
+    },
+    {
       "artefact_id": "ART-416475C9",
       "control_id": "A.8.25",
       "operation": "Require CI to run every test suite for each pull request, and the QA gate to pass only after every job succeeded",

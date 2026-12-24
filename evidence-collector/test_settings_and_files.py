@@ -12,6 +12,7 @@ from pathlib import Path
 from unittest import mock
 
 import collect
+import oscal
 from evidence_records import write_whole
 from synthetic_host import SyntheticHost
 
@@ -35,6 +36,27 @@ class Settings(unittest.TestCase):
                                           capture_output=True, text=True, timeout=60)
                     self.assertEqual((done.returncode, "Traceback" in done.stderr), (1, False), done.stderr)
                     self.assertIn(name, done.stderr)
+
+    def test_the_register_holds_every_limit_but_no_text_setting(self):
+        code = "import collect, json; print(json.dumps(collect.LIMITS))"
+        done = subprocess.run([sys.executable, "-B", "-c", code], cwd=HERE, capture_output=True, text=True, timeout=60,  # noqa: S603 - runs only this repository's own code
+                              env={**os.environ, "ISMS_BACKUP_MAX_HOURS": "999", "ISMS_HISTORY": "0", "ISMS_BACKUP_DIR": "/secret/place"})
+        limits = json.loads(done.stdout)
+        self.assertEqual((999, False), (limits["ISMS_BACKUP_MAX_HOURS"], limits["ISMS_HISTORY"]))
+        self.assertTrue(all(type(value) in (int, float, bool) for value in limits.values()))
+        with SyntheticHost():
+            register = collect.collect()
+        self.assertEqual((collect.LIMITS, "example-host", "invented"), (register["settings"], register["ran_on"], register["data"]))
+        self.assertNotIn("example-host", json.dumps(oscal.build_assessment_results(register, register_sha256="0" * 64)))
+
+    def test_a_firewall_file_that_cannot_be_read_is_not_a_firewall_that_is_off(self):
+        with SyntheticHost() as host:
+            (host.dir / "ufw.conf").unlink()
+            row = next(row for row in collect.collect()["controls"] if row["control"] == "A.8.20")
+        self.assertEqual(("fail", "collection failed: RuntimeError, could not read the firewall settings"), (row["status"], row["detail"]))
+
+    def test_text_from_the_system_cannot_change_the_page(self):
+        self.assertEqual("a [31m &lt;script> \\| b", collect.table_cell("a \x1b[31m\n<script>\u202e | b"))
 
     def test_a_misspelled_setting_is_named(self):
         with mock.patch.dict(os.environ, {"ISMS_BACKUP_STMP": "/x", "ISMS_BACKUP_STAMP": "/y", "ISMS_SOMETHING_ELSE": "1"}):

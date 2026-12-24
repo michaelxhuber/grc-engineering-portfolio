@@ -74,7 +74,7 @@ class ControlRecords(unittest.TestCase):
             "doesn't belong to A.8.13": lambda r: r["manual"].update(
                 test="isms-templates/cabling-security-control.md#test-procedure"
             ),
-            "must have exactly these fields": lambda r: r["script"].update(result="effective"),
+            "waits_for_real_system (unknown: 'result')": lambda r: r["script"].update(result="effective"),
         }
         for message, change in cases.items():
             with self.subTest(message):

@@ -2,7 +2,7 @@
 
 A standard-library Python collector that checks parts of 24 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
 
-The 379 collector tests use fixtures. Running them requires no access to the systems being assessed.
+The 388 collector tests use fixtures. Running them requires no access to the systems being assessed.
 
 The collector needs Linux and the Python version named in the [configuration guide](CONFIGURATION.md), which lists every setting and what each check needs. The [sample](sample/) shows its output for an invented host.
 
@@ -148,7 +148,7 @@ An answer without findings could also mean that nobody looked. The check therefo
 
 **Open checks by policy (A.5.36).** Each check belongs to a policy of the [template library](../isms-templates/). The detail line lists the policies with a check that doesn't pass, and for how many days. One failed check doesn't fail A.5.36 at once, because the check for its own control already does. A.5.36 fails if a check hasn't passed for more than 14 days, because nobody corrected it. A single pass in between starts the time again, but a run without a result for that check doesn't. Without a growing history (`ISMS_HISTORY=0`), A.5.36 fails. The times come from `history.log`, so somebody who can write to that file can change them.
 
-**TLS versions (A.8.21).** The check connects to each TLS endpoint that Tailscale Serve offers. A normal connection must use TLS 1.2 or 1.3. A second attempt allows only TLS 1.0 and 1.1, and the endpoint must answer that it doesn't support them. A cut connection or an unclear answer fails the check. Many systems can't use the old versions any more, and then every service would seem to refuse them. The check therefore first makes such a connection to itself, and fails if that doesn't work. It doesn't look at DNS, the VPN itself or endpoints that something else serves.
+**TLS versions (A.8.21).** The check connects to each TLS endpoint that Tailscale Serve offers. A normal connection must use TLS 1.2 or 1.3. Two more attempts allow only TLS 1.0 and only TLS 1.1, and the endpoint must answer each time that it doesn't support the version. A cut connection or an unclear answer fails the check. Many systems can't use the old versions any more, and then every service would seem to refuse them. The check therefore first makes a connection with each old version to itself, and fails if one of them doesn't work. It doesn't look at DNS, the VPN itself or endpoints that something else serves.
 
 **Backups (A.8.13).** The check reads one of three sources: a status file that the backup job writes (`ISMS_BACKUP_STAMP`), the result of its systemd unit (`ISMS_BACKUP_UNIT`) or a folder of archives (`ISMS_BACKUP_DIR`). A configured unit must be loaded and a configured timer must be active. A service exit cannot renew an expired status file. The first two sources rely on what the job reports about itself. For a folder, the check reads the header of a `.age` file and states when it did not check the encryption of another format. The collector itself never decrypts, restores or looks for the off-site copy.
 
@@ -196,6 +196,18 @@ python3 collector_version.py --register evidence-register.json
 ```
 
 `SAME` means that the register names exactly these program files. It doesn't prove that they wrote it: somebody with root rights could change the result and keep the hash. To see that, run the collector again yourself, or compare the stored evidence with the outside copy, as described below. If the collector runs from a copy without Git, the commit is unknown, but the hash still works.
+
+The register also names the computer and the time in UTC. Its field `settings` holds every limit and switch that applied, such as `ISMS_BACKUP_MAX_HOURS`. Settings with text can hold paths or names of systems, so the register leaves them out. The OSCAL file has no computer name.
+
+**What about the last six months?** The latest result says nothing about a period. This command counts the stored results:
+
+```bash
+python3 evidence_records.py path/to/records --from 2026-01-01 --to 2026-06-30 --control A.8.13
+```
+
+It shows how often the check passed, failed or was stale, each day without a record, and each change of a limit, of the program files or of the computer in between. A check that passes only because of a looser limit is visible there. A day without a record or with a changed one never counts as passed. The exit code is `0` if every day has an unchanged record, `1` if one is missing, changed or holds invented data, and `2` if the records can't be read.
+
+**Could somebody have deleted the newest records?** A gap in the middle shows in the index. If somebody deletes the newest records together with their lines, the folder alone can't show it. The outside copy described below does.
 
 **Did it look at everything?** "All 120 accounts are fine" says little if the system has 135. Each result therefore has three fields:
 

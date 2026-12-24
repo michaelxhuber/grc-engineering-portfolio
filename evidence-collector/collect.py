@@ -20,6 +20,7 @@ import grp
 import json
 import math
 import os
+import platform
 import re
 import shlex
 import ssl
@@ -37,6 +38,7 @@ from check_scope import SCOPE
 from evidence_records import write_whole
 
 HERE = Path(__file__).resolve().parent
+LIMITS = {}  # each number and switch in use, for the register. Settings with text can name paths or hosts, so they stay out
 SETTINGS = set()  # the name of every setting, to find misspelled ones
 
 
@@ -54,6 +56,7 @@ def number(name, default, kind=float):
             raise ValueError("no usable limit")
     except (ValueError, OverflowError):
         raise SystemExit(f"{name} must be a {'whole ' if kind is int else ''}number such as {default}, without a unit, not {text!r}") from None
+    LIMITS[name] = value
     return value
 
 
@@ -62,7 +65,8 @@ def switch(name, default):
     text = ENV(name, default)
     if text not in ("0", "1"):
         raise SystemExit(f"{name} must be 1 (on) or 0 (off), not {text!r}")
-    return text == "1"
+    LIMITS[name] = text == "1"
+    return LIMITS[name]
 
 
 def misspelled_settings():
@@ -783,8 +787,8 @@ def host_firewall():
     def value(path, key):
         try:
             m = re.search(rf'^{key}="?([^"\n]*)"?', path.read_text(errors="ignore"), re.M)
-        except OSError:
-            return None
+        except OSError as exc:  # "off" and "not allowed to look" are different answers
+            raise RuntimeError("could not read the firewall settings") from exc
         return m.group(1).strip() if m else None
     return value(UFW_CONF, "ENABLED") == "yes", (value(UFW_DEFAULT, "DEFAULT_INPUT_POLICY") or "unknown").upper()
 
@@ -807,10 +811,13 @@ def network_security():
             f"{len(served)} HTTPS services on the VPN only; public Funnel entries: {len(funnels)}", NOW)
 
 
+CERTIFICATE_MIN_DAYS = 14
+
+
 def cryptography():
     status = serve_status()
     looked_at(len(status.get("Web", {})), "TLS endpoints")
-    days = []
+    days, first = [], None
     for hostport in status.get("Web", {}):
         host, port = hostport.rsplit(":", 1)
         try:
@@ -820,11 +827,13 @@ def cryptography():
                     cert = tls.getpeercert()
             exp = dt.datetime.strptime(cert["notAfter"], "%b %d %H:%M:%S %Y %Z").replace(tzinfo=dt.timezone.utc)
             days.append((exp - NOW).days)
+            first = min(filter(None, (first, exp)))
         except (OSError, ssl.SSLError, ValueError):
             days.append(-1)
-    bad = [d for d in days if d < 14]
+    bad = [d for d in days if d < CERTIFICATE_MIN_DAYS]
     return (bool(days) and not bad,
-            f"{len(days)} TLS endpoints verified against the system trust store; fewest days to expiry: {min(days) if days else 'n/a'}",
+            f"{len(days)} TLS endpoints verified against the system trust store; fewest days to expiry: {min(days) if days else 'n/a'} (limit {CERTIFICATE_MIN_DAYS})"
+            + (f", on {first:%Y-%m-%d}" if first else ""),
             NOW)
 
 
@@ -1004,7 +1013,7 @@ AGE_HEADERS = (b"age-encryption.org/", b"-----BEGIN AGE ENCRYPTED FILE-----")
 def restore_drill():
     """The last restore on another machine: (ok, current, detail). It has its own time limit."""
     if not RESTORE_STAMP:
-        return True, True, "no restore drill configured"
+        return True, True, "no restore drill configured (ISMS_RESTORE_STAMP), so nobody knows whether the backup can be restored"
     path = Path(RESTORE_STAMP)
     if path.is_symlink() or not path.is_file():
         return False, False, "restore drill stamp missing or not a regular file"
@@ -1068,7 +1077,7 @@ def newest_backup():
         ok = fresh_ok and size_ok and unit_ok and timer_ok and encrypted
         size_str = (f"{st.st_size / (1024 * 1024):.1f} MiB" if st.st_size >= 1024 * 1024
                     else f"{st.st_size} B")
-        detail = (f"local backup folder: {len(archives)} archive(s), newest {max(0.0, age):.1f} h ago ({size_str})"
+        detail = (f"local backup folder: {len(archives)} archive(s), newest {max(0.0, age):.1f} h ago (limit {BACKUP_MAX_HOURS:g} h), {size_str}"
                   + ("" if fresh_ok else not_fresh(newest_dt))
                   + ("" if size_ok else ", TOO SMALL")
                   + (", age format" if is_age and encrypted else ", NOT AN AGE FILE" if is_age else ", encryption not checked")
@@ -1104,7 +1113,7 @@ def newest_backup():
             fresh_ok = fresh(stamp_dt, BACKUP_MAX_HOURS)
             backend = str(data.get("backend") or "restic")
             ok = fresh_ok and unit_ok and timer_ok
-            detail = (f"off-site encrypted backup ({backend}): last success {max(0.0, age):.1f} h ago"
+            detail = (f"off-site encrypted backup ({backend}): last success {max(0.0, age):.1f} h ago (limit {BACKUP_MAX_HOURS:g} h)"
                       + ("" if fresh_ok else not_fresh(stamp_dt))
                       + (f"; unit result: {unit_res or 'idle'}" if BACKUP_UNIT else "")
                       + (f" (exit {exec_status})" if BACKUP_UNIT and exec_status and exec_status != "0" else "")
@@ -1119,7 +1128,7 @@ def newest_backup():
         age = age_h(exit_dt)
         fresh_ok = fresh(exit_dt, BACKUP_MAX_HOURS)
         ok = fresh_ok and unit_ok and timer_ok
-        detail = (f"off-site encrypted backup ({BACKUP_UNIT}): last run {max(0.0, age):.1f} h ago"
+        detail = (f"off-site encrypted backup ({BACKUP_UNIT}): last run {max(0.0, age):.1f} h ago (limit {BACKUP_MAX_HOURS:g} h)"
                   + ("" if fresh_ok else not_fresh(exit_dt))
                   + f"; unit result: {unit_res or 'unknown'} (exit {exec_status or 'unknown'})"
                   + timer_detail)
@@ -2028,7 +2037,7 @@ def policy_compliance(rows):
 def recovery_time():
     """Whether the last restore drill brought the data back within the target that the owner set."""
     if not RESTORE_STAMP:
-        return False, "no restore drill configured", None
+        return False, "no restore drill configured (ISMS_RESTORE_STAMP)", None
     if not 0 < RESTORE_TARGET_MINUTES < math.inf:
         return False, "no target for the restore time (ISMS_RESTORE_TARGET_MINUTES)", None
     looked_at(1, "restore drill")
@@ -2110,6 +2119,9 @@ def reason(exc):
     return ""
 
 
+DATA = "real"  # the synthetic host of the tests and the sample says "invented"
+
+
 def collect():
     global LOOKED_AT
     rows = []
@@ -2130,7 +2142,8 @@ def collect():
                      "freshness_window_hours": window_h, "template": template, "looked_at": LOOKED_AT})
         if cid in SCOPE:
             rows[-1]["list_from"], rows[-1]["not_in_list"] = SCOPE[cid]
-    return {"collected_at": NOW.isoformat(timespec="seconds"), "collector": collector_version.version(), "controls": rows}
+    return {"collected_at": NOW.isoformat(timespec="seconds"), "data": DATA, "ran_on": platform.node(),
+            "collector": collector_version.version(), "settings": dict(sorted(LIMITS.items())), "controls": rows}
 
 
 
@@ -2206,8 +2219,8 @@ def trend(runs, controls, days=TREND_DAYS):
 
 
 def table_cell(text):
-    """Keep a detail line inside its table cell."""
-    return " ".join(text.split()).replace("|", "\\|")
+    """Keep a detail line inside its table cell, without HTML and without characters that control a terminal."""
+    return " ".join("".join(char if char.isprintable() else " " for char in text).split()).replace("|", "\\|").replace("<", "&lt;")
 
 
 def markdown(reg):

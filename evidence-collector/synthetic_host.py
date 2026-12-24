@@ -103,7 +103,7 @@ class SyntheticHost:
         self.tls, self.old_tls = tls, None
         self.patches = [
             patch.multiple(
-                collect, NOW=NOW, STATE=self.dir / "state", OUT=self.dir / "out", SAVE_STATE=True, run=self.run,
+                collect, DATA="invented", platform=SimpleNamespace(node=lambda: "example-host"), NOW=NOW, STATE=self.dir / "state", OUT=self.dir / "out", SAVE_STATE=True, run=self.run,
                 GIT_DIR="", WORK_TREE="", CHANGE_REPO=REPO,
                 ACCESS_REPO="", ACCESS_CHECKS={"tests"}, ACCESS_STAMP=str(self.dir / "access.json"),
                 ROOT_ACCESS_STAMP=str(self.dir / "root-access.json"),

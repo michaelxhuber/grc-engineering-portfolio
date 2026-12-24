@@ -42,8 +42,11 @@ class OverviewTests(unittest.TestCase):
         return next(row for row in self.register["controls"] if row["control"] == control)
 
     def test_the_published_page_is_current(self) -> None:
-        self.view("register", "exports", "log")
-        self.assertEqual((LAB / "reports/example.md").read_text(encoding="utf-8"), tool.render(self.report))
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()) as out:
+            path = Path(folder) / "export-checks.json"
+            path.write_text(json.dumps(self.exports, indent=2) + "\n", encoding="utf-8")
+            tool.main(["--register", str(REGISTER), "--exports", str(path), "--tests", str(LOG), "--as-of", "2026-12-01", "--invented-register"])
+        self.assertEqual((LAB / "reports/example.md").read_text(encoding="utf-8"), out.getvalue())
 
     def test_every_control_has_one_row(self) -> None:
         for sources in (("register",), ("exports",), ("log",), ("register", "exports", "log")):
@@ -57,8 +60,8 @@ class OverviewTests(unittest.TestCase):
         test = next(test for test in self.log["tests"].values() if test["control"] == "A.6.1")
         steps = sorted(tool.manual_tests.controls()["A.8.17"]["steps"])
         self.log["tests"]["NEW"] = {**test, "id": "NEW", "control": "A.8.17", "steps": steps, "date": "2026-11-01"}
-        self.assertFalse(self.view("register", "log")["A.8.17"]["needs_attention"])
-        self.assertIn("## Nothing to do now\n\nA.6.3, A.7.2, A.8.17\n", tool.render(self.report))
+        self.assertFalse(self.view("register", "exports", "log")["A.8.17"]["needs_attention"])
+        self.assertIn("## Nothing to do now\n\n- A.8.17 Clock synchronization\n", tool.render(self.report))
         for status, level in (("fail", 1), ("stale", 2)):
             self.row("A.8.17")["status"] = status
             self.assertEqual(level, self.view("register", "log")["A.8.17"]["level"])
@@ -82,9 +85,54 @@ class OverviewTests(unittest.TestCase):
         self.assertIn("not tested, devices: cut off", self.why("A.5.11", "exports"))
         self.assertIn("LT-103 hasn't reported", self.view("exports")["A.7.9"]["accepted"][0])
         self.assertIn("## Accepted for now", tool.render(self.report))
-        self.exports["rules_left_out"] = ["labels"]
-        self.view("exports")
+
+    def test_rule_or_report_that_disappears_is_named(self) -> None:
+        self.exports["results"] = [row for row in self.exports["results"] if "A.5.13.labels" not in row["evidence_ids"]]
+        self.assertIn("nobody ran the rule labels", self.why("A.5.13", "exports"))
         self.assertIn("nobody ran:** labels", tool.render(self.report))
+        for control, row in self.view("register", "log").items():
+            self.assertEqual(control in set().union(*tool.export_rules().values()), tool.NO_EXPORTS in row["why"], control)
+
+    def test_passed_check_stands_beside_a_finding(self) -> None:
+        row = self.view("register", "exports", "log")["A.8.13"]
+        self.assertEqual(1, row["level"])
+        self.assertTrue(row["passed"][0].startswith("server check of 2026-12-01 passed: "))
+
+    def test_control_that_does_not_apply_has_no_gaps_but_keeps_failures(self) -> None:
+        self.log["not_applicable"] = [{"control": "A.7.13", "reason": "No own equipment", "approved_by": "CISO"}]
+        row = next(row for row in self.exports["results"] if "A.7.13.maintenance" in row["evidence_ids"])
+        self.assertIn("GEN-1", self.view("exports", "log")["A.7.13"]["why"][0])
+        row.update(status="error", error="no list", findings=[])
+        self.assertEqual([], self.view("exports", "log")["A.7.13"]["why"])
+
+    def test_marked_example_register_counts_as_invented(self) -> None:
+        self.register["data"] = "invented"
+        with self.assertRaisesRegex(tool.CannotUse, "invented data"):
+            tool.evaluate(self.register, None, {**self.log, "data": "real"}, AS_OF)
+
+    def test_page_names_its_files(self) -> None:
+        self.exports["lists"][0]["exported_on"] = "2026-11-28"
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "lists.json"
+            path.write_text(json.dumps(self.exports), encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                tool.main(["--exports", str(path), "--as-of", "2026-12-01"])
+            digest = tool.hashlib.sha256(path.read_bytes()).hexdigest()[:12]
+        self.assertIn(f"| exports | lists.json | 2026-12-01, oldest list from 2026-11-28 | `{digest}` |", out.getvalue())
+
+    def test_an_exception_that_ended_after_the_report_is_a_finding_again(self) -> None:
+        kept = next(row for row in self.exports["results"] if row.get("accepted"))["accepted"][0]
+        yesterday = (AS_OF - tool.dt.timedelta(days=1)).isoformat()
+        for until, accepted in ((AS_OF.isoformat(), 1), (yesterday, 0)):
+            with self.subTest(until):
+                kept["until"] = until
+                row = self.view("exports")["A.7.9"]
+                self.assertEqual(accepted, len(row["accepted"]))
+                self.assertEqual(not accepted, any(f"accepted only until {until}" in why for why in row["why"]))
+        for until in (None, "soon", 5):
+            kept["until"] = until
+            with self.assertRaisesRegex(tool.CannotUse, "without a valid end date"):
+                self.view("exports")
 
     def test_every_open_item_of_the_manual_tests_is_named(self) -> None:
         view = self.view("log")
@@ -156,7 +204,7 @@ class OverviewTests(unittest.TestCase):
     def test_the_page_hides_empty_parts_and_marks_real_data(self) -> None:
         self.view("register")
         page = tool.render(self.report)
-        for part in ("Accepted for now", "Nothing to do now\n\n", "## Plan", "don't apply\n", "**Confidential.**"):
+        for part in ("Accepted for now", "Nothing to do now\n\n", "## Then", "don't apply\n", "**Confidential.**"):
             self.assertNotIn(part, page)
         self.assertIn("**Not included:** exported lists, manual tests.", page)
         self.assertIn("**Confidential.**", tool.render({**self.report, "data": "real"}))

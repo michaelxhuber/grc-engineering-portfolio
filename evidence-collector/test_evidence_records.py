@@ -227,5 +227,100 @@ class RunTests(unittest.TestCase):
             self.assertEqual(before, (folder / er.INDEX).read_bytes())
 
 
+class PeriodTests(unittest.TestCase):
+    FIRST, LAST = dt.date(2026, 1, 1), dt.date(2026, 1, 10)
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name) / "records"
+        for day in range(1, 13):
+            if day in (4, 5):
+                continue
+            status = {2: "fail", 3: "stale"}.get(day, "pass")
+            register = {"collected_at": f"2026-01-{day:02}T03:00:00+00:00", "ran_on": "example-host", "settings": {"LIMIT": 30 if day < 7 else 5}, "controls": [{"control": "A.8.13", "status": status}]}
+            if day > 8:
+                register["controls"].append({"control": "A.8.24", "status": "pass"})
+            er.store(self.folder, json.dumps(register).encode(), dt.datetime(2026, 1, day, 3, tzinfo=dt.timezone.utc))
+
+    def run_main(self, *args):
+        with patch("sys.stdout", io.StringIO()) as out, patch("sys.stderr", io.StringIO()):
+            return er.main([str(self.folder), "--from", str(self.FIRST), "--to", str(self.LAST), *args]), out.getvalue()
+
+    def test_results_gaps_and_changed_limits_are_counted(self):
+        code, text = self.run_main("--json")
+        report = json.loads(text)
+        self.assertEqual((1, 10, ["2026-01-04", "2026-01-05"]), (code, report["days"], report["days_without_record"]))
+        self.assertEqual({"pass": 6, "fail": 1, "stale": 1, "missing": 2, "days_not_passed": ["2026-01-02 fail", "2026-01-03 stale"]},
+                         report["controls"]["A.8.13"])
+        self.assertEqual((2, 8), (report["controls"]["A.8.24"]["pass"], report["controls"]["A.8.24"]["missing"]))
+        self.assertEqual(["2026-01-07: LIMIT was 30 and is now 5"], report["changes"])
+        text = self.run_main("--control", "A.8.13")[1]
+        self.assertIn("8 of 10 days have an unchanged record", text)
+        self.assertNotIn("A.8.24", text)
+
+    def test_a_changed_or_deleted_record_is_never_a_pass(self):
+        (self.folder / "2026-01-08.json").unlink()
+        path = self.folder / "2026-01-02.json"
+        path.chmod(0o640)
+        path.write_text(path.read_text(encoding="utf-8").replace("fail", "pass"), encoding="utf-8")
+        report = json.loads(self.run_main("--json")[1])
+        self.assertEqual(["2026-01-02"], report["days_with_changed_record"])
+        self.assertIn("2026-01-08", report["days_without_record"])
+        self.assertEqual((5, 4), (report["controls"]["A.8.13"]["pass"], report["controls"]["A.8.13"]["missing"]))
+
+    def rewrite(self, day, **fields):
+        """Change a record and all links after it, as the owner of the folder could."""
+        path = self.folder / f"2026-01-{day:02}.json"
+        path.chmod(0o640)
+        path.write_text(json.dumps({**json.loads(path.read_text(encoding="utf-8")), **fields}), encoding="utf-8")
+        lines, link = [], er.START
+        for line in (self.folder / er.INDEX).read_text(encoding="utf-8").splitlines():
+            entry = {**json.loads(line), "previous": link}
+            if entry["file"] == path.name:
+                entry["sha256"] = er.sha256(path.read_bytes())
+            lines.append(json.dumps(entry).encode())
+            link = er.sha256(lines[-1])
+        (self.folder / er.INDEX).write_bytes(b"\n".join(lines) + b"\n")
+
+    def test_invented_data_another_program_and_another_computer_are_named(self):
+        self.FIRST = dt.date(2026, 1, 7)
+        self.assertEqual(0, self.run_main()[0])
+        self.rewrite(8, data="invented", ran_on="other-host")
+        code, text = self.run_main()
+        self.assertEqual(1, code)
+        self.assertIn("Days with invented data: 2026-01-08", text)
+        self.assertIn("2026-01-08: computer was example-host and is now other-host", text)
+        self.rewrite(9, collector={"sha256": "a" * 64})
+        self.rewrite(10, collector={"sha256": "b" * 64})
+        self.assertIn("2026-01-10: collector (SHA-256) was aaaaaaaaaaaa and is now bbbbbbbbbbbb", self.run_main()[1])
+
+    def test_a_record_that_does_not_fit_gives_no_answer(self):
+        row = {"control": "A.8.13", "status": "pass"}
+        for fields in ({"collected_at": "2026-01-07T03:00:00+00:00"}, {"controls": [row, row]}, {"controls": [{**row, "status": "ok"}]},
+                       {"controls": None}, {"collected_at": None}):
+            with self.subTest(fields):
+                self.setUp()
+                self.rewrite(8, **fields)
+                self.assertEqual(2, self.run_main()[0])
+
+    def test_a_complete_period_ends_with_zero(self):
+        self.FIRST = dt.date(2026, 1, 6)
+        self.assertEqual(0, self.run_main()[0])
+
+    def test_no_answer_without_records_or_a_real_period(self):
+        self.assertEqual(2, self.run_main("--control", "A.8.99")[0])
+        self.FIRST = dt.date(2026, 2, 1)
+        self.assertEqual(2, self.run_main()[0])
+        self.FIRST, self.LAST = dt.date(2026, 1, 1), dt.date(9000, 1, 1)
+        self.assertEqual(2, self.run_main()[0])
+        self.LAST = dt.date(2026, 1, 10)
+        index = self.folder / er.INDEX
+        index.write_bytes(index.read_bytes().replace(b"2026-01-09", b"2026-01-19"))
+        self.assertEqual(2, self.run_main()[0])
+        index.unlink()
+        self.assertEqual(2, self.run_main()[0])
+
+
 if __name__ == "__main__":
     unittest.main()

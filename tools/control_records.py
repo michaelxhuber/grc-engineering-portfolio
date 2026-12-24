@@ -171,7 +171,11 @@ def parse_timestamp(value: object) -> dt.datetime:
 def wrong_keys(name: str, value: object, keys: set[str]) -> list[str]:
     if not isinstance(value, dict):
         return [f"{name} must be an object"]
-    return [] if set(value) == keys else [f"{name} must have exactly these fields: {', '.join(sorted(keys))}"]
+    unknown, missing = sorted(set(value) - keys), sorted(keys - set(value))
+    if not unknown and not missing:
+        return []
+    found = [f"{what}: {', '.join(repr(key)[:60] for key in rows)}" for what, rows in (("unknown", unknown), ("missing", missing)) if rows]
+    return [f"{name} must have exactly these fields: {', '.join(sorted(keys))} ({'; '.join(found)})"]
 
 
 def conclusion_errors(record: dict, today: dt.date) -> list[str]:

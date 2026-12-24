@@ -27,6 +27,20 @@ class ConventionTests(unittest.TestCase):
                 pr = dict(PR, head={"ref": f"{prefix}/report-links"}, labels=[{"name": label}])
                 self.assertEqual([], check.problems(pr, ""))
 
+    def test_only_a_real_dependabot_pull_request_keeps_its_own_texts(self):
+        repo = {"repo": {"full_name": "octocat/portfolio"}}
+        bot = {"user": {"login": "dependabot[bot]", "id": 49699333, "type": "Bot"}, "base": repo,
+               "head": {"ref": "dependabot/pip/python-0a1b2c3d4e", **repo}, "body": "Bumps the python group.",
+               "title": "Bump the python group across 3 directories with 2 updates", "labels": [{"name": "dependencies"}]}
+        self.assertEqual([], check.problems(bot, ""))
+        for change in ({"user": {"login": "octocat", "id": 1, "type": "User"}}, {"user": None}, {"base": {}},
+                       {"user": dict(bot["user"], login="dependabot")}, {"user": dict(bot["user"], id=1)},
+                       {"user": dict(bot["user"], type="User")}, {"head": dict(bot["head"], ref="topic/x")},
+                       {"head": dict(bot["head"], repo={"full_name": "someone/portfolio"})},
+                       {"head": dict(bot["head"], repo=None)}, {"head": {"ref": bot["head"]["ref"]}, "base": {}}):
+            with self.subTest(change=change):
+                self.assertTrue(check.problems(dict(bot, **change), ""))
+
     def test_branch_requires_a_type_and_slug(self):
         for branch in ("report-links", "topic/report-links", "prefix/feat/change", "fix/", "docs/---"):
             with self.subTest(branch=branch):
