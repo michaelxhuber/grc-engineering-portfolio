@@ -10,7 +10,7 @@ Eight runnable GRC engineering projects covering Python automation, policy-as-co
 | [`grc-automation/`](grc-automation/README.md) | Python tools for evidence freshness, access reviews, risk scoring, supplier triage, and control tests |
 | [`grc-policy-as-code/`](grc-policy-as-code/README.md) | Terraform, Rego, Conftest, and browser Wasm policy checks (including an AI-agent policy with CLI/browser parity checks) |
 | [`iam-audit/`](iam-audit/README.md) | 12-check IAM fixture audit and response-lifecycle state machine (40 unit tests) |
-| [`export-checks/`](export-checks/README.md) | Compares exported lists of people, accounts, devices, badges and roles for parts of A.5.3, A.5.11, A.5.18, A.6.5 and A.7.2 |
+| [`export-checks/`](export-checks/README.md) | Tests exported lists, for example of leavers, managed devices, incidents and sensors, for parts of 27 controls |
 | [`compliance-reporter/`](compliance-reporter/README.md) | Rollup of IAM, Security Hub, and CloudTrail inputs into CSV and Markdown reports |
 | [`gitlab-ci-gate/`](gitlab-ci-gate/README.md) | GitLab CI fixture pipeline chaining IAM audit and compliance reporter gates |
 | [`assurance-dashboard/`](assurance-dashboard/README.md) | Snapshot dashboard, evidence refresh, and local HTTP server |

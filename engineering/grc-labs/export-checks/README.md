@@ -1,6 +1,6 @@
 # Export checks
 
-Many Annex A controls depend on lists that don't agree with each other. HR knows who left, IT knows which accounts are active, and nobody compares the two. This tool reads such lists as CSV exports and compares them with the rules in [`rules.json`](rules.json).
+Many Annex A controls leave their evidence in lists. HR knows who left, IT knows which accounts are active, and nobody compares the two. This tool reads such lists as CSV exports and tests them with the rules in [`rules.json`](rules.json). The rules cover parts of 27 controls.
 
 The lists in [`fixtures/example/`](fixtures/example) are invented. A result on them shows that the rules work. It says nothing about a real control.
 
@@ -15,6 +15,56 @@ The lists in [`fixtures/example/`](fixtures/example) are invented. A result on t
 | `A.5.3.role-conflicts` | People who hold two roles that exclude each other |
 
 An active account, device or badge without a known person is a finding too. The limits are calendar days, and you can change them in `rules.json`. The [example templates](../../../portfolio/library.md) state some of them in hours or working days, so set the value that your own rules require. A late closing stays in the report for 365 days.
+
+### Rules for single lists and pairs of lists
+
+| Evidence ID | What must be true |
+|---|---|
+| `A.5.9.unknown-assets` | The inventory and the network scan name the same systems |
+| `A.5.13.labels` | Every document has a valid label |
+| `A.5.14.transfer-settings` | Transfer services need TLS 1.2 or newer and block anonymous sharing |
+| `A.5.25.triage-time` | Security events are assessed in time |
+| `A.5.26.response-time` | Security incidents are contained in time |
+| `A.5.27.incident-review` | Closed incidents are reviewed within 14 days |
+| `A.5.27.incident-actions` | Actions from incident reviews aren't overdue |
+| `A.6.3.training` | Everybody finished the security training in the last 365 days |
+| `A.6.7.remote-access` | Remote access needs MFA and a managed device |
+| `A.7.4.cameras-and-doors` | Cameras and door sensors work and record |
+| `A.7.5.environment-sensors` | Temperature, water and smoke sensors work and had an alarm test |
+| `A.7.7.screen-lock` | Managed devices lock the screen after 10 minutes or less |
+| `A.7.9.portable-devices` | Laptops and phones are encrypted and reported in the last 14 days |
+| `A.7.10.removable-media` | Managed devices block or encrypt removable media |
+| `A.7.11.power-supplies` | Backup power supplies are charged and passed a test in the last 90 days |
+| `A.7.13.maintenance` | No maintenance is overdue |
+| `A.7.14.erasure-certificates` | Every disposed device has an erasure certificate |
+| `A.8.1.managed-devices` | Every assigned device is managed and has a supported system |
+| `A.8.14.second-instance` | Every critical service has two healthy instances |
+| `A.8.22.network-paths` | Only allowed connections between network zones work |
+| `A.8.23.web-filter` | Every assigned device blocks the test domain |
+| `A.8.30.supplier-changes` | Code from suppliers was reviewed and tested |
+| `A.8.34.audit-accounts` | Active audit accounts can only read and end with the audit |
+
+These rules use three types. You can add your own rule in `rules.json` without a change to the code.
+
+| Type | What it does |
+|---|---|
+| `row_values` | Every entry must have acceptable values. With a `population`, the rule also finds entries that are missing |
+| `same_entries` | Two lists must name the same entries. The rule reports what is only in one of them |
+| `done_in_time` | The time between two steps must stay within a limit, for example 4 hours for an event with high priority |
+
+A rule names every value that a status can have. An unknown value is an error, so a misspelled status can't drop out unnoticed.
+
+## Does the list have every entry?
+
+A clean list proves little if entries are missing. The device management can show 40 encrypted laptops and say nothing about the 41st, which nobody enrolled. Seven rules therefore take the expected entries from a second source:
+
+| List | Second source |
+|---|---|
+| Training | People list, without those who left |
+| Managed devices, web filter tests | Assigned devices in the device register |
+| Sensors | Sensor plan |
+
+In the example, laptop `LT-106` is in the device register but not in the device management, and three rules report it. This works only if somebody else keeps the second source. If an entry is missing in both, the tool can't see it.
 
 ## Run
 
@@ -46,7 +96,9 @@ Put the CSV files and a `manifest.json` in one folder outside this repository. T
 | `role_assignments` | `person_id`, `role` |
 | `role_conflicts` | `role_a`, `role_b` |
 
-Dates look like `2026-12-01`. The tool ignores other columns. For each list, the manifest needs the export date and the number of rows. Take that number from the system that made the export, not from the file. Otherwise the tool can't notice that rows are missing. A log also needs the first day that it covers, as `from`.
+For the other lists, use the columns that the rule names in `rules.json`. The [example folder](fixtures/example) has a file for each.
+
+Dates look like `2026-12-01`, and times like `2026-12-01T08:30Z` in UTC. The tool ignores other columns. For each list, the manifest needs the export date and the number of rows. Take that number from the system that made the export, not from the file. Otherwise the tool can't notice that rows are missing. A log also needs the first day that it covers, as `from`.
 
 The report shows IDs of people, accounts, devices and badges. Keep a report on real data confidential.
 
@@ -59,12 +111,13 @@ A rule ends with an error, and never with a pass, if one of its lists:
 - has an unknown status, a wrong date, a duplicate ID, or an ID with a space at the beginning or end
 - names a role that isn't in the list of roles, because a misspelled role would never match
 
-The people list can't be older than the list it is compared with. If nobody left, the leaver rules say "not tested".
+The people list and other lists of expected entries can't be older than the list they are compared with. If nobody left, the leaver rules say "not tested".
 
 ## Limits
 
 - The tool trusts the exports. It can't see a leaver that HR didn't record, or a system without an export.
 - If somebody left more than once, the people list needs one row with the latest last day. The tool can't check the earlier period.
+- An open event or incident counts as late from the day after its limit passed, because an export only has a date.
 - It compares days. An account that was disabled in the evening of the allowed day counts as in time.
 - A person tests the rest of each control. The [process page](../../../portfolio/controls.md) links the manual tests.
 

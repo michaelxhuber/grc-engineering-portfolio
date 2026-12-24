@@ -21,6 +21,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+TIME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}Z")
 ISO_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 # IDs and role names end up in a report. This leaves out line breaks and characters with a meaning in Markdown.
 SAFE_TEXT = re.compile(r"[\w.@:/+-](?:[\w.@:/+ -]{0,98}[\w.@:/+-])?")
@@ -31,7 +32,12 @@ RULES_KEYS = {"schema_version", "max_export_age_days", "rules"}
 COMMON_KEYS = {"id", "controls", "title", "type", "list", "not_proven"}
 TYPE_KEYS = {"closed_after_leaving": {"key", "open", "closed", "closed_on", "grace_days", "late_within_days"},
              "no_activity_after_leaving": {"key", "date"},
-             "forbidden_pairs": {"catalogue", "conflicts"}}
+             "forbidden_pairs": {"catalogue", "conflicts"},
+             "row_values": {"key", "only", "known", "require", "population"},
+             "same_entries": {"key", "only", "known", "other", "other_key", "missing", "extra"},
+             "done_in_time": {"key", "only", "known", "start", "end", "limit_by", "limit_hours"}}
+# What a rule of type row_values can ask of a column, with the lowest and highest number it accepts.
+TESTS = {"is": None, "in_list": None, "not_past": None, "within_days": (1, 3660), "at_least": (1, 10**9), "at_most": (0, 10**9)}
 
 
 class CannotTest(ValueError):
@@ -65,11 +71,72 @@ def date(name: str, value: object) -> dt.date:
     raise CannotTest(f"{name} must be a date such as 2026-12-01")
 
 
+def time(name: str, value: str) -> dt.datetime:
+    if TIME.fullmatch(value):
+        try:
+            return dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
+        except ValueError:
+            pass
+    raise CannotTest(f"{name} must be a UTC time such as 2026-12-01T08:30Z")
+
+
 def read_json(path: Path) -> object:
     try:
         return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
         raise CannotTest(f"can't read {path.name}: {type(error).__name__}") from error
+
+
+def check_filter(name: str, only: object, known: object) -> None:
+    """`known` names every value that a column can have. Without it, a misspelled status would drop out unnoticed."""
+    for label, value in (("only", only), ("known", known)):
+        if not isinstance(value, dict) or not all(
+                isinstance(items, list) and items and all(isinstance(item, str) for item in items) for items in value.values()):
+            raise CannotTest(f"{name}: {label} must name columns, each with a list of values")
+    for column, values in only.items():
+        if not set(values) < set(known.get(column, ())):
+            raise CannotTest(f"{name}: known must have the values of {column} in only, and at least one more")
+
+
+def check_row_rule(name: str, rule: dict) -> None:
+    kind = rule["type"]
+    check_filter(name, rule["only"], rule["known"])
+    if kind == "same_entries":
+        for key in ("other", "other_key", "missing", "extra"):
+            text(f"{name}: {key}", rule[key])
+    elif kind == "done_in_time":
+        for key in ("start", "end", "limit_by"):
+            text(f"{name}: {key}", rule[key])
+        limits = rule["limit_hours"]
+        if not isinstance(limits, dict) or not limits or set(limits) != set(rule["known"].get(rule["limit_by"], ())):
+            raise CannotTest(f"{name}: limit_hours needs one limit for each known value of {rule['limit_by']}")
+        for value, hours in limits.items():
+            number(f"{name}: limit_hours for {value}", hours, 1, 24 * 366)
+    else:
+        if not isinstance(rule["require"], list) or not rule["require"]:
+            raise CannotTest(f"{name}: require must be a list")
+        for item in rule["require"]:
+            test = next((key for key in TESTS if key in item), "") if isinstance(item, dict) else ""
+            exact_keys(f"{name}: each entry of require", item, {"column", "problem", test})
+            text(f"{name}: column", item["column"])
+            text(f"{name}: problem", item["problem"])
+            if TESTS[test]:
+                number(f"{name}: {test}", item[test], *TESTS[test])
+            elif test == "is":
+                check_filter(name, {item["column"]: item["is"]}, rule["known"])
+            elif test == "in_list":
+                target = exact_keys(f"{name}: in_list", item["in_list"], {"list", "column"})
+                text(f"{name}: in_list", target["list"])
+                text(f"{name}: in_list", target["column"])
+            elif item["not_past"] is not True:
+                raise CannotTest(f"{name}: not_past must be true")
+        if rule["population"] is not None:
+            source = exact_keys(f"{name}: population", rule["population"], {"list", "key", "only", "known", "until", "report_extra"})
+            for key in ("list", "key", "until") if source["until"] is not None else ("list", "key"):
+                text(f"{name}: population", source[key])
+            if not isinstance(source["report_extra"], bool):
+                raise CannotTest(f"{name}: report_extra must be true or false")
+            check_filter(f"{name}: population", source["only"], source["known"])
 
 
 def load_rules(path: Path) -> dict:
@@ -101,6 +168,8 @@ def load_rules(path: Path) -> dict:
             number(f"{name}: late_within_days", rule["late_within_days"], 1, 3660)
             if text(f"{name}: open", rule["open"]) == text(f"{name}: closed", rule["closed"]):
                 raise CannotTest(f"{name}: open and closed must differ")
+        elif "known" in TYPE_KEYS[kind]:
+            check_row_rule(name, rule)
     return data
 
 
@@ -278,8 +347,99 @@ def forbidden_pairs(rule: dict, exports: Exports) -> tuple[int, list[tuple[str, 
     return len(held), findings
 
 
+def selected(exports: Exports, name: str, key: str, only: dict, known: dict,
+             columns: tuple[str, ...] = ()) -> tuple[list[dict[str, str]], list[str]]:
+    """The rows that the filter `only` picks, and the IDs of all rows. Every row must have known values and its own ID."""
+    rows = exports.rows(name, tuple(dict.fromkeys((key, *only, *known, *columns))))
+    ids = unique(name, [identifier(f"{name}: {key}", row[key]) for row in rows])
+    for row, item in zip(rows, ids, strict=True):
+        for column, values in known.items():
+            if row[column] not in values:
+                raise CannotTest(f"{name}: {item} has an unknown value in {column}")
+    return [row for row in rows if all(row[column] in values for column, values in only.items())], ids
+
+
+def meets(name: str, item: dict, value: str, today: dt.date, catalogue: set[str]) -> bool:
+    """Whether the value of one cell is acceptable. A date or number that can't be read is an error."""
+    if "is" in item:
+        return value in item["is"]
+    if "in_list" in item:
+        return value in catalogue
+    if "at_least" in item or "at_most" in item:
+        if not re.fullmatch(r"[0-9]{1,9}", value):
+            raise CannotTest(f"{name}: {item['column']} must be a whole number")
+        return int(value) >= item["at_least"] if "at_least" in item else int(value) <= item["at_most"]
+    if not value:  # something that never happened, or has no date
+        return False
+    day = date(f"{name}: {item['column']}", value)
+    if "not_past" in item:
+        return day >= today
+    if day > today:
+        raise CannotTest(f"{name}: {item['column']} has a date after the export")
+    return (today - day).days <= item["within_days"]
+
+
+def row_values(rule: dict, exports: Exports) -> tuple[int, list[tuple[str, str]]]:
+    """Every row must have acceptable values. The population finds entries that the list leaves out."""
+    name, key, today = rule["list"], rule["key"], exports.exported_on(rule["list"])
+    rows, _ = selected(exports, name, key, rule["only"], rule["known"], tuple(item["column"] for item in rule["require"]))
+    present, expected = {row[key] for row in rows}, set()
+    findings = []
+    for item in rule["require"]:
+        catalogue: set[str] = set()
+        if "in_list" in item:
+            target, column = item["in_list"]["list"], item["in_list"]["column"]
+            catalogue = set(unique(target, [identifier(f"{target}: {column}", row[column])
+                                            for row in exports.rows(target, (column,))]))
+        findings += [(row[key], item["problem"]) for row in rows
+                     if not meets(f"{name}: {row[key]}", item, row[item["column"]], today, catalogue)]
+    if rule["population"]:
+        source = rule["population"]
+        other, until = source["list"], source["until"]
+        if exports.exported_on(other) < today:
+            raise CannotTest(f"{other}: the export is older than the list {name!r}")
+        members, _ = selected(exports, other, source["key"], source["only"], source["known"], (until,) if until else ())
+        expected = {row[source["key"]] for row in members
+                    if not until or not row[until] or date(f"{other}: {until}", row[until]) >= today}
+        findings += [(item, f"is missing. The list {other} expects it") for item in expected - present]
+        if source["report_extra"]:
+            findings += [(item, f"isn't expected by the list {other}") for item in present - expected]
+    return len(expected | present), findings
+
+
+def same_entries(rule: dict, exports: Exports) -> tuple[int, list[tuple[str, str]]]:
+    """Two lists must name the same entries."""
+    rows, _ = selected(exports, rule["list"], rule["key"], rule["only"], rule["known"])
+    _, other = selected(exports, rule["other"], rule["other_key"], {}, {})
+    first, second = {row[rule["key"]] for row in rows}, set(other)
+    findings = [(item, rule["missing"]) for item in first - second] + [(item, rule["extra"]) for item in second - first]
+    return len(first | second), findings
+
+
+def done_in_time(rule: dict, exports: Exports) -> tuple[int, list[tuple[str, str]]]:
+    """The time between two steps must stay within the limit. An open entry counts once its limit passed before the export."""
+    name = rule["list"]
+    first, last = exports.starts_on(name), exports.exported_on(name)
+    rows, _ = selected(exports, name, rule["key"], rule["only"], rule["known"], (rule["start"], rule["end"]))
+    findings = []
+    for row in rows:
+        item, limit = row[rule["key"]], rule["limit_hours"][row[rule["limit_by"]]]
+        start = time(f"{name}: {rule['start']}", row[rule["start"]])
+        end = time(f"{name}: {rule['end']}", row[rule["end"]]) if row[rule["end"]] else None
+        if not first <= start.date() <= last or end and not start <= end or end and end.date() > last:
+            raise CannotTest(f"{name}: {item} has times in the wrong order or outside the period of the list")
+        due = start + dt.timedelta(hours=limit)
+        if end is None and due.date() < last:
+            findings.append((item, f"{rule['end']} is still empty after the limit of {limit} hours"))
+        elif end and end > due:
+            hours = -((start - end) // dt.timedelta(hours=1))
+            findings.append((item, f"{rule['end']} came after {hours} hours, and the limit is {limit}"))
+    return len(rows), findings
+
+
 CHECKS = {"closed_after_leaving": closed_after_leaving, "no_activity_after_leaving": no_activity_after_leaving,
-          "forbidden_pairs": forbidden_pairs}
+          "forbidden_pairs": forbidden_pairs, "row_values": row_values, "same_entries": same_entries,
+          "done_in_time": done_in_time}
 
 
 def evaluate(folder: Path, rules: dict, as_of: dt.date) -> dict:
@@ -293,7 +453,8 @@ def evaluate(folder: Path, rules: dict, as_of: dt.date) -> dict:
         except CannotTest as problem:
             error = str(problem)
         results.append({"evidence_ids": [f"{control}.{rule['id']}" for control in rule["controls"]],
-                        "title": rule["title"], "status": status, "cases": cases, "error": error,
+                        "title": rule["title"], "status": status, "cases": cases,
+                        "counted": "entries" if "known" in rule else "people", "error": error,
                         "findings": [{"id": item, "reason": reason} for item, reason in sorted(set(findings))],
                         "not_proven": rule["not_proven"]})
     return {"schema_version": 1, "as_of": as_of.isoformat(), "data": exports.data, "results": results}
@@ -305,7 +466,7 @@ def render(report: dict) -> str:
             "**Real data.** The IDs belong to real people. Keep this report confidential.")
     lines = ["# Export checks", "", f"As of {report['as_of']}. {kind}", "",
              "| Check | Result | Compared | Evidence IDs |", "|---|---|---|---|"]
-    lines += [f"| {row['title']} | {row['status'].capitalize()} | {row['cases']} people | {', '.join(row['evidence_ids'])} |"
+    lines += [f"| {row['title']} | {row['status'].capitalize()} | {row['cases']} {row['counted']} | {', '.join(row['evidence_ids'])} |"
               for row in report["results"]]
     for row in report["results"]:
         lines += ["", f"## {row['title']}", ""]

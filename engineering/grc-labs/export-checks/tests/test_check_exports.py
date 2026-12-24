@@ -25,11 +25,78 @@ RULES = tool.load_rules(LAB / "rules.json")
 CLEAN = {
     "accounts": {"acc-03": {"status": "disabled", "disabled_on": "2026-11-14"},
                  "acc-04-admin": {"disabled_on": "2026-10-31"}, "acc-99": {"person_id": "P-01"}},
-    "devices": {"LT-103": {"status": "returned", "returned_on": "2026-11-20"}},
+    "devices": {"LT-103": {"person_id": "P-02"}},
     "badges": {"B-04": {"status": "blocked", "blocked_on": "2026-11-02"}},
     "badge_log": {"B-04": {"badge_id": "B-01", "person_id": "P-01"}},
     "role_assignments": {"P-02": {"role": "read reports"}},
+    "documents": {"DOC-4": {"label": "internal"}},
+    "discovered": {"cam-unknown": {"asset_id": "srv-old-1"}},
+    "transfer_services": {"file-share": {"anonymous_sharing": "off"}, "partner-sftp-web": {"lowest_tls": "1.3"}},
+    "events": {"EV-3": {"assessed_at": "2026-11-20T13:00Z"}, "EV-4": {"assessed_at": "2026-11-28T09:00Z"}},
+    "incidents": {"INC-2": {"contained_at": "2026-11-12T09:00Z", "reviewed_at": "2026-11-28T10:00Z"}},
+    "incident_actions": {"ACT-3": {"due_on": "2026-12-01"}},
+    "training": {"P-02": {"completed_on": "2025-12-01"}},
+    "remote_access": {"acc-02": {"mfa": "yes"}, "acc-06": {"managed_device_only": "yes"}},
+    "sensors": {"DOOR-1": {"status": "online", "last_data_on": "2026-12-01"}, "WATER-1": {"alarm_tested_on": "2026-06-02"}},
+    "managed_devices": {"LT-102": {"os_version": "ExampleOS 14.1"}, "LT-103": {"last_check_in": "2026-11-17"},
+                        "LT-105": {"encrypted": "yes", "lock_after_minutes": "10", "removable_media": "encrypted"}},
+    "power_supplies": {"UPS-2": {"battery_percent": "80", "last_test_on": "2026-09-02", "last_test_result": "passed"}},
+    "maintenance": {"GEN-1": {"next_due_on": "2026-12-01"}},
+    "erasure_certificates": {"SN-1009": {"serial_number": "SN-1002"}},
+    "critical_services": {"login": {"healthy_instances": "2"}},
+    "connection_tests": {"guest/server:22": {"result": "blocked"}},
+    "allowed_paths": {"office/printer:631": {"path": "office/server:443"}},
+    "web_filter_tests": {"LT-102": {"result": "blocked"}, "LT-105": {"tested_on": "2026-10-31"}},
+    "supplier_changes": {"CHG-2": {"reviewed_by": "own staff"}, "CHG-3": {"tests": "passed"}},
+    "audit_accounts": {"audit-3": {"access": "read", "audit_ends_on": "2026-12-01"}},
 }
+# Entries that the example leaves out of a list on purpose.
+MISSING = {"training": [("P-06", "2026-03-10"), ("P-07", "2026-03-10")],
+           "sensors": [("CAM-2", "camera", "online", "2026-11-30", "")],
+           "managed_devices": [("LT-106", "laptop", "ExampleOS 14.2", "yes", "1", "blocked", "2026-12-01")]}
+# One change for each thing that a rule asks for: evidence ID, list, entry, column, value and part of the reason.
+BROKEN = [
+    ("A.5.9.unknown-assets", "discovered", "srv-old-1", "asset_id", "cam-9", "not in the inventory"),
+    ("A.5.13.labels", "documents", "DOC-1", "label", "", "no label"),
+    ("A.5.14.transfer-settings", "transfer_services", "file-share", "lowest_tls", "1.1", "without TLS 1.2"),
+    ("A.5.14.transfer-settings", "transfer_services", "file-share", "anonymous_sharing", "on", "without a login"),
+    ("A.5.25.triage-time", "events", "EV-1", "assessed_at", "2026-11-05T12:01Z", "after 5 hours, and the limit is 4"),
+    ("A.5.25.triage-time", "events", "EV-2", "assessed_at", "", "still empty after the limit of 24 hours"),
+    ("A.5.26.response-time", "incidents", "INC-1", "contained_at", "2026-11-06T10:31Z", "the limit is 24"),
+    ("A.5.27.incident-review", "incidents", "INC-1", "reviewed_at", "", "still empty"),
+    ("A.5.27.incident-actions", "incident_actions", "ACT-2", "due_on", "2026-11-30", "overdue"),
+    ("A.5.27.incident-actions", "incident_actions", "ACT-2", "due_on", "", "overdue"),
+    ("A.6.3.training", "training", "P-01", "completed_on", "2025-11-30", "no training"),
+    ("A.6.3.training", "training", "P-01", "completed_on", "", "no training"),
+    ("A.6.7.remote-access", "remote_access", "acc-01", "mfa", "no", "without MFA"),
+    ("A.6.7.remote-access", "remote_access", "acc-01", "managed_device_only", "no", "any device"),
+    ("A.7.4.cameras-and-doors", "sensors", "CAM-1", "status", "offline", "offline"),
+    ("A.7.4.cameras-and-doors", "sensors", "CAM-1", "last_data_on", "2026-11-29", "no data"),
+    ("A.7.5.environment-sensors", "sensors", "TEMP-1", "status", "offline", "offline"),
+    ("A.7.5.environment-sensors", "sensors", "TEMP-1", "last_data_on", "", "no data"),
+    ("A.7.5.environment-sensors", "sensors", "TEMP-1", "alarm_tested_on", "2025-11-30", "no alarm test"),
+    ("A.7.7.screen-lock", "managed_devices", "LT-101", "lock_after_minutes", "0", "no screen lock"),
+    ("A.7.7.screen-lock", "managed_devices", "LT-101", "lock_after_minutes", "11", "more than 10"),
+    ("A.7.9.portable-devices", "managed_devices", "LT-101", "encrypted", "no", "encrypted"),
+    ("A.7.9.portable-devices", "managed_devices", "LT-101", "last_check_in", "2026-11-16", "14 days"),
+    ("A.7.10.removable-media", "managed_devices", "LT-101", "removable_media", "allowed", "removable media"),
+    ("A.7.11.power-supplies", "power_supplies", "UPS-1", "battery_percent", "79", "80%"),
+    ("A.7.11.power-supplies", "power_supplies", "UPS-1", "last_test_on", "2026-09-01", "90 days"),
+    ("A.7.11.power-supplies", "power_supplies", "UPS-1", "last_test_result", "failed", "failed"),
+    ("A.7.13.maintenance", "maintenance", "AC-1", "next_due_on", "2026-11-30", "overdue"),
+    ("A.7.14.erasure-certificates", "erasure_certificates", "SN-1001", "serial_number", "SN-7", "no erasure certificate"),
+    ("A.8.1.managed-devices", "managed_devices", "LT-101", "os_version", "ExampleOS 13", "supported"),
+    ("A.8.1.managed-devices", "managed_devices", "LT-101", "last_check_in", "", "14 days"),
+    ("A.8.14.second-instance", "critical_services", "shop", "healthy_instances", "1", "two healthy"),
+    ("A.8.22.network-paths", "connection_tests", "guest/server:22", "result", "connected", "isn't allowed"),
+    ("A.8.22.network-paths", "connection_tests", "office/server:443", "result", "blocked", "didn't work"),
+    ("A.8.23.web-filter", "web_filter_tests", "LT-101", "result", "opened", "opened"),
+    ("A.8.23.web-filter", "web_filter_tests", "LT-101", "tested_on", "2026-10-30", "31 days"),
+    ("A.8.30.supplier-changes", "supplier_changes", "CHG-1", "reviewed_by", "supplier", "own staff"),
+    ("A.8.30.supplier-changes", "supplier_changes", "CHG-1", "tests", "not run", "passed tests"),
+    ("A.8.34.audit-accounts", "audit_accounts", "audit-2", "access", "write", "change data"),
+    ("A.8.34.audit-accounts", "audit_accounts", "audit-2", "audit_ends_on", "", "no end date"),
+]
 
 
 class ExportChecksTests(unittest.TestCase):
@@ -41,6 +108,11 @@ class ExportChecksTests(unittest.TestCase):
         for name, changes in CLEAN.items():
             for key, values in changes.items():
                 self.change(name, key, **values)
+        for name, rows in MISSING.items():
+            for row in rows:
+                self.add(name, *row)
+        columns, rows = self.table("allowed_paths")
+        self.write("allowed_paths", columns, rows[:1])
 
     def manifest(self, **lists: dict | None) -> None:
         path = self.folder / "manifest.json"
@@ -291,10 +363,127 @@ class ExportChecksTests(unittest.TestCase):
     def test_no_leaver_is_not_a_pass(self) -> None:
         columns, rows = self.table("people")
         self.write("people", columns, [{**row, "last_day": ""} for row in rows])
+        for person in ("P-04", "P-05"):
+            self.add("training", person, "2026-03-10")
         report = tool.evaluate(self.folder, RULES, AS_OF)
-        self.assertEqual({"not tested": 4, "pass": 1}, {
+        self.assertEqual({"not tested": 4, "pass": len(RULES["rules"]) - 4}, {
             status: sum(row["status"] == status for row in report["results"]) for status in ("not tested", "pass")})
         self.assertEqual(2, tool.exit_code(report))
+
+    def test_every_requirement_of_every_row_rule_can_fail(self) -> None:
+        for evidence_id, name, entry, column, value, reason in BROKEN:
+            with self.subTest(evidence_id=evidence_id, column=column, value=value):
+                before = self.table(name)
+                self.assertEqual({}, self.found(evidence_id))
+                columns, rows = before
+                self.write(name, columns, [{**row, column: value} if entry in row.values() else row for row in rows])
+                self.assertIn(reason, " ".join(self.found(evidence_id).values()))
+                self.write(name, *before)
+        for rule in RULES["rules"]:
+            if rule["type"] == "row_values":
+                tried = [row[3] for row in BROKEN if row[0] == f"{rule['controls'][0]}.{rule['id']}"]
+                self.assertEqual(set(tried), {item["column"] for item in rule["require"]}, rule["id"])
+
+    def test_entry_that_a_list_leaves_out_is_found(self) -> None:
+        for evidence_id, name, entry in (("A.6.3.training", "training", "P-07"), ("A.7.4.cameras-and-doors", "sensors", "CAM-1"),
+                                         ("A.7.5.environment-sensors", "sensors", "SMOKE-1"),
+                                         ("A.7.7.screen-lock", "managed_devices", "LT-101"),
+                                         ("A.7.10.removable-media", "managed_devices", "LT-101"),
+                                         ("A.8.1.managed-devices", "managed_devices", "LT-101"),
+                                         ("A.8.23.web-filter", "web_filter_tests", "LT-101")):
+            with self.subTest(evidence_id=evidence_id):
+                before = self.table(name)
+                columns, rows = before
+                self.write(name, columns, [row for row in rows if entry not in row.values()])
+                self.assertIn("is missing", self.found(evidence_id)[entry])
+                self.write(name, *before)
+
+    def test_entry_that_nobody_expects_is_found(self) -> None:
+        self.add("managed_devices", "LT-900", "laptop", "ExampleOS 14.2", "yes", "5", "blocked", "2026-12-01")
+        self.assertIn("isn't expected", self.found("A.8.1.managed-devices")["LT-900"])
+        self.change("sensor_plan", "CAM-1", kind="door")
+        self.change("sensor_plan", "TEMP-1", kind="camera")
+        self.assertEqual({"TEMP-1"}, set(self.found("A.7.4.cameras-and-doors")))
+        self.assertEqual({"TEMP-1"}, set(self.found("A.7.5.environment-sensors")))
+        # The training of people who left stays in the list and isn't a problem.
+        self.change("people", "P-01", last_day="2026-11-30")
+        self.assertEqual({}, self.found("A.6.3.training"))
+
+    def test_person_needs_training_until_the_last_day(self) -> None:
+        for last_day, expected in (("2026-11-30", False), ("2026-12-01", True), ("", True)):
+            with self.subTest(last_day=last_day):
+                self.change("people", "P-05", last_day=last_day)
+                self.assertEqual(expected, "P-05" in self.found("A.6.3.training"))
+
+    def test_open_entry_counts_after_its_limit(self) -> None:
+        for reported, expected in (("2026-11-29T23:59Z", True), ("2026-11-30T00:00Z", False)):
+            with self.subTest(reported=reported):
+                self.change("events", "EV-4", reported_at=reported, assessed_at="")
+                self.assertEqual(expected, "EV-4" in self.found("A.5.25.triage-time"))
+
+    def test_exact_limit_is_in_time(self) -> None:
+        self.change("events", "EV-1", assessed_at="2026-11-05T12:00Z")
+        self.assertEqual({}, self.found("A.5.25.triage-time"))
+
+    def test_filtered_rows_still_need_known_values(self) -> None:
+        for evidence_id, name, entry, column in (("A.5.9.unknown-assets", "inventory", "LT-101", "scanned"),
+                                                 ("A.5.27.incident-review", "incidents", "INC-3", "status"),
+                                                 ("A.5.27.incident-actions", "incident_actions", "ACT-1", "status"),
+                                                 ("A.7.4.cameras-and-doors", "sensors", "TEMP-1", "kind"),
+                                                 ("A.7.4.cameras-and-doors", "sensor_plan", "TEMP-1", "kind"),
+                                                 ("A.7.7.screen-lock", "devices", "LT-104", "status"),
+                                                 ("A.8.22.network-paths", "connection_tests", "guest/server:443", "result"),
+                                                 ("A.8.34.audit-accounts", "audit_accounts", "audit-1", "status"),
+                                                 ("A.5.25.triage-time", "events", "EV-1", "priority")):
+            for wrong in ("", "Yes", "other"):
+                with self.subTest(evidence_id=evidence_id, wrong=wrong):
+                    before = self.table(name)
+                    self.change(name, entry, **{column: wrong})
+                    self.refused(evidence_id, "unknown value")
+                    self.write(name, *before)
+
+    def test_value_that_cannot_be_read_is_refused(self) -> None:
+        for evidence_id, name, entry, column, wrong, reason in (
+            ("A.7.7.screen-lock", "managed_devices", "LT-101", "lock_after_minutes", "", "whole number"),
+            ("A.7.7.screen-lock", "managed_devices", "LT-101", "lock_after_minutes", "-5", "whole number"),
+            ("A.7.11.power-supplies", "power_supplies", "UPS-1", "battery_percent", "96%", "whole number"),
+            ("A.7.9.portable-devices", "managed_devices", "LT-101", "last_check_in", "2026-12-02", "after the export"),
+            ("A.7.9.portable-devices", "managed_devices", "LT-101", "last_check_in", "yesterday", "must be a date"),
+            ("A.6.3.training", "people", "P-01", "last_day", "soon", "must be a date"),
+            ("A.8.1.managed-devices", "supported_systems", "ExampleOS 14.1", "os_version", "", "is empty"),
+            ("A.8.14.second-instance", "critical_services", "shop", "service_id", "sh|op", "unusual characters"),
+            ("A.5.25.triage-time", "events", "EV-1", "assessed_at", "2026-11-05 10:30", "must be a UTC time"),
+            ("A.5.25.triage-time", "events", "EV-1", "assessed_at", "2026-11-05T25:30Z", "must be a UTC time"),
+            ("A.5.25.triage-time", "events", "EV-1", "assessed_at", "2026-11-05T07:59Z", "wrong order"),
+            ("A.5.25.triage-time", "events", "EV-1", "assessed_at", "2026-12-02T00:00Z", "outside the period"),
+            ("A.5.25.triage-time", "events", "EV-1", "reported_at", "2026-10-31T23:59Z", "outside the period"),
+        ):
+            with self.subTest(evidence_id=evidence_id, wrong=wrong):
+                before = self.table(name)
+                self.change(name, entry, **{column: wrong})
+                self.refused(evidence_id, reason)
+                self.write(name, *before)
+
+    def test_entry_that_exists_twice_is_refused_in_row_rules(self) -> None:
+        for evidence_id, name, column in (("A.8.1.managed-devices", "managed_devices", "device_id"),
+                                          ("A.8.1.managed-devices", "devices", "device_id"),
+                                          ("A.7.14.erasure-certificates", "erasure_certificates", "serial_number"),
+                                          ("A.5.26.response-time", "incidents", "incident_id")):
+            with self.subTest(list=name):
+                before = self.table(name)
+                columns, rows = before
+                self.write(name, columns, [*rows, {**rows[0], column: rows[0][column].lower()}])
+                self.refused(evidence_id, "exists twice")
+                self.write(name, *before)
+
+    def test_list_of_expected_entries_must_be_current(self) -> None:
+        self.manifest(devices={"exported_on": "2026-11-30"})
+        self.refused("A.8.1.managed-devices", "older than the list")
+
+    def test_filter_without_a_match_is_not_a_pass(self) -> None:
+        columns, rows = self.table("audit_accounts")
+        self.write("audit_accounts", columns, [{**row, "status": "disabled"} for row in rows])
+        self.assertEqual("not tested", self.result("A.8.34.audit-accounts")["status"])
 
     def test_exit_code_puts_missing_answers_first(self) -> None:
         for statuses, expected in ((["pass"], 0), (["pass", "fail"], 1), (["fail", "error"], 2), ([], 2)):
@@ -317,6 +506,33 @@ class ExportChecksTests(unittest.TestCase):
             with self.subTest(change=change):
                 rules = json.loads(json.dumps(original))
                 rules["rules"][0].update(change)
+                path.write_text(json.dumps(rules), encoding="utf-8")
+                with self.assertRaises(tool.CannotTest):
+                    tool.load_rules(path)
+        numbers = {rule["id"]: index for index, rule in enumerate(original["rules"])}
+        for rule_id, change in (
+            ("labels", {"require": []}), ("labels", {"only": []}), ("labels", {"known": {}}), ("labels", {"population": []}),
+            ("labels", {"known": {"label": ["public", "internal", "confidential"]}}),  # nothing could fail
+            ("labels", {"require": [{"column": "label", "problem": "x"}]}),
+            ("labels", {"require": [{"column": "label", "is": ["public"], "at_most": 1, "problem": "x"}]}),
+            ("labels", {"require": [{"column": "label", "is": ["Public"], "problem": "x"}]}),
+            ("labels", {"require": [{"column": "label", "is": ["public"], "problem": ""}]}),
+            ("labels", {"require": ["label"]}),
+            ("maintenance", {"require": [{"column": "next_due_on", "not_past": False, "problem": "x"}]}),
+            ("maintenance", {"require": [{"column": "next_due_on", "within_days": 0, "problem": "x"}]}),
+            ("maintenance", {"require": [{"column": "next_due_on", "at_least": 0, "problem": "x"}]}),
+            ("managed-devices", {"require": [{"column": "os_version", "in_list": "supported_systems", "problem": "x"}]}),
+            ("audit-accounts", {"only": {"status": ["Active"]}}), ("audit-accounts", {"only": {"status": ["active", "disabled"]}}),
+            ("screen-lock", {"population": {"list": "devices", "key": "device_id"}}),
+            ("screen-lock", {"population": {**original["rules"][numbers["screen-lock"]]["population"], "report_extra": "no"}}),
+            ("screen-lock", {"population": {**original["rules"][numbers["screen-lock"]]["population"], "until": ""}}),
+            ("screen-lock", {"population": {**original["rules"][numbers["screen-lock"]]["population"], "known": {}}}),
+            ("triage-time", {"limit_hours": {"high": 4}}), ("triage-time", {"limit_hours": {}}), ("triage-time", {"end": ""}),
+            ("triage-time", {"limit_hours": {"high": 4, "normal": 0}}), ("network-paths", {"missing": ""}),
+        ):
+            with self.subTest(rule=rule_id, change=change):
+                rules = json.loads(json.dumps(original))
+                rules["rules"][numbers[rule_id]].update(change)
                 path.write_text(json.dumps(rules), encoding="utf-8")
                 with self.assertRaises(tool.CannotTest):
                     tool.load_rules(path)

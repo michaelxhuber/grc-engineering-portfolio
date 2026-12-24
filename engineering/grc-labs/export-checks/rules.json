@@ -63,6 +63,407 @@
       "catalogue": "roles",
       "conflicts": "role_conflicts",
       "not_proven": "Conflicts that the list doesn't name, other systems, and two accounts used by one person"
+    },
+    {
+      "id": "unknown-assets",
+      "controls": ["A.5.9"],
+      "title": "The inventory and the network scan name the same systems",
+      "type": "same_entries",
+      "list": "inventory",
+      "key": "asset_id",
+      "only": {"scanned": ["yes"]},
+      "known": {
+        "scanned": ["yes", "no"]
+      },
+      "other": "discovered",
+      "other_key": "asset_id",
+      "missing": "in the inventory, but not found by the scan",
+      "extra": "found by the scan, but not in the inventory",
+      "not_proven": "Assets that the scan can't see, and whether owner and classification are right"
+    },
+    {
+      "id": "labels",
+      "controls": ["A.5.13"],
+      "title": "Every document has a valid label",
+      "type": "row_values",
+      "list": "documents",
+      "key": "document_id",
+      "only": {},
+      "known": {
+        "label": ["public", "internal", "confidential", ""]
+      },
+      "require": [
+        {"column": "label", "is": ["public", "internal", "confidential"], "problem": "has no label"}
+      ],
+      "population": null,
+      "not_proven": "That the label fits the content, and paper documents"
+    },
+    {
+      "id": "transfer-settings",
+      "controls": ["A.5.14"],
+      "title": "Transfer services need TLS 1.2 or newer and block anonymous sharing",
+      "type": "row_values",
+      "list": "transfer_services",
+      "key": "service_id",
+      "only": {},
+      "known": {
+        "lowest_tls": ["none", "1.0", "1.1", "1.2", "1.3"],
+        "anonymous_sharing": ["on", "off"]
+      },
+      "require": [
+        {"column": "lowest_tls", "is": ["1.2", "1.3"], "problem": "accepts connections without TLS 1.2"},
+        {"column": "anonymous_sharing", "is": ["off"], "problem": "allows sharing without a login"}
+      ],
+      "population": null,
+      "not_proven": "Transfers over other channels, agreements with recipients and verbal transfers"
+    },
+    {
+      "id": "triage-time",
+      "controls": ["A.5.25"],
+      "title": "Security events are assessed in time",
+      "type": "done_in_time",
+      "list": "events",
+      "key": "event_id",
+      "only": {},
+      "known": {
+        "priority": ["high", "normal"]
+      },
+      "start": "reported_at",
+      "end": "assessed_at",
+      "limit_by": "priority",
+      "limit_hours": {"high": 4, "normal": 24},
+      "not_proven": "That the decision was right, or that every event was reported"
+    },
+    {
+      "id": "response-time",
+      "controls": ["A.5.26"],
+      "title": "Security incidents are contained in time",
+      "type": "done_in_time",
+      "list": "incidents",
+      "key": "incident_id",
+      "only": {},
+      "known": {
+        "severity": ["high", "medium", "low"],
+        "status": ["open", "closed"]
+      },
+      "start": "opened_at",
+      "end": "contained_at",
+      "limit_by": "severity",
+      "limit_hours": {"high": 24, "medium": 72, "low": 168},
+      "not_proven": "That the response worked, or that all incidents were logged"
+    },
+    {
+      "id": "incident-review",
+      "controls": ["A.5.27"],
+      "title": "Closed incidents are reviewed within 14 days",
+      "type": "done_in_time",
+      "list": "incidents",
+      "key": "incident_id",
+      "only": {"status": ["closed"]},
+      "known": {
+        "severity": ["high", "medium", "low"],
+        "status": ["open", "closed"]
+      },
+      "start": "closed_at",
+      "end": "reviewed_at",
+      "limit_by": "severity",
+      "limit_hours": {"high": 336, "medium": 336, "low": 336},
+      "not_proven": "That the review found the root cause"
+    },
+    {
+      "id": "incident-actions",
+      "controls": ["A.5.27"],
+      "title": "Actions from incident reviews aren't overdue",
+      "type": "row_values",
+      "list": "incident_actions",
+      "key": "action_id",
+      "only": {"status": ["open"]},
+      "known": {
+        "status": ["open", "done"]
+      },
+      "require": [
+        {"column": "due_on", "not_past": true, "problem": "is overdue"}
+      ],
+      "population": null,
+      "not_proven": "That a finished action solved the problem"
+    },
+    {
+      "id": "training",
+      "controls": ["A.6.3"],
+      "title": "Everybody finished the security training in the last 365 days",
+      "type": "row_values",
+      "list": "training",
+      "key": "person_id",
+      "only": {},
+      "known": {},
+      "require": [
+        {"column": "completed_on", "within_days": 365, "problem": "has no training from the last 365 days"}
+      ],
+      "population": {"list": "people", "key": "person_id", "only": {}, "known": {}, "until": "last_day", "report_extra": false},
+      "not_proven": "That people learned something or act differently"
+    },
+    {
+      "id": "remote-access",
+      "controls": ["A.6.7"],
+      "title": "Remote access needs MFA and a managed device",
+      "type": "row_values",
+      "list": "remote_access",
+      "key": "account_id",
+      "only": {},
+      "known": {
+        "mfa": ["yes", "no"],
+        "managed_device_only": ["yes", "no"]
+      },
+      "require": [
+        {"column": "mfa", "is": ["yes"], "problem": "can connect without MFA"},
+        {"column": "managed_device_only", "is": ["yes"], "problem": "can connect from any device"}
+      ],
+      "population": null,
+      "not_proven": "How people work at home, who can see the screen, and remote access that the list leaves out"
+    },
+    {
+      "id": "cameras-and-doors",
+      "controls": ["A.7.4"],
+      "title": "Cameras and door sensors work and record",
+      "type": "row_values",
+      "list": "sensors",
+      "key": "sensor_id",
+      "only": {"kind": ["camera", "door"]},
+      "known": {
+        "kind": ["camera", "door", "temperature", "water", "smoke"],
+        "status": ["online", "offline"]
+      },
+      "require": [
+        {"column": "status", "is": ["online"], "problem": "is offline"},
+        {"column": "last_data_on", "within_days": 1, "problem": "sent no data in the last day"}
+      ],
+      "population": {"list": "sensor_plan", "key": "sensor_id", "only": {"kind": ["camera", "door"]}, "known": {"kind": ["camera", "door", "temperature", "water", "smoke"]}, "until": null, "report_extra": true},
+      "not_proven": "That the coverage is right, or that anyone watches and responds"
+    },
+    {
+      "id": "environment-sensors",
+      "controls": ["A.7.5"],
+      "title": "Temperature, water and smoke sensors work and had an alarm test",
+      "type": "row_values",
+      "list": "sensors",
+      "key": "sensor_id",
+      "only": {"kind": ["temperature", "water", "smoke"]},
+      "known": {
+        "kind": ["camera", "door", "temperature", "water", "smoke"],
+        "status": ["online", "offline"]
+      },
+      "require": [
+        {"column": "status", "is": ["online"], "problem": "is offline"},
+        {"column": "last_data_on", "within_days": 1, "problem": "sent no data in the last day"},
+        {"column": "alarm_tested_on", "within_days": 365, "problem": "had no alarm test in the last 365 days"}
+      ],
+      "population": {"list": "sensor_plan", "key": "sensor_id", "only": {"kind": ["temperature", "water", "smoke"]}, "known": {"kind": ["camera", "door", "temperature", "water", "smoke"]}, "until": null, "report_extra": true},
+      "not_proven": "Protection against flood, fire and break-in, which needs an inspection"
+    },
+    {
+      "id": "screen-lock",
+      "controls": ["A.7.7"],
+      "title": "Managed devices lock the screen after 10 minutes or less",
+      "type": "row_values",
+      "list": "managed_devices",
+      "key": "device_id",
+      "only": {},
+      "known": {},
+      "require": [
+        {"column": "lock_after_minutes", "at_least": 1, "problem": "has no screen lock"},
+        {"column": "lock_after_minutes", "at_most": 10, "problem": "locks the screen after more than 10 minutes"}
+      ],
+      "population": {"list": "devices", "key": "device_id", "only": {"status": ["assigned"]}, "known": {"status": ["assigned", "returned"]}, "until": null, "report_extra": true},
+      "not_proven": "Paper on desks, and whether people lock the screen when they leave"
+    },
+    {
+      "id": "portable-devices",
+      "controls": ["A.7.9"],
+      "title": "Laptops and phones are encrypted and reported in the last 14 days",
+      "type": "row_values",
+      "list": "managed_devices",
+      "key": "device_id",
+      "only": {"kind": ["laptop", "phone"]},
+      "known": {
+        "kind": ["laptop", "phone", "desktop"],
+        "encrypted": ["yes", "no"]
+      },
+      "require": [
+        {"column": "encrypted", "is": ["yes"], "problem": "isn't encrypted"},
+        {"column": "last_check_in", "within_days": 14, "problem": "hasn't reported in the last 14 days"}
+      ],
+      "population": null,
+      "not_proven": "Physical care of the device, and devices without management"
+    },
+    {
+      "id": "removable-media",
+      "controls": ["A.7.10"],
+      "title": "Managed devices block or encrypt removable media",
+      "type": "row_values",
+      "list": "managed_devices",
+      "key": "device_id",
+      "only": {},
+      "known": {
+        "removable_media": ["blocked", "encrypted", "allowed"]
+      },
+      "require": [
+        {"column": "removable_media", "is": ["blocked", "encrypted"], "problem": "allows removable media without encryption"}
+      ],
+      "population": {"list": "devices", "key": "device_id", "only": {"status": ["assigned"]}, "known": {"status": ["assigned", "returned"]}, "until": null, "report_extra": true},
+      "not_proven": "Media outside managed devices, and their transport or destruction"
+    },
+    {
+      "id": "power-supplies",
+      "controls": ["A.7.11"],
+      "title": "Backup power supplies are charged and passed a test in the last 90 days",
+      "type": "row_values",
+      "list": "power_supplies",
+      "key": "ups_id",
+      "only": {},
+      "known": {
+        "last_test_result": ["passed", "failed"]
+      },
+      "require": [
+        {"column": "battery_percent", "at_least": 80, "problem": "has less than 80% battery capacity"},
+        {"column": "last_test_on", "within_days": 90, "problem": "had no test in the last 90 days"},
+        {"column": "last_test_result", "is": ["passed"], "problem": "failed its last test"}
+      ],
+      "population": null,
+      "not_proven": "That the power lasts long enough under real load"
+    },
+    {
+      "id": "maintenance",
+      "controls": ["A.7.13"],
+      "title": "No maintenance is overdue",
+      "type": "row_values",
+      "list": "maintenance",
+      "key": "asset_id",
+      "only": {},
+      "known": {},
+      "require": [
+        {"column": "next_due_on", "not_past": true, "problem": "has overdue maintenance or no date for it"}
+      ],
+      "population": null,
+      "not_proven": "The quality of the maintenance, and equipment that isn't in the plan"
+    },
+    {
+      "id": "erasure-certificates",
+      "controls": ["A.7.14"],
+      "title": "Every disposed device has an erasure certificate",
+      "type": "same_entries",
+      "list": "disposals",
+      "key": "serial_number",
+      "only": {},
+      "known": {},
+      "other": "erasure_certificates",
+      "other_key": "serial_number",
+      "missing": "disposed, but has no erasure certificate",
+      "extra": "has an erasure certificate, but isn't in the list of disposed devices",
+      "not_proven": "That the data is gone, which needs a sample read of the media"
+    },
+    {
+      "id": "managed-devices",
+      "controls": ["A.8.1"],
+      "title": "Every assigned device is managed and has a supported system",
+      "type": "row_values",
+      "list": "managed_devices",
+      "key": "device_id",
+      "only": {},
+      "known": {},
+      "require": [
+        {"column": "os_version", "in_list": {"list": "supported_systems", "column": "os_version"}, "problem": "runs a system that isn't on the list of supported ones"},
+        {"column": "last_check_in", "within_days": 14, "problem": "hasn't reported in the last 14 days"}
+      ],
+      "population": {"list": "devices", "key": "device_id", "only": {"status": ["assigned"]}, "known": {"status": ["assigned", "returned"]}, "until": null, "report_extra": true},
+      "not_proven": "Devices that are in neither list, and what people do with them"
+    },
+    {
+      "id": "second-instance",
+      "controls": ["A.8.14"],
+      "title": "Every critical service has two healthy instances",
+      "type": "row_values",
+      "list": "critical_services",
+      "key": "service_id",
+      "only": {},
+      "known": {},
+      "require": [
+        {"column": "healthy_instances", "at_least": 2, "problem": "has fewer than two healthy instances"}
+      ],
+      "population": null,
+      "not_proven": "That failover works, which only a failover test shows"
+    },
+    {
+      "id": "network-paths",
+      "controls": ["A.8.22"],
+      "title": "Only allowed connections between network zones work",
+      "type": "same_entries",
+      "list": "connection_tests",
+      "key": "path",
+      "only": {"result": ["connected"]},
+      "known": {
+        "result": ["connected", "blocked"]
+      },
+      "other": "allowed_paths",
+      "other_key": "path",
+      "missing": "works, but isn't allowed",
+      "extra": "allowed, but didn't work or wasn't tried",
+      "not_proven": "Paths that nobody tried"
+    },
+    {
+      "id": "web-filter",
+      "controls": ["A.8.23"],
+      "title": "Every assigned device blocks the test domain",
+      "type": "row_values",
+      "list": "web_filter_tests",
+      "key": "device_id",
+      "only": {},
+      "known": {
+        "result": ["blocked", "opened"]
+      },
+      "require": [
+        {"column": "result", "is": ["blocked"], "problem": "opened the blocked test domain"},
+        {"column": "tested_on", "within_days": 31, "problem": "had no test in the last 31 days"}
+      ],
+      "population": {"list": "devices", "key": "device_id", "only": {"status": ["assigned"]}, "known": {"status": ["assigned", "returned"]}, "until": null, "report_extra": true},
+      "not_proven": "That new malicious sites are blocked, or that nobody goes around the filter"
+    },
+    {
+      "id": "supplier-changes",
+      "controls": ["A.8.30"],
+      "title": "Code from suppliers was reviewed and tested",
+      "type": "row_values",
+      "list": "supplier_changes",
+      "key": "change_id",
+      "only": {},
+      "known": {
+        "reviewed_by": ["own staff", "supplier", "nobody"],
+        "tests": ["passed", "failed", "not run"]
+      },
+      "require": [
+        {"column": "reviewed_by", "is": ["own staff"], "problem": "had no review by our own staff"},
+        {"column": "tests", "is": ["passed"], "problem": "was merged without passed tests"}
+      ],
+      "population": null,
+      "not_proven": "That the supplier develops securely"
+    },
+    {
+      "id": "audit-accounts",
+      "controls": ["A.8.34"],
+      "title": "Active audit accounts can only read and end with the audit",
+      "type": "row_values",
+      "list": "audit_accounts",
+      "key": "account_id",
+      "only": {"status": ["active"]},
+      "known": {
+        "status": ["active", "disabled"],
+        "access": ["read", "write"]
+      },
+      "require": [
+        {"column": "access", "is": ["read"], "problem": "can change data"},
+        {"column": "audit_ends_on", "not_past": true, "problem": "is still active after the audit or has no end date"}
+      ],
+      "population": null,
+      "not_proven": "That the audit was agreed, timed and supervised"
     }
   ]
 }
