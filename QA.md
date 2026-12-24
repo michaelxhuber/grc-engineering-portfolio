@@ -46,7 +46,7 @@ The functional tests use synthetic data and need no cloud account. CI downloads 
 
 Resolve merge conflicts before relying on a PR run. A fork may need a maintainer to authorize its first run. Never switch to a privileged trigger to execute proposed code.
 
-[`pipeline_check.py`](tools/pipeline_check.py) checks the trigger block, job dependencies, success rule, suite commands, action references, download checksums, Python pins, npm lock file and audited manifests. It also checks that the search for security mistakes covers all Python code and that every accepted finding has a reason. These are the checks for parts of A.5.21, A.8.25 and A.8.28 on the [process page](portfolio/controls.md). It reads files and can't see GitHub's settings. [`test_qa_gates.py`](tools/test_qa_gates.py) checks the job table and runs the success rule with failed, skipped and missing jobs. The audit includes transitive Python packages resolved for the runner. Transitive versions can change between runs. Advisory checks cannot rule out unknown issues.
+[`pipeline_check.py`](tools/pipeline_check.py) checks the trigger block, job dependencies, success rule, suite commands, action references, download checksums, Python pins, npm lock file and audited manifests. It also checks that the search for security mistakes covers all Python code and that every accepted finding has a reason. It also checks that Dependabot covers every folder with dependencies. These are the checks for parts of A.5.21, A.8.8, A.8.25 and A.8.28 on the [process page](portfolio/controls.md). It reads files and can't see GitHub's settings. [`test_qa_gates.py`](tools/test_qa_gates.py) checks the job table and runs the success rule with failed, skipped and missing jobs. The audit includes transitive Python packages resolved for the runner. Transitive versions can change between runs. Advisory checks cannot rule out unknown issues.
 
 ## Run the checks yourself
 
@@ -111,7 +111,11 @@ Each bug goes through the same steps:
 - [ ] After publishing, `gh release verify vX.Y.Z` succeeds, and so does `gh release verify-asset vX.Y.Z FILE` for each attached file. If not, say so in the release notes.
 - [ ] After publishing, clone the tag into an empty folder and run `./scripts/verify-all.sh` there.
 
-Every three months, look for newer versions of the pinned tools and actions. Update them in one pull request, so that a new failure has one possible cause.
+## Updates
+
+[Dependabot](.github/dependabot.yml) looks for new versions of the GitHub Actions, Python packages, npm packages and Terraform providers once a month. It opens one pull request for each of these four types. If security updates are on in the repository settings, a fix for a known vulnerability gets its own pull request as soon as GitHub reports it. Nothing merges by itself: every update needs a green QA gate and a merge by the owner. If an update breaks a check, fix the cause or leave the pull request open. Don't loosen the check.
+
+Dependabot can't update the tools that CI downloads with a checksum: OPA, Conftest, gitleaks, Terraform and the reference schemas. Look for newer versions of them every three months, and update them in one pull request.
 
 ## Known limits
 
