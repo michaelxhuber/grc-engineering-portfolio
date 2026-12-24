@@ -2,7 +2,7 @@
 
 A standard-library Python collector that checks parts of 24 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
 
-The 326 collector tests use fixtures. Running them requires no access to the systems being assessed.
+The 330 collector tests use fixtures. Running them requires no access to the systems being assessed.
 
 The collector needs Linux and the Python version named in the [configuration guide](CONFIGURATION.md), which lists every setting and what each check needs. The [sample](sample/) shows its output for an invented host.
 
@@ -142,11 +142,11 @@ A.5.33 fails if a record from the retention period (3 years by default) is missi
 
 Both checks cover only the collector's own registers. They hold the results, not the data behind them, and the later runs of a day appear only in `history.log`. Somebody who can write to the folder, such as root, can rebuild the files and the index together. The detail line therefore shows the start of the newest link. Keep a copy of it, or of the whole folder, on another system and compare the two. After real damage, both checks fail until a person has looked at it: move the folder away, keep it, and write down why. The next run then starts a new index.
 
-**Known exploited vulnerabilities (A.5.7).** The check downloads CISA's catalogue of vulnerabilities that attackers already use. It then asks [OSV](https://osv.dev) which vulnerabilities affect the installed versions of all Debian or Ubuntu packages, and fails if one of them is in the catalogue. Of several installed kernels, only the running one counts. You can accept a vulnerability until a date with `ISMS_VULN_IGNORE`.
+**Known exploited vulnerabilities (A.5.7).** The check downloads CISA's catalogue of vulnerabilities that attackers already use. It then asks [OSV](https://osv.dev) which vulnerabilities affect the installed versions of all Debian or Ubuntu packages, and fails if one of them is in the catalogue. For some releases, OSV names only the security advisory, such as `DSA-5020-1`. The check then reads which vulnerabilities the advisory is about. Of several installed kernels, only the running one counts. You can accept a vulnerability until a date with `ISMS_VULN_IGNORE`.
 
 An answer without findings could also mean that nobody looked. The check therefore fails if the catalogue is cut off or more than 21 days old, if OSV leaves out an answer, or if OSV doesn't know the release of the host. The last case is tested with a very old version of `openssl`, which must have findings. The detail line shows how many packages were compared. The check doesn't see programs without a package, containers, or npm packages, which A.8.8 covers. OSV receives the names and versions of the packages, but no host name.
 
-**Open checks by policy (A.5.36).** Each check belongs to a policy of the [template library](../isms-templates/). The detail line lists the policies with a check that doesn't pass, and for how many days. One failed check doesn't fail A.5.36 at once, because the check for its own control already does. A.5.36 fails if a check hasn't passed for more than 14 days, because nobody corrected it. A single pass in between starts the time again. The times come from `history.log`, so somebody who can write to that file can change them.
+**Open checks by policy (A.5.36).** Each check belongs to a policy of the [template library](../isms-templates/). The detail line lists the policies with a check that doesn't pass, and for how many days. One failed check doesn't fail A.5.36 at once, because the check for its own control already does. A.5.36 fails if a check hasn't passed for more than 14 days, because nobody corrected it. A single pass in between starts the time again, but a run without a result for that check doesn't. Without a growing history (`ISMS_HISTORY=0`), A.5.36 fails. The times come from `history.log`, so somebody who can write to that file can change them.
 
 **TLS versions (A.8.21).** The check connects to each TLS endpoint that Tailscale Serve offers. A normal connection must use TLS 1.2 or 1.3. A second attempt allows only TLS 1.0 and 1.1, and the endpoint must refuse it. Many systems can't use the old versions any more, and then every service would seem to refuse them. The check therefore first makes such a connection to itself, and fails if that doesn't work. It doesn't look at DNS, the VPN itself or endpoints that something else serves.
 

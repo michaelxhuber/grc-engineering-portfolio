@@ -1861,7 +1861,8 @@ def known_exploited_packages():
     release = known_exploited.ecosystem(OS_RELEASE.read_text(encoding="utf-8"))
     packages, kernel = known_exploited.source_packages(listing.stdout, KERNEL)
     catalogue, published = known_exploited.read_catalogue(KEV_URL)
-    hits = {cve: names for cve, names in known_exploited.findings(OSV_URL, release, packages).items() if cve in catalogue}
+    found, nameless = known_exploited.findings(OSV_URL, release, packages)
+    hits = {cve: names for cve, names in found.items() if cve in catalogue}
     unsolved = sorted(set(hits) - accepted)
     current = fresh(published, KEV_MAX_DAYS * 24)
     detail = (f"{len(catalogue)} known exploited vulnerabilities, catalogue of {published:%Y-%m-%d}"
@@ -1869,7 +1870,8 @@ def known_exploited_packages():
               + f"; {len(packages)} source packages of {release} compared, {'with' if kernel else 'without'} a kernel; "
               + (f"{len(unsolved)} AFFECT THIS HOST: " + ", ".join(f"{cve} ({', '.join(sorted(hits[cve]))})" for cve in unsolved[:5])
                  if unsolved else "none affects an installed version")
-              + (f"; {len(set(hits) & accepted)} accepted" if set(hits) & accepted else ""))
+              + (f"; {len(set(hits) & accepted)} accepted" if set(hits) & accepted else "")
+              + (f"; {len(nameless)} advisories name no CVE and can't be compared" if nameless else ""))
     return current and not unsolved, detail, NOW
 
 
@@ -1894,6 +1896,8 @@ def policy_compliance(rows):
     """
     if not 0 < OPEN_MAX_DAYS < math.inf:
         return False, "ISMS_OPEN_MAX_DAYS is out of range", None
+    if not HISTORY:
+        return False, "ISMS_HISTORY is off, so nobody can tell how long a check has been open", None
     if not rows:
         return False, "no check ran", None
     runs = sorted(((when, statuses) for when, statuses in read_history() if when <= NOW), key=lambda entry: entry[0])
@@ -1904,9 +1908,10 @@ def policy_compliance(rows):
         if row["status"] != "pass":
             since = NOW
             for when, statuses in reversed(runs):
-                if statuses.get(row["control"], "pass") == "pass":
+                status = statuses.get(row["control"])  # an entry without this check says nothing about it
+                if status == "pass":
                     break
-                since = when
+                since = when if status else since
             open_checks[row["control"]] = (NOW - since).total_seconds() / 86400
     late = [control for control, days in open_checks.items() if days > OPEN_MAX_DAYS]
     affected = {}
