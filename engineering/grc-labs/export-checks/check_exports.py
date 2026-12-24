@@ -28,7 +28,7 @@ ISO_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 # IDs and role names end up in a report. This leaves out line breaks and characters with a meaning in Markdown.
 SAFE_TEXT = re.compile(r"[\w.@:/+-](?:[\w.@:/+ -]{0,98}[\w.@:/+-])?")
 CONTROL_ID = re.compile(r"A\.[5-8]\.[1-9][0-9]?")
-EXCEPTION_KEYS = {"evidence_id", "entry", "reason", "approved_by", "until"}
+EXCEPTION_KEYS = {"evidence_id", "entry", "problem", "reason", "approved_by", "until"}
 EXCEPTION_MAX_DAYS = 365
 PLACEHOLDERS = {"tbd", "todo", "tba", "na", "none", "x", "xx", "xxx", "unknown", "test", ""}
 DATA_KINDS = ("synthetic", "real")
@@ -431,14 +431,6 @@ def row_values(rule: dict, exports: Exports) -> tuple[int, list[tuple[str, str]]
     rows, _ = selected(exports, name, key, rule["only"], rule["known"], tuple(item["column"] for item in rule["require"]))
     present, expected = {row[key] for row in rows}, set()
     findings = []
-    for item in rule["require"]:
-        catalogue: set[str] = set()
-        if "in_list" in item:
-            target, column = item["in_list"]["list"], item["in_list"]["column"]
-            catalogue = set(unique(target, [identifier(f"{target}: {column}", row[column])
-                                            for row in exports.rows(target, (column,))]))
-        findings += [(row[key], item["problem"]) for row in rows
-                     if not meets(f"{name}: {row[key]}", item, row[item["column"]], today, catalogue)]
     if rule["population"]:
         source = rule["population"]
         other, until = source["list"], source["until"]
@@ -448,8 +440,19 @@ def row_values(rule: dict, exports: Exports) -> tuple[int, list[tuple[str, str]]
         expected = {row[source["key"]] for row in members
                     if not until or not row[until] or date(f"{other}: {until} of {row[source['key']]}", row[until]) >= today}
         findings += [(item, f"is missing. The list {other} expects it") for item in expected - present]
-        if source["report_extra"]:
+        if not source["report_extra"]:  # for example the old training of people who left
+            rows = [row for row in rows if row[key] in expected]
+            present &= expected
+        else:
             findings += [(item, f"isn't expected by the list {other}") for item in present - expected]
+    for item in rule["require"]:
+        catalogue: set[str] = set()
+        if "in_list" in item:
+            target, column = item["in_list"]["list"], item["in_list"]["column"]
+            catalogue = set(unique(target, [identifier(f"{target}: {column}", row[column])
+                                            for row in exports.rows(target, (column,))]))
+        findings += [(row[key], item["problem"]) for row in rows
+                     if not meets(f"{name}: {row[key]}", item, row[item["column"]], today, catalogue)]
     return len(expected | present), findings
 
 
@@ -557,8 +560,7 @@ def load_exceptions(folder: Path, rules: dict, as_of: dt.date) -> list[dict]:
         raise CannotTest("exceptions.json must be a list")
     for position, row in enumerate(rows, 1):
         name = f"exceptions.json: exception {position}"
-        optional = {"problem"} & set(row) if isinstance(row, dict) else set()
-        for key, value in exact_keys(name, row, EXCEPTION_KEYS | optional).items():
+        for key, value in exact_keys(name, row, EXCEPTION_KEYS).items():
             if "".join(char for char in text(f"{name}: {key}", value).casefold() if char.isalnum()) in PLACEHOLDERS:
                 raise CannotTest(f"{name}: {key} is only a placeholder")
         if row["evidence_id"] not in known:
@@ -566,7 +568,7 @@ def load_exceptions(folder: Path, rules: dict, as_of: dt.date) -> list[dict]:
         if (date(f"{name}: until", row["until"]) - as_of).days > EXCEPTION_MAX_DAYS:
             raise CannotTest(f"{name}: until must be within {EXCEPTION_MAX_DAYS} days, so that somebody decides again")
         row["rule"] = known[row["evidence_id"]]
-        same = (row["rule"], row["entry"], row.get("problem"))
+        same = (row["rule"], row["entry"], row["problem"])
         if same in seen:
             raise CannotTest(f"{name}: the same finding is accepted twice")
         seen.add(same)
@@ -574,17 +576,20 @@ def load_exceptions(folder: Path, rules: dict, as_of: dt.date) -> list[dict]:
 
 
 def accept(rule: dict, findings: list[tuple[str, str]], exceptions: list[dict], as_of: dt.date) -> tuple[list, list, list]:
-    """Split the findings of a rule into open and accepted ones. The third list names the exceptions without effect."""
+    """Split the findings of a rule into open and accepted ones. The third list names the exceptions without effect.
+
+    An exception names the problem, so a new problem of the same entry is never accepted with the old one.
+    """
     accepted, without_effect = {}, []
     for row in (row for row in exceptions if row["rule"] == rule["id"]):
         own = [(item, reason) for item, reason in findings if item == row["entry"]]
-        hits = [finding for finding in own if row.get("problem", "") in finding[1]]
+        hits = [finding for finding in own if row["problem"] in finding[1]]
         if not hits:
             why = "no finding matches it any more"
         elif row["until"] < as_of.isoformat():
             why = f"it expired on {row['until']}"
-        elif len(hits) > 1:  # otherwise a new problem of the same entry would be accepted with the old one
-            why = "the entry has more than one finding, so the exception must name the text of one in problem"
+        elif len(hits) > 1:  # each accepted finding needs its own decision
+            why = "problem matches more than one finding of the entry. Use a longer part of the text"
         else:
             accepted[hits[0]] = row
             continue
