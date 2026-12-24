@@ -40,6 +40,18 @@ class PolicyComplianceTests(unittest.TestCase):
         self.assertFalse(self.judge([(1, "fail"), (20, "fail"), (30, "pass")], A_8_5="fail")[0])
         self.assertFalse(self.judge([(20, "fail"), (10, "x y=z"), (-1, "pass")], A_8_5="fail")[0])
 
+    def test_an_entry_without_the_check_neither_ends_nor_starts_the_period(self):
+        for older, newer, days in (("A.8.5=fail", "A.8.2=pass", 20), ("A.8.2=pass", "A.8.5=fail", 1)):
+            with self.subTest(days=days), SyntheticHost() as host:
+                host.write("state/history.log", f"{ago(24 * 20)} {older}\n{ago(24)} {newer}\n")
+                ok, detail, _ = collect.policy_compliance([{"control": "A.8.5", "status": "fail"}])
+                self.assertEqual(days <= 14, ok)
+                self.assertIn(f"A.8.5 for {days} days", detail)
+
+    def test_a_history_that_no_longer_grows_fails(self):
+        with patch.object(collect, "HISTORY", False):
+            self.assertFalse(self.judge([(1, "pass")], A_8_5="pass")[0])
+
     def test_without_history_or_results_nothing_passes(self):
         ok, detail, when = self.judge([], A_8_5="fail")
         self.assertIsNone(when)  # the result is stale, not a pass
