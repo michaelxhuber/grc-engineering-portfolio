@@ -71,7 +71,7 @@ tools/.venv/bin/pip-audit --strict -r tools/requirements-audit.txt -r tools/requ
 
 [`try_reviews.py`](tools/try_reviews.py) adds a root account and other risky changes. It runs only on a runner that GitHub hosts and deletes after the job.
 
-For the licences, follow the steps at the top of [`licence_check.py`](tools/licence_check.py). If a package isn't approved, replace it, or add its licence to the list in a pull request that says why.
+For the licences, follow the steps at the top of [`licence_check.py`](tools/licence_check.py). If a package isn't approved, replace it, or add its licence to the list in a pull request that says why. If the licence can't be read, read the package's licence file and add the result with the SHA-256 of the file under `reviewed`.
 
 If an audit fails, check the advisory and its dependency chain. Upgrade or remove the affected dependency, then run that audit again. A failed download leaves the result unknown and blocks the gate.
 

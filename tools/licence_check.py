@@ -8,10 +8,13 @@ Install all requirements files of this repository in one environment and run the
   /tmp/licences/bin/python tools/licence_check.py
 
 It reads what the packages say about themselves. A package without a licence, a licence that isn't approved and
-a text that the script can't read are problems. It doesn't read licence files or copied source code.
+a text that the script can't read are problems. Where a package gives only a whole licence text or the name of a
+licence family, somebody has to read the licence. "reviewed" in the approved list holds the result and the SHA-256
+of the text, so a new text needs a new review. The script doesn't look at copied source code.
 """
 from __future__ import annotations
 
+import hashlib
 import importlib.metadata
 import json
 import re
@@ -58,15 +61,27 @@ def allowed(expression: str, approved: set[str]) -> bool:
     return result
 
 
-def statements(package: importlib.metadata.Distribution) -> list[str]:
+def licence_text_hash(package: importlib.metadata.Distribution) -> str:
+    """SHA-256 of the licence files that the package brings in its metadata folder."""
+    names = sorted(str(name) for name in package.files or []
+                   if ".dist-info/" in str(name) and name.name.upper().startswith(("LICEN", "COPYING")))
+    return hashlib.sha256("\n".join(package.locate_file(name).read_text(encoding="utf-8") for name in names).encode()).hexdigest() if names else ""
+
+
+def statements(package: importlib.metadata.Distribution, rules: dict) -> list[str]:
     """What a Python package says about its licence. The expression is the current standard and replaces the rest."""
     data = package.metadata
     if expression := (data.get("License-Expression") or "").strip():
         return [expression]
-    # Some packages put the whole licence text into this field. Its first line names the licence.
-    text = (data.get("License") or "").strip().split("\n")[0].strip()
-    classifiers = [line for line in data.get_all("Classifier") or [] if line.startswith("License ::")]
-    return ([text] if text else []) + classifiers
+    text = (data.get("License") or "").strip()
+    found = ([text] if text else []) + [line for line in data.get_all("Classifier") or [] if line.startswith("License ::")]
+    # Some packages give a whole text, or a classifier that fits several licences. A person read those texts.
+    # The result counts for exactly that text.
+    review = rules["reviewed"].get(normal(data["Name"]))
+    if review and licence_text_hash(package) == review["sha256"]:
+        found = [review["licence"]] + [line for line in found if "\n" not in line]
+    # A classifier for a family of licences adds nothing to an exact name, and isn't enough without one.
+    return [line for line in found if line not in rules["families"]] or found
 
 
 def judge(name: str, found: list[str], rules: dict) -> list[str]:
@@ -76,7 +91,7 @@ def judge(name: str, found: list[str], rules: dict) -> list[str]:
             if not allowed(rules["names"].get(statement, statement), set(rules["approved"])):
                 problems.append(f"{name}: not approved: {statement}")
         except ValueError:
-            problems.append(f"{name}: can't read the licence: {statement}")
+            problems.append(f"{name}: can't read the licence: {statement.splitlines()[0][:80]}" + (" ..." if "\n" in statement else ""))
     return problems
 
 
@@ -101,7 +116,7 @@ def python_problems(root: Path, rules: dict, packages: list[importlib.metadata.D
         if versions.get(normal(name)) != version:
             problems.append(f"{line}: not installed in this environment, so its licences are unknown")
     for package in packages:
-        problems += judge(package.metadata["Name"], statements(package), rules)
+        problems += judge(package.metadata["Name"], statements(package, rules), rules)
     return len(packages), problems
 
 

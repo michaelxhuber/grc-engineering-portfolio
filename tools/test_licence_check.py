@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import importlib.metadata
 import importlib.util
 import io
@@ -75,9 +76,13 @@ class PackageTests(unittest.TestCase):
 
     def test_each_way_to_name_a_licence(self):
         mit, gpl = ("Classifier: License :: OSI Approved :: " + name + "\n" for name in ("MIT License", "GNU General Public License v3 (GPLv3)"))
+        family = "Classifier: License :: OSI Approved :: BSD License\n"
         for fields, problem in (
             ("License: MIT\n", None),
-            ("License: MIT License\n        Copyright (c) somebody\n", None),
+            ("License: MIT License\n        Copyright (c) somebody\n" + mit, "can't read the licence: MIT License ..."),
+            ("License: MIT\n        AND GPL-3.0-only\n" + mit, "not approved: MIT"),
+            (family, "can't read"),  # a family has several licences
+            ("License: MIT\n" + family, None),
             (mit, None),
             ("License: GPL-3.0-only\n" + OK, None),  # the expression replaces the old fields
             ("", "no licence found"),
@@ -91,6 +96,29 @@ class PackageTests(unittest.TestCase):
             with self.subTest(fields=fields):
                 self.package("example-tool", fields)
                 self.assert_found(*([problem] if problem else []))
+
+    def test_a_review_counts_for_one_text(self):
+        def install(text, fields=""):
+            self.package("example-tool", "Classifier: License :: OSI Approved :: BSD License\n" + fields)
+            folder = self.root / "site/example_tool-1.0.dist-info"
+            (folder / "LICENSE").write_text(text, encoding="utf-8")
+            (folder / "RECORD").write_text("example_tool-1.0.dist-info/LICENSE,,\nLICENSE,,\n", encoding="utf-8")
+
+        rules = json.loads((self.root / lc.APPROVED).read_text(encoding="utf-8"))
+        rules["reviewed"] = {"example-tool": {"licence": "BSD-3-Clause", "sha256": hashlib.sha256(b"BSD text").hexdigest()}}
+        self.write(lc.APPROVED, json.dumps(rules))
+        for text, fields, problem in (
+            ("BSD text", "", None), ("BSD text", "License: BSD\n        text\n", None), ("Another text", "", "can't read"), ("", "", "can't read"),
+            ("BSD text", "License-Expression: GPL-3.0-only\n", "not approved: GPL-3.0-only"),
+            ("BSD text", "License: GPL-3.0-only\n", "not approved: GPL-3.0-only"),
+        ):
+            with self.subTest(text=text, fields=fields):
+                install(text, fields)
+                self.assert_found(*([problem] if problem else []))
+        rules["reviewed"]["example-tool"]["licence"] = "GPL-3.0-only"
+        self.write(lc.APPROVED, json.dumps(rules))
+        install("BSD text")
+        self.assert_found("not approved: GPL-3.0-only")
 
     def test_every_installed_package_counts(self):
         self.package("dependency", "License-Expression: AGPL-3.0-only\n")
