@@ -159,6 +159,36 @@
       "file": "audit_accounts.csv",
       "exported_on": "2026-12-01",
       "rows": 3
+    },
+    "stored_records": {
+      "file": "stored_records.csv",
+      "exported_on": "2026-12-01",
+      "rows": 4
+    },
+    "retention_limits": {
+      "file": "retention_limits.csv",
+      "exported_on": "2026-12-01",
+      "rows": 2
+    },
+    "production_customers": {
+      "file": "production_customers.csv",
+      "exported_on": "2026-12-01",
+      "rows": 3
+    },
+    "masked_customers": {
+      "file": "masked_customers.csv",
+      "exported_on": "2026-12-01",
+      "rows": 3
+    },
+    "test_customers": {
+      "file": "test_customers.csv",
+      "exported_on": "2026-12-01",
+      "rows": 2
+    },
+    "environment_resources": {
+      "file": "environment_resources.csv",
+      "exported_on": "2026-12-01",
+      "rows": 7
     }
   }
 }

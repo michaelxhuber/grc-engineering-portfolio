@@ -35,7 +35,11 @@ TYPE_KEYS = {"closed_after_leaving": {"key", "open", "closed", "closed_on", "gra
              "forbidden_pairs": {"catalogue", "conflicts"},
              "row_values": {"key", "only", "known", "require", "population"},
              "same_entries": {"key", "only", "known", "other", "other_key", "missing", "extra"},
-             "done_in_time": {"key", "only", "known", "start", "end", "limit_by", "limit_hours"}}
+             "done_in_time": {"key", "only", "known", "start", "end", "limit_by", "limit_hours"},
+             "within_retention": {"key", "only", "known", "date", "limit_by", "limits", "limit_days"},
+             "no_shared_values": {"key", "columns", "other"},
+             "one_group_only": {"key", "group", "known"}}
+COUNTS_PEOPLE = {"closed_after_leaving", "no_activity_after_leaving", "forbidden_pairs"}
 # What a rule of type row_values can ask of a column, with the lowest and highest number it accepts.
 TESTS = {"is": None, "in_list": None, "not_past": None, "within_days": (1, 3660), "at_least": (1, 10**9), "at_most": (0, 10**9)}
 
@@ -100,8 +104,20 @@ def check_filter(name: str, only: object, known: object) -> None:
 
 def check_row_rule(name: str, rule: dict) -> None:
     kind = rule["type"]
-    check_filter(name, rule["only"], rule["known"])
-    if kind == "same_entries":
+    check_filter(name, rule.get("only", {}), rule.get("known", {}))
+    if kind == "within_retention":
+        for key in ("date", "limit_by", "limits", "limit_days"):
+            text(f"{name}: {key}", rule[key])
+    elif kind == "no_shared_values":
+        text(f"{name}: other", rule["other"])
+        if not isinstance(rule["columns"], list) or not rule["columns"]:
+            raise CannotTest(f"{name}: columns must be a list")
+        for column in rule["columns"]:
+            text(f"{name}: columns", column)
+    elif kind == "one_group_only":
+        if len(rule["known"].get(text(f"{name}: group", rule["group"]), ())) < 2:
+            raise CannotTest(f"{name}: known must have at least two values of {rule['group']}")
+    elif kind == "same_entries":
         for key in ("other", "other_key", "missing", "extra"):
             text(f"{name}: {key}", rule[key])
     elif kind == "done_in_time":
@@ -168,7 +184,7 @@ def load_rules(path: Path) -> dict:
             number(f"{name}: late_within_days", rule["late_within_days"], 1, 3660)
             if text(f"{name}: open", rule["open"]) == text(f"{name}: closed", rule["closed"]):
                 raise CannotTest(f"{name}: open and closed must differ")
-        elif "known" in TYPE_KEYS[kind]:
+        elif kind not in COUNTS_PEOPLE:
             check_row_rule(name, rule)
     return data
 
@@ -437,9 +453,68 @@ def done_in_time(rule: dict, exports: Exports) -> tuple[int, list[tuple[str, str
     return len(rows), findings
 
 
+def within_retention(rule: dict, exports: Exports) -> tuple[int, list[tuple[str, str]]]:
+    """No record may be older than the limit of its store. A store without a limit is an error."""
+    name, today = rule["list"], exports.exported_on(rule["list"])
+    limits: dict[str, int] = {}
+    table = exports.rows(rule["limits"], (rule["limit_by"], rule["limit_days"]))
+    unique(rule["limits"], [identifier(f"{rule['limits']}: {rule['limit_by']}", row[rule["limit_by"]]) for row in table])
+    for row in table:
+        if not re.fullmatch(r"[1-9][0-9]{0,4}", row[rule["limit_days"]]):
+            raise CannotTest(f"{rule['limits']}: {rule['limit_days']} must be a number of days")
+        limits[row[rule["limit_by"]]] = int(row[rule["limit_days"]])
+    rows, _ = selected(exports, name, rule["key"], rule["only"], rule["known"], (rule["date"], rule["limit_by"]))
+    findings = []
+    for row in rows:
+        item, store, day = row[rule["key"]], row[rule["limit_by"]], date(f"{name}: {rule['date']}", row[rule["date"]])
+        if store not in limits:
+            raise CannotTest(f"{name}: {item} is in a store without a limit in {rule['limits']}")
+        if day > today:
+            raise CannotTest(f"{name}: {item} has a date after the export")
+        if (today - day).days > limits[store]:
+            findings.append((item, f"is {(today - day).days} days old, and {store} keeps records for {limits[store]} days"))
+    return len(rows), findings
+
+
+def no_shared_values(rule: dict, exports: Exports) -> tuple[int, list[tuple[str, str]]]:
+    """No value of a real dataset may appear in the other list. The report names the record and column, never the value."""
+    name, columns = rule["list"], tuple(rule["columns"])
+
+    def plain(value: str) -> str:  # "+49 30 1" and "0049-30-1" stay different, but spaces, case and signs don't count
+        return "".join(char for char in value.casefold() if char.isalnum())
+
+    real = {column: {plain(row[column]) for row in exports.rows(rule["other"], columns)} - {""} for column in columns}
+    empty = [column for column in columns if not real[column]]
+    if empty:
+        raise CannotTest(f"{rule['other']}: no values to compare in {', '.join(empty)}")
+    rows, _ = selected(exports, name, rule["key"], {}, {}, columns)
+    return len(rows), [(row[rule["key"]], f"has a real value in {column}") for row in rows for column in columns
+                       if plain(row[column]) in real[column]]
+
+
+def one_group_only(rule: dict, exports: Exports) -> tuple[int, list[tuple[str, str]]]:
+    """Each account, network or credential may belong to one environment only."""
+    name, group = rule["list"], rule["group"]
+    groups: dict[str, set[str]] = {}
+    spelling: dict[str, str] = {}
+    for row in exports.rows(name, tuple(dict.fromkeys((rule["key"], group, *rule["known"])))):
+        item = identifier(f"{name}: {rule['key']}", row[rule["key"]])
+        for column, values in rule["known"].items():
+            if row[column] not in values:
+                raise CannotTest(f"{name}: {item} has an unknown value in {column}")
+        groups.setdefault(item.casefold(), set()).add(row[group])
+        spelling.setdefault(item.casefold(), item)
+    missing = set(rule["known"][group]) - set().union(*groups.values())
+    if missing:  # a list of one environment alone would always look separate
+        raise CannotTest(f"{name}: no entry for {', '.join(sorted(missing))}")
+    return len(groups), [(spelling[item], f"is used in {' and '.join(sorted(used))}")
+                         for item, used in groups.items() if len(used) > 1]
+
+
 CHECKS = {"closed_after_leaving": closed_after_leaving, "no_activity_after_leaving": no_activity_after_leaving,
           "forbidden_pairs": forbidden_pairs, "row_values": row_values, "same_entries": same_entries,
-          "done_in_time": done_in_time}
+          "done_in_time": done_in_time, "within_retention": within_retention, "no_shared_values": no_shared_values,
+          "one_group_only": one_group_only}
 
 
 def evaluate(folder: Path, rules: dict, as_of: dt.date) -> dict:
@@ -454,7 +529,7 @@ def evaluate(folder: Path, rules: dict, as_of: dt.date) -> dict:
             error = str(problem)
         results.append({"evidence_ids": [f"{control}.{rule['id']}" for control in rule["controls"]],
                         "title": rule["title"], "status": status, "cases": cases,
-                        "counted": "entries" if "known" in rule else "people", "error": error,
+                        "counted": "people" if rule["type"] in COUNTS_PEOPLE else "entries", "error": error,
                         "findings": [{"id": item, "reason": reason} for item, reason in sorted(set(findings))],
                         "not_proven": rule["not_proven"]})
     return {"schema_version": 1, "as_of": as_of.isoformat(), "data": exports.data, "results": results}

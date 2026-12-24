@@ -49,6 +49,9 @@ CLEAN = {
     "web_filter_tests": {"LT-102": {"result": "blocked"}, "LT-105": {"tested_on": "2026-10-31"}},
     "supplier_changes": {"CHG-2": {"reviewed_by": "own staff"}, "CHG-3": {"tests": "passed"}},
     "audit_accounts": {"audit-3": {"access": "read", "audit_ends_on": "2026-12-01"}},
+    "stored_records": {"REC-2": {"created_on": "2024-12-01"}, "REC-3": {"created_on": "2026-06-04"}},
+    "masked_customers": {"M-2": {"phone": "555-0192"}},
+    "test_customers": {"T-2": {"email": "test2@test.example"}},
 }
 # Entries that the example leaves out of a list on purpose.
 MISSING = {"training": [("P-06", "2026-03-10"), ("P-07", "2026-03-10")],
@@ -113,6 +116,9 @@ class ExportChecksTests(unittest.TestCase):
                 self.add(name, *row)
         columns, rows = self.table("allowed_paths")
         self.write("allowed_paths", columns, rows[:1])
+        columns, rows = self.table("environment_resources")
+        self.write("environment_resources", columns, [row for row in rows if row != {
+            "resource_id": "net-10", "kind": "network", "environment": "test"}])
 
     def manifest(self, **lists: dict | None) -> None:
         path = self.folder / "manifest.json"
@@ -415,6 +421,59 @@ class ExportChecksTests(unittest.TestCase):
                 self.change("people", "P-05", last_day=last_day)
                 self.assertEqual(expected, "P-05" in self.found("A.6.3.training"))
 
+    def test_record_older_than_its_store_allows_is_found(self) -> None:
+        self.assertEqual({}, self.found("A.8.10.retention"))
+        self.change("stored_records", "REC-3", created_on="2026-06-03")
+        self.assertEqual({"REC-3": "is 181 days old, and applications keeps records for 180 days"}, self.found("A.8.10.retention"))
+        self.change("stored_records", "REC-3", legal_hold="yes")
+        self.assertEqual({}, self.found("A.8.10.retention"))
+
+    def test_untrusted_retention_list_is_refused(self) -> None:
+        for name, entry, change, reason in (("retention_limits", "applications", {"store": "Applications"}, "without a limit"),
+                                            ("retention_limits", "applications", {"store": "Support tickets"}, "exists twice"),
+                                            ("retention_limits", "applications", {"keep_days": "0"}, "number of days"),
+                                            ("retention_limits", "applications", {"keep_days": ""}, "number of days"),
+                                            ("stored_records", "REC-1", {"created_on": ""}, "must be a date"),
+                                            ("stored_records", "REC-1", {"created_on": "2026-12-02"}, "after the export"),
+                                            ("stored_records", "REC-4", {"legal_hold": "maybe"}, "unknown value")):
+            with self.subTest(list=name, change=change):
+                before = self.table(name)
+                self.change(name, entry, **change)
+                self.refused("A.8.10.retention", reason)
+                self.write(name, *before)
+
+    def test_real_value_is_found_and_never_shown(self) -> None:
+        for evidence_id, name, entry in (("A.8.11.masked-values", "masked_customers", "M-1"),
+                                         ("A.8.33.test-data", "test_customers", "T-1")):
+            for column, value in (("email", " BEN@customer.example"), ("phone", "(555) 01 02")):
+                with self.subTest(evidence_id=evidence_id, column=column):
+                    before = self.table(name)
+                    self.assertEqual({}, self.found(evidence_id))
+                    self.change(name, entry, **{column: value})
+                    self.assertEqual({entry: f"has a real value in {column}"}, self.found(evidence_id))
+                    self.write(name, *before)
+
+    def test_real_data_without_values_is_refused(self) -> None:
+        columns, rows = self.table("production_customers")
+        self.write("production_customers", columns, [{**row, "phone": " - "} for row in rows])
+        self.refused("A.8.33.test-data", "no values to compare in phone")
+
+    def test_resource_in_two_environments_is_found(self) -> None:
+        self.assertEqual({}, self.found("A.8.31.separate-environments"))
+        self.add("environment_resources", "NET-10", "network", "test")
+        self.add("environment_resources", "key-deploy", "credential", "production")
+        self.assertEqual({"net-10": "is used in production and test"}, self.found("A.8.31.separate-environments"))
+
+    def test_untrusted_environment_list_is_refused(self) -> None:
+        for entry, change, reason in (("acct-dev", {"environment": "dev"}, "unknown value"), ("acct-dev", {"kind": "key"}, "unknown value"),
+                                      ("acct-test", {"environment": "production"}, "no entry for test"),
+                                      ("acct-test", {"resource_id": ""}, "is empty")):
+            with self.subTest(change=change):
+                before = self.table("environment_resources")
+                self.change("environment_resources", entry, **change)
+                self.refused("A.8.31.separate-environments", reason)
+                self.write("environment_resources", *before)
+
     def test_open_entry_counts_after_its_limit(self) -> None:
         for reported, expected in (("2026-11-29T23:59Z", True), ("2026-11-30T00:00Z", False)):
             with self.subTest(reported=reported):
@@ -529,6 +588,10 @@ class ExportChecksTests(unittest.TestCase):
             ("screen-lock", {"population": {**original["rules"][numbers["screen-lock"]]["population"], "known": {}}}),
             ("triage-time", {"limit_hours": {"high": 4}}), ("triage-time", {"limit_hours": {}}), ("triage-time", {"end": ""}),
             ("triage-time", {"limit_hours": {"high": 4, "normal": 0}}), ("network-paths", {"missing": ""}),
+            ("retention", {"limits": ""}), ("retention", {"only": {"legal_hold": ["No"]}}), ("test-data", {"columns": []}),
+            ("test-data", {"columns": "email"}), ("test-data", {"columns": [""]}), ("test-data", {"other": ""}),
+            ("separate-environments", {"known": {}}), ("separate-environments", {"known": {"environment": ["test"]}}),
+            ("separate-environments", {"group": "kinds"}),
         ):
             with self.subTest(rule=rule_id, change=change):
                 rules = json.loads(json.dumps(original))

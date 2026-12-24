@@ -1703,9 +1703,9 @@
       "title": "Information deletion",
       "template": "isms-templates/information-deletion-verification.md",
       "script": {
-        "checks_now": null,
-        "planned": "Whether any record in a named store is older than its retention limit",
-        "waits_for_real_system": true,
+        "checks_now": "Whether any record in a named store is older than its retention limit",
+        "planned": null,
+        "waits_for_real_system": false,
         "not_proven": "Copies in backups, exports or other systems, and whether deleted data can be recovered"
       },
       "manual": {
@@ -1727,10 +1727,10 @@
       "title": "Data masking",
       "template": "isms-templates/data-masking-control.md",
       "script": {
-        "checks_now": null,
-        "planned": "Whether known production values appear in a masked dataset",
-        "waits_for_real_system": true,
-        "not_proven": "That people can't be re-identified by combining fields"
+        "checks_now": "Whether contact details from production appear in a masked dataset",
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "That people can't be recognised from a combination of other columns"
       },
       "manual": {
         "test": "isms-templates/data-masking-control.md#test-procedure",
@@ -2207,10 +2207,10 @@
       "title": "Separation of development, test and production environments",
       "template": "isms-templates/environment-segregation-control.md",
       "script": {
-        "checks_now": null,
-        "planned": "Whether test and production use separate accounts, networks and credentials in the Terraform plan",
-        "waits_for_real_system": true,
-        "not_proven": "Shared admin accounts and manual connections made later"
+        "checks_now": "Whether development, test and production share accounts, networks or credentials",
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "Shared admin accounts that the list leaves out, and manual connections"
       },
       "manual": {
         "test": "isms-templates/environment-segregation-control.md#test-procedure",
@@ -2255,10 +2255,10 @@
       "title": "Test information",
       "template": "isms-templates/test-information-security-management.md",
       "script": {
-        "checks_now": null,
-        "planned": "Whether known production values or personal data patterns appear in test data",
-        "waits_for_real_system": true,
-        "not_proven": "Personal data in a form that the patterns don't match"
+        "checks_now": "Whether contact details from production appear in test data",
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "Real data in other columns, in free text or from another source"
       },
       "manual": {
         "test": "isms-templates/test-information-security-management.md#test-procedure",

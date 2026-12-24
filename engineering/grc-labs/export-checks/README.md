@@ -1,6 +1,6 @@
 # Export checks
 
-Many Annex A controls leave their evidence in lists. HR knows who left, IT knows which accounts are active, and nobody compares the two. This tool reads such lists as CSV exports and tests them with the rules in [`rules.json`](rules.json). The rules cover parts of 27 controls.
+Many Annex A controls leave their evidence in lists. HR knows who left, IT knows which accounts are active, and nobody compares the two. This tool reads such lists as CSV exports and tests them with the rules in [`rules.json`](rules.json). The rules cover parts of 31 controls.
 
 The lists in [`fixtures/example/`](fixtures/example) are invented. A result on them shows that the rules work. It says nothing about a real control.
 
@@ -43,14 +43,21 @@ An active account, device or badge without a known person is a finding too. The 
 | `A.8.23.web-filter` | Every assigned device blocks the test domain |
 | `A.8.30.supplier-changes` | Code from suppliers was reviewed and tested |
 | `A.8.34.audit-accounts` | Active audit accounts can only read and end with the audit |
+| `A.8.10.retention` | No record is older than the limit of its store |
+| `A.8.11.masked-values` | The masked dataset has no real contact details |
+| `A.8.31.separate-environments` | Development, test and production share no accounts, networks or credentials |
+| `A.8.33.test-data` | The test data has no real contact details |
 
-These rules use three types. You can add your own rule in `rules.json` without a change to the code.
+These rules use six types. You can add your own rule in `rules.json` without a change to the code.
 
 | Type | What it does |
 |---|---|
 | `row_values` | Every entry must have acceptable values. With a `population`, the rule also finds entries that are missing |
 | `same_entries` | Two lists must name the same entries. The rule reports what is only in one of them |
 | `done_in_time` | The time between two steps must stay within a limit, for example 4 hours for an event with high priority |
+| `within_retention` | No record may be older than the limit of its store. Records with a legal hold don't count |
+| `no_shared_values` | No value from the production data may appear in the list. The report names the record and the column, never the value |
+| `one_group_only` | An account, network or credential may belong to one environment only |
 
 A rule names every value that a status can have. An unknown value is an error, so a misspelled status can't drop out unnoticed.
 
@@ -119,6 +126,7 @@ The people list and other lists of expected entries can't be older than the list
 - If somebody left more than once, the people list needs one row with the latest last day. The tool can't check the earlier period.
 - An open event or incident counts as late from the day after its limit passed, because an export only has a date.
 - It compares days. An account that was disabled in the evening of the allowed day counts as in time.
+- The comparison with production data ignores spaces, case and punctuation. It doesn't recognise a phone number with another country prefix, such as `0049` instead of `+49`.
 - A person tests the rest of each control. The [process page](../../../portfolio/controls.md) links the manual tests.
 
 ## Test

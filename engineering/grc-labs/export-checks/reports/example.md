@@ -32,6 +32,10 @@ As of 2026-12-01. **Invented data.** The results show that the rules work, not t
 | Every assigned device blocks the test domain | Fail | 5 entries | A.8.23.web-filter |
 | Code from suppliers was reviewed and tested | Fail | 3 entries | A.8.30.supplier-changes |
 | Active audit accounts can only read and end with the audit | Fail | 2 entries | A.8.34.audit-accounts |
+| No record is older than the limit of its store | Fail | 3 entries | A.8.10.retention |
+| The masked dataset has no real contact details | Fail | 3 entries | A.8.11.masked-values |
+| Development, test and production share no accounts, networks or credentials | Fail | 6 entries | A.8.31.separate-environments |
+| The test data has no real contact details | Fail | 2 entries | A.8.33.test-data |
 
 ## Accounts of leavers are disabled within 1 day
 
@@ -222,3 +226,28 @@ Not proven: That the supplier develops securely.
 - `audit-3`: is still active after the audit or has no end date
 
 Not proven: That the audit was agreed, timed and supervised.
+
+## No record is older than the limit of its store
+
+- `REC-2`: is 1005 days old, and support tickets keeps records for 730 days
+- `REC-3`: is 320 days old, and applications keeps records for 180 days
+
+Not proven: Copies in backups, exports or other systems, and whether deleted data can be recovered.
+
+## The masked dataset has no real contact details
+
+- `M-2`: has a real value in phone
+
+Not proven: That people can't be recognised from a combination of other columns.
+
+## Development, test and production share no accounts, networks or credentials
+
+- `net-10`: is used in production and test
+
+Not proven: Shared admin accounts that the list leaves out, and manual connections.
+
+## The test data has no real contact details
+
+- `T-2`: has a real value in email
+
+Not proven: Real data in other columns, in free text or from another source.

@@ -464,6 +464,57 @@
       ],
       "population": null,
       "not_proven": "That the audit was agreed, timed and supervised"
+    },
+    {
+      "id": "retention",
+      "controls": ["A.8.10"],
+      "title": "No record is older than the limit of its store",
+      "type": "within_retention",
+      "list": "stored_records",
+      "key": "record_id",
+      "only": {"legal_hold": ["no"]},
+      "known": {"legal_hold": ["yes", "no"]},
+      "date": "created_on",
+      "limit_by": "store",
+      "limits": "retention_limits",
+      "limit_days": "keep_days",
+      "not_proven": "Copies in backups, exports or other systems, and whether deleted data can be recovered"
+    },
+    {
+      "id": "masked-values",
+      "controls": ["A.8.11"],
+      "title": "The masked dataset has no real contact details",
+      "type": "no_shared_values",
+      "list": "masked_customers",
+      "key": "record_id",
+      "columns": ["email", "phone"],
+      "other": "production_customers",
+      "not_proven": "That people can't be recognised from a combination of other columns"
+    },
+    {
+      "id": "separate-environments",
+      "controls": ["A.8.31"],
+      "title": "Development, test and production share no accounts, networks or credentials",
+      "type": "one_group_only",
+      "list": "environment_resources",
+      "key": "resource_id",
+      "group": "environment",
+      "known": {
+        "environment": ["development", "test", "production"],
+        "kind": ["account", "network", "credential"]
+      },
+      "not_proven": "Shared admin accounts that the list leaves out, and manual connections"
+    },
+    {
+      "id": "test-data",
+      "controls": ["A.8.33"],
+      "title": "The test data has no real contact details",
+      "type": "no_shared_values",
+      "list": "test_customers",
+      "key": "record_id",
+      "columns": ["email", "phone"],
+      "other": "production_customers",
+      "not_proven": "Real data in other columns, in free text or from another source"
     }
   ]
 }

@@ -680,6 +680,46 @@
       "evidence_id": "A.8.34.audit-accounts",
       "coverage": "partial",
       "data_source": "synthetic"
+    },
+    {
+      "artefact_id": "ART-DF3CBC24",
+      "control_id": "A.8.10",
+      "operation": "Flag each record of a named store that is older than the retention limit of the store",
+      "implementation": "engineering/grc-labs/export-checks/check_exports.py:within_retention",
+      "test": "engineering/grc-labs/export-checks/tests/test_check_exports.py:test_record_older_than_its_store_allows_is_found",
+      "evidence_id": "A.8.10.retention",
+      "coverage": "partial",
+      "data_source": "synthetic"
+    },
+    {
+      "artefact_id": "ART-62F72A65",
+      "control_id": "A.8.11",
+      "operation": "Flag each record of a masked dataset that still has a contact detail from the production data",
+      "implementation": "engineering/grc-labs/export-checks/check_exports.py:no_shared_values",
+      "test": "engineering/grc-labs/export-checks/tests/test_check_exports.py:test_real_value_is_found_and_never_shown",
+      "evidence_id": "A.8.11.masked-values",
+      "coverage": "partial",
+      "data_source": "synthetic"
+    },
+    {
+      "artefact_id": "ART-EE035AE5",
+      "control_id": "A.8.31",
+      "operation": "Flag each account, network or credential that more than one environment uses",
+      "implementation": "engineering/grc-labs/export-checks/check_exports.py:one_group_only",
+      "test": "engineering/grc-labs/export-checks/tests/test_check_exports.py:test_resource_in_two_environments_is_found",
+      "evidence_id": "A.8.31.separate-environments",
+      "coverage": "partial",
+      "data_source": "synthetic"
+    },
+    {
+      "artefact_id": "ART-7F8CA165",
+      "control_id": "A.8.33",
+      "operation": "Flag each record of the test data that has a contact detail from the production data",
+      "implementation": "engineering/grc-labs/export-checks/check_exports.py:no_shared_values",
+      "test": "engineering/grc-labs/export-checks/tests/test_check_exports.py:test_real_value_is_found_and_never_shown",
+      "evidence_id": "A.8.33.test-data",
+      "coverage": "partial",
+      "data_source": "synthetic"
     }
   ]
 }
