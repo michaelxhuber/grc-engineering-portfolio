@@ -2,7 +2,7 @@
 
 A standard-library Python collector that checks parts of 24 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
 
-The 389 collector tests use fixtures. Running them requires no access to the systems being assessed.
+The 390 collector tests use fixtures. Running them requires no access to the systems being assessed.
 
 The collector needs Linux and the Python version named in the [configuration guide](CONFIGURATION.md), which lists every setting and what each check needs. The [sample](sample/) shows its output for an invented host.
 
@@ -222,7 +222,7 @@ The numbers come from the system itself, so an item that the source doesn't know
 **Was a result changed later?** On the system itself, nobody can rule that out, because root can rewrite every file and every hash. [`evidence_copy.py`](evidence_copy.py) therefore runs after the collector and leaves proof in two places outside:
 
 - **Timestamp:** an outside service signs the newest link of the index together with the date and time (RFC 3161). The link depends on all earlier records, so one timestamp covers them all. The service sees only this hash. Nobody can backdate a record afterwards, not even the owner of the system.
-- **Locked copy:** each record, its index line and its timestamps go to storage that refuses to change or delete them for the retention period. Every run compares the whole copy with the system, and tests the lock by sending an object again that is already there. The script never overwrites, repairs or deletes anything. Run it as a user of its own that can only read `ISMS_STATE`. Then the collector can neither read the storage key nor change the result.
+- **Locked copy:** each record, its index line and its timestamps go to storage that refuses to change or delete them for the retention period. Every run compares the whole copy with the system, and tests the lock by sending the oldest and the newest object of each kind again. A record that is missing before its retention period ends fails the run. The script never overwrites, repairs or deletes anything. Run it as a user of its own that can only read `ISMS_STATE`. Then the collector can neither read the storage key nor change the result.
 
 ```bash
 export ISMS_TIMESTAMP_URLS=https://freetsa.org/tsr

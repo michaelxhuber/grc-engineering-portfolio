@@ -221,6 +221,19 @@ class CopyTests(unittest.TestCase):
         self.run_copy(False, "CHANGED")
         self.assertEqual({}, self.server.objects)
 
+    def test_a_record_that_is_missing_before_its_first_copy_is_found(self):
+        path = self.state / "records" / self.name(1)
+        good = path.read_bytes()
+        path.unlink()
+        for bucket in ("", "example-evidence"):
+            with patch.object(ec, "BUCKET", bucket):
+                result = self.run_copy(False, f"MISSING HERE: {self.name(1)}")
+            self.assertEqual((False, None), (result["copied"], result["link"]))
+        self.assertIn(f"records/{self.name(2)}", self.server.objects)  # the others are safe
+        path.write_bytes(good)  # somebody finds it in a backup
+        self.run_copy()
+        self.assertEqual(good, self.server.objects[f"records/{self.name(1)}"])
+
     def test_an_object_that_differs_or_disappears_is_found(self):
         self.run_copy()
         key = f"records/{self.name(4)}"
@@ -237,9 +250,10 @@ class CopyTests(unittest.TestCase):
 
     def test_storage_without_a_lock_fails(self):
         self.run_copy()
-        for days in (8, 1):  # the newest one alone would also be locked with a lock of one day
-            self.server.unlocked = {f"index/{self.name(days, '.jsonl')}"}
-            self.run_copy(False, "NOT LOCKED")
+        for key in (f"index/{self.name(8, '.jsonl')}", f"index/{self.name(1, '.jsonl')}",  # a short lock covers only the newest ones
+                    f"records/{self.name(8)}", f"records/{self.name(1)}", f"timestamps/{self.name(1, '')}.127.0.0.1.tsr"):
+            self.server.unlocked = {key}
+            self.run_copy(False, f"NOT LOCKED: {key}")
         self.server.unlocked = set()
         self.run_copy()
 

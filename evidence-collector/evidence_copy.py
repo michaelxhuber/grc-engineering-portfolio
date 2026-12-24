@@ -8,8 +8,8 @@ ISMS_TIMESTAMP_URLS for a signed timestamp (RFC 3161). The service sees only a h
 its index line and its timestamps to a bucket, and compares everything that is already there.
 
 The storage must refuse to overwrite and delete for the retention period. The script tests that on every run: it
-sends an object again that is already there, and the storage must answer that a lock protects it. Cloudflare R2 with
-a bucket lock gives this answer. It never overwrites or deletes anything.
+sends the oldest and the newest index line, record and timestamp again, and the storage must answer that a lock
+protects them. Cloudflare R2 with a bucket lock gives this answer. It never overwrites or deletes anything.
 
 The timestamps stay next to the stamp. Run the script as another user than the collector, which then can read neither
 the key of the storage nor change the result. It needs only read access to ISMS_STATE.
@@ -157,6 +157,11 @@ def timestamp(folder, day, link, now):
     return good, problems
 
 
+def expired(entry, now):
+    """After the retention period, a record may be deleted."""
+    return (now - entry["when"]).days >= collect.RECORDS_KEEP_DAYS
+
+
 def expected(state, timestamps, entries, lines):
     """{key: content} of everything that belongs into the copy, by day."""
     wanted = {Path(entry["file"]).stem: {f"{LINE_FOLDER}/{Path(entry['file']).stem}.jsonl": line + b"\n"}
@@ -175,7 +180,7 @@ def copy(storage, wanted, entries, confirmed, now):
     """Compare the copy, add what is new and test the lock. `confirmed` is the number of records of the last good run."""
     problems, there = [], storage.list()
     objects = {key: data for parts in wanted.values() for key, data in parts.items()}
-    old = {Path(entry["file"]).stem for entry in entries if (now - entry["when"]).days >= collect.RECORDS_KEEP_DAYS}
+    old = {Path(entry["file"]).stem for entry in entries if expired(entry, now)}
     earlier = {Path(entry["file"]).stem for entry in entries[:confirmed]} - old
     problems += [f"DIFFERENT IN THE COPY: {key}" for key, data in objects.items() if key in there and there[key] != md5(data)]
     # After the retention period, the record may be deleted here and still be there.
@@ -192,11 +197,11 @@ def copy(storage, wanted, entries, confirmed, now):
             status, _ = storage.put(key, data)
             if status != 200:
                 problems.append(f"not copied: {key} (HTTP {status})")
-    recent = [day for day in wanted if day not in old]
-    for day in dict.fromkeys(recent[:1] + recent[-1:]):  # a shorter lock would no longer protect the oldest one
-        key = f"{LINE_FOLDER}/{day}.jsonl"
-        if not any(key in problem for problem in problems) and not storage.is_locked(key, wanted[day][key]):
-            problems.append(f"NOT LOCKED: {key}")
+    for folder in (LINE_FOLDER, RECORD_FOLDER, STAMP_FOLDER):  # a lock can cover only a part of the bucket
+        keys = [key for day, parts in wanted.items() if day not in old for key in parts if key.startswith(f"{folder}/")]
+        for key in dict.fromkeys(keys[:1] + keys[-1:]):  # a shorter lock would no longer protect the oldest one
+            if not any(key in problem for problem in problems) and not storage.is_locked(key, objects[key]):
+                problems.append(f"NOT LOCKED: {key}")
     return problems
 
 
@@ -237,6 +242,9 @@ def protect(stamp, now):
     if changed:
         problems.append(f"CHANGED: {', '.join(changed[:3])}")
         return result  # locked storage would keep the wrong content for years
+    missing = [entry["file"] for entry in entries if not expired(entry, now) and not (folder / entry["file"]).exists()]
+    if missing:  # the other records still need their timestamp and their copy
+        problems.append(f"MISSING HERE: {', '.join(missing[:3])}{f' and {len(missing) - 3} more' if len(missing) > 3 else ''}")
     notes = []
     if URLS:
         result["timestamps"], notes = timestamp(own, Path(entries[-1]["file"]).stem, newest, now)
