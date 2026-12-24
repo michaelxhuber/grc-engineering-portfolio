@@ -23,6 +23,7 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 - `manual_tests.py` can show the work of one person (`--owner`), write the open work as CSV (`--csv`) and spread the missing tests over the coming months (`--plan`).
 - `manual_tests.py` accepts a list of controls that don't apply, with a reason and an approver. It rejects placeholders such as `TBD` as evidence, tester or owner, and so does `control_records.py`.
 - `check_exports.py` can accept a finding for a limited time, with a reason, an approver and an end date. The report still shows it. With `--rule`, only the chosen rules run.
+- [Dependabot](.github/dependabot.yml) opens one pull request a month for each type of dependency: GitHub Actions, Python, npm and Terraform. [`tools/pipeline_check.py`](tools/pipeline_check.py) fails if a folder with dependencies is missing from its settings, for a part of A.8.8. Nothing merges by itself.
 
 ### Changed
 - The evidence collector stops with the name of the setting if a number or switch is wrong, such as `24h`. Before, it stopped with a Python error, and `nan` could turn a failed check into a passed one. It also names a setting that looks misspelled, a program that isn't installed, and the reason of a failed collection.
