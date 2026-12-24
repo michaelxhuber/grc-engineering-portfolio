@@ -119,7 +119,7 @@ Keep a copy of the log after each report, for example in a Git repository, and c
 python3 manual_tests.py test-log.json --previous last-week.json
 ```
 
-The report lists every old entry that somebody changed or deleted, such as a failed test that is now passed or a due date that moved. New entries, a first fix and a first retest are normal work and don't appear. Somebody who can change both files can hide a change, so keep the copy where the authors of the log can't write.
+The report lists every old entry that somebody changed or deleted, such as a failed test that is now passed or a due date that moved. New entries, a first fix and a first retest are normal work and don't appear. Somebody who can change both files can hide a change, so keep the copy where the authors of the log can't write. This comparison needs the whole report, so it doesn't work together with `--owner` or `--csv`.
 
 The report also asks about tests of 3 or more controls with the same evidence, and about more than 10 tests by one person on one day. Both can be right, so they don't change the exit code.
 
