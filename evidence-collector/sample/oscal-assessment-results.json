@@ -1,6 +1,6 @@
 {
   "assessment-results": {
-    "uuid": "f7dfcec3-3f79-5e7f-a1e2-ea4fcc35e416",
+    "uuid": "d645c610-3800-5032-a027-c5cd979aa63e",
     "metadata": {
       "title": "Synthetic example host Automated Assessment Results (ISO/IEC 27001:2022)",
       "published": "2026-01-15T12:00:00Z",
@@ -40,9 +40,9 @@
     },
     "results": [
       {
-        "uuid": "946962d5-94ba-5a10-b402-625a163404cf",
+        "uuid": "f5be8114-963f-5a7a-b946-545c5046050a",
         "title": "ISO/IEC 27001:2022 Annex A Automated Checks",
-        "description": "Automated checks for parts of ISO/IEC 27001:2022 Annex A controls at 2026-01-15T12:00:00Z: 19 of 20 checks passed (1 fail, 0 stale). A passed check does not show that the whole control is effective.",
+        "description": "Automated checks for parts of ISO/IEC 27001:2022 Annex A controls at 2026-01-15T12:00:00Z: 21 of 22 checks passed (1 fail, 0 stale). A passed check does not show that the whole control is effective.",
         "start": "2026-01-15T12:00:00Z",
         "end": "2026-01-15T12:00:00Z",
         "props": [
@@ -52,11 +52,11 @@
           },
           {
             "name": "checks-total",
-            "value": "20"
+            "value": "22"
           },
           {
             "name": "checks-pass",
-            "value": "19"
+            "value": "21"
           },
           {
             "name": "checks-fail",
@@ -151,6 +151,12 @@
                 },
                 {
                   "control-id": "A.5.33"
+                },
+                {
+                  "control-id": "A.5.7"
+                },
+                {
+                  "control-id": "A.5.36"
                 }
               ]
             }
@@ -1101,6 +1107,100 @@
             ],
             "collected": "2026-01-14T12:00:00Z",
             "expires": "2026-01-16T12:00:00Z"
+          },
+          {
+            "uuid": "2379212e-c93a-5017-8687-bb579c9bc138",
+            "title": "A.5.7 Threat intelligence automated check",
+            "description": "1200 known exploited vulnerabilities, catalogue of 2026-01-12; 2 source packages of Ubuntu:24.04:LTS compared, with a kernel; none affects an installed version",
+            "props": [
+              {
+                "name": "control-id",
+                "value": "A.5.7"
+              },
+              {
+                "name": "collector-status",
+                "value": "pass"
+              },
+              {
+                "name": "freshness-window-hours",
+                "value": "48"
+              },
+              {
+                "name": "applies-template",
+                "value": "Threat Intelligence Management"
+              }
+            ],
+            "methods": [
+              "TEST"
+            ],
+            "types": [
+              "control-objective"
+            ],
+            "origins": [
+              {
+                "actors": [
+                  {
+                    "type": "assessment-platform",
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
+                  }
+                ]
+              }
+            ],
+            "relevant-evidence": [
+              {
+                "href": "#5612cab5-54f2-568d-876a-1a2260d1b97f",
+                "description": "Control A.5.7 (Threat intelligence) record in evidence-register.json; applies template Threat Intelligence Management."
+              }
+            ],
+            "collected": "2026-01-15T12:00:00Z",
+            "expires": "2026-01-17T12:00:00Z"
+          },
+          {
+            "uuid": "bdf3cfcc-2b96-59e2-8e67-a33e650c621a",
+            "title": "A.5.36 Compliance with policies, rules and standards for information security automated check",
+            "description": "20 of 21 checks for 10 policies pass; open: Access Management Policy: A.8.5 for 0 days; history since 2025-12-26",
+            "props": [
+              {
+                "name": "control-id",
+                "value": "A.5.36"
+              },
+              {
+                "name": "collector-status",
+                "value": "pass"
+              },
+              {
+                "name": "freshness-window-hours",
+                "value": "24"
+              },
+              {
+                "name": "applies-template",
+                "value": "Compliance Review Control"
+              }
+            ],
+            "methods": [
+              "EXAMINE"
+            ],
+            "types": [
+              "control-objective"
+            ],
+            "origins": [
+              {
+                "actors": [
+                  {
+                    "type": "assessment-platform",
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
+                  }
+                ]
+              }
+            ],
+            "relevant-evidence": [
+              {
+                "href": "#5612cab5-54f2-568d-876a-1a2260d1b97f",
+                "description": "Control A.5.36 (Compliance with policies, rules and standards for information security) record in evidence-register.json; applies template Compliance Review Control."
+              }
+            ],
+            "collected": "2026-01-15T12:00:00Z",
+            "expires": "2026-01-16T12:00:00Z"
           }
         ],
         "findings": [
@@ -2043,6 +2143,100 @@
                 "observation-uuid": "aaa59a05-a2f2-5431-b649-4a1a43b4c088"
               }
             ]
+          },
+          {
+            "uuid": "7468ea56-609e-5b1c-ae7f-a96302ac8f98",
+            "title": "A.5.7 installed packages against the catalogue of known exploited vulnerabilities: pass",
+            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.5.7 (Threat intelligence): installed packages against the catalogue of known exploited vulnerabilities. It does not show whether the whole control is effective. 1200 known exploited vulnerabilities, catalogue of 2026-01-12; 2 source packages of Ubuntu:24.04:LTS compared, with a kernel; none affects an installed version",
+            "props": [
+              {
+                "name": "control-id",
+                "value": "A.5.7"
+              },
+              {
+                "name": "collector-status",
+                "value": "pass"
+              },
+              {
+                "name": "coverage",
+                "value": "partial"
+              },
+              {
+                "name": "applies-template",
+                "value": "Threat Intelligence Management"
+              }
+            ],
+            "origins": [
+              {
+                "actors": [
+                  {
+                    "type": "assessment-platform",
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
+                  }
+                ]
+              }
+            ],
+            "target": {
+              "type": "objective-id",
+              "target-id": "A.5.7.known-exploited-vulnerabilities",
+              "title": "A.5.7 installed packages against the catalogue of known exploited vulnerabilities",
+              "status": {
+                "state": "satisfied",
+                "reason": "pass"
+              }
+            },
+            "related-observations": [
+              {
+                "observation-uuid": "2379212e-c93a-5017-8687-bb579c9bc138"
+              }
+            ]
+          },
+          {
+            "uuid": "b295e168-8e42-5eee-affe-aed669335997",
+            "title": "A.5.36 checks of each policy that have not passed, and for how long: pass",
+            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.5.36 (Compliance with policies, rules and standards for information security): checks of each policy that have not passed, and for how long. It does not show whether the whole control is effective. 20 of 21 checks for 10 policies pass; open: Access Management Policy: A.8.5 for 0 days; history since 2025-12-26",
+            "props": [
+              {
+                "name": "control-id",
+                "value": "A.5.36"
+              },
+              {
+                "name": "collector-status",
+                "value": "pass"
+              },
+              {
+                "name": "coverage",
+                "value": "partial"
+              },
+              {
+                "name": "applies-template",
+                "value": "Compliance Review Control"
+              }
+            ],
+            "origins": [
+              {
+                "actors": [
+                  {
+                    "type": "assessment-platform",
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
+                  }
+                ]
+              }
+            ],
+            "target": {
+              "type": "objective-id",
+              "target-id": "A.5.36.open-checks-by-policy",
+              "title": "A.5.36 checks of each policy that have not passed, and for how long",
+              "status": {
+                "state": "satisfied",
+                "reason": "pass"
+              }
+            },
+            "related-observations": [
+              {
+                "observation-uuid": "bdf3cfcc-2b96-59e2-8e67-a33e650c621a"
+              }
+            ]
           }
         ]
       }
@@ -2075,7 +2269,7 @@
               "hashes": [
                 {
                   "algorithm": "SHA-256",
-                  "value": "bbd98cadbbdee82bb0e09387f49da96699bf7cd2b3068add4cdeca2907767419"
+                  "value": "2dab12cc428e624ff8ec5f8cbf44a8e606d546320563b255677794dc4c4cbfd7"
                 }
               ]
             }

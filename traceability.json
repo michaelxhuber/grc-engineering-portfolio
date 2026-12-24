@@ -192,6 +192,26 @@
       "data_source": "live"
     },
     {
+      "artefact_id": "ART-EE9EFB62",
+      "control_id": "A.5.7",
+      "operation": "Compare installed Debian or Ubuntu packages with the CISA catalogue of known exploited vulnerabilities",
+      "implementation": "evidence-collector/collect.py:known_exploited_packages",
+      "test": "evidence-collector/test_known_exploited.py:test_an_exploited_vulnerability_fails_until_somebody_accepts_it",
+      "evidence_id": "A.5.7.known-exploited-vulnerabilities",
+      "coverage": "partial",
+      "data_source": "live"
+    },
+    {
+      "artefact_id": "ART-A79B1368",
+      "control_id": "A.5.36",
+      "operation": "Assign each collector check to a policy, and fail if a check has not passed for longer than a set time",
+      "implementation": "evidence-collector/collect.py:policy_compliance",
+      "test": "evidence-collector/test_policy_compliance.py:test_open_checks_fail_after_the_time_limit",
+      "evidence_id": "A.5.36.open-checks-by-policy",
+      "coverage": "partial",
+      "data_source": "live"
+    },
+    {
       "artefact_id": "ART-E328C310",
       "control_id": "A.8.17",
       "operation": "Host NTP clock synchronization check",

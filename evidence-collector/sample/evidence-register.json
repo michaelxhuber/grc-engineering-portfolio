@@ -180,6 +180,24 @@
       "evidence_time": "2026-01-14T12:00:00+00:00",
       "freshness_window_hours": 48.0,
       "template": "Records Protection and Management Control"
+    },
+    {
+      "control": "A.5.7",
+      "name": "Threat intelligence",
+      "status": "pass",
+      "detail": "1200 known exploited vulnerabilities, catalogue of 2026-01-12; 2 source packages of Ubuntu:24.04:LTS compared, with a kernel; none affects an installed version",
+      "evidence_time": "2026-01-15T12:00:00+00:00",
+      "freshness_window_hours": 48,
+      "template": "Threat Intelligence Management"
+    },
+    {
+      "control": "A.5.36",
+      "name": "Compliance with policies, rules and standards for information security",
+      "status": "pass",
+      "detail": "20 of 21 checks for 10 policies pass; open: Access Management Policy: A.8.5 for 0 days; history since 2025-12-26",
+      "evidence_time": "2026-01-15T12:00:00+00:00",
+      "freshness_window_hours": 24,
+      "template": "Compliance Review Control"
     }
   ]
 }
