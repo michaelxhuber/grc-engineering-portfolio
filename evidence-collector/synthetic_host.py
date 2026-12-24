@@ -12,18 +12,27 @@ import subprocess
 import tempfile
 import urllib.request
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import collect
 
 REPO = "example-org/example-config"
+BLOCK = 2 ** 26  # invented block size: a disk has 1000 blocks
 NOW = dt.datetime(2026, 1, 15, 12, 0, tzinfo=dt.timezone.utc)
 FILES = ("ufw.conf", "ufw-default", "20auto-upgrades", "apt-stamp", "sync.prom", "backup.json", "restore.json", "sshd.json",
-         "access.json", "root-access.json", "software.json", "status")
+         "access.json", "root-access.json", "software.json", "status", "mounts", "meminfo")
 
 
 def ago(hours):
     return (NOW - dt.timedelta(hours=hours)).isoformat().replace("+00:00", "Z")
+
+
+def disk(used, inodes=9, total=1000):
+    """statvfs() of a disk with `total` blocks. The numbers are percentages; 5% is reserved for root."""
+    taken = total * used // 100
+    return SimpleNamespace(f_frsize=BLOCK, f_blocks=total, f_bfree=total - taken, f_bavail=total - taken - total // 20,
+                           f_files=1000, f_ffree=1000 - 10 * inodes)
 
 
 class SyntheticHost:
@@ -65,6 +74,11 @@ class SyntheticHost:
             "differences": dict.fromkeys(parts, 0)}))
         self.write("status", "Uid:\t1500\t1500\t1500\t1500\nGid:\t4294967000\t4294967000\t4294967000\t4294967000\nGroups:\t4294967000 \n"
                    "CapPrm:\t0000000000000000\nCapEff:\t0000000000000000\nNoNewPrivs:\t1\n")
+        self.write("mounts", "20 1 254:1 / / rw,relatime shared:1 - ext4 /dev/vda1 rw\n21 20 0:5 / /proc rw - proc proc rw\n"
+                   "22 20 254:17 / /srv rw shared:2 - ext4 /dev/vdb1 rw\n")
+        self.write("meminfo", "MemTotal:        8000000 kB\nMemFree:          900000 kB\nMemAvailable:    5200000 kB\n")
+        self.disks = {"/": disk(used=42), "/srv": disk(used=61, inodes=4)}
+        self.usage({mount: [info.f_blocks - info.f_bfree - 30 + n for n in range(30)] for mount, info in self.disks.items()})
         tls = MagicMock()
         tls.create_default_context.return_value.wrap_socket.return_value.__enter__.return_value \
             .getpeercert.return_value = {"notAfter": "Mar 16 12:00:00 2026 GMT"}
@@ -85,6 +99,7 @@ class SyntheticHost:
                 UFW_CONF=self.dir / "ufw.conf", UFW_DEFAULT=self.dir / "ufw-default",
                 APT_CONF_DIR=self.dir / "apt.conf.d", APT_STAMP=self.dir / "apt-stamp",
                 REBOOT_FLAG=self.dir / "reboot-required", PROC_STATUS=self.dir / "status",
+                MOUNTS=self.dir / "mounts", MEMINFO=self.dir / "meminfo", statvfs=lambda mount: self.disks[str(mount)],
                 NPM_GLOBAL=True, NPM_PREFIXES=(), VULN_IGNORE=(), SBOM=True, ssl=tls, socket=MagicMock()),
             patch.object(urllib.request, "urlopen", self.urlopen),
         ]
@@ -99,6 +114,13 @@ class SyntheticHost:
 
     def write(self, name, text):
         (self.dir / name).write_text(text, encoding="utf-8")
+
+    def usage(self, blocks):
+        """Store the used blocks of the last days, the newest value for yesterday."""
+        (self.dir / "state").mkdir(exist_ok=True)
+        self.write("state/capacity-history.json", json.dumps({"used_bytes": {
+            mount: {(NOW.date() - dt.timedelta(days=len(values) - n)).isoformat(): value * BLOCK
+                    for n, value in enumerate(values)} for mount, values in blocks.items()}}))
 
     def remove_file(self, name):
         path = self.dir / ("apt.conf.d/" + name if name == "20auto-upgrades" else name)

@@ -162,6 +162,16 @@
       "data_source": "live"
     },
     {
+      "artefact_id": "ART-DA838315",
+      "control_id": "A.8.6",
+      "operation": "Compare space, inodes and memory of the host with limits, and estimate from the stored use when a disk is full",
+      "implementation": "evidence-collector/collect.py:capacity",
+      "test": "evidence-collector/test_capacity.py:test_each_limit_fails_on_its_own",
+      "evidence_id": "A.8.6.host-capacity",
+      "coverage": "partial",
+      "data_source": "live"
+    },
+    {
       "artefact_id": "ART-E328C310",
       "control_id": "A.8.17",
       "operation": "Host NTP clock synchronization check",

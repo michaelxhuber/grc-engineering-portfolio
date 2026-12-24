@@ -41,6 +41,7 @@ As a systemd service, set `NoNewPrivileges=yes` and `User=`, and pass the settin
 | A.8.5 | A readable `sshd_config`, or `ISMS_SSHD_STAMP` |
 | A.8.8 | `unattended-upgrades`, `apt`, and access to the OSV service if npm is installed |
 | A.8.17 | `timedatectl` with NTP turned on |
+| A.8.6 | Nothing. The forecast needs a permanent `ISMS_STATE` folder and runs on at least 7 days within the last 30. |
 | A.8.7 | `dpkg` and `find` |
 
 ## Settings
@@ -108,7 +109,7 @@ As a systemd service, set `NoNewPrivileges=yes` and `User=`, and pass the settin
 | `ISMS_RESTORE_STAMP` | not set | Result of the last restore drill, written by `restore_drill.py` on another machine |
 | `ISMS_RESTORE_STAMP_MAX_DAYS` | `92` | Highest age of that drill |
 
-### Host (A.8.2, A.8.18, A.8.19, A.8.5, A.8.7, A.8.8, A.8.20)
+### Host (A.8.2, A.8.18, A.8.19, A.8.5, A.8.6, A.8.7, A.8.8, A.8.20)
 
 | Setting | Default | Meaning |
 |---|---|---|
@@ -125,6 +126,9 @@ As a systemd service, set `NoNewPrivileges=yes` and `User=`, and pass the settin
 | `ISMS_APT_CONF_DIR` | `/etc/apt/apt.conf.d` | apt configuration |
 | `ISMS_APT_STAMP` | `/var/lib/apt/periodic/unattended-upgrades-stamp` | Time of the last automatic update |
 | `ISMS_APT_RUN_MAX_HOURS` | `26` | Highest age of that run |
+| `ISMS_CAPACITY_MAX_USED_PERCENT` | `85` | Highest use of space and inodes on each disk file system |
+| `ISMS_CAPACITY_MIN_DAYS` | `30` | A file system that will be full sooner fails A.8.6 |
+| `ISMS_CAPACITY_MIN_MEMORY_PERCENT` | `10` | Lowest share of memory that programs can still get |
 | `ISMS_REBOOT_FLAG` | `/var/run/reboot-required` | File that marks a pending restart |
 | `ISMS_NPM_GLOBAL` | `1` | `1` checks global npm packages against OSV |
 | `ISMS_NPM_PREFIXES` | not set | Comma-separated extra global npm prefixes (absolute paths) to scan in addition to the default global prefix. The software review for A.8.19 uses them too. |
