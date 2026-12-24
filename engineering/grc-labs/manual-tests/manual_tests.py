@@ -514,6 +514,9 @@ def main(argv: list[str] | None = None) -> int:
             raise CannotRead("--as-of must be a date such as 2026-12-01")
         if args.plan is not None and args.plan < 1:
             raise CannotRead("--plan must be at least 1")
+        if args.previous is not None and (args.owner is not None or args.csv):
+            raise CannotRead("--previous needs the whole report, so it can't be used with --owner or --csv. "
+                             "Somebody could change the owner of a record, and a list of one person would hide that")
         log = load_log(args.log)
         if args.evidence is not None and not args.evidence.is_dir():
             raise CannotRead(f"--evidence must be a folder: {args.evidence}")
