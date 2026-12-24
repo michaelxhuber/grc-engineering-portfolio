@@ -315,6 +315,12 @@ jobs:
             -r engineering/grc-labs/iam-audit/requirements.txt \
             -r engineering/grc-labs/compliance-reporter/requirements.txt
 
+      - name: Compare the licence of every package with the approved list
+        run: |
+          python3 -m venv "$RUNNER_TEMP/licences"
+          "$RUNNER_TEMP/licences/bin/pip" install --quiet -r engineering/compliance-pipeline/oscal/requirements.txt -r engineering/grc-labs/compliance-reporter/requirements.txt -r engineering/grc-labs/iam-audit/requirements.txt -r tools/requirements-audit.txt -r tools/requirements-dev.txt
+          "$RUNNER_TEMP/licences/bin/python" -B tools/licence_check.py
+
       - name: Check the locked policy lab dependencies
         if: ${{ !cancelled() }}
         working-directory: engineering/grc-labs/grc-policy-as-code

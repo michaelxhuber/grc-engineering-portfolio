@@ -44,6 +44,7 @@ Risk → Requirement → Implementation → Test → Evidence → Assessment →
 
 - [Quality assurance](QA.md) — Test levels, bug severities, release checklist and known limits.
 - [Build pipeline check](tools/pipeline_check.py) — Fixed versions, checksums and required tests of this repository, for parts of A.5.21 and A.8.25.
+- [Licence check](tools/licence_check.py) — Compares the licence of every Python and npm package with an approved list, for a part of A.5.32.
 - [Verify a release](README.md#verify-a-release) — Check the record that GitHub signs for releases after v1.11.0.
 - [Repository checks](.github/workflows/checks.yml) — Pull request and Monday QA gate for test suites, dependency advisories, OSCAL schema validation, policy and privacy checks.
 - [Changelog](CHANGELOG.md) — Version history.

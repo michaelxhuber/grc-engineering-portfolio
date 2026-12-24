@@ -6,6 +6,7 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 
 ### Added
 - [`check_exports.py`](engineering/grc-labs/export-checks/README.md) compares exported lists with rules from one file. The first five rules find accounts, devices and badges of leavers, badge use after the last day, and people who hold two roles that exclude each other. They cover parts of A.5.3, A.5.11, A.5.18, A.6.5 and A.7.2 with invented data. A list that is missing, cut off, old or unreadable never passes.
+- [`tools/licence_check.py`](tools/licence_check.py) compares the licence of every Python and npm package with an [approved list](tools/approved-licences.json), for a part of A.5.32. CI fails for a licence that isn't on the list, is missing or can't be read.
 
 ## [1.13.0] - 2026-12-24
 
