@@ -29,7 +29,7 @@ class CheckModeTests(unittest.TestCase):
                 before = files(host.dir)
                 self.assertEqual(0, collect.main(arguments))
                 self.assertEqual(before, files(host.dir))
-                self.assertEqual({"capacity-history.json", "records"}, {p.name for p in (host.dir / "state").iterdir()})  # its input
+                self.assertEqual({"capacity-history.json", "history.log", "records"}, {p.name for p in (host.dir / "state").iterdir()})  # its input
 
     def test_normal_run_still_caches_the_package_check(self):
         with SyntheticHost() as host, patch("sys.stdout", io.StringIO()):

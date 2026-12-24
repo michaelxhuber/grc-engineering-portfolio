@@ -2,7 +2,7 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:2ddb3bb4-162b-5023-83b5-f5a5c6383c50",
+  "serialNumber": "urn:uuid:1fb3aefe-8fa8-5c44-9e59-0460cdf048ed",
   "version": 1,
   "metadata": {
     "timestamp": "2026-01-15T12:00:00Z",
@@ -43,7 +43,7 @@
       },
       {
         "name": "register-sha256",
-        "value": "bbd98cadbbdee82bb0e09387f49da96699bf7cd2b3068add4cdeca2907767419"
+        "value": "2dab12cc428e624ff8ec5f8cbf44a8e606d546320563b255677794dc4c4cbfd7"
       }
     ]
   },

@@ -1,8 +1,8 @@
 # Evidence collector and NIST OSCAL 1.2.2 generator (case study)
 
-A standard-library Python collector that checks parts of 20 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
+A standard-library Python collector that checks parts of 22 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
 
-The 287 collector tests use fixtures. Running them requires no access to the systems being assessed.
+The 308 collector tests use fixtures. Running them requires no access to the systems being assessed.
 
 The collector needs Linux and the Python version named in the [configuration guide](CONFIGURATION.md), which lists every setting and what each check needs. The [sample](sample/) shows its output for an invented host.
 
@@ -40,6 +40,8 @@ A check tests one part of a control. A pass doesn't show that the whole control 
 | `A.8.7` Protection against malware | Do the files that the collector may read match their packages, and does a package own each set-ID file it can find? |
 | `A.5.28` Collection of evidence | Do the stored registers still match their hashes, and is the index of them unbroken? |
 | `A.5.33` Protection of records | Are the stored registers complete for the retention period, without recent gaps and write-protected? |
+| `A.5.7` Threat intelligence | Does an installed package have a vulnerability that attackers are known to use? |
+| `A.5.36` Compliance with policies | Which policies have a check that doesn't pass, and has one been open for more than 14 days? |
 
 ## What counts as evidence
 
@@ -138,6 +140,12 @@ A.5.33 fails if a record from the retention period (3 years by default) is missi
 
 Both checks cover only the collector's own registers. They hold the results, not the data behind them, and the later runs of a day appear only in `history.log`. Somebody who can write to the folder, such as root, can rebuild the files and the index together. The detail line therefore shows the start of the newest link. Keep a copy of it, or of the whole folder, on another system and compare the two. After real damage, both checks fail until a person has looked at it: move the folder away, keep it, and write down why. The next run then starts a new index.
 
+**Known exploited vulnerabilities (A.5.7).** The check downloads CISA's catalogue of vulnerabilities that attackers already use. It then asks [OSV](https://osv.dev) which vulnerabilities affect the installed versions of all Debian or Ubuntu packages, and fails if one of them is in the catalogue. Of several installed kernels, only the running one counts. You can accept a vulnerability until a date with `ISMS_VULN_IGNORE`.
+
+An answer without findings could also mean that nobody looked. The check therefore fails if the catalogue is cut off or more than 21 days old, if OSV leaves out an answer, or if OSV doesn't know the release of the host. The last case is tested with a very old version of `openssl`, which must have findings. The detail line shows how many packages were compared. The check doesn't see programs without a package, containers, or npm packages, which A.8.8 covers. OSV receives the names and versions of the packages, but no host name.
+
+**Open checks by policy (A.5.36).** Each check belongs to a policy of the [template library](../isms-templates/). The detail line lists the policies with a check that doesn't pass, and for how many days. One failed check doesn't fail A.5.36 at once, because the check for its own control already does. A.5.36 fails if a check hasn't passed for more than 14 days, because nobody corrected it. A single pass in between starts the time again. The times come from `history.log`, so somebody who can write to that file can change them.
+
 **Backups (A.8.13).** The check reads one of three sources: a status file that the backup job writes (`ISMS_BACKUP_STAMP`), the result of its systemd unit (`ISMS_BACKUP_UNIT`) or a folder of archives (`ISMS_BACKUP_DIR`). A configured unit must be loaded and a configured timer must be active. A service exit cannot renew an expired status file. The first two sources rely on what the job reports about itself. For a folder, the check reads the header of a `.age` file and states when it did not check the encryption of another format. The collector itself never decrypts, restores or looks for the off-site copy.
 
 **Restore drill (A.8.13).** A backup job can report success for months while nobody could restore the data. [`restore_drill.py`](restore_drill.py) restores the newest [restic](https://restic.net) snapshot and checks that the data can be used. Run it about every three months on another machine, because the original one may be the thing you lose. It needs credentials that can only read the repository, and the repository password.
@@ -177,7 +185,7 @@ The measured time covers only the restore of the data. It doesn't prove a recove
 
 ## Design choices
 
-- **Fail closed.** Collection errors and missing evidence return `fail`. A successful check with expired evidence returns `stale`, and so do A.8.4, A.8.2, A.8.18 and A.8.19 when only their review is too old, A.8.13 when only its restore drill is too old, A.8.32 and A.8.29 when nothing happened in their period, and A.5.28 and A.5.33 before the first record. [One test](test_fail_closed.py) starts from a synthetic host on which all 20 checks pass, then breaks each command and removes each evidence file in turn. A host without `npm` may pass A.8.8, because it has no global npm packages to check.
+- **Fail closed.** Collection errors and missing evidence return `fail`. A successful check with expired evidence returns `stale`, and so do A.8.4, A.8.2, A.8.18 and A.8.19 when only their review is too old, A.8.13 when only its restore drill is too old, A.8.32 and A.8.29 when nothing happened in their period, A.5.28 and A.5.33 before the first record, and A.5.36 before the second run. [One test](test_fail_closed.py) starts from a synthetic host on which all 22 checks pass, then breaks each command and removes each evidence file in turn. A host without `npm` may pass A.8.8, because it has no global npm packages to check.
 - **Freshness over presence.** A pass expires automatically when its evidence ages past its freshness window.
 - **Least privilege.** Runs as an unprivileged user reading explicit stamps and metrics, noting visibility limits in the detail line.
 - **Configuration by environment.** Every path, repository, unit, and threshold uses an `ISMS_*` environment variable with generic defaults.

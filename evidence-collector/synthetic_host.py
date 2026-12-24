@@ -22,7 +22,7 @@ REPO = "example-org/example-config"
 BLOCK = 2 ** 26  # invented block size: a disk has 1000 blocks
 NOW = dt.datetime(2026, 1, 15, 12, 0, tzinfo=dt.timezone.utc)
 FILES = ("ufw.conf", "ufw-default", "20auto-upgrades", "apt-stamp", "sync.prom", "backup.json", "restore.json", "sshd.json",
-         "access.json", "root-access.json", "software.json", "status", "mounts", "meminfo")
+         "access.json", "root-access.json", "software.json", "status", "mounts", "meminfo", "os-release")
 
 
 def ago(hours):
@@ -82,6 +82,14 @@ class SyntheticHost:
         self.usage({mount: [info.f_blocks - info.f_bfree - 30 + n for n in range(30)] for mount, info in self.disks.items()})
         for days in range(40, 0, -1):
             evidence_records.store(self.dir / "state/records", b'{"example": %d}\n' % days, NOW - dt.timedelta(days=days))
+        self.write("os-release", 'NAME="Ubuntu"\nID=ubuntu\nVERSION_ID="24.04"\nVERSION="24.04 LTS"\n')
+        self.packages = ("example-pkg\texample-src\t1.0.0-1\tinstall ok installed\n"
+                         "linux-image-6.8.0-1-generic\tlinux-signed\t6.8.0-1.1\tinstall ok installed\n")
+        self.catalogue = [f"CVE-2000-{number}" for number in range(10000, 11200)]  # invented
+        self.catalogue_time = ago(24 * 3)
+        self.osv = {"openssl": ["UBUNTU-CVE-2001-0001"], "example-src": ["UBUNTU-CVE-2001-0002"]}
+        self.write("state/history.log", "".join(
+            f"{ago(24 * days)} " + " ".join(f"{control[0]}=pass" for control in collect.CONTROLS) + "\n" for days in range(20, 0, -1)))
         tls = MagicMock()
         tls.create_default_context.return_value.wrap_socket.return_value.__enter__.return_value \
             .getpeercert.return_value = {"notAfter": "Mar 16 12:00:00 2026 GMT"}
@@ -103,6 +111,7 @@ class SyntheticHost:
                 APT_CONF_DIR=self.dir / "apt.conf.d", APT_STAMP=self.dir / "apt-stamp",
                 REBOOT_FLAG=self.dir / "reboot-required", PROC_STATUS=self.dir / "status",
                 MOUNTS=self.dir / "mounts", MEMINFO=self.dir / "meminfo", statvfs=lambda mount: self.disks[str(mount)],
+                OS_RELEASE=self.dir / "os-release", KERNEL="6.8.0-1-generic",
                 NPM_GLOBAL=True, NPM_PREFIXES=(), VULN_IGNORE=(), SBOM=True, ssl=tls, socket=MagicMock()),
             patch.object(urllib.request, "urlopen", self.urlopen),
         ]
@@ -141,13 +150,18 @@ class SyntheticHost:
         return self.broken.get(command)
 
     def urlopen(self, request, timeout=None):
-        fault = self.fault(("https", "osv"))
+        catalogue = request.full_url == collect.KEV_URL
+        fault = self.fault(("https", "kev" if catalogue else "osv"))
         if isinstance(fault, Exception):
             raise fault
         if fault:
             return io.BytesIO(fault.stdout.encode())
+        if catalogue:
+            return io.BytesIO(json.dumps({"count": len(self.catalogue), "dateReleased": self.catalogue_time,
+                                          "vulnerabilities": [{"cveID": cve} for cve in self.catalogue]}).encode())
         queries = json.loads(request.data)["queries"]
-        return io.BytesIO(json.dumps({"results": [{} for _ in queries]}).encode())
+        answers = [{"vulns": [{"id": name} for name in ids]} if (ids := self.osv.get(query["package"]["name"])) else {} for query in queries]
+        return io.BytesIO(json.dumps({"results": answers}).encode())
 
     def run(self, cmd, timeout=120, **_):
         name = " ".join(cmd[1:3]) if cmd[0] == "gh" and cmd[1] == "run" else cmd[1]
@@ -173,6 +187,8 @@ class SyntheticHost:
                                  "ExecMainExitTimestamp": "Thu 2026-01-15 04:00:00 UTC"}[prop] + "\n"
         if cmd[:2] == ["dpkg", "--verify"]:
             return ""
+        if cmd[0] == "dpkg-query" and "${source:Package}" in cmd[2]:
+            return self.packages
         if cmd[:2] == ["dpkg", "-S"]:
             return "example: " + cmd[2] + "\n"
         return {

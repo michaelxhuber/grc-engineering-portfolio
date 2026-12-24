@@ -24,12 +24,15 @@ CRASH_IS_AN_ANSWER = {("A.8.9", ("dpkg", "-S"))}
 # A host without npm has no global npm packages to check.
 MAY_BE_MISSING = {("npm", "ls")}
 
+# A.5.36 reads only the results of the others. test_policy_compliance.py tests it.
+SINGLE = [control for control in collect.CONTROLS if control[0] != "A.5.36"]
+
 
 def used_by_each_control():
     """Map each control to the commands that it runs on the healthy host."""
     used = {}
     with SyntheticHost() as host:
-        for control in collect.CONTROLS:
+        for control in SINGLE:
             host.commands.clear()
             with patch.object(collect, "CONTROLS", [control]):
                 status = host.statuses()[control[0]]
@@ -39,11 +42,12 @@ def used_by_each_control():
 
 class FailClosedTests(unittest.TestCase):
     def test_every_control_passes_on_the_healthy_host(self):
-        self.assertEqual({c[0]: "pass" for c in collect.CONTROLS},
-                         {cid: status for cid, (status, _) in used_by_each_control().items()})
+        self.assertEqual({c[0]: "pass" for c in SINGLE}, {cid: status for cid, (status, _) in used_by_each_control().items()})
+        with SyntheticHost() as host:
+            self.assertEqual({c[0]: "pass" for c in collect.CONTROLS}, host.statuses())
 
     def test_no_control_passes_when_a_command_it_uses_is_broken(self):
-        for control in collect.CONTROLS:
+        for control in SINGLE:
             for command in sorted(used_by_each_control()[control[0]][1]):
                 for label, fault in FAULTS.items():
                     if label == "success without output" and command in EMPTY_IS_AN_ANSWER:
