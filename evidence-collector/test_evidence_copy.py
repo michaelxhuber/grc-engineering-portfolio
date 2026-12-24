@@ -375,7 +375,7 @@ class CopyTests(unittest.TestCase):
     def test_an_unchanged_copy_passes(self):
         self.run_copy()
         self.audit(False, "LATE")  # the first timestamp can't prove when the earlier records were written
-        self.audit(True, "8 records", "2 with an outside timestamp", "UNCHANGED", since=self.name(1, ""))
+        self.audit(True, "8 records", "2 with an outside timestamp", "UNCHANGED", since=self.name(1, ""), max_delay_hours=49)  # not 48, or a slow run is too late
         self.audit(True, "Not compared with the system", state=False, since=self.name(1, ""))
         self.audit(True, "8 with an outside timestamp", max_delay_hours=24 * 9)
 

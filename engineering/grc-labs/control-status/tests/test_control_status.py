@@ -97,9 +97,11 @@ class OverviewTests(unittest.TestCase):
         results = self.exports["results"]
         failed = next(row for row in results if row["status"] == "fail")
         passed = {**failed, "findings": [], "status": "pass"}
+        accepted = {**next(row for row in results if row.get("accepted")), "findings": []}
         for label, rows in {"twice": [*results, passed], "two rules": [{**failed, "evidence_ids": ["A.6.5.leaver-accounts", "A.8.11.masked-values"]}],
                             "passed with findings": [{**failed, "status": "pass"}], "error with findings": [{**failed, "status": "error"}],
-                            "accepted with open ones": [{**failed, "status": "accepted"}]}.items():
+                            "accepted with open ones": [{**failed, "status": "accepted"}], "passed with accepted ones": [{**accepted, "status": "pass"}],
+                            "not tested with accepted ones": [{**accepted, "status": "not tested"}]}.items():
             with self.subTest(label), self.assertRaisesRegex(tool.CannotUse, "a rule twice|two rules|don't fit|unclear"):
                 self.exports["results"] = rows
                 self.view("exports")
