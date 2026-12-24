@@ -7,7 +7,7 @@
   "data_sources": {
     "live": "The check reads a real system when you run it. The saved sample in evidence-collector/sample/ comes from an invented host.",
     "repository": "The check reads this repository's own files, such as the CI workflow. It doesn't read GitHub's settings or past runs.",
-    "synthetic": "The evidence comes from invented accounts, plans or requests. It shows that the check works, not that a real control does.",
+    "synthetic": "The evidence comes from invented accounts, lists, plans or requests. It shows that the check works, not that a real control does.",
     "historical": "The evidence comes from a real environment that no longer exists."
   },
   "mappings": [
@@ -310,6 +310,66 @@
       "evidence_id": "A.8.25.required-tests",
       "coverage": "partial",
       "data_source": "repository"
+    },
+    {
+      "artefact_id": "ART-B243B62D",
+      "control_id": "A.5.3",
+      "operation": "Compare exported role assignments with a list of role pairs that one person must not hold together",
+      "implementation": "engineering/grc-labs/export-checks/check_exports.py:forbidden_pairs",
+      "test": "engineering/grc-labs/export-checks/tests/test_check_exports.py:test_forbidden_role_pair_is_found",
+      "evidence_id": "A.5.3.role-conflicts",
+      "coverage": "partial",
+      "data_source": "synthetic"
+    },
+    {
+      "artefact_id": "ART-C1323F7A",
+      "control_id": "A.5.11",
+      "operation": "Compare an exported list of leavers with the device register and flag each device that is still assigned, or was returned later than 7 days after the last day",
+      "implementation": "engineering/grc-labs/export-checks/check_exports.py:closed_after_leaving",
+      "test": "engineering/grc-labs/export-checks/tests/test_check_exports.py:test_device_of_a_leaver_is_found",
+      "evidence_id": "A.5.11.leaver-devices",
+      "coverage": "partial",
+      "data_source": "synthetic"
+    },
+    {
+      "artefact_id": "ART-990C7F2A",
+      "control_id": "A.5.18",
+      "operation": "Compare an exported list of leavers with an exported list of accounts and flag each account that is still active, or was disabled later than 1 day after the last day",
+      "implementation": "engineering/grc-labs/export-checks/check_exports.py:closed_after_leaving",
+      "test": "engineering/grc-labs/export-checks/tests/test_check_exports.py:test_account_of_a_leaver_is_found",
+      "evidence_id": "A.5.18.leaver-accounts",
+      "coverage": "partial",
+      "data_source": "synthetic"
+    },
+    {
+      "artefact_id": "ART-A6460C91",
+      "control_id": "A.6.5",
+      "operation": "Compare an exported list of leavers with an exported list of accounts and flag each account that is still active, or was disabled later than 1 day after the last day",
+      "implementation": "engineering/grc-labs/export-checks/check_exports.py:closed_after_leaving",
+      "test": "engineering/grc-labs/export-checks/tests/test_check_exports.py:test_account_of_a_leaver_is_found",
+      "evidence_id": "A.6.5.leaver-accounts",
+      "coverage": "partial",
+      "data_source": "synthetic"
+    },
+    {
+      "artefact_id": "ART-548F433C",
+      "control_id": "A.7.2",
+      "operation": "Compare an exported list of leavers with the badge list and flag each badge that is still active, or was blocked later than 3 days after the last day",
+      "implementation": "engineering/grc-labs/export-checks/check_exports.py:closed_after_leaving",
+      "test": "engineering/grc-labs/export-checks/tests/test_check_exports.py:test_badge_of_a_leaver_is_found",
+      "evidence_id": "A.7.2.leaver-badges",
+      "coverage": "partial",
+      "data_source": "synthetic"
+    },
+    {
+      "artefact_id": "ART-548F433C",
+      "control_id": "A.7.2",
+      "operation": "Flag badge log entries of leavers after their last day and of people who aren't in the people list",
+      "implementation": "engineering/grc-labs/export-checks/check_exports.py:no_activity_after_leaving",
+      "test": "engineering/grc-labs/export-checks/tests/test_check_exports.py:test_badge_used_after_the_last_day_is_found",
+      "evidence_id": "A.7.2.badge-use-after-leaving",
+      "coverage": "partial",
+      "data_source": "synthetic"
     }
   ]
 }

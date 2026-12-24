@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "max_export_age_days": 7,
+  "rules": [
+    {
+      "id": "leaver-accounts",
+      "controls": ["A.6.5", "A.5.18"],
+      "title": "Accounts of leavers are disabled within 1 day",
+      "type": "closed_after_leaving",
+      "list": "accounts",
+      "key": "account_id",
+      "open": "active",
+      "closed": "disabled",
+      "closed_on": "disabled_on",
+      "grace_days": 1,
+      "late_within_days": 365,
+      "not_proven": "Leavers that HR did not record, shared credentials, and systems without an export"
+    },
+    {
+      "id": "leaver-devices",
+      "controls": ["A.5.11"],
+      "title": "Devices of leavers are returned within 7 days",
+      "type": "closed_after_leaving",
+      "list": "devices",
+      "key": "device_id",
+      "open": "assigned",
+      "closed": "returned",
+      "closed_on": "returned_on",
+      "grace_days": 7,
+      "late_within_days": 365,
+      "not_proven": "That the device was physically returned, or that a device is missing from the register"
+    },
+    {
+      "id": "leaver-badges",
+      "controls": ["A.7.2"],
+      "title": "Badges of leavers are blocked within 3 days",
+      "type": "closed_after_leaving",
+      "list": "badges",
+      "key": "badge_id",
+      "open": "active",
+      "closed": "blocked",
+      "closed_on": "blocked_on",
+      "grace_days": 3,
+      "late_within_days": 365,
+      "not_proven": "Doors without a reader, mechanical keys, and whether a person needs access to an area"
+    },
+    {
+      "id": "badge-use-after-leaving",
+      "controls": ["A.7.2"],
+      "title": "No badge of a leaver is used after the last day",
+      "type": "no_activity_after_leaving",
+      "list": "badge_log",
+      "key": "badge_id",
+      "date": "used_on",
+      "not_proven": "Tailgating, lent badges, doors without a reader, and days that the log doesn't cover"
+    },
+    {
+      "id": "role-conflicts",
+      "controls": ["A.5.3"],
+      "title": "Nobody holds two roles that exclude each other",
+      "type": "forbidden_pairs",
+      "list": "role_assignments",
+      "catalogue": "roles",
+      "conflicts": "role_conflicts",
+      "not_proven": "Conflicts that the list doesn't name, other systems, and two accounts used by one person"
+    }
+  ]
+}

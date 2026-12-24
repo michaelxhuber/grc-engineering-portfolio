@@ -1,0 +1,3 @@
+role_a,role_b,reason
+create payment,approve payment,One person could pay out money alone
+create supplier,approve payment,One person could pay an invented supplier

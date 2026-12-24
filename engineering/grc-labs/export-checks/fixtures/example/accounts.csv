@@ -1,0 +1,10 @@
+account_id,person_id,status,disabled_on
+acc-01,P-01,active,
+acc-02,P-02,active,
+acc-03,P-03,active,
+acc-04,P-04,disabled,2026-10-30
+acc-04-admin,P-04,disabled,2026-11-09
+acc-05,P-05,active,
+acc-06,P-06,active,
+acc-07,P-07,active,
+acc-99,P-99,active,

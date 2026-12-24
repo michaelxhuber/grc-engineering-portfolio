@@ -1,0 +1,8 @@
+device_id,person_id,status,returned_on
+LT-101,P-01,assigned,
+LT-102,P-02,assigned,
+LT-103,P-03,assigned,
+LT-104,P-04,returned,2026-11-02
+PH-204,P-04,returned,2026-10-30
+LT-105,P-05,assigned,
+LT-106,P-06,assigned,

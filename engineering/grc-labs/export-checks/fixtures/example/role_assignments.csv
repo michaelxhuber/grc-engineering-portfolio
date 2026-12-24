@@ -1,0 +1,6 @@
+person_id,role
+P-01,create supplier
+P-01,read reports
+P-02,create payment
+P-02,approve payment
+P-06,approve payment
