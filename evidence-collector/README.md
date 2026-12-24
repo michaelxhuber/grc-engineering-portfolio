@@ -2,7 +2,7 @@
 
 A standard-library Python collector that checks parts of 24 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
 
-The 365 collector tests use fixtures. Running them requires no access to the systems being assessed.
+The 366 collector tests use fixtures. Running them requires no access to the systems being assessed.
 
 The collector needs Linux and the Python version named in the [configuration guide](CONFIGURATION.md), which lists every setting and what each check needs. The [sample](sample/) shows its output for an invented host.
 
@@ -205,7 +205,7 @@ The register also names the computer and the time in UTC. Its field `settings` h
 python3 evidence_records.py path/to/records --from 2026-01-01 --to 2026-06-30 --control A.8.13
 ```
 
-It shows how often the check passed, failed or was stale, each day without a record, and each change of a limit, of the program files or of the computer in between. A check that passes only because of a looser limit is visible there. A day without a record, with a changed one or with invented data never counts as passed. The exit code is `0` if every day has an unchanged record, `1` if one is missing, changed or holds invented data, and `2` if the records can't be read.
+It shows how often the check passed, failed or was stale, each day without a record, and each change of a limit, of the program files or of the computer in between. A check that passes only because of a looser limit is visible there. A day without a record, with a changed one or with invented data never counts as passed. If every record is invented, the report counts them, but it says at the top that it is only an example. The exit code is `0` if every day has an unchanged record, `1` if one is missing, changed or holds invented data, and `2` if the records can't be read.
 
 **Could somebody have deleted the newest records?** A gap in the middle shows in the index. If somebody deletes the newest records together with their lines, the folder alone can't show it. Only a copy on another system does.
 

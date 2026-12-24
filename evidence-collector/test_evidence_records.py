@@ -298,6 +298,17 @@ class PeriodTests(unittest.TestCase):
         self.rewrite(10, collector={"sha256": "b" * 64})
         self.assertIn("2026-01-10: collector (SHA-256) was aaaaaaaaaaaa and is now bbbbbbbbbbbb", self.run_main()[1])
 
+    def test_a_period_of_only_invented_records_is_marked_as_an_example(self):
+        self.FIRST = dt.date(2026, 1, 9)
+        self.rewrite(9, data="invented")
+        self.assertNotIn("EXAMPLE", self.run_main()[1])
+        self.assertIn("1 of 2 days have an unchanged record of real data", self.run_main()[1])
+        self.rewrite(10, data="invented")
+        code, text = self.run_main()
+        self.assertEqual((1, True), (code, text.startswith("EXAMPLE: every record in this period holds invented data")))
+        self.assertNotIn("real data", text)
+        self.assertEqual("invented", json.loads(self.run_main("--json")[1])["data"])
+
     def test_a_record_that_does_not_fit_gives_no_answer(self):
         row = {"control": "A.8.13", "status": "pass"}
         for fields in ({"collected_at": "2026-01-07T03:00:00+00:00"}, {"controls": [row, row]}, {"controls": [{**row, "status": "ok"}]},

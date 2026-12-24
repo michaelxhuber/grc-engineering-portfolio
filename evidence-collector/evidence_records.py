@@ -146,10 +146,10 @@ def conditions(register):
 
 
 def period(folder, first, last):
-    """Count the results of a period. A day without a record, or with a changed or invented one, never counts."""
+    """Count the results of a period. A day without a record or with a changed one never counts, and an invented one never counts as real."""
     entries = {entry["when"].date(): entry for entry in read_index(folder)[0]}
     missing, changed, invented, changes, before = [], [], [], [], {}
-    controls = {}
+    controls, stored = {}, []
     days = [first + dt.timedelta(days=number) for number in range((last - first).days + 1)]
     for day in days:
         path = folder / f"{day}.json"
@@ -169,28 +169,33 @@ def period(folder, first, last):
                 raise ValueError("a check is there twice or has an unknown status")
         except (ValueError, KeyError, TypeError, AttributeError) as error:
             raise ValueError(f"{path.name} has an unknown format: {error}") from error
-        for control in rows:
-            controls.setdefault(control, {"pass": 0, "fail": 0, "stale": 0, "days_not_passed": []})
         if register.get("data", "real") != "real":  # records from before this field are real
             invented.append(str(day))
-            continue
-        for control, status in rows.items():
-            found = controls[control]
-            found[status] += 1
-            if status != "pass":
-                found["days_not_passed"].append(f"{day} {status}")
+        stored.append((str(day), rows))
         now = conditions(register)
         changes += [f"{day}: {name} was {before[name]} and is now {now[name]}" for name in sorted(set(before) & set(now)) if before[name] != now[name]]
         before |= now
+    # Invented and real results never go into one total. A folder of only invented records is an example, and the report says so.
+    example = len(invented) == len(stored) > 0
+    for day, rows in stored:
+        for control, status in rows.items():
+            found = controls.setdefault(control, {"pass": 0, "fail": 0, "stale": 0, "days_not_passed": []})
+            if example or day not in invented:
+                found[status] += 1
+                if status != "pass":
+                    found["days_not_passed"].append(f"{day} {status}")
     for found in controls.values():
         found["missing"] = len(days) - found["pass"] - found["fail"] - found["stale"]
-    return {"from": str(first), "to": str(last), "days": len(days), "days_without_record": missing, "days_with_changed_record": changed,
+    return {"data": "invented" if example else "real", "from": str(first), "to": str(last), "days": len(days), "days_without_record": missing, "days_with_changed_record": changed,
             "days_with_invented_data": invented, "changes": changes, "controls": dict(sorted(controls.items()))}
 
 
 def period_text(report):
-    recorded = report["days"] - len(report["days_without_record"]) - len(report["days_with_changed_record"]) - len(report["days_with_invented_data"])
-    lines = [f"Stored results from {report['from']} to {report['to']} (UTC): {recorded} of {report['days']} days have an unchanged record of real data.",
+    example = report["data"] == "invented"
+    recorded = report["days"] - len(report["days_without_record"]) - len(report["days_with_changed_record"])
+    recorded -= 0 if example else len(report["days_with_invented_data"])
+    lines = ["EXAMPLE: every record in this period holds invented data. It shows nothing about a real system."] if example else []
+    lines += [f"Stored results from {report['from']} to {report['to']} (UTC): {recorded} of {report['days']} days have an unchanged record{'' if example else ' of real data'}.",
              "Each record holds the first run of its day. It covers a part of the control, so it doesn't show that the control is effective."]
     for name, key in (("Days without a record", "days_without_record"), ("Days with a changed record", "days_with_changed_record"),
                       ("Days with invented data", "days_with_invented_data"), ("Changed limits, program files or computer", "changes")):
