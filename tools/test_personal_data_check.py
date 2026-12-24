@@ -38,7 +38,9 @@ class PatternTests(unittest.TestCase):
                  check.IBAN: [IBAN, IBAN.replace(" ", ""), IBAN.lower(), IBAN.replace(" ", "\u00a0"), IBAN + " Musterbank",
                               "IBAN:" + IBAN.replace(" ", "-"), "GB82 WEST 1234 " + "5698 7654 32",
                               "AE07 0331 2345 6789 " + "0123 456", "TR33 0006 1005 1978 6457 " + "8413 26"],
-                 check.CARD: [CARD, CARD.replace(" ", ""), CARD.replace(" ", "-"), "3782 822463 " + "10005"],
+                 check.CARD: [CARD, CARD.replace(" ", ""), CARD.replace(" ", "-"), "3782 822463 " + "10005",
+                              *(start + "0" * (15 - len(start)) + end for start, end in (
+                                  ("51", "8"), ("2221", "9"), ("2720", "5"), ("6011", "4"), ("644", "5"), ("649", "4"), ("65", "2")))],
                  check.PHONE: PHONES}
         for kind, values in cases.items():
             for value in values:
