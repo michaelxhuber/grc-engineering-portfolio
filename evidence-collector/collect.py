@@ -29,6 +29,7 @@ import tempfile
 from pathlib import Path
 
 import evidence_records
+import known_exploited
 
 HERE = Path(__file__).resolve().parent
 ENV = os.environ.get
@@ -109,6 +110,11 @@ CAPACITY_FORECAST_DAYS, CAPACITY_FORECAST_VALUES = 14, 7  # a shorter or thinner
 RECORDS_KEEP_DAYS = float(ENV("ISMS_RECORDS_KEEP_DAYS", "1095"))  # retention of the stored registers (A.5.28, A.5.33)
 RECORDS_MAX_GAP_HOURS = float(ENV("ISMS_RECORDS_MAX_GAP_HOURS", "48"))
 RECORDS_GAP_DAYS = 30  # an older gap can't be repaired, so it doesn't fail the check for years
+KEV_URL = ENV("ISMS_KEV_URL", "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json")
+KEV_MAX_DAYS = float(ENV("ISMS_KEV_MAX_DAYS", "21"))  # age of the newest release of the catalogue (A.5.7)
+OS_RELEASE = Path("/etc/os-release")
+KERNEL = os.uname().release
+OPEN_MAX_DAYS = float(ENV("ISMS_OPEN_MAX_DAYS", "14"))  # a check that hasn't passed for longer fails A.5.36
 SAVE_STATE = True  # False with --check: collect and print, write no state file
 DPKG_VERIFY_HOURS = float(ENV("ISMS_DPKG_VERIFY_HOURS", "24"))  # rerun dpkg --verify at most this often
 NPM_GLOBAL = ENV("ISMS_NPM_GLOBAL", "1") == "1"   # also check globally installed npm packages against OSV
@@ -1844,6 +1850,79 @@ def record_retention():
     return not (found["missing"] or found["changed"] or gaps or found["writable"]), detail, times[-1]
 
 
+def known_exploited_packages():
+    """Whether an installed package version has a vulnerability that attackers are known to use."""
+    accepted = parse_vuln_ignore(VULN_IGNORE)[0]
+    listing = run(["dpkg-query", "-W", "-f=${Package}\t${source:Package}\t${source:Version}\t${Version}\t${Status}\n"])
+    if listing.returncode:
+        raise RuntimeError("dpkg-query failed")
+    release = known_exploited.ecosystem(OS_RELEASE.read_text(encoding="utf-8"))
+    packages, kernel = known_exploited.source_packages(listing.stdout, KERNEL)
+    catalogue, published = known_exploited.read_catalogue(KEV_URL)
+    found, nameless = known_exploited.findings(OSV_URL, release, packages)
+    hits = {cve: names for cve, names in found.items() if cve in catalogue}
+    unsolved = sorted(set(hits) - accepted)
+    current = fresh(published, KEV_MAX_DAYS * 24)
+    detail = (f"{len(catalogue)} known exploited vulnerabilities, catalogue of {published:%Y-%m-%d}"
+              + ("" if current else ", TOO OLD")
+              + f"; {len(packages)} source packages of {release} compared, {'with' if kernel else 'without'} a kernel; "
+              + (f"{len(unsolved)} AFFECT THIS HOST: " + ", ".join(f"{cve} ({', '.join(sorted(hits[cve]))})" for cve in unsolved[:5])
+                 if unsolved else "none affects an installed version")
+              + (f"; {len(set(hits) & accepted)} accepted" if set(hits) & accepted else "")
+              + (f"; {len(nameless)} ADVISORIES WITHOUT A CVE can't be compared: {', '.join(sorted(nameless)[:5])}" if nameless else ""))
+    return current and not unsolved and not nameless, detail, NOW
+
+
+# The policy that each check belongs to. A test compares this with the ISO mapping of the policy templates.
+POLICIES = {
+    "A.8.32": "Change and Configuration Management Policy", "A.8.29": "Secure Development Policy",
+    "A.8.4": "Access Management Policy", "A.8.12": "Access Management Policy", "A.8.20": "Hardening Policy",
+    "A.8.24": "Hardening Policy", "A.8.9": "Change and Configuration Management Policy",
+    "A.8.16": "Logging and Monitoring Policy", "A.8.13": "Backup Policy", "A.8.2": "Access Management Policy",
+    "A.8.18": "Access Management Policy", "A.8.19": "Change and Configuration Management Policy",
+    "A.8.15": "Logging and Monitoring Policy", "A.8.5": "Access Management Policy", "A.8.8": "Hardening Policy",
+    "A.8.17": "IT Security Policy", "A.8.6": "Cloud Services Policy", "A.8.7": "IT Security Policy",
+    "A.5.28": "Incident Management Policy", "A.5.33": "Documents and Records Policy", "A.5.7": "Hardening Policy",
+}
+
+
+def policy_compliance(rows):
+    """Which policies have a check that doesn't pass, and whether one has been open for too long.
+
+    `rows` are the results of this run. history.log shows since when a check hasn't passed.
+    """
+    if not 0 < OPEN_MAX_DAYS < math.inf:
+        return False, "ISMS_OPEN_MAX_DAYS is out of range", None
+    if not HISTORY:
+        return False, "ISMS_HISTORY is off, so nobody can tell how long a check has been open", None
+    if not rows:
+        return False, "no check ran", None
+    runs = sorted(((when, statuses) for when, statuses in read_history() if when <= NOW), key=lambda entry: entry[0])
+    if not runs:
+        return True, "no earlier run in history.log yet, so nobody can tell how long a check has been open", None
+    open_checks = {}
+    for row in rows:
+        if row["status"] != "pass":
+            since = NOW
+            for when, statuses in reversed(runs):
+                status = statuses.get(row["control"])  # an entry without this check says nothing about it
+                if status == "pass":
+                    break
+                since = when if status else since
+            open_checks[row["control"]] = (NOW - since).total_seconds() / 86400
+    late = [control for control, days in open_checks.items() if days > OPEN_MAX_DAYS]
+    affected = {}
+    for control in open_checks:
+        affected.setdefault(POLICIES[control], []).append(control)
+    listed = "; ".join(f"{policy}: " + ", ".join(f"{control} for {open_checks[control]:.0f} days" for control in controls)
+                       for policy, controls in sorted(affected.items()))
+    detail = (f"{len(rows) - len(open_checks)} of {len(rows)} checks for {len({POLICIES[row['control']] for row in rows})} policies pass"
+              + (f"; open: {listed}" if listed else "")
+              + (f"; OPEN FOR MORE THAN {OPEN_MAX_DAYS:g} DAYS: {', '.join(late)}" if late else "")
+              + f"; history since {runs[0][0]:%Y-%m-%d}")
+    return not late, detail, NOW
+
+
 CONTROLS = [
     ("A.8.32", "Change management", change_management, 24 * 30, "Change Control Procedure"),
     ("A.8.29", "Security testing in development and acceptance", security_testing, 24 * 7, "Secure Development and Testing Control"),
@@ -1865,6 +1944,9 @@ CONTROLS = [
     ("A.8.7", "Protection against malware", malware_protection, 48, "Malware Protection Control"),
     ("A.5.28", "Collection of evidence", evidence_integrity, RECORDS_MAX_GAP_HOURS, "Incident Management Control"),
     ("A.5.33", "Protection of records", record_retention, RECORDS_MAX_GAP_HOURS, "Records Protection and Management Control"),
+    ("A.5.7", "Threat intelligence", known_exploited_packages, 48, "Threat Intelligence Management"),
+    # Last, because it judges the results of the other checks.
+    ("A.5.36", "Compliance with policies, rules and standards for information security", policy_compliance, 24, "Compliance Review Control"),
 ]
 
 
@@ -1872,7 +1954,7 @@ def collect():
     rows = []
     for cid, name, fn, window_h, template in CONTROLS:
         try:
-            ok, detail, when = fn()
+            ok, detail, when = fn(rows) if fn is policy_compliance else fn()
         except Exception as exc:  # evidence that cannot be collected is a failure, not an omission
             ok, detail, when = False, f"collection failed: {type(exc).__name__}", None
         if ok and in_future(when):

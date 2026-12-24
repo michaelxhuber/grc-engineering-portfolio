@@ -156,10 +156,10 @@
       "title": "Threat intelligence",
       "template": "isms-templates/threat-intelligence-management.md",
       "script": {
-        "checks_now": null,
-        "planned": "Whether known exploited vulnerabilities (CISA KEV) were matched against the software inventory within a set time",
+        "checks_now": "Whether an installed Debian or Ubuntu package has a vulnerability from CISA's catalogue of known exploited vulnerabilities, and whether the catalogue is recent",
+        "planned": null,
         "waits_for_real_system": false,
-        "not_proven": "That the intelligence is relevant, or that wider threats were analysed"
+        "not_proven": "Software without a package, containers, threats without a listed vulnerability, or whether anybody analysed the threats for the organisation"
       },
       "manual": {
         "test": "isms-templates/threat-intelligence-management.md#test-procedure",
@@ -904,10 +904,10 @@
       "title": "Compliance with policies, rules and standards for information security",
       "template": "isms-templates/compliance-review-control.md",
       "script": {
-        "checks_now": null,
-        "planned": "Summarise failed technical checks against the policy that sets each threshold",
+        "checks_now": "Which policies have a collector check that doesn't pass, and whether one has been open for longer than a set time",
+        "planned": null,
         "waits_for_real_system": false,
-        "not_proven": "Compliance with rules that no check covers"
+        "not_proven": "Rules that no check covers, whether the policies themselves are right, or whether managers review compliance"
       },
       "manual": {
         "test": "isms-templates/compliance-review-control.md#test-procedure",

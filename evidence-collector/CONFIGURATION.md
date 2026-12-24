@@ -44,6 +44,8 @@ As a systemd service, set `NoNewPrivileges=yes` and `User=`, and pass the settin
 | A.8.6 | Nothing. The forecast needs a permanent `ISMS_STATE` folder and runs on at least 7 days within the last 30. |
 | A.8.7 | `dpkg` and `find` |
 | A.5.28, A.5.33 | A permanent `ISMS_STATE` folder that only its owner can write to, and a run at least every 48 hours |
+| A.5.7 | Debian or Ubuntu, and access to `www.cisa.gov` and the OSV service. A host with an installed kernel takes up to a minute. |
+| A.5.36 | `ISMS_HISTORY=1` and a permanent `ISMS_STATE` folder |
 
 ## Settings
 
@@ -55,7 +57,8 @@ As a systemd service, set `NoNewPrivileges=yes` and `User=`, and pass the settin
 | `ISMS_STATE` | same as `ISMS_OUT` | Folder for history and caches. Keep it outside a synced folder. |
 | `ISMS_RECORDS_KEEP_DAYS` | `1095` | Retention period of the stored registers (A.5.28, A.5.33) |
 | `ISMS_RECORDS_MAX_GAP_HOURS` | `48` | Longest time between two of them, and highest age of the newest one |
-| `ISMS_HISTORY` | `1` | `1` adds a line per run to `history.log` |
+| `ISMS_HISTORY` | `1` | `1` adds a line per run to `history.log`, which A.5.36 needs |
+| `ISMS_OPEN_MAX_DAYS` | `14` | A.5.36 fails if a check hasn't passed for longer |
 | `ISMS_OSCAL` | `1` | `1` writes the OSCAL document |
 | `ISMS_SBOM` | `1` | `1` writes the CycloneDX 1.6 SBOM (`sbom.cdx.json`) |
 | `ISMS_REGISTER_HISTORY` | `12` | Runs shown on the Markdown page |
@@ -112,7 +115,7 @@ As a systemd service, set `NoNewPrivileges=yes` and `User=`, and pass the settin
 | `ISMS_RESTORE_STAMP` | not set | Result of the last restore drill, written by `restore_drill.py` on another machine |
 | `ISMS_RESTORE_STAMP_MAX_DAYS` | `92` | Highest age of that drill |
 
-### Host (A.8.2, A.8.18, A.8.19, A.8.5, A.8.6, A.8.7, A.8.8, A.8.20)
+### Host (A.5.7, A.8.2, A.8.18, A.8.19, A.8.5, A.8.6, A.8.7, A.8.8, A.8.20)
 
 | Setting | Default | Meaning |
 |---|---|---|
@@ -136,5 +139,7 @@ As a systemd service, set `NoNewPrivileges=yes` and `User=`, and pass the settin
 | `ISMS_NPM_GLOBAL` | `1` | `1` checks global npm packages against OSV |
 | `ISMS_NPM_PREFIXES` | not set | Comma-separated extra global npm prefixes (absolute paths) to scan in addition to the default global prefix. The software review for A.8.19 uses them too. |
 | `ISMS_OSV_URL` | `https://api.osv.dev/v1/querybatch` | OSV service. It receives package names and versions. |
-| `ISMS_VULN_IGNORE` | not set | Comma-separated vulnerability IDs that you accept. Append `@YYYY-MM-DD` (inclusive UTC date) to expire an acceptance automatically; expired, duplicate or malformed entries fail A.8.8. |
+| `ISMS_KEV_URL` | `https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json` | CISA's catalogue of known exploited vulnerabilities (A.5.7) |
+| `ISMS_KEV_MAX_DAYS` | `21` | Highest age of its newest release |
+| `ISMS_VULN_IGNORE` | not set | Comma-separated vulnerability IDs that you accept, for A.8.8 and A.5.7. Append `@YYYY-MM-DD` (inclusive UTC date) to expire an acceptance automatically; expired, duplicate or malformed entries fail A.8.8. |
 | `ISMS_DPKG_VERIFY_HOURS` | `24` | Hours before the package check runs again |
