@@ -34,16 +34,21 @@ def openssl(*args):
 
 def token_time(path, roots, link=None, query=None):
     """The signed time of a timestamp for this link or for this question. Raises ValueError if anything doesn't fit."""
-    shown = openssl("-reply", "-in", path, "-text")
-    found = re.search(r"^Time stamp: (\w{3} +\d+ \d\d:\d\d:\d\d)(?:\.\d+)? (\d{4}) GMT$", shown.stdout, re.M)
-    if shown.returncode or not found:
-        raise ValueError("unreadable timestamp")
-    when = dt.datetime.strptime(f"{found[1]} {found[2]}", "%b %d %H:%M:%S %Y").replace(tzinfo=dt.timezone.utc)
-    # The certificate of the service must have been valid at the signed time. It may have expired since then.
-    what = ("-queryfile", query) if query else ("-digest", link)
-    if openssl("-verify", *what, "-in", path, "-CAfile", roots, "-attime", int(when.timestamp())).returncode:
-        raise ValueError("the signature, the hash or the certificate of the timestamp doesn't fit")
-    return when
+    with tempfile.TemporaryDirectory() as tmp:
+        # The reply also holds a status text that nobody signs, and openssl shows it like the rest. So use only the signed token.
+        token = Path(tmp) / "token"
+        if openssl("-reply", "-in", path, "-token_out", "-out", token).returncode:
+            raise ValueError("unreadable timestamp")
+        shown = openssl("-reply", "-token_in", "-in", token, "-text")
+        found = re.findall(r"^Time stamp: (\w{3} +\d+ \d\d:\d\d:\d\d)(?:\.\d+)? (\d{4}) GMT$", shown.stdout, re.M)
+        if shown.returncode or len(found) != 1:
+            raise ValueError("unreadable timestamp")
+        when = dt.datetime.strptime(" ".join(found[0]), "%b %d %H:%M:%S %Y").replace(tzinfo=dt.timezone.utc)
+        # The certificate of the service must have been valid at the signed time. It may have expired since then.
+        what = ("-queryfile", query) if query else ("-digest", link)
+        if openssl("-verify", *what, "-token_in", "-in", token, "-CAfile", roots, "-attime", int(when.timestamp())).returncode:
+            raise ValueError("the signature, the hash or the certificate of the timestamp doesn't fit")
+        return when
 
 
 def links(entries, newest):
