@@ -74,7 +74,8 @@ class SyntheticHost:
             "differences": dict.fromkeys(parts, 0)}))
         self.write("status", "Uid:\t1500\t1500\t1500\t1500\nGid:\t4294967000\t4294967000\t4294967000\t4294967000\nGroups:\t4294967000 \n"
                    "CapPrm:\t0000000000000000\nCapEff:\t0000000000000000\nNoNewPrivs:\t1\n")
-        self.write("mounts", "/dev/vda1 / ext4 rw,relatime 0 0\nproc /proc proc rw 0 0\n/dev/vdb1 /srv ext4 rw 0 0\n")
+        self.write("mounts", "20 1 254:1 / / rw,relatime shared:1 - ext4 /dev/vda1 rw\n21 20 0:5 / /proc rw - proc proc rw\n"
+                   "22 20 254:17 / /srv rw shared:2 - ext4 /dev/vdb1 rw\n")
         self.write("meminfo", "MemTotal:        8000000 kB\nMemFree:          900000 kB\nMemAvailable:    5200000 kB\n")
         self.disks = {"/": disk(used=42), "/srv": disk(used=61, inodes=4)}
         self.usage({mount: [info.f_blocks - info.f_bfree - 30 + n for n in range(30)] for mount, info in self.disks.items()})

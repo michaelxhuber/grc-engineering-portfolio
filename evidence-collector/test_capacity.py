@@ -22,8 +22,13 @@ class CapacityTests(unittest.TestCase):
             self.assertIn(part, row["detail"])
         return row["detail"]
 
-    def mounts(self, *lines):
-        self.host.write("mounts", "".join(f"{line} rw 0 0\n" for line in ("/dev/vda1 / ext4", *lines)))
+    def mounts(self, *lines, root="/dev/vda1 / ext4"):
+        """Lines are "source target type [parent]". The first one gets the number 20 and is the usual parent."""
+        text = ""
+        for number, line in enumerate((root, *lines), 20):
+            source, target, kind, *parent = line.split(" ")
+            text += f"{number} {parent[0] if parent else 1 if number == 20 else 20} 0:{number} / {target} rw shared:1 - {kind} {source} rw\n"
+        self.host.write("mounts", text)
 
     def test_healthy_host_passes(self):
         # 1 block a day: 1000 - 610 - 50 reserved blocks are free on the fuller disk.
@@ -100,29 +105,44 @@ class CapacityTests(unittest.TestCase):
                 self.host.write("state/capacity-history.json", text)
                 self.check("fail", "collection failed")
 
-    def test_values_from_the_future_are_ignored(self):
-        self.host.write("state/capacity-history.json", json.dumps({"used_bytes": {"/srv": {
-            f"2026-02-{day:02d}": 0 for day in range(1, 28)}}}))
-        self.check("pass", "no forecast yet for 2")
+    def test_values_from_the_future_are_an_error(self):
+        text = json.dumps({"used_bytes": {"/srv": {"2026-01-16": 0}}})
+        self.host.write("state/capacity-history.json", text)
+        self.check("fail", "collection failed: ValueError")
+        self.assertEqual(text, self.history.read_text())  # still there for whoever looks into it
 
     def test_every_disk_is_found_once(self):
         self.mounts("/dev/vda1 /var/bind ext4", "/dev/vdb1 /srv/long/path ext4", "/dev/vdb1 /srv ext4",
-                    r"/dev/vdc1 /data\040disk xfs", "pool/home /home zfs", "tmpfs /run tmpfs", "/dev/loop1 /snap/a squashfs",
-                    "/dev/fuse /run/doc fuse", "overlay /var/lib/box overlay")
-        self.assertEqual(["/", "/data disk", "/home", "/srv"], collect.file_systems())
+                    r"/dev/vdc1 /data\040disk xfs", "pool/home /home zfs", "tmpfs /run tmpfs", "/dev/vdd1 /run/disk ext4 25", "/dev/loop1 /snap/a squashfs",
+                    "/dev/fuse /run/doc fuse 25", "overlay /var/lib/box overlay")
+        self.assertEqual(["/", "/data disk", "/home", "/run/disk", "/srv"], collect.file_systems())
 
     def test_a_root_file_system_without_a_device_counts(self):
-        self.host.write("mounts", "overlay / overlay rw 0 0\n/dev/vdb1 /srv ext4 rw 0 0\n")
+        self.mounts("/dev/vdb1 /srv ext4", root="overlay / overlay")
         self.assertEqual(["/", "/srv"], collect.file_systems())
 
+    def test_a_covered_mount_point_is_not_used_if_the_disk_has_another_one(self):
+        self.mounts("/dev/vdb1 /a/b ext4", "tmpfs /a tmpfs", "/dev/vdb1 /srv/long ext4", "tmpfs /srv/lon tmpfs")
+        self.assertEqual(["/", "/srv/long"], collect.file_systems())
+        self.mounts("/dev/vdb1 / ext4 20")  # a second root file system on top of the first: that one is hidden
+        with self.assertRaises(RuntimeError):
+            collect.file_systems()
+
     def test_a_disk_that_the_collector_cannot_reach_is_an_error(self):
-        self.mounts("/dev/vdb1 /srv ext4", "tmpfs /srv tmpfs")  # covered, for example by a systemd sandbox
-        self.check("fail", "collection failed: RuntimeError")
+        for label, lines in (  # the second mount covers the first, for example in a systemd sandbox
+            ("same place", ("/dev/vdb1 /srv ext4", "tmpfs /srv tmpfs 21")),
+            ("folder above", ("/dev/vdb1 /srv/disk ext4", "/dev/vda1 /srv ext4")),
+            ("above its parent", ("tmpfs /srv/a tmpfs", "/dev/vdb1 /srv/a/disk ext4 21", "tmpfs /srv tmpfs")),
+            ("stacked below another disk", ("tmpfs /srv tmpfs", "/dev/vdb1 /srv/disk ext4 21", "tmpfs /srv tmpfs 21")),
+        ):
+            with self.subTest(covered=label):
+                self.mounts(*lines)
+                self.check("fail", "collection failed: RuntimeError")
         self.mounts("/dev/vdb1 /elsewhere ext4")  # statvfs() doesn't find it
         self.check("fail", "collection failed: KeyError")
 
     def test_incomplete_system_files_are_errors(self):
-        for name, text in (("mounts", ""), ("mounts", "/dev/vdb1 /srv ext4 rw 0 0\n"), ("mounts", "/dev/vda1 / ext4\n"),
+        for name, text in (("mounts", ""), ("mounts", "22 20 254:17 / /srv rw - ext4 /dev/vdb1 rw\n"), ("mounts", "20 1 254:1 / / rw\n"),
                            ("meminfo", ""), ("meminfo", "MemTotal: 1000 kB\n"), ("meminfo", "MemTotal: 0 kB\nMemAvailable: 0 kB\n")):
             with self.subTest(file=name, text=text), SyntheticHost() as self.host:
                 self.host.write(name, text)

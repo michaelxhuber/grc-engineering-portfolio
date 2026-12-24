@@ -96,7 +96,7 @@ SOFTWARE_STAMP = ENV("ISMS_SOFTWARE_STAMP", "")  # JSON stamp of software_review
 SOFTWARE_STAMP_MAX_HOURS = float(ENV("ISMS_SOFTWARE_STAMP_MAX_HOURS", "26"))
 SOFTWARE_PARTS = {"requested_packages": "requested packages", "package_sources": "package sources, keys and settings",
                   "other_packages": "npm, pip, snap and Flatpak packages", "unowned_programs": "programs without a package"}
-MOUNTS = Path("/proc/self/mounts")
+MOUNTS = Path("/proc/self/mountinfo")
 MEMINFO = Path("/proc/meminfo")
 statvfs = os.statvfs
 CAPACITY_MAX_USED = float(ENV("ISMS_CAPACITY_MAX_USED_PERCENT", "85"))  # used space and used inodes (A.8.6)
@@ -1681,22 +1681,41 @@ def clock_sync():
     return ntp and synced, f"NTP {'enabled' if ntp else 'DISABLED'}; clock {'synchronised' if synced else 'NOT synchronised'}", NOW
 
 
+def visible_mounts():
+    """(source, mount point, type) of each mount that its path still reaches, and (source, type) of all mounts."""
+    mounts = {}
+    for line in MOUNTS.read_text(encoding="utf-8").splitlines():
+        place, _, origin = line.partition(" - ")
+        number, parent, _, _, target = place.split(" ")[:5]
+        kind, source = origin.split(" ")[:2]
+        target, source = (re.sub(r"\\([0-7]{3})", lambda m: chr(int(m[1], 8)), part) for part in (target, source))
+        mounts[number] = (parent, target, source, kind)
+
+    def reachable(number):
+        parent, target, _, _ = mounts[number]
+        # A mount on the same parent, at the same place or above it, came later: otherwise it would be the parent.
+        covered = any(other != number and mounts[other][0] == parent
+                      and (target + "/").startswith(mounts[other][1].rstrip("/") + "/") for other in mounts)
+        return not covered and (parent not in mounts or parent == number or reachable(parent))
+
+    stacked = {parent for parent, target, _, _ in mounts.values() if parent in mounts and mounts[parent][1] == target}
+    return ([(source, target, kind) for number, (_, target, source, kind) in mounts.items()
+             if number not in stacked and reachable(number)],
+            [(source, kind) for _, _, source, kind in mounts.values()])
+
+
 def file_systems():
     """One reachable mount point for each disk file system: the root file system and everything on a device or ZFS."""
-    entries, top = [], {}
-    for line in MOUNTS.read_text(encoding="utf-8").splitlines():
-        source, target, kind, _, _, _ = (re.sub(r"\\([0-7]{3})", lambda m: chr(int(m[1], 8)), part) for part in line.split(" "))
-        entries.append((source, target, kind))
-        top[target] = source  # a later mount covers an earlier one at the same place
-    if "/" not in top:
+    visible, every = visible_mounts()
+    chosen = {source: target for source, target, _ in visible if target == "/"}
+    if len(chosen) != 1:
         raise RuntimeError("no root file system")
-    chosen = {top["/"]: "/"}
-    for source, _, kind in entries:
+    for source, kind in every:
         # Read-only images are always full, and /dev/fuse is not a disk.
         if source in chosen or kind in ("squashfs", "iso9660", "erofs") or source == "/dev/fuse":
             continue
         if source.startswith("/dev/") or kind == "zfs":
-            targets = [target for target, covering in top.items() if covering == source]
+            targets = [target for origin, target, _ in visible if origin == source]
             if not targets:
                 raise RuntimeError("a disk file system is hidden from the collector")
             chosen[source] = min(targets, key=lambda target: (len(target), target))
@@ -1711,9 +1730,9 @@ def capacity_history(used):
     for mount, days in stored.items():
         for day, value in days.items():
             day = dt.date.fromisoformat(day)
-            if type(value) is not int or value < 0:
+            if type(value) is not int or value < 0 or day > today:
                 raise ValueError("damaged capacity history")
-            if 0 < (today - day).days <= CAPACITY_HISTORY_DAYS:
+            if (today - day).days <= CAPACITY_HISTORY_DAYS:
                 history.setdefault(mount, {})[day] = value
     for mount, value in used.items():
         history.setdefault(mount, {})[today] = value
