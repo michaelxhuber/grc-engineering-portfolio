@@ -161,6 +161,9 @@ jobs:
       - name: Check Python, shell scripts and workflows
         run: scripts/lint.sh
 
+      - name: Test with ruff that the search for security mistakes leaves out no file
+        run: python3 -B -m unittest discover -s tools -p 'test_pipeline_check.py' -v
+
       - name: Measure which collector branches the tests reach
         run: |
           coverage run --branch --source=evidence-collector --omit='*/test_*' \
@@ -315,6 +318,12 @@ jobs:
             -r engineering/compliance-pipeline/oscal/requirements.txt \
             -r engineering/grc-labs/iam-audit/requirements.txt \
             -r engineering/grc-labs/compliance-reporter/requirements.txt
+
+      - name: Compare the licence of every package with the approved list
+        run: |
+          python3 -m venv "$RUNNER_TEMP/licences"
+          "$RUNNER_TEMP/licences/bin/pip" install --quiet -r engineering/compliance-pipeline/oscal/requirements.txt -r engineering/grc-labs/compliance-reporter/requirements.txt -r engineering/grc-labs/iam-audit/requirements.txt -r tools/requirements-audit.txt -r tools/requirements-dev.txt
+          "$RUNNER_TEMP/licences/bin/python" -B tools/licence_check.py
 
       - name: Check the locked policy lab dependencies
         if: ${{ !cancelled() }}

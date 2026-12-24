@@ -47,7 +47,7 @@ IPV6_RE = re.compile(
 MAC_RE = re.compile(r"\b(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}\b")
 HOME_RE = re.compile(r"/home/[A-Za-z0-9._-]+")
 # Keep loopback and "any" addresses: they carry meaning for the checks.
-KEEP_IPS = {"127.0.0.1", "0.0.0.0", "255.255.255.255"}
+KEEP_IPS = {"127.0.0.1", "0.0.0.0", "255.255.255.255"}  # noqa: S104 - compared with text, never opened
 
 
 def _redact_ip(match: re.Match[str]) -> str:

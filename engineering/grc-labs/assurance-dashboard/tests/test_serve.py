@@ -22,7 +22,7 @@ from serve import LOOPBACK_HOSTS, assert_loopback, build_server, health_payload
 class ServeTests(unittest.TestCase):
     def test_refuses_non_loopback_host(self) -> None:
         with self.assertRaises(ValueError):
-            assert_loopback("0.0.0.0")
+            assert_loopback("0.0.0.0")  # noqa: S104 - the test expects a refusal
 
     def test_health_and_refresh_on_loopback(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
