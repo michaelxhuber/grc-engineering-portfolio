@@ -438,6 +438,7 @@ class ExportChecksTests(unittest.TestCase):
         self.assertEqual({"TEMP-1"}, set(self.found("A.7.5.environment-sensors")))
         # The training of people who left stays in the list and isn't a problem.
         self.change("people", "P-01", last_day="2026-11-30")
+        self.change("training", "P-01", completed_on="2024-01-01")
         self.assertEqual({}, self.found("A.6.3.training"))
 
     def test_person_needs_training_until_the_last_day(self) -> None:
@@ -645,7 +646,8 @@ class ExportChecksTests(unittest.TestCase):
         self.assertIn("confidential", report["notice"])
         self.assertIn(report["notice"].split(". ", 1)[1], tool.render(report))
 
-    EXCEPTION = {"evidence_id": "A.7.9.portable-devices", "entry": "LT-103", "reason": "In repair", "approved_by": "CISO", "until": "2026-12-18"}
+    EXCEPTION = {"evidence_id": "A.7.9.portable-devices", "entry": "LT-103", "problem": "hasn't reported",
+                 "reason": "In repair", "approved_by": "CISO", "until": "2026-12-18"}
 
     def accept(self, *rows: dict) -> None:
         (self.folder / "exceptions.json").write_text(json.dumps([{**self.EXCEPTION, **row} for row in rows]), encoding="utf-8")
@@ -678,10 +680,18 @@ class ExportChecksTests(unittest.TestCase):
 
     def test_exception_never_covers_a_second_problem(self) -> None:
         self.change("managed_devices", "LT-103", last_check_in="2026-11-01", encrypted="no")
-        self.assertEqual(2, len(self.result("A.7.9.portable-devices")["findings"]))
-        self.accept({"problem": "hasn't reported"})
         row = self.result("A.7.9.portable-devices")
         self.assertEqual((["isn't encrypted"], 1), ([item["reason"] for item in row["findings"]], len(row["accepted"])))
+        self.accept({"problem": "n"})
+        self.assertEqual(2, len(self.result("A.7.9.portable-devices")["findings"]))
+
+    def test_exception_never_covers_a_problem_that_replaces_the_accepted_one(self) -> None:
+        self.change("managed_devices", "LT-103", last_check_in="2026-12-01", encrypted="no")
+        self.assertEqual({"LT-103"}, set(self.found("A.7.9.portable-devices")))
+        without = {key: value for key, value in self.EXCEPTION.items() if key != "problem"}
+        (self.folder / "exceptions.json").write_text(json.dumps([without]), encoding="utf-8")
+        with self.assertRaisesRegex(tool.CannotTest, "exactly these fields"):
+            tool.evaluate(self.folder, RULES, AS_OF)
 
     def test_exception_with_gaps_refuses_the_folder(self) -> None:
         for change, reason in (({"reason": " "}, "must be text"), ({"approved_by": "TBD"}, "placeholder"), ({"reason": "n/a"}, "placeholder"),
