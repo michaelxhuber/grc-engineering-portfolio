@@ -33,7 +33,8 @@ class PatternTests(unittest.TestCase):
         cases = {check.EMAIL: [MAIL, MAIL.upper(), f"<{MAIL}>", f"mailto:{MAIL}.", "jörg" + AT + "müller.example.de",
                                "a" + AT + "example.com.firma.de", "a" + AT + "notexample.com", "o'neil+x" + AT + "mail.co.uk"],
                  check.IBAN: [IBAN, IBAN.replace(" ", ""), IBAN.lower(), IBAN.replace(" ", "\u00a0"), IBAN + " Musterbank",
-                              "IBAN:" + IBAN.replace(" ", "-"), "GB82 WEST 1234 " + "5698 7654 32"],
+                              "IBAN:" + IBAN.replace(" ", "-"), "GB82 WEST 1234 " + "5698 7654 32",
+                              "AE07 0331 2345 6789 " + "0123 456", "TR33 0006 1005 1978 6457 " + "8413 26"],
                  check.CARD: [CARD, CARD.replace(" ", ""), CARD.replace(" ", "-"), "3782 822463 " + "10005"],
                  check.PHONE: PHONES}
         for kind, values in cases.items():
@@ -161,6 +162,20 @@ class RepositoryTests(unittest.TestCase):
             self.assertNotIn(value, output)
         self.write(check.ALLOWED, "{")
         self.assertEqual(1, self.run_main()[0])
+
+    def test_the_output_never_shows_personal_data_in_a_name(self):
+        self.write(f"{MAIL}.txt", "text")
+        self.write(f"{MAIL}/b.md", CARD)
+        self.write(f"c/{MAIL}.bin", b"\xff\xfe")
+        self.write("+49/30/" + "901820.md", "text")  # only the whole path is a phone number
+        self.allow(self.entry(files=[f"{MAIL}.gone"]))
+        code, output = self.run_main()
+        self.assertEqual(1, code)
+        for line in ("[hidden name]:1: email address", "[hidden name]/b.md:1: payment card number", "c/[hidden name]: can't be read",
+                     "[hidden path]:1: phone number", "isn't needed for [hidden name]. Remove it"):
+            self.assertIn(line, output)
+        self.assertNotIn(MAIL, output)
+        self.assertNotIn("901820", output)
 
     def test_ci_and_the_local_run_use_the_check(self):
         for name, line in ((".github/workflows/checks.yml", "          python3 -B tools/personal_data_check.py"),
