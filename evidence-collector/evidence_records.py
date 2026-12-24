@@ -6,8 +6,10 @@ breaks the link of the next one. Whoever can write to the folder can still rebui
 newest link with a copy that is kept elsewhere.
 """
 import datetime as dt
+import fcntl
 import hashlib
 import json
+import os
 import stat
 
 INDEX = "index.jsonl"
@@ -21,6 +23,8 @@ def sha256(data):
 def read_index(folder):
     """The linked entries, oldest first. Raises ValueError at the first line that doesn't fit."""
     entries, link, last = [], START, None
+    if (folder / INDEX).is_symlink():
+        raise ValueError("the index is a link to a file elsewhere")
     data = (folder / INDEX).read_bytes()
     if not data.endswith(b"\n"):
         raise ValueError("the index is cut off or damaged at its end")
@@ -68,8 +72,19 @@ def inspect(folder, now, keep_days):
 
 def store(folder, register, now):
     """Store the register of the first run of the day. Never touches a stored record or a damaged index."""
+    new = not folder.exists()
+    folder.mkdir(mode=0o750, exist_ok=True)
+    handle = os.open(folder, os.O_RDONLY)
+    try:
+        fcntl.flock(handle, fcntl.LOCK_EX)  # a second run waits here, and then finds the record of the first
+        return _store(folder, register, now, new and not any(folder.iterdir()))
+    finally:
+        os.close(handle)
+
+
+def _store(folder, register, now, first):
     name, lines, link = f"{now.astimezone(dt.timezone.utc):%Y-%m-%d}.json", b"", START
-    if folder.exists():
+    if not first:
         try:
             entries, link = read_index(folder)
         except (OSError, ValueError):
@@ -77,8 +92,6 @@ def store(folder, register, now):
         if (folder / name).exists() or entries[-1]["when"] >= now or entries[-1]["file"] == name:
             return False
         lines = (folder / INDEX).read_bytes()
-    else:
-        folder.mkdir(mode=0o750)
     entry = {"file": name, "sha256": sha256(register), "stored_at": now.astimezone(dt.timezone.utc).isoformat(timespec="seconds"),
              "previous": link}
     for path, data, mode in ((folder / name, register, 0o440),
