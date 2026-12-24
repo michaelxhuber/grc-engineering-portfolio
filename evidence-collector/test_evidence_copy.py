@@ -64,6 +64,22 @@ class TimestampService:
         return (self.folder / "reply").read_bytes()
 
 
+def der(tag, content):
+    size = len(content)
+    length = bytes([size]) if size < 128 else bytes([0x82, size >> 8, size & 255])
+    return bytes([tag]) + length + content
+
+
+def with_status_text(reply, text):
+    """The same signed token with another status text, which the service doesn't sign."""
+    def content(data):  # of the first element, and what follows it
+        extra = data[1] & 127 if data[1] & 128 else 0
+        size = int.from_bytes(data[2:2 + extra], "big") if extra else data[1]
+        return data[2 + extra:2 + extra + size], data[2 + extra + size:]
+    token = content(content(reply)[0])[1]
+    return der(0x30, der(0x30, b"\x02\x01\x00" + der(0x30, der(0x0c, text.encode()))) + token)
+
+
 class Outside(BaseHTTPRequestHandler):
     """POST asks for a timestamp. GET and PUT are the storage, which behaves like R2 with a bucket lock."""
 
@@ -382,6 +398,21 @@ class CopyTests(unittest.TestCase):
         moved = {**good, f"timestamps/{self.name(2, '')}.127.0.0.1.tsr": good[f"timestamps/{self.name(1, '')}.127.0.0.1.tsr"]}
         self.server.objects = moved  # a timestamp of another day
         self.audit(False, "BAD TIMESTAMP", **options)
+
+    def test_only_the_signed_time_counts(self):
+        """Somebody writes an earlier time into the part of a genuine timestamp that isn't signed."""
+        self.run_copy()
+        key = f"timestamps/{self.name(1, '')}.127.0.0.1.tsr"
+        path, link = self.dir / "changed.tsr", json.loads(self.stamp.read_text())["link"]
+        path.write_bytes(self.server.objects[key])
+        signed = proof.token_time(path, self.service.roots, link)
+        earlier = self.now - dt.timedelta(minutes=30)  # the test certificate must be valid then, or the signature fails anyway
+        for text in ("ok", f"ok\nTime stamp: {earlier:%b %d %H:%M:%S %Y} GMT\n", "ok\nTime stamp: Jan  1 00:00:00 2020 GMT\n"):
+            with self.subTest(text):
+                path.write_bytes(with_status_text(self.server.objects[key], text))
+                shown = proof.openssl("-reply", "-in", path, "-text").stdout
+                self.assertIn(text.strip(), shown)  # openssl accepts the changed reply
+                self.assertEqual(signed, proof.token_time(path, self.service.roots, link))
 
     def test_records_that_are_not_in_the_copy_yet(self):
         self.run_copy()
