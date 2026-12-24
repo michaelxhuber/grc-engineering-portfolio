@@ -23,6 +23,7 @@ VALID_PDCA = {"plan", "do", "check", "act"}
 # No check here covers a whole control, so there is no value for full coverage.
 VALID_COVERAGE = {"partial", "historical-demo", "policy-only"}
 VALID_DATA_SOURCES = {"live", "repository", "synthetic", "historical"}
+REPOSITORY_CHECKS = ("tools/pipeline_check.py:", "tools/licence_check.py:", "tools/personal_data_check.py:")
 ARTEFACT_ID_RE = re.compile(r"^ART-[0-9A-F]{8}$")
 REQUIRED_TRACE_KEYS = (
     "artefact_id",
@@ -266,8 +267,8 @@ def validate_traceability(
             problems.append(f"{label}: invalid data_source {source!r}")
         elif (source == "live") != row["implementation"].startswith("evidence-collector/collect.py:"):
             problems.append(f"{label}: data_source 'live' is for checks in evidence-collector/collect.py, and only for them")
-        elif (source == "repository") != row["implementation"].startswith(("tools/pipeline_check.py:", "tools/licence_check.py:")):
-            problems.append(f"{label}: data_source 'repository' is for checks in tools/pipeline_check.py and tools/licence_check.py, and only for them")
+        elif (source == "repository") != row["implementation"].startswith(REPOSITORY_CHECKS):
+            problems.append(f"{label}: data_source 'repository' is for checks in {', '.join(REPOSITORY_CHECKS)} and only for them")
         elif (source == "historical") != (row["coverage"] == "historical-demo"):
             problems.append(f"{label}: data_source 'historical' and coverage 'historical-demo' belong together")
 

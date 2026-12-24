@@ -302,6 +302,16 @@
       "data_source": "synthetic"
     },
     {
+      "artefact_id": "ART-9563905D",
+      "control_id": "A.5.34",
+      "operation": "Refuse email addresses, phone numbers, IBANs and payment card numbers in the files of this repository, except listed values in named files",
+      "implementation": "tools/personal_data_check.py:problems",
+      "test": "tools/test_personal_data_check.py:test_an_entry_allows_one_value_of_one_kind_in_the_named_files",
+      "evidence_id": "A.5.34.personal-data-patterns",
+      "coverage": "partial",
+      "data_source": "repository"
+    },
+    {
       "artefact_id": "ART-FD19AAC9",
       "control_id": "A.5.21",
       "operation": "Require a fixed version for CI actions, tools and dependencies, a checksum for downloaded tools and npm packages, and a CI audit of all Python and npm dependencies",

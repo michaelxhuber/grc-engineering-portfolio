@@ -1,0 +1,79 @@
+{
+  "note": "Values that look like personal data and may stay. Read by tools/personal_data_check.py. Each entry names every file it applies to.",
+  "allowed": [
+    {
+      "kind": "email address",
+      "value": "*@openssh.com",
+      "files": [
+        "engineering/grc-labs/itgc-workbook/evidence/2026-12-13/sshd-T.txt"
+      ],
+      "reason": "Names of SSH algorithms, not mailboxes"
+    },
+    {
+      "kind": "email address",
+      "value": "curve25519-sha256@libssh.org",
+      "files": [
+        "engineering/grc-labs/itgc-workbook/evidence/2026-12-13/sshd-T.txt"
+      ],
+      "reason": "Name of an SSH algorithm, not a mailbox"
+    },
+    {
+      "kind": "email address",
+      "value": "ncdsmo@nsa.gov",
+      "files": [
+        "engineering/oscal-control-lookup/data/nist-800-53-rev5-oscal.json.gz"
+      ],
+      "reason": "Shared mailbox of an authority, published in the NIST catalogue"
+    },
+    {
+      "kind": "email address",
+      "value": "oscal@nist.gov",
+      "files": [
+        "engineering/oscal-control-lookup/data/nist-800-53-rev5-oscal.json.gz"
+      ],
+      "reason": "Shared mailbox of an authority, published in the NIST catalogue"
+    },
+    {
+      "kind": "email address",
+      "value": "sec-cert@nist.gov",
+      "files": [
+        "engineering/oscal-control-lookup/data/nist-800-53-rev5-oscal.json.gz"
+      ],
+      "reason": "Shared mailbox of an authority, published in the NIST catalogue"
+    },
+    {
+      "kind": "email address",
+      "value": "*@users.noreply.github.com",
+      "files": [
+        "tools/test_check_commits.py",
+        "tools/test_check_frozen.py"
+      ],
+      "reason": "Invented accounts in tests. GitHub delivers no mail to this domain"
+    },
+    {
+      "kind": "email address",
+      "value": "x@users.noreply.github.com.evil.org",
+      "files": [
+        "tools/test_check_commits.py"
+      ],
+      "reason": "Invented address that a test expects to be refused"
+    },
+    {
+      "kind": "email address",
+      "value": "noreply@github.com",
+      "files": [
+        "tools/check_commits.py",
+        "tools/test_check_commits.py"
+      ],
+      "reason": "Address that GitHub uses for merge commits"
+    },
+    {
+      "kind": "email address",
+      "value": "noreply@anthropic.com",
+      "files": [
+        "tools/test_check_commits.py"
+      ],
+      "reason": "Address of a tool that a test expects to be refused"
+    }
+  ]
+}
