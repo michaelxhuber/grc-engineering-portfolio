@@ -37,7 +37,7 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 ### Fixed
 - A.8.20 also finds a public Funnel that somebody started for a short time or for a named service. A.8.21 and A.8.24 also test those services and forwarded ports with TLS. A field in the settings of Tailscale Serve that the check doesn't know is an error.
 - A.8.33 and A.8.11 also find a real value in another column, such as a mail address in the phone column.
-- An exception in `check_exports.py` must name the problem with whole words of at least 8 letters together. A single letter would have accepted nearly every finding.
+- An exception in `check_exports.py` must name the problem with whole words of at least 5 letters together. A single letter would have accepted nearly every finding.
 - `collector_version.py` also names a package folder or compiled module that Python would load instead of a file of the collector.
 - `evidence_records.py` compares the first day of a period with the last record before it, and lists the limits of the last day.
 - `control_status.py` still shows a finding that isn't closed when its control no longer applies, and refuses a register with an unknown kind of data.

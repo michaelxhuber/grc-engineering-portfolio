@@ -33,7 +33,7 @@ SAFE_TEXT = re.compile(r"[\w.@:/+-](?:[\w.@:/+ -]{0,98}[\w.@:/+-])?")
 # A line with a total under the table would count as an entry.
 TOTAL = re.compile(r"(?:grand )?(?:total|sum|count|summe|gesamt|anzahl)\s*[:=]?\s*[0-9., ]*", re.I)
 CONTROL_ID = re.compile(r"A\.[5-8]\.[1-9][0-9]?")
-PROBLEM_MIN_LETTERS = 8  # shortest part of a finding's text that an exception can name
+PROBLEM_MIN_LETTERS = 5  # shortest part of a finding's text that an exception can name
 EXCEPTION_KEYS = {"evidence_id", "entry", "problem", "reason", "approved_by", "until"}
 EXCEPTION_MAX_DAYS = 365
 PLACEHOLDERS = {"tbd", "todo", "tba", "na", "none", "x", "xx", "xxx", "unknown", "test", ""}

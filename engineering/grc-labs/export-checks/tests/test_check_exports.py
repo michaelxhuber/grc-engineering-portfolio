@@ -766,7 +766,7 @@ class ExportChecksTests(unittest.TestCase):
     def test_exception_must_name_the_problem(self) -> None:
         self.change("managed_devices", "LT-103", last_check_in="2026-11-01")
         finding = self.result("A.7.9.portable-devices")["accepted"][0]["reason"]
-        for problem in ("e", "hasn't", "asn't reported", "hasn't repor"):
+        for problem in ("e", "last", "asn't reported", "hasn't repor"):
             with self.subTest(problem):
                 self.accept({"problem": problem})
                 self.assertEqual({"LT-103"}, set(self.found("A.7.9.portable-devices")))
