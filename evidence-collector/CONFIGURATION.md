@@ -45,7 +45,7 @@ As a systemd service, set `NoNewPrivileges=yes` and `User=`, and pass the settin
 | A.8.17 | `timedatectl` with NTP turned on |
 | A.8.6 | Nothing. The forecast needs a permanent `ISMS_STATE` folder and runs on at least 7 days within the last 30. |
 | A.8.7 | `dpkg` and `find` |
-| A.5.28, A.5.33 | A permanent `ISMS_STATE` folder that only its owner can write to, and a run at least every 48 hours |
+| A.5.28, A.5.33 | A permanent `ISMS_STATE` folder that only its owner can write to, and a run at least every 48 hours. `ISMS_COPY_STAMP` adds the outside copy to A.5.28. |
 | A.5.7 | Debian or Ubuntu, and access to `www.cisa.gov` and the OSV service. A host with an installed kernel takes up to a minute. |
 | A.5.36 | `ISMS_HISTORY=1` and a permanent `ISMS_STATE` folder |
 | A.5.30 | `ISMS_RESTORE_STAMP` and `ISMS_RESTORE_TARGET_MINUTES` |
@@ -68,6 +68,22 @@ As a systemd service, set `NoNewPrivileges=yes` and `User=`, and pass the settin
 | `ISMS_REGISTER_HISTORY` | `12` | Runs shown on the Markdown page |
 | `ISMS_TREND_DAYS` | `7` | Days shown in the trend |
 | `ISMS_REGISTER_TOPICS` | `[]` | YAML value for the page's `topics` field |
+
+### Outside copy (A.5.28)
+
+`evidence_copy.py` reads `ISMS_STATE` and all settings below except the first two, which belong to the collector. Set the timestamps, the bucket or both. Pass the secret through a file that only root can read, such as an `EnvironmentFile=`, and don't give it to the collector.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `ISMS_COPY_STAMP` | not set | Result of the last run, written by `evidence_copy.py --stamp` |
+| `ISMS_COPY_MAX_HOURS` | `48` | Highest age of that result |
+| `ISMS_TIMESTAMP_URLS` | not set | Comma-separated addresses of timestamp services (RFC 3161) |
+| `ISMS_TIMESTAMP_ROOTS` | not set | PEM file with the root certificates of these services. No other root counts. |
+| `ISMS_COPY_ENDPOINT` | not set | Address of the S3-compatible storage, with `https` |
+| `ISMS_COPY_BUCKET` | not set | Bucket with a lock for the retention period, used for nothing else |
+| `ISMS_COPY_KEY_ID` | not set | Access key with read and write rights for objects in this bucket only |
+| `ISMS_COPY_SECRET` | not set | Its secret |
+| `ISMS_COPY_REGION` | `auto` | Region in the signature of the requests |
 
 ### Repositories (A.8.32, A.8.29, A.8.4, A.8.12, A.8.9)
 

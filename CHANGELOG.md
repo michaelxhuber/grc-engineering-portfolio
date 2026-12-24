@@ -5,6 +5,7 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 ## [Unreleased]
 
 ### Added
+- [`evidence_copy.py`](evidence-collector/evidence_copy.py) gets an outside timestamp (RFC 3161) for the stored registers and copies them to storage that refuses changes. [`evidence_proof.py`](evidence-collector/evidence_proof.py) lets an auditor check both on another machine. With `ISMS_COPY_STAMP` set, A.5.28 also fails if the copy differs, isn't locked or is missing.
 - The register and the OSCAL file name the version of the evidence collector that wrote them, and [`collector_version.py`](evidence-collector/collector_version.py) compares it with a fresh copy. Each result also says how many items the check looked at, where the list comes from and what it leaves out.
 - [`manual_tests.py`](engineering/grc-labs/manual-tests/README.md) runs the routine around the manual control tests. It lists the tests that are due, the test records with gaps, failed tests without a finding, and findings without a fix or a passed retest. A person still does each test and draws the conclusion.
 - [`check_exports.py`](engineering/grc-labs/export-checks/README.md) has 27 more rules, for parts of 26 more controls. They read lists such as managed devices, incidents, sensors and test data. Seven rules also find entries that a list leaves out, because they compare it with a second source. All data is invented.

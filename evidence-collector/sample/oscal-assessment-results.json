@@ -1,6 +1,6 @@
 {
   "assessment-results": {
-    "uuid": "a4e2a7bf-1336-5df3-9624-438932d02727",
+    "uuid": "8085896b-f5e3-593f-b99c-0e6172bd164b",
     "metadata": {
       "title": "Synthetic example host Automated Assessment Results (ISO/IEC 27001:2022)",
       "published": "2026-01-15T12:00:00Z",
@@ -40,7 +40,7 @@
     },
     "results": [
       {
-        "uuid": "f28d70ee-7fbf-5335-8372-24d793ddddf7",
+        "uuid": "888989f7-bb7f-5365-9f07-7305d9c96cb6",
         "title": "ISO/IEC 27001:2022 Annex A Automated Checks",
         "description": "Automated checks for parts of ISO/IEC 27001:2022 Annex A controls at 2026-01-15T12:00:00Z: 23 of 24 checks passed (1 fail, 0 stale). A passed check does not show that the whole control is effective.",
         "start": "2026-01-15T12:00:00Z",
@@ -1123,9 +1123,9 @@
             "expires": "2026-01-17T12:00:00Z"
           },
           {
-            "uuid": "4eb25139-9b2f-5a47-a5ae-5e12dff89a83",
+            "uuid": "1fbb12a5-50a6-58a0-b279-dfc9569cd58f",
             "title": "A.5.28 Collection of evidence automated check",
-            "description": "40 records since 2025-12-06, index without a break, newest link 7942b3a8cafb",
+            "description": "40 records since 2025-12-06, index without a break, newest link 7942b3a8cafb; no outside copy configured",
             "props": [
               {
                 "name": "control-id",
@@ -2283,9 +2283,9 @@
             ]
           },
           {
-            "uuid": "f8804558-1192-5d12-aa71-46c10aa9fdfe",
+            "uuid": "de9737df-2882-5be8-b6f4-59db777e58a3",
             "title": "A.5.28 hashes and linked index of the collector's stored evidence: pass",
-            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.5.28 (Collection of evidence): hashes and linked index of the collector's stored evidence. It does not show whether the whole control is effective. 40 records since 2025-12-06, index without a break, newest link 7942b3a8cafb",
+            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.5.28 (Collection of evidence): hashes and linked index of the collector's stored evidence. It does not show whether the whole control is effective. 40 records since 2025-12-06, index without a break, newest link 7942b3a8cafb; no outside copy configured",
             "props": [
               {
                 "name": "control-id",
@@ -2325,7 +2325,7 @@
             },
             "related-observations": [
               {
-                "observation-uuid": "4eb25139-9b2f-5a47-a5ae-5e12dff89a83"
+                "observation-uuid": "1fbb12a5-50a6-58a0-b279-dfc9569cd58f"
               }
             ]
           },
@@ -2595,7 +2595,7 @@
               "hashes": [
                 {
                   "algorithm": "SHA-256",
-                  "value": "ac8f6f3246d26df66489aa964e84777732854d8e2e249fda029edba28ed304ae"
+                  "value": "2563f933bfd903747626e197d722afcf603c4eb2441249a5e11c77224d3acd5e"
                 }
               ]
             }

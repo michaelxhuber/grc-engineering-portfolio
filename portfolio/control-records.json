@@ -708,10 +708,10 @@
       "title": "Collection of evidence",
       "template": "isms-templates/incident-management-control.md",
       "script": {
-        "checks_now": "Whether the registers that the evidence collector stores each day still match their hashes, and whether the linked index of them has no break",
+        "checks_now": "Whether the registers that the evidence collector stores each day still match their hashes, and whether the linked index of them has no break. If an outside copy is set up, whether its last run found no difference and the storage was locked",
         "planned": null,
         "waits_for_real_system": false,
-        "not_proven": "Evidence from incidents or investigations, whether the evidence was collected lawfully and completely, or a change by somebody who rebuilds the files and the index together"
+        "not_proven": "Evidence from incidents or investigations, whether the evidence was collected lawfully and completely, a result that was wrong before it was copied, or, without an outside copy, a change by somebody who rebuilds the files and the index together"
       },
       "manual": {
         "test": "isms-templates/incident-management-control.md#test-procedure",

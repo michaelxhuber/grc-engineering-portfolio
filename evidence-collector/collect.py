@@ -152,6 +152,8 @@ CAPACITY_HISTORY_DAYS = 30  # days of use that the forecast looks at
 CAPACITY_FORECAST_DAYS, CAPACITY_FORECAST_VALUES = 14, 7  # a shorter or thinner history gives no forecast
 RECORDS_KEEP_DAYS = number("ISMS_RECORDS_KEEP_DAYS", "1095")  # retention of the stored registers (A.5.28, A.5.33)
 RECORDS_MAX_GAP_HOURS = number("ISMS_RECORDS_MAX_GAP_HOURS", "48")
+COPY_STAMP = ENV("ISMS_COPY_STAMP", "")  # optional JSON result of evidence_copy.py (A.5.28)
+COPY_MAX_HOURS = number("ISMS_COPY_MAX_HOURS", "48")
 RECORDS_GAP_DAYS = 30  # an older gap can't be repaired, so it doesn't fail the check for years
 KEV_URL = ENV("ISMS_KEV_URL", "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json")
 KEV_MAX_DAYS = number("ISMS_KEV_MAX_DAYS", "21")  # age of the newest release of the catalogue (A.5.7)
@@ -1884,6 +1886,32 @@ def shown(names, what):
     return f"; {len(names)} {what}: {', '.join(names[:3])}" if names else ""
 
 
+def outside_copy(entries, newest):
+    """The last run of evidence_copy.py: (ok, current, detail). It has its own time limit."""
+    if not COPY_STAMP:
+        return True, True, "no outside copy configured"
+    path = Path(COPY_STAMP)
+    if path.is_symlink() or not path.is_file():
+        return False, False, "result of the outside copy missing or not a regular file"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        when = _parse_systemd_ts(str(data.get("generated_at", "")))
+        known = type(data["schema"]) is int and data["schema"] == 1 and type(data["timestamps"]) is int
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return False, False, "result of the outside copy unreadable or malformed"
+    if not known or when is None or in_future(when):
+        return False, False, "result of the outside copy has an unknown format or an implausible time"
+    if data.get("ok") is not True or not (data["timestamps"] > 0 or data.get("copied") is True):
+        return False, False, "the last OUTSIDE COPY FAILED"
+    # Each line holds the link before it. A rebuilt index no longer holds the link that was copied.
+    if data.get("link") not in {newest, *(entry["previous"] for entry in entries[1:])}:
+        return False, False, "the OUTSIDE COPY HOLDS ANOTHER INDEX"
+    current = fresh(when, COPY_MAX_HOURS)
+    done = [f"timestamped by {data['timestamps']} outside services"] if data["timestamps"] > 0 else []
+    done += ["copied to locked storage"] if data.get("copied") is True else []
+    return True, current, f"{' and '.join(done)} {max(0.0, age_h(when)):.0f} hours ago" + ("" if current else not_fresh(when))
+
+
 def evidence_integrity():
     """Whether the stored registers still match the hashes and the linked index that were written with them."""
     try:
@@ -1895,7 +1923,10 @@ def evidence_integrity():
     entries, link, found = records
     detail = (f"{len(entries)} records since {entries[0]['when']:%Y-%m-%d}, index without a break, newest link {link[:12]}"
               + shown(found["changed"], "CHANGED") + shown(found["unlisted"], "NOT IN THE INDEX"))
-    return not found["changed"] and not found["unlisted"], detail, entries[-1]["when"]
+    copy_ok, current, copy = outside_copy(entries, link)
+    # A good copy that is only too old leaves no current evidence time, so collect() reports "stale".
+    return (not found["changed"] and not found["unlisted"] and copy_ok, f"{detail}; {copy}",
+            entries[-1]["when"] if current or not copy_ok else None)
 
 
 def record_retention():

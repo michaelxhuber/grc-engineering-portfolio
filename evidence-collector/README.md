@@ -2,7 +2,7 @@
 
 A standard-library Python collector that checks parts of 24 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
 
-The 356 collector tests use fixtures. Running them requires no access to the systems being assessed.
+The 379 collector tests use fixtures. Running them requires no access to the systems being assessed.
 
 The collector needs Linux and the Python version named in the [configuration guide](CONFIGURATION.md), which lists every setting and what each check needs. The [sample](sample/) shows its output for an invented host.
 
@@ -140,7 +140,7 @@ Each run stores the used bytes of the day. From at least 7 values over 14 days, 
 
 A.5.33 fails if a record from the retention period (3 years by default) is missing, if two records of the last 30 days are more than 48 hours apart, or if others can write to the files or their folders. An older gap can't be repaired and doesn't fail the check. The collector never deletes a record. After the retention period, you may delete the file, but not its line.
 
-Both checks cover only the collector's own registers. They hold the results, not the data behind them, and the later runs of a day appear only in `history.log`. Somebody who can write to the folder, such as root, can rebuild the files and the index together. The detail line therefore shows the start of the newest link. Keep a copy of it, or of the whole folder, on another system and compare the two. After real damage, both checks fail until a person has looked at it: move the folder away, keep it, and write down why. The next run then starts a new index.
+Both checks cover only the collector's own registers. They hold the results, not the data behind them, and the later runs of a day appear only in `history.log`. Somebody who can write to the folder, such as root, can rebuild the files and the index together. The outside copy below makes that visible. Without one, the detail line says so and shows the start of the newest link, which you can note on another system and compare. After real damage, both checks fail until a person has looked at it: move the folder away, keep it, and write down why. The next run then starts a new index.
 
 **Known exploited vulnerabilities (A.5.7).** The check downloads CISA's catalogue of vulnerabilities that attackers already use. It then asks [OSV](https://osv.dev) which vulnerabilities affect the installed versions of all Debian or Ubuntu packages, and fails if one of them is in the catalogue. For some releases, OSV names only the security advisory, such as `DSA-5020-1`. The check then reads which vulnerabilities the advisory is about, and fails if it names none. Of several installed kernels, only the running one counts. You can accept a vulnerability until a date with `ISMS_VULN_IGNORE`.
 
@@ -195,7 +195,7 @@ With `ISMS_RESTORE_TARGET_MINUTES` set, A.5.30 compares the measured time with y
 python3 collector_version.py --register evidence-register.json
 ```
 
-`SAME` means that the register names exactly these program files. It doesn't prove that they wrote it: somebody with root rights could change the result and keep the hash. To see that, run the collector again yourself, or compare the newest link of the stored evidence with a copy that the system can't change. If the collector runs from a copy without Git, the commit is unknown, but the hash still works.
+`SAME` means that the register names exactly these program files. It doesn't prove that they wrote it: somebody with root rights could change the result and keep the hash. To see that, run the collector again yourself, or compare the stored evidence with the outside copy, as described below. If the collector runs from a copy without Git, the commit is unknown, but the hash still works.
 
 **Did it look at everything?** "All 120 accounts are fine" says little if the system has 135. Each result therefore has three fields:
 
@@ -206,6 +206,36 @@ python3 collector_version.py --register evidence-register.json
 | `not_in_list` | What this list leaves out |
 
 The numbers come from the system itself, so an item that the source doesn't know stays unseen. Compare the total with a second source where you have one. The [comparison of exported lists](../engineering/grc-labs/export-checks/README.md) does this with invented data, for example for devices that are missing from a list.
+
+**Was a result changed later?** On the system itself, nobody can rule that out, because root can rewrite every file and every hash. [`evidence_copy.py`](evidence_copy.py) therefore runs after the collector and leaves proof in two places outside:
+
+- **Timestamp:** an outside service signs the newest link of the index together with the date and time (RFC 3161). The link depends on all earlier records, so one timestamp covers them all. The service sees only this hash. Nobody can backdate a record afterwards, not even the owner of the system.
+- **Locked copy:** each record, its index line and its timestamps go to storage that refuses to change or delete them for the retention period. Every run compares the whole copy with the system, and tests the lock by sending an object again that is already there. The script never overwrites, repairs or deletes anything.
+
+```bash
+export ISMS_TIMESTAMP_URLS=https://freetsa.org/tsr
+export ISMS_TIMESTAMP_ROOTS=/etc/example/timestamp-roots.pem
+export ISMS_COPY_ENDPOINT=https://account-id.r2.cloudflarestorage.com
+export ISMS_COPY_BUCKET=example-evidence   # and ISMS_COPY_KEY_ID and ISMS_COPY_SECRET
+python3 evidence_copy.py --stamp /var/lib/example/evidence-copy.json
+```
+
+With `ISMS_COPY_STAMP` set, A.5.28 fails if the last run found a difference, if there was no timestamp from any service, or if the copy holds another index. An auditor shouldn't rely on that, because it is again the system's own answer. Instead, download the bucket with a key that can only read, get the root certificates from the timestamp services, and check both on another machine:
+
+```bash
+python3 evidence_proof.py --copy download --roots timestamp-roots.pem --state state-of-the-system
+```
+
+`LATE` means that a record got its first timestamp more than 48 hours after the time it claims, so it could have been written later. This is expected for records from before the first timestamp. `--since` names the first day that needs one in time.
+
+What stays open:
+
+- **A wrong result from the start.** Somebody with root rights could change a result before it is copied. So repeat a few checks live.
+- **The time between two copies.** Only the first register of each day is stored and copied.
+- **The storage account.** With [Cloudflare R2 bucket locks](https://developers.cloudflare.com/r2/buckets/bucket-locks/), an account administrator can remove the lock. Changing a stored record afterwards still breaks its timestamp, but deleting the whole copy leaves only the system's version. The key on the system can't remove the lock.
+- **The timestamp service.** You trust its clock and its key. Use two independent services if that matters to you. The check doesn't ask whether a certificate was revoked.
+
+The lock test needs the answer that R2 gives for a locked object. Storage that keeps old versions instead, such as S3 Object Lock, fails it.
 
 ## Design choices
 
