@@ -26,6 +26,7 @@ class MessageTests(unittest.TestCase):
                      "Describe the Co-authored-by trailer and " + AGENT + "-Session lines",
                      "Fix it\n\nCo-authored-by: Octo Cat <" + MAIL + ">",
                      "Bump the action\n\nSigned-off-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>",
+                     "Bump the python group\n\nSigned-off-by: dependabot[bot] <" + check.DEPENDABOT_SIGN_OFF + ">",
                      "Validate SHA-256 digests, SC-28, CVE-2026 records and ART-63572055",
                      "Check 14 controls\n\nTested on Ubuntu 24.04, Node 22, and in December 2026.",
                      "Cover A.8.24 (Annex 8), Level 1, and PR 12.",
@@ -66,6 +67,7 @@ class MessageTests(unittest.TestCase):
         for trailer in ("Co-authored-by: A <{}>", "Signed-off-by: A <{}>", "  reviewed-by: {}"):
             with self.subTest(trailer=trailer):
                 self.assertTrue(check.message_problems("Fix\n\n" + trailer.format(PRIVATE)))
+                self.assertTrue(check.message_problems("Fix\n\n" + trailer.format("x" + check.DEPENDABOT_SIGN_OFF)))
 
     def test_task_ids_fail(self):
         for text in ("Fix links (Board 57)", "Board 57: fix links", "Fix links for ABCD-123", "Fix links, card 12",
