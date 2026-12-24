@@ -17,6 +17,7 @@ from unittest.mock import MagicMock, patch
 
 import collect
 import evidence_records
+import old_tls
 
 REPO = "example-org/example-config"
 BLOCK = 2 ** 26  # invented block size: a disk has 1000 blocks
@@ -93,7 +94,9 @@ class SyntheticHost:
         tls = MagicMock()
         tls.create_default_context.return_value.wrap_socket.return_value.__enter__.return_value \
             .getpeercert.return_value = {"notAfter": "Mar 16 12:00:00 2026 GMT"}
+        tls.create_default_context.return_value.wrap_socket.return_value.__enter__.return_value.version.return_value = "TLSv1.3"
         tls.SSLError = ssl.SSLError
+        self.tls, self.old_tls = tls, None
         self.patches = [
             patch.multiple(
                 collect, NOW=NOW, STATE=self.dir / "state", OUT=self.dir / "out", SAVE_STATE=True, run=self.run,
@@ -105,7 +108,7 @@ class SyntheticHost:
                 SYNC_METRICS=str(self.dir / "sync.prom"), SYNC_METRIC_PREFIX="sync_client_",
                 SYNC_UNIT="sync-client.service", BACKUP_DIR="", BACKUP_UNIT="backup.service",
                 BACKUP_TIMER="backup.timer", BACKUP_STAMP=str(self.dir / "backup.json"),
-                RESTORE_STAMP=str(self.dir / "restore.json"),
+                RESTORE_STAMP=str(self.dir / "restore.json"), RESTORE_TARGET_MINUTES=30.0,
                 SSHD_STAMP=str(self.dir / "sshd.json"), PUBLIC_PORTS={"22"}, UNIT_DIR=self.dir / "units",
                 UFW_CONF=self.dir / "ufw.conf", UFW_DEFAULT=self.dir / "ufw-default",
                 APT_CONF_DIR=self.dir / "apt.conf.d", APT_STAMP=self.dir / "apt-stamp",
@@ -114,6 +117,7 @@ class SyntheticHost:
                 OS_RELEASE=self.dir / "os-release", KERNEL="6.8.0-1-generic",
                 NPM_GLOBAL=True, NPM_PREFIXES=(), VULN_IGNORE=(), SBOM=True, ssl=tls, socket=MagicMock()),
             patch.object(urllib.request, "urlopen", self.urlopen),
+            patch.multiple(old_tls, can_test=lambda: True, accepted=lambda host, port: self.old_tls),
         ]
         for p in self.patches:
             p.start()

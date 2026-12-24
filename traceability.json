@@ -212,6 +212,26 @@
       "data_source": "live"
     },
     {
+      "artefact_id": "ART-2C7A1559",
+      "control_id": "A.5.30",
+      "operation": "Compare the measured restore time of the last drill with the target that the owner set",
+      "implementation": "evidence-collector/collect.py:recovery_time",
+      "test": "evidence-collector/test_recovery_and_tls.py:test_the_restore_time_must_meet_the_target",
+      "evidence_id": "A.5.30.restore-time",
+      "coverage": "partial",
+      "data_source": "live"
+    },
+    {
+      "artefact_id": "ART-2E18B6BC",
+      "control_id": "A.8.21",
+      "operation": "Require TLS 1.2 or newer from each served endpoint, and a refusal of TLS 1.0 and 1.1",
+      "implementation": "evidence-collector/collect.py:network_services",
+      "test": "evidence-collector/test_recovery_and_tls.py:test_an_endpoint_that_accepts_an_old_version_fails_without_its_name",
+      "evidence_id": "A.8.21.tls-versions",
+      "coverage": "partial",
+      "data_source": "live"
+    },
+    {
       "artefact_id": "ART-E328C310",
       "control_id": "A.8.17",
       "operation": "Host NTP clock synchronization check",

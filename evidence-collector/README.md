@@ -1,8 +1,8 @@
 # Evidence collector and NIST OSCAL 1.2.2 generator (case study)
 
-A standard-library Python collector that checks parts of 22 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
+A standard-library Python collector that checks parts of 24 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
 
-The 308 collector tests use fixtures. Running them requires no access to the systems being assessed.
+The 320 collector tests use fixtures. Running them requires no access to the systems being assessed.
 
 The collector needs Linux and the Python version named in the [configuration guide](CONFIGURATION.md), which lists every setting and what each check needs. The [sample](sample/) shows its output for an invented host.
 
@@ -42,6 +42,8 @@ A check tests one part of a control. A pass doesn't show that the whole control 
 | `A.5.33` Protection of records | Are the stored registers complete for the retention period, without recent gaps and write-protected? |
 | `A.5.7` Threat intelligence | Does an installed package have a vulnerability that attackers are known to use? |
 | `A.5.36` Compliance with policies | Which policies have a check that doesn't pass, and has one been open for more than 14 days? |
+| `A.5.30` ICT readiness | Did the last restore drill bring the data back within the target time? |
+| `A.8.21` Network services | Do the served TLS endpoints refuse TLS 1.0 and 1.1? |
 
 ## What counts as evidence
 
@@ -146,6 +148,8 @@ An answer without findings could also mean that nobody looked. The check therefo
 
 **Open checks by policy (A.5.36).** Each check belongs to a policy of the [template library](../isms-templates/). The detail line lists the policies with a check that doesn't pass, and for how many days. One failed check doesn't fail A.5.36 at once, because the check for its own control already does. A.5.36 fails if a check hasn't passed for more than 14 days, because nobody corrected it. A single pass in between starts the time again. The times come from `history.log`, so somebody who can write to that file can change them.
 
+**TLS versions (A.8.21).** The check connects to each TLS endpoint that Tailscale Serve offers. A normal connection must use TLS 1.2 or 1.3. A second attempt allows only TLS 1.0 and 1.1, and the endpoint must refuse it. Many systems can't use the old versions any more, and then every service would seem to refuse them. The check therefore first makes such a connection to itself, and fails if that doesn't work. It doesn't look at DNS, the VPN itself or endpoints that something else serves.
+
 **Backups (A.8.13).** The check reads one of three sources: a status file that the backup job writes (`ISMS_BACKUP_STAMP`), the result of its systemd unit (`ISMS_BACKUP_UNIT`) or a folder of archives (`ISMS_BACKUP_DIR`). A configured unit must be loaded and a configured timer must be active. A service exit cannot renew an expired status file. The first two sources rely on what the job reports about itself. For a folder, the check reads the header of a `.age` file and states when it did not check the encryption of another format. The collector itself never decrypts, restores or looks for the off-site copy.
 
 **Restore drill (A.8.13).** A backup job can report success for months while nobody could restore the data. [`restore_drill.py`](restore_drill.py) restores the newest [restic](https://restic.net) snapshot and checks that the data can be used. Run it about every three months on another machine, because the original one may be the thing you lose. It needs credentials that can only read the repository, and the repository password.
@@ -179,13 +183,13 @@ The drill passes only if all of this is true:
 
 Copy only the stamp to the collector and set `ISMS_RESTORE_STAMP`. It holds counts and times, no names. The drill counts for 92 days if its backup was no older than `ISMS_BACKUP_MAX_HOURS` at that time. It doesn't replace the limit of 36 hours for the daily backup. When only the drill is too old, the check is `stale`. Without the setting, A.8.13 judges only the backup job, and the detail line says that no drill is configured.
 
-The measured time covers only the restore of the data. It doesn't prove a recovery time objective, because a full recovery also needs a new system. The drill can't tell whether everything important is in the backup. It compares machine names, so a renamed copy of the same machine would count as another one. A disk that ignores upper and lower case, as on most Macs, fails the drill if two different files in one folder have names that differ only in that. The drill also fails if `restic` can't restore something as a normal user. If the machine crashes during a drill, delete the folder `restore-drill-*` in the folder for temporary files yourself. The stamp isn't signed.
+With `ISMS_RESTORE_TARGET_MINUTES` set, A.5.30 compares the measured time with your target. The measured time covers only the restore of the data. It doesn't prove a recovery time objective, because a full recovery also needs a new system. The drill can't tell whether everything important is in the backup. It compares machine names, so a renamed copy of the same machine would count as another one. A disk that ignores upper and lower case, as on most Macs, fails the drill if two different files in one folder have names that differ only in that. The drill also fails if `restic` can't restore something as a normal user. If the machine crashes during a drill, delete the folder `restore-drill-*` in the folder for temporary files yourself. The stamp isn't signed.
 
 **No malware scanner, by design.** For a small, single-purpose Linux server, I judged that a signature scanner adds too little detection to justify running it. A.8.7 therefore checks program integrity and unexpected privileged files. This detects signs of tampering, not malware itself, and covers the control only in part. If you run a scanner or EDR, use its coverage and alert reports as your main evidence for A.8.7.
 
 ## Design choices
 
-- **Fail closed.** Collection errors and missing evidence return `fail`. A successful check with expired evidence returns `stale`, and so do A.8.4, A.8.2, A.8.18 and A.8.19 when only their review is too old, A.8.13 when only its restore drill is too old, A.8.32 and A.8.29 when nothing happened in their period, A.5.28 and A.5.33 before the first record, and A.5.36 before the second run. [One test](test_fail_closed.py) starts from a synthetic host on which all 22 checks pass, then breaks each command and removes each evidence file in turn. A host without `npm` may pass A.8.8, because it has no global npm packages to check.
+- **Fail closed.** Collection errors and missing evidence return `fail`. A successful check with expired evidence returns `stale`, and so do A.8.4, A.8.2, A.8.18 and A.8.19 when only their review is too old, A.8.13 and A.5.30 when only the restore drill is too old, A.8.32 and A.8.29 when nothing happened in their period, A.5.28 and A.5.33 before the first record, and A.5.36 before the second run. [One test](test_fail_closed.py) starts from a synthetic host on which all 24 checks pass, then breaks each command and removes each evidence file in turn. A host without `npm` may pass A.8.8, because it has no global npm packages to check.
 - **Freshness over presence.** A pass expires automatically when its evidence ages past its freshness window.
 - **Least privilege.** Runs as an unprivileged user reading explicit stamps and metrics, noting visibility limits in the detail line.
 - **Configuration by environment.** Every path, repository, unit, and threshold uses an `ISMS_*` environment variable with generic defaults.

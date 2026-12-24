@@ -46,6 +46,8 @@ As a systemd service, set `NoNewPrivileges=yes` and `User=`, and pass the settin
 | A.5.28, A.5.33 | A permanent `ISMS_STATE` folder that only its owner can write to, and a run at least every 48 hours |
 | A.5.7 | Debian or Ubuntu, and access to `www.cisa.gov` and the OSV service. A host with an installed kernel takes up to a minute. |
 | A.5.36 | `ISMS_HISTORY=1` and a permanent `ISMS_STATE` folder |
+| A.5.30 | `ISMS_RESTORE_STAMP` and `ISMS_RESTORE_TARGET_MINUTES` |
+| A.8.21 | Tailscale with at least one Serve endpoint, and an OpenSSL that can still use TLS 1.0 and 1.1 |
 
 ## Settings
 
@@ -101,7 +103,7 @@ As a systemd service, set `NoNewPrivileges=yes` and `User=`, and pass the settin
 | `ISMS_BRIDGE_UNIT` | `sync-bridge.service` | Unit that writes this log |
 | `ISMS_JOURNAL_UNIT` | `systemd-journald.service` | Journal service that must be active |
 
-### Backup (A.8.13)
+### Backup (A.8.13, A.5.30)
 
 | Setting | Default | Meaning |
 |---|---|---|
@@ -114,6 +116,7 @@ As a systemd service, set `NoNewPrivileges=yes` and `User=`, and pass the settin
 | `ISMS_BACKUP_MIN_BYTES` | `1048576` | Smallest plausible archive |
 | `ISMS_RESTORE_STAMP` | not set | Result of the last restore drill, written by `restore_drill.py` on another machine |
 | `ISMS_RESTORE_STAMP_MAX_DAYS` | `92` | Highest age of that drill |
+| `ISMS_RESTORE_TARGET_MINUTES` | `0` | Longest acceptable time to restore the data (A.5.30). `0` means no target, and the check fails |
 
 ### Host (A.5.7, A.8.2, A.8.18, A.8.19, A.8.5, A.8.6, A.8.7, A.8.8, A.8.20)
 
@@ -139,7 +142,7 @@ As a systemd service, set `NoNewPrivileges=yes` and `User=`, and pass the settin
 | `ISMS_NPM_GLOBAL` | `1` | `1` checks global npm packages against OSV |
 | `ISMS_NPM_PREFIXES` | not set | Comma-separated extra global npm prefixes (absolute paths) to scan in addition to the default global prefix. The software review for A.8.19 uses them too. |
 | `ISMS_OSV_URL` | `https://api.osv.dev/v1/querybatch` | OSV service. It receives package names and versions. |
-| `ISMS_KEV_URL` | CISA's JSON feed | Catalogue of known exploited vulnerabilities (A.5.7) |
+| `ISMS_KEV_URL` | `https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json` | CISA's catalogue of known exploited vulnerabilities (A.5.7) |
 | `ISMS_KEV_MAX_DAYS` | `21` | Highest age of its newest release |
 | `ISMS_VULN_IGNORE` | not set | Comma-separated vulnerability IDs that you accept, for A.8.8 and A.5.7. Append `@YYYY-MM-DD` (inclusive UTC date) to expire an acceptance automatically; expired, duplicate or malformed entries fail A.8.8. |
 | `ISMS_DPKG_VERIFY_HOURS` | `24` | Hours before the package check runs again |

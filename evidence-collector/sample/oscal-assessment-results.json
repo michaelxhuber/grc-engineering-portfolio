@@ -1,6 +1,6 @@
 {
   "assessment-results": {
-    "uuid": "d645c610-3800-5032-a027-c5cd979aa63e",
+    "uuid": "e2c5629f-c904-50fb-83a6-e430960fe5bd",
     "metadata": {
       "title": "Synthetic example host Automated Assessment Results (ISO/IEC 27001:2022)",
       "published": "2026-01-15T12:00:00Z",
@@ -40,9 +40,9 @@
     },
     "results": [
       {
-        "uuid": "f5be8114-963f-5a7a-b946-545c5046050a",
+        "uuid": "500bb704-7bfd-5a57-ba6d-64cb1cde7822",
         "title": "ISO/IEC 27001:2022 Annex A Automated Checks",
-        "description": "Automated checks for parts of ISO/IEC 27001:2022 Annex A controls at 2026-01-15T12:00:00Z: 21 of 22 checks passed (1 fail, 0 stale). A passed check does not show that the whole control is effective.",
+        "description": "Automated checks for parts of ISO/IEC 27001:2022 Annex A controls at 2026-01-15T12:00:00Z: 23 of 24 checks passed (1 fail, 0 stale). A passed check does not show that the whole control is effective.",
         "start": "2026-01-15T12:00:00Z",
         "end": "2026-01-15T12:00:00Z",
         "props": [
@@ -52,11 +52,11 @@
           },
           {
             "name": "checks-total",
-            "value": "22"
+            "value": "24"
           },
           {
             "name": "checks-pass",
-            "value": "21"
+            "value": "23"
           },
           {
             "name": "checks-fail",
@@ -154,6 +154,12 @@
                 },
                 {
                   "control-id": "A.5.7"
+                },
+                {
+                  "control-id": "A.5.30"
+                },
+                {
+                  "control-id": "A.8.21"
                 },
                 {
                   "control-id": "A.5.36"
@@ -1156,9 +1162,103 @@
             "expires": "2026-01-17T12:00:00Z"
           },
           {
-            "uuid": "bdf3cfcc-2b96-59e2-8e67-a33e650c621a",
+            "uuid": "79598546-fb33-5f6e-9ebc-f8fbe5a2e827",
+            "title": "A.5.30 ICT readiness for business continuity automated check",
+            "description": "restore drill 30 days ago: 1840 files and 1 databases usable, data restored in 41 seconds; target 30 minutes met; rebuilding the system isn't included",
+            "props": [
+              {
+                "name": "control-id",
+                "value": "A.5.30"
+              },
+              {
+                "name": "collector-status",
+                "value": "pass"
+              },
+              {
+                "name": "freshness-window-hours",
+                "value": "2208.0"
+              },
+              {
+                "name": "applies-template",
+                "value": "ICT Continuity Readiness Control"
+              }
+            ],
+            "methods": [
+              "EXAMINE"
+            ],
+            "types": [
+              "control-objective"
+            ],
+            "origins": [
+              {
+                "actors": [
+                  {
+                    "type": "assessment-platform",
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
+                  }
+                ]
+              }
+            ],
+            "relevant-evidence": [
+              {
+                "href": "#5612cab5-54f2-568d-876a-1a2260d1b97f",
+                "description": "Control A.5.30 (ICT readiness for business continuity) record in evidence-register.json; applies template ICT Continuity Readiness Control."
+              }
+            ],
+            "collected": "2025-12-16T12:00:00Z",
+            "expires": "2026-03-18T12:00:00Z"
+          },
+          {
+            "uuid": "61b659cb-629d-564b-8ff3-fcd4d9027f89",
+            "title": "A.8.21 Security of network services automated check",
+            "description": "1 TLS endpoints, normal connections use TLSv1.3; all refuse TLS 1.0 and 1.1",
+            "props": [
+              {
+                "name": "control-id",
+                "value": "A.8.21"
+              },
+              {
+                "name": "collector-status",
+                "value": "pass"
+              },
+              {
+                "name": "freshness-window-hours",
+                "value": "24"
+              },
+              {
+                "name": "applies-template",
+                "value": "Network Services Security"
+              }
+            ],
+            "methods": [
+              "TEST"
+            ],
+            "types": [
+              "control-objective"
+            ],
+            "origins": [
+              {
+                "actors": [
+                  {
+                    "type": "assessment-platform",
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
+                  }
+                ]
+              }
+            ],
+            "relevant-evidence": [
+              {
+                "href": "#5612cab5-54f2-568d-876a-1a2260d1b97f",
+                "description": "Control A.8.21 (Security of network services) record in evidence-register.json; applies template Network Services Security."
+              }
+            ],
+            "collected": "2026-01-15T12:00:00Z",
+            "expires": "2026-01-16T12:00:00Z"
+          },
+          {
+            "uuid": "b136d9db-1d4a-54a3-8e2b-5b15141a3bdb",
             "title": "A.5.36 Compliance with policies, rules and standards for information security automated check",
-            "description": "20 of 21 checks for 10 policies pass; open: Access Management Policy: A.8.5 for 0 days; history since 2025-12-26",
+            "description": "22 of 23 checks for 11 policies pass; open: Access Management Policy: A.8.5 for 0 days; history since 2025-12-26",
             "props": [
               {
                 "name": "control-id",
@@ -2192,9 +2292,103 @@
             ]
           },
           {
-            "uuid": "b295e168-8e42-5eee-affe-aed669335997",
+            "uuid": "7da67150-ecb4-5e0a-b455-8ea3522d06d2",
+            "title": "A.5.30 measured restore time of the last drill against its target: pass",
+            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.5.30 (ICT readiness for business continuity): measured restore time of the last drill against its target. It does not show whether the whole control is effective. restore drill 30 days ago: 1840 files and 1 databases usable, data restored in 41 seconds; target 30 minutes met; rebuilding the system isn't included",
+            "props": [
+              {
+                "name": "control-id",
+                "value": "A.5.30"
+              },
+              {
+                "name": "collector-status",
+                "value": "pass"
+              },
+              {
+                "name": "coverage",
+                "value": "partial"
+              },
+              {
+                "name": "applies-template",
+                "value": "ICT Continuity Readiness Control"
+              }
+            ],
+            "origins": [
+              {
+                "actors": [
+                  {
+                    "type": "assessment-platform",
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
+                  }
+                ]
+              }
+            ],
+            "target": {
+              "type": "objective-id",
+              "target-id": "A.5.30.restore-time",
+              "title": "A.5.30 measured restore time of the last drill against its target",
+              "status": {
+                "state": "satisfied",
+                "reason": "pass"
+              }
+            },
+            "related-observations": [
+              {
+                "observation-uuid": "79598546-fb33-5f6e-9ebc-f8fbe5a2e827"
+              }
+            ]
+          },
+          {
+            "uuid": "4cfad11b-15cb-51eb-8b16-4252d7a1c510",
+            "title": "A.8.21 TLS versions that the served endpoints accept: pass",
+            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.8.21 (Security of network services): TLS versions that the served endpoints accept. It does not show whether the whole control is effective. 1 TLS endpoints, normal connections use TLSv1.3; all refuse TLS 1.0 and 1.1",
+            "props": [
+              {
+                "name": "control-id",
+                "value": "A.8.21"
+              },
+              {
+                "name": "collector-status",
+                "value": "pass"
+              },
+              {
+                "name": "coverage",
+                "value": "partial"
+              },
+              {
+                "name": "applies-template",
+                "value": "Network Services Security"
+              }
+            ],
+            "origins": [
+              {
+                "actors": [
+                  {
+                    "type": "assessment-platform",
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
+                  }
+                ]
+              }
+            ],
+            "target": {
+              "type": "objective-id",
+              "target-id": "A.8.21.tls-versions",
+              "title": "A.8.21 TLS versions that the served endpoints accept",
+              "status": {
+                "state": "satisfied",
+                "reason": "pass"
+              }
+            },
+            "related-observations": [
+              {
+                "observation-uuid": "61b659cb-629d-564b-8ff3-fcd4d9027f89"
+              }
+            ]
+          },
+          {
+            "uuid": "b2c2b3ad-2726-5f47-9614-3db9a8d4cb22",
             "title": "A.5.36 checks of each policy that have not passed, and for how long: pass",
-            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.5.36 (Compliance with policies, rules and standards for information security): checks of each policy that have not passed, and for how long. It does not show whether the whole control is effective. 20 of 21 checks for 10 policies pass; open: Access Management Policy: A.8.5 for 0 days; history since 2025-12-26",
+            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.5.36 (Compliance with policies, rules and standards for information security): checks of each policy that have not passed, and for how long. It does not show whether the whole control is effective. 22 of 23 checks for 11 policies pass; open: Access Management Policy: A.8.5 for 0 days; history since 2025-12-26",
             "props": [
               {
                 "name": "control-id",
@@ -2234,7 +2428,7 @@
             },
             "related-observations": [
               {
-                "observation-uuid": "bdf3cfcc-2b96-59e2-8e67-a33e650c621a"
+                "observation-uuid": "b136d9db-1d4a-54a3-8e2b-5b15141a3bdb"
               }
             ]
           }
@@ -2269,7 +2463,7 @@
               "hashes": [
                 {
                   "algorithm": "SHA-256",
-                  "value": "2dab12cc428e624ff8ec5f8cbf44a8e606d546320563b255677794dc4c4cbfd7"
+                  "value": "497b1b224e418386ca2ca10cbb2f4cb0a4103bbfcfceb7177ff3aeead4fc7329"
                 }
               ]
             }

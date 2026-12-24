@@ -758,10 +758,10 @@
       "title": "ICT readiness for business continuity",
       "template": "isms-templates/ict-continuity-readiness-control.md",
       "script": {
-        "checks_now": null,
-        "planned": "Whether the recovery time measured in a drill meets the target",
+        "checks_now": "Whether the last restore drill brought the data back within the target that the owner set",
+        "planned": null,
         "waits_for_real_system": false,
-        "not_proven": "That dependencies, people and full-site recovery work"
+        "not_proven": "The time to rebuild the system, dependencies, people, recovery of a whole site, or whether the target fits the needs of the business"
       },
       "manual": {
         "test": "isms-templates/ict-continuity-readiness-control.md#test-procedure",
@@ -1967,10 +1967,10 @@
       "title": "Security of network services",
       "template": "isms-templates/network-services-security.md",
       "script": {
-        "checks_now": null,
-        "planned": "Whether DNS, VPN and similar services use the required protocol versions",
+        "checks_now": "Whether each served TLS endpoint uses TLS 1.2 or newer and refuses older versions",
+        "planned": null,
         "waits_for_real_system": false,
-        "not_proven": "Provider security and service agreements"
+        "not_proven": "DNS, VPN and other network services, the security of the provider, or the service agreements"
       },
       "manual": {
         "test": "isms-templates/network-services-security.md#test-procedure",

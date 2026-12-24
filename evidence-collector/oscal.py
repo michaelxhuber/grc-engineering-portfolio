@@ -68,6 +68,8 @@ CONTROL_METHODS: dict[str, list[str]] = {
     "A.8.7": ["TEST"],                # dpkg --verify integrity + SUID/SGID package check
     "A.5.28": ["TEST"],               # hashes and linked index of the stored registers
     "A.5.7": ["TEST"],                # installed packages against known exploited vulnerabilities
+    "A.5.30": ["EXAMINE"],            # measured restore time against the target
+    "A.8.21": ["TEST"],               # TLS versions that the served endpoints accept
     "A.5.36": ["EXAMINE"],            # open checks of each policy over time
     "A.5.33": ["EXAMINE"],            # retention, gaps and write protection of the stored registers
 }
@@ -95,6 +97,8 @@ CONTROL_OBJECTIVES: dict[str, tuple[str, str]] = {
     "A.8.7": ("package-integrity", "integrity of installed packages and set-ID files"),
     "A.5.28": ("evidence-hashes", "hashes and linked index of the collector's stored evidence"),
     "A.5.7": ("known-exploited-vulnerabilities", "installed packages against the catalogue of known exploited vulnerabilities"),
+    "A.5.30": ("restore-time", "measured restore time of the last drill against its target"),
+    "A.8.21": ("tls-versions", "TLS versions that the served endpoints accept"),
     "A.5.36": ("open-checks-by-policy", "checks of each policy that have not passed, and for how long"),
     "A.5.33": ("evidence-retention", "retention, gaps and write protection of the collector's stored evidence"),
 }

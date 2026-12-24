@@ -5,6 +5,7 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 ## [Unreleased]
 
 ### Added
+- The evidence collector checks parts of A.5.30 and A.8.21: whether the last restore drill met a target time, and whether the served endpoints refuse TLS 1.0 and 1.1. A.5.30 fails until `ISMS_RESTORE_TARGET_MINUTES` is set.
 - The evidence collector checks parts of A.5.7 and A.5.36: whether an installed Debian or Ubuntu package has a known exploited vulnerability, and whether a check of a policy has been open for more than 14 days. A.5.7 sends the names and versions of the installed packages to OSV.
 - The evidence collector stores one register per day with linked hashes. New checks for parts of A.5.28 and A.5.33 find changed, missing or unlisted records, recent gaps and missing write protection. They need no settings, but only the owner may be able to write to `ISMS_STATE`.
 - [`tools/personal_data_check.py`](tools/personal_data_check.py) looks for email addresses, phone numbers, IBANs and payment card numbers in every file of this repository, for a part of A.5.34. CI fails for a value that isn't on a [list with reasons](tools/allowed-personal-data.json) and for a file that it can't read. The output never shows the value.

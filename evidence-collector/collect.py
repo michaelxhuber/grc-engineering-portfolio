@@ -30,6 +30,7 @@ from pathlib import Path
 
 import evidence_records
 import known_exploited
+import old_tls
 
 HERE = Path(__file__).resolve().parent
 ENV = os.environ.get
@@ -70,6 +71,7 @@ BACKUP_TIMER = ENV("ISMS_BACKUP_TIMER", "")  # optional systemd backup timer uni
 BACKUP_STAMP = ENV("ISMS_BACKUP_STAMP", "")  # optional JSON status stamp written on backup success (A.8.13)
 RESTORE_STAMP = ENV("ISMS_RESTORE_STAMP", "")  # optional JSON stamp of restore_drill.py (A.8.13)
 RESTORE_STAMP_MAX_DAYS = float(ENV("ISMS_RESTORE_STAMP_MAX_DAYS", "92"))
+RESTORE_TARGET_MINUTES = float(ENV("ISMS_RESTORE_TARGET_MINUTES", "0"))  # longest acceptable time to restore the data (A.5.30)
 DLP_REPOS = ENV("ISMS_DLP_REPOS", "")        # comma-separated owner/repo:workflow[:job] entries for CI secret scans (A.8.12)
 DLP_MAX_HOURS = float(ENV("ISMS_DLP_MAX_HOURS", "36"))
 HISTORY = ENV("ISMS_HISTORY", "1") == "1"  # append one line per real run to history.log
@@ -1881,6 +1883,7 @@ POLICIES = {
     "A.8.15": "Logging and Monitoring Policy", "A.8.5": "Access Management Policy", "A.8.8": "Hardening Policy",
     "A.8.17": "IT Security Policy", "A.8.6": "Cloud Services Policy", "A.8.7": "IT Security Policy",
     "A.5.28": "Incident Management Policy", "A.5.33": "Documents and Records Policy", "A.5.7": "Hardening Policy",
+    "A.5.30": "Business Continuity Policy", "A.8.21": "Hardening Policy",
 }
 
 
@@ -1918,6 +1921,44 @@ def policy_compliance(rows):
     return not late, detail, NOW
 
 
+def recovery_time():
+    """Whether the last restore drill brought the data back within the target that the owner set."""
+    if not RESTORE_STAMP:
+        return False, "no restore drill configured", None
+    if not 0 < RESTORE_TARGET_MINUTES < math.inf:
+        return False, "no target for the restore time (ISMS_RESTORE_TARGET_MINUTES)", None
+    ok, current, detail = restore_drill()
+    if not ok:
+        return False, detail, None
+    data = json.loads(Path(RESTORE_STAMP).read_text(encoding="utf-8"))
+    met = data["restore_seconds"] <= RESTORE_TARGET_MINUTES * 60
+    detail += f"; target {RESTORE_TARGET_MINUTES:g} minutes {'met' if met else 'MISSED'}; rebuilding the system isn't included"
+    return met, detail, _parse_systemd_ts(data["generated_at"]) if current else None
+
+
+def network_services():
+    """Whether each served TLS endpoint uses TLS 1.2 or newer and refuses older versions."""
+    endpoints = sorted(serve_status().get("Web", {}))
+    if not endpoints:
+        return False, "no TLS endpoint found", None
+    if not old_tls.can_test():
+        return False, "this system can't speak TLS 1.0 or 1.1, so a refusal would prove nothing", None
+    versions, old = set(), []
+    for endpoint in endpoints:
+        host, port = endpoint.rsplit(":", 1)
+        # First a normal connection. A service that doesn't answer at all would otherwise look like a refusal.
+        with socket.create_connection((host, int(port)), timeout=10) as sock:
+            with ssl.create_default_context().wrap_socket(sock, server_hostname=host) as tls:
+                versions.add(tls.version())
+        if old_tls.accepted(host, int(port)):
+            old.append(endpoint)
+    current = versions <= {"TLSv1.2", "TLSv1.3"}
+    # The names of the endpoints stay out of the evidence.
+    detail = (f"{len(endpoints)} TLS endpoints, normal connections use {', '.join(sorted(map(str, versions)))}; "
+              + (f"{len(old)} ACCEPT TLS 1.0 or 1.1" if old else "all refuse TLS 1.0 and 1.1"))
+    return current and not old, detail, NOW
+
+
 CONTROLS = [
     ("A.8.32", "Change management", change_management, 24 * 30, "Change Control Procedure"),
     ("A.8.29", "Security testing in development and acceptance", security_testing, 24 * 7, "Secure Development and Testing Control"),
@@ -1940,6 +1981,8 @@ CONTROLS = [
     ("A.5.28", "Collection of evidence", evidence_integrity, RECORDS_MAX_GAP_HOURS, "Incident Management Control"),
     ("A.5.33", "Protection of records", record_retention, RECORDS_MAX_GAP_HOURS, "Records Protection and Management Control"),
     ("A.5.7", "Threat intelligence", known_exploited_packages, 48, "Threat Intelligence Management"),
+    ("A.5.30", "ICT readiness for business continuity", recovery_time, RESTORE_STAMP_MAX_DAYS * 24, "ICT Continuity Readiness Control"),
+    ("A.8.21", "Security of network services", network_services, 24, "Network Services Security"),
     # Last, because it judges the results of the other checks.
     ("A.5.36", "Compliance with policies, rules and standards for information security", policy_compliance, 24, "Compliance Review Control"),
 ]

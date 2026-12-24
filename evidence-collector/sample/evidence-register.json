@@ -191,10 +191,28 @@
       "template": "Threat Intelligence Management"
     },
     {
+      "control": "A.5.30",
+      "name": "ICT readiness for business continuity",
+      "status": "pass",
+      "detail": "restore drill 30 days ago: 1840 files and 1 databases usable, data restored in 41 seconds; target 30 minutes met; rebuilding the system isn't included",
+      "evidence_time": "2025-12-16T12:00:00+00:00",
+      "freshness_window_hours": 2208.0,
+      "template": "ICT Continuity Readiness Control"
+    },
+    {
+      "control": "A.8.21",
+      "name": "Security of network services",
+      "status": "pass",
+      "detail": "1 TLS endpoints, normal connections use TLSv1.3; all refuse TLS 1.0 and 1.1",
+      "evidence_time": "2026-01-15T12:00:00+00:00",
+      "freshness_window_hours": 24,
+      "template": "Network Services Security"
+    },
+    {
       "control": "A.5.36",
       "name": "Compliance with policies, rules and standards for information security",
       "status": "pass",
-      "detail": "20 of 21 checks for 10 policies pass; open: Access Management Policy: A.8.5 for 0 days; history since 2025-12-26",
+      "detail": "22 of 23 checks for 11 policies pass; open: Access Management Policy: A.8.5 for 0 days; history since 2025-12-26",
       "evidence_time": "2026-01-15T12:00:00+00:00",
       "freshness_window_hours": 24,
       "template": "Compliance Review Control"
