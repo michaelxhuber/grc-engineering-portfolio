@@ -435,6 +435,10 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(2, self.run_main(self.EXAMPLE, "--evidence", "missing")[0])
         self.assertEqual(2, self.run_main(self.EXAMPLE, "--previous", "missing.json")[0])
         self.assertEqual(2, self.run_main(self.EXAMPLE, "--owner", "")[0])
+        # These two forms leave out changed records, so they must not look like an answer.
+        for form in (("--owner", "platform lead"), ("--csv",), ("--owner", "platform lead", "--json")):
+            code, out, *_ = self.run_main(self.EXAMPLE, "--as-of", AS_OF, "--previous", self.EXAMPLE, *form)
+            self.assertEqual((2, ""), (code, out))
         self.assertEqual(2, self.run_main(self.EXAMPLE, "--as-of", "today")[0])
 
 
