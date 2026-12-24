@@ -16,6 +16,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import collect
+import evidence_records
 
 REPO = "example-org/example-config"
 BLOCK = 2 ** 26  # invented block size: a disk has 1000 blocks
@@ -79,6 +80,8 @@ class SyntheticHost:
         self.write("meminfo", "MemTotal:        8000000 kB\nMemFree:          900000 kB\nMemAvailable:    5200000 kB\n")
         self.disks = {"/": disk(used=42), "/srv": disk(used=61, inodes=4)}
         self.usage({mount: [info.f_blocks - info.f_bfree - 30 + n for n in range(30)] for mount, info in self.disks.items()})
+        for days in range(40, 0, -1):
+            evidence_records.store(self.dir / "state/records", b'{"example": %d}\n' % days, NOW - dt.timedelta(days=days))
         tls = MagicMock()
         tls.create_default_context.return_value.wrap_socket.return_value.__enter__.return_value \
             .getpeercert.return_value = {"notAfter": "Mar 16 12:00:00 2026 GMT"}
@@ -117,7 +120,7 @@ class SyntheticHost:
 
     def usage(self, blocks):
         """Store the used blocks of the last days, the newest value for yesterday."""
-        (self.dir / "state").mkdir(exist_ok=True)
+        (self.dir / "state").mkdir(mode=0o755, exist_ok=True)
         self.write("state/capacity-history.json", json.dumps({"used_bytes": {
             mount: {(NOW.date() - dt.timedelta(days=len(values) - n)).isoformat(): value * BLOCK
                     for n, value in enumerate(values)} for mount, values in blocks.items()}}))

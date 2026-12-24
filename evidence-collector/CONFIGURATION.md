@@ -43,6 +43,7 @@ As a systemd service, set `NoNewPrivileges=yes` and `User=`, and pass the settin
 | A.8.17 | `timedatectl` with NTP turned on |
 | A.8.6 | Nothing. The forecast needs a permanent `ISMS_STATE` folder and runs on at least 7 days within the last 30. |
 | A.8.7 | `dpkg` and `find` |
+| A.5.28, A.5.33 | A permanent `ISMS_STATE` folder that only its owner can write to, and a run at least every 48 hours |
 
 ## Settings
 
@@ -52,6 +53,8 @@ As a systemd service, set `NoNewPrivileges=yes` and `User=`, and pass the settin
 |---|---|---|
 | `ISMS_OUT` | the collector's folder | Folder for the register, dashboard and Markdown page |
 | `ISMS_STATE` | same as `ISMS_OUT` | Folder for history and caches. Keep it outside a synced folder. |
+| `ISMS_RECORDS_KEEP_DAYS` | `1095` | Retention period of the stored registers (A.5.28, A.5.33) |
+| `ISMS_RECORDS_MAX_GAP_HOURS` | `48` | Longest time between two of them, and highest age of the newest one |
 | `ISMS_HISTORY` | `1` | `1` adds a line per run to `history.log` |
 | `ISMS_OSCAL` | `1` | `1` writes the OSCAL document |
 | `ISMS_SBOM` | `1` | `1` writes the CycloneDX 1.6 SBOM (`sbom.cdx.json`) |

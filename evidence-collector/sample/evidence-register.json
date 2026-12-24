@@ -162,6 +162,24 @@
       "evidence_time": "2026-01-15T12:00:00+00:00",
       "freshness_window_hours": 48,
       "template": "Malware Protection Control"
+    },
+    {
+      "control": "A.5.28",
+      "name": "Collection of evidence",
+      "status": "pass",
+      "detail": "40 records since 2025-12-06, index without a break, newest link 7942b3a8cafb",
+      "evidence_time": "2026-01-14T12:00:00+00:00",
+      "freshness_window_hours": 48.0,
+      "template": "Incident Management Control"
+    },
+    {
+      "control": "A.5.33",
+      "name": "Protection of records",
+      "status": "pass",
+      "detail": "40 records of the last 1095 days, the oldest from 2025-12-06",
+      "evidence_time": "2026-01-14T12:00:00+00:00",
+      "freshness_window_hours": 48.0,
+      "template": "Records Protection and Management Control"
     }
   ]
 }
