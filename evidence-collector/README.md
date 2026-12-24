@@ -2,7 +2,7 @@
 
 A standard-library Python collector that checks parts of 17 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
 
-The 252 collector tests use fixtures. Running them requires no access to the systems being assessed.
+The 253 collector tests use fixtures. Running them requires no access to the systems being assessed.
 
 The collector needs Linux and the Python version named in the [configuration guide](CONFIGURATION.md), which lists every setting and what each check needs. The [sample](sample/) shows its output for an invented host.
 
@@ -108,7 +108,7 @@ The list has four parts:
 - global packages from npm and pip, snaps and Flatpak apps
 - programs in `/usr/bin`, `/usr/sbin`, `/usr/games`, `/usr/local` and `/opt` that no package owns
 
-It also reports a source, key, npm or pip package or unowned program that somebody other than root can change. The list has no versions, and it leaves out packages that came along as a dependency. Both change with normal updates, and comparing them would lead to blind approvals.
+It also reports a source, key, npm or pip package or unowned program that somebody other than root can change. The list has no versions, and it leaves out packages that came along as a dependency. Both change with normal updates, and comparing them would lead to blind approvals. A link is compared with its target as written, so a version number in the target counts.
 
 The same rules apply as for the root access review: any difference fails A.8.19, the stamp counts for 26 hours, and the list expires after 366 days. Keep the list readable only by root, with a copy outside the host.
 
