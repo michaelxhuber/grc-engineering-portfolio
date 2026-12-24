@@ -21,6 +21,7 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 - Releases after v1.11.0 get a signed record from GitHub. The [README](README.md#verify-a-release) shows how to verify a release and its files.
 
 ### Changed
+- A pull request description may end with the footer that Claude Code on the web adds. Commit messages and every other AI line, session link or requester line are still rejected.
 - The OSCAL target ID for A.8.2 is now `A.8.2.collector-privileges-and-root-access`, because the check covers more than the collector process.
 - The OSCAL target IDs of the evidence collector name the tested part of a control, for example `A.8.24.tls-certificates` instead of `A.8.24_obj`. The properties `controls-total`, `controls-pass`, `controls-fail` and `controls-stale` are now `checks-total`, `checks-pass`, `checks-fail` and `checks-stale`. Update any script that reads the old names.
 
