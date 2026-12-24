@@ -205,7 +205,7 @@ The register also names the computer and the time in UTC. Its field `settings` h
 python3 evidence_records.py path/to/records --from 2026-01-01 --to 2026-06-30 --control A.8.13
 ```
 
-It shows how often the check passed, failed or was stale, each day without a record, and each change of a limit, of the program files or of the computer in between. A check that passes only because of a looser limit is visible there. A day without a record or with a changed one never counts as passed. The exit code is `0` if every day has an unchanged record, `1` if one is missing, changed or holds invented data, and `2` if the records can't be read.
+It shows how often the check passed, failed or was stale, each day without a record, and each change of a limit, of the program files or of the computer in between. A check that passes only because of a looser limit is visible there. A day without a record, with a changed one or with invented data never counts as passed. The exit code is `0` if every day has an unchanged record, `1` if one is missing, changed or holds invented data, and `2` if the records can't be read.
 
 **Could somebody have deleted the newest records?** A gap in the middle shows in the index. If somebody deletes the newest records together with their lines, the folder alone can't show it. Only a copy on another system does.
 

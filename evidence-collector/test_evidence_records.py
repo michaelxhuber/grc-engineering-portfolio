@@ -256,7 +256,7 @@ class PeriodTests(unittest.TestCase):
         self.assertEqual((2, 8), (report["controls"]["A.8.24"]["pass"], report["controls"]["A.8.24"]["missing"]))
         self.assertEqual(["2026-01-07: LIMIT was 30 and is now 5"], report["changes"])
         text = self.run_main("--control", "A.8.13")[1]
-        self.assertIn("8 of 10 days have an unchanged record", text)
+        self.assertIn("8 of 10 days have an unchanged record of real data", text)
         self.assertNotIn("A.8.24", text)
 
     def test_a_changed_or_deleted_record_is_never_a_pass(self):
@@ -286,11 +286,14 @@ class PeriodTests(unittest.TestCase):
     def test_invented_data_another_program_and_another_computer_are_named(self):
         self.FIRST = dt.date(2026, 1, 7)
         self.assertEqual(0, self.run_main()[0])
-        self.rewrite(8, data="invented", ran_on="other-host")
+        self.rewrite(8, data="invented")
         code, text = self.run_main()
         self.assertEqual(1, code)
         self.assertIn("Days with invented data: 2026-01-08", text)
-        self.assertIn("2026-01-08: computer was example-host and is now other-host", text)
+        report = json.loads(self.run_main("--json")[1])["controls"]["A.8.13"]
+        self.assertEqual((3, 1), (report["pass"], report["missing"]))
+        self.rewrite(9, ran_on="other-host")
+        self.assertIn("2026-01-09: computer was example-host and is now other-host", self.run_main()[1])
         self.rewrite(9, collector={"sha256": "a" * 64})
         self.rewrite(10, collector={"sha256": "b" * 64})
         self.assertIn("2026-01-10: collector (SHA-256) was aaaaaaaaaaaa and is now bbbbbbbbbbbb", self.run_main()[1])

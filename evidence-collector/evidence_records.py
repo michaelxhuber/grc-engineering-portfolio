@@ -146,7 +146,7 @@ def conditions(register):
 
 
 def period(folder, first, last):
-    """Count the results of a period. A day without a record, or with a changed one, is never a pass."""
+    """Count the results of a period. A day without a record, or with a changed or invented one, never counts."""
     entries = {entry["when"].date(): entry for entry in read_index(folder)[0]}
     missing, changed, invented, changes, before = [], [], [], [], {}
     controls = {}
@@ -169,10 +169,13 @@ def period(folder, first, last):
                 raise ValueError("a check is there twice or has an unknown status")
         except (ValueError, KeyError, TypeError, AttributeError) as error:
             raise ValueError(f"{path.name} has an unknown format: {error}") from error
+        for control in rows:
+            controls.setdefault(control, {"pass": 0, "fail": 0, "stale": 0, "days_not_passed": []})
         if register.get("data", "real") != "real":  # records from before this field are real
             invented.append(str(day))
+            continue
         for control, status in rows.items():
-            found = controls.setdefault(control, {"pass": 0, "fail": 0, "stale": 0, "days_not_passed": []})
+            found = controls[control]
             found[status] += 1
             if status != "pass":
                 found["days_not_passed"].append(f"{day} {status}")
@@ -186,8 +189,8 @@ def period(folder, first, last):
 
 
 def period_text(report):
-    recorded = report["days"] - len(report["days_without_record"]) - len(report["days_with_changed_record"])
-    lines = [f"Stored results from {report['from']} to {report['to']} (UTC): {recorded} of {report['days']} days have an unchanged record.",
+    recorded = report["days"] - len(report["days_without_record"]) - len(report["days_with_changed_record"]) - len(report["days_with_invented_data"])
+    lines = [f"Stored results from {report['from']} to {report['to']} (UTC): {recorded} of {report['days']} days have an unchanged record of real data.",
              "Each record holds the first run of its day. It covers a part of the control, so it doesn't show that the control is effective."]
     for name, key in (("Days without a record", "days_without_record"), ("Days with a changed record", "days_with_changed_record"),
                       ("Days with invented data", "days_with_invented_data"), ("Changed limits, program files or computer", "changes")):

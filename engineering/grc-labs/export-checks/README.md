@@ -98,7 +98,7 @@ The page shows the first 50 findings of a rule. The JSON report has all of them.
 - **Rules:** how many rules of the file ran, and the limits of each rule. If somebody loosens a limit, two reports differ there.
 - **Origin:** a report on real data has the time, the computer and the SHA-256 of the program and the rules.
 
-People are compared by `person_id` and never by name, so two people with the same name stay two people. Upper and lower case don't matter for a person. Somebody without a last day counts as employed. The report says how many people that are, because a leaver without a date looks the same. The last day itself still counts as a working day, and a closing is late when more days have passed than the limit. "Today" is the day in UTC. Shortly after midnight in Europe, that is still the day before, so a new finding can appear one run later.
+People are compared by `person_id` and never by name, so two people with the same name stay two people. Upper and lower case don't matter when two lists name the same person or device. Somebody without a last day counts as employed. The report says how many people that are, because a leaver without a date looks the same. The last day itself still counts as a working day, and a closing is late when more days have passed than the limit. "Today" is the day in UTC. Shortly after midnight in Europe, that is still the day before, so a new finding can appear one run later.
 
 The owner of a control also owns its rules, their limits and the lists. The [control records](../../../portfolio/controls.md) show which rule belongs to which control.
 

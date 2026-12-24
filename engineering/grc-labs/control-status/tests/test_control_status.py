@@ -76,6 +76,16 @@ class OverviewTests(unittest.TestCase):
             self.exports["as_of"] = when
             self.assertEqual(old, "is old" in self.why("A.6.5", "exports"), when)
 
+    def test_a_whole_source_that_is_missing_stands_at_every_control_it_checks(self) -> None:
+        test = next(test for test in self.log["tests"].values() if test["control"] == "A.6.1")
+        for control in ("A.8.17", "A.7.9"):  # one with a server check, one with exported lists
+            steps = sorted(tool.manual_tests.controls()[control]["steps"])
+            self.log["tests"][control] = {**test, "id": control, "control": control, "steps": steps, "date": "2026-11-01"}
+        view = self.view("log")
+        self.assertEqual([tool.NO_REGISTER], view["A.8.17"]["why"])
+        self.assertIn(tool.NO_EXPORTS, view["A.7.9"]["why"])
+        self.assertTrue(view["A.8.17"]["needs_attention"] and view["A.7.9"]["needs_attention"])
+
     def test_every_problem_of_an_exported_list_is_named(self) -> None:
         self.assertIn("LT-103 still assigned", self.why("A.5.11", "exports"))
         row = next(row for row in self.exports["results"] if "A.5.11.leaver-devices" in row["evidence_ids"])
