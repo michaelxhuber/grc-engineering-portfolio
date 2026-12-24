@@ -623,7 +623,7 @@ def load_exceptions(folder: Path, rules: dict, as_of: dt.date) -> list[dict]:
 def names_problem(problem: str, finding: str) -> bool:
     """Whether the text names this finding. A part such as "e" would fit nearly every finding, also a new one."""
     enough = sum(char.isalpha() for char in problem) >= PROBLEM_MIN_LETTERS
-    return problem == finding or (enough and re.search(rf"(?<!\w){re.escape(problem)}(?!\w)", finding) is not None)
+    return enough and re.search(rf"(?<!\w){re.escape(problem)}(?!\w)", finding) is not None
 
 
 def accept(rule: dict, findings: list[tuple[str, str]], exceptions: list[dict], as_of: dt.date) -> tuple[list, list, list]:
@@ -636,7 +636,7 @@ def accept(rule: dict, findings: list[tuple[str, str]], exceptions: list[dict], 
         own = [(item, reason) for item, reason in findings if item == row["entry"]]
         hits = [finding for finding in own if names_problem(row["problem"], finding[1])]
         if not hits and any(row["problem"] in reason for _, reason in own):
-            why = f"problem must be whole words of the finding with at least {PROBLEM_MIN_LETTERS} letters, or its whole text"
+            why = f"problem must be whole words of the finding with at least {PROBLEM_MIN_LETTERS} letters"
         elif not hits:
             why = "no finding matches it any more"
         elif row["until"] < as_of.isoformat():

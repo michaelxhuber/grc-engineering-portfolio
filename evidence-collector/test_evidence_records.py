@@ -271,7 +271,7 @@ class PeriodTests(unittest.TestCase):
         self.rewrite(6, data="invented")
         path = self.folder / "2026-01-03.json"
         path.chmod(0o640)
-        path.write_text("{}", encoding="utf-8")
+        path.write_text(path.read_text(encoding="utf-8").replace("30", "5"), encoding="utf-8")
         self.assertEqual("2026-01-02", json.loads(self.run_main("--json")[1])["compared_with"])
         self.rewrite(2, settings=None)
         self.assertEqual("2026-01-01", json.loads(self.run_main("--json")[1])["compared_with"])
