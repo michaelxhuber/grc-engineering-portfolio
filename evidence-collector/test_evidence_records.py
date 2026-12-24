@@ -1,9 +1,12 @@
 """Change, remove or add stored registers and expect A.5.28 or A.5.33 to notice (evidence_records.py)."""
+from concurrent.futures import ThreadPoolExecutor
 import datetime as dt
+import hashlib
 import io
 import json
 from pathlib import Path
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 
@@ -108,6 +111,11 @@ class RecordTests(unittest.TestCase):
         self.index.unlink()
         self.assert_results("fail", "fail")
 
+    def test_an_index_that_is_a_link_fails(self):
+        self.index.rename(self.host.dir / "index")
+        self.index.symlink_to(self.host.dir / "index")
+        self.assert_results("fail", "fail", "link")
+
     def test_removing_the_newest_records_makes_them_stale(self):
         lines = self.index.read_bytes().splitlines(keepends=True)
         self.index.write_bytes(b"".join(lines[:-2]))
@@ -195,6 +203,21 @@ class RunTests(unittest.TestCase):
             (folder / name(1)).unlink()  # in the index
             self.assertFalse(er.store(folder, b"x", NOW - DAY + dt.timedelta(minutes=5)))
             self.assertFalse((folder / name(1)).exists())
+
+    def test_two_runs_at_the_same_time_store_one_record(self):
+        def slow(data):  # leaves the other runs time to get in between
+            time.sleep(0.05)
+            return hashlib.sha256(data).hexdigest()
+        for before in (0, 1):
+            with self.subTest(before=before), tempfile.TemporaryDirectory() as base:
+                folder = Path(base) / "records"
+                if before:
+                    er.store(folder, b"x", NOW - DAY)
+                with patch.object(er, "sha256", slow), ThreadPoolExecutor(4) as pool:
+                    stored = [run.result() for run in [pool.submit(er.store, folder, b"%d" % number, NOW) for number in range(4)]]
+                self.assertEqual(1, stored.count(True))
+                self.assertEqual(b"%d" % stored.index(True), (folder / name(0)).read_bytes())
+                self.assertEqual(before + 1, len(er.read_index(folder)[0]))
 
     def test_a_clock_that_went_back_stores_nothing(self):
         with SyntheticHost() as host:
