@@ -29,6 +29,16 @@ You get the [example report](reports/example.md). The people, tests and findings
 
 To get a reminder, run the script once a week with a scheduler and send the report if the exit code isn't `0`.
 
+## Share the work
+
+| Option | What you get |
+|---|---|
+| `--owner "platform lead"` | Only the work of one person: own findings, due tests of own controls, and own records with a gap |
+| `--csv` | The open work as a table, for a ticket system or a spreadsheet |
+| `--plan 8` | A plan with at most 8 tests a month: overdue tests first, tests with a due date before that date, and the missing ones in the free places |
+
+A name that isn't in the log is an error, so a typing mistake doesn't look like a person without work.
+
 ## Use your own log
 
 Keep the log outside this repository, because it names people and weaknesses. Copy the [example log](fixtures/example.json) and set `data` to `real`. It has two lists.
@@ -56,6 +66,16 @@ Keep the log outside this repository, because it names people and weaknesses. Co
 | `fixed_on` | Day of the fix, or `null` |
 | `retest` | ID of the test record of the retest, or `null` |
 
+**`not_applicable`** (optional): one entry for each control that doesn't apply to you.
+
+| Field | Content |
+|---|---|
+| `control`, `reason` | The control ID, and why it doesn't apply. The reason belongs in your Statement of Applicability too |
+| `approved_by` | Who decided it |
+| `since` | Only if the control applied before and has old tests: the first day without it |
+
+The report still lists these controls with their reasons. An entry with a gap stops the whole report.
+
 ## When a test record doesn't count
 
 A record with a gap is listed with its problem, and the control counts as not tested. These are the rules:
@@ -65,14 +85,48 @@ A record with a gap is listed with its problem, and the control counts as not te
 - The sample follows the templates: every item if there are 25 or fewer, and at least 25 of more. One deviation in a sample needs a second sample of the same size. Two deviations mean that the test failed.
 - There was something to test. A test of an empty list shows nothing.
 - The record names its evidence, and its date isn't in the future.
+- `TBD`, `n/a`, `x` and similar words don't count as evidence, tester, owner or description.
 
 A finding is closed only if a complete retest of the same control passed on or after the day of the fix. The owner of the fix can't do that retest.
 
+## Draw a sample that others can repeat
+
+If the tester picks the items, nobody can rule out that they picked the easy ones. [`draw_sample.py`](draw_sample.py) picks them from a complete list:
+
+```bash
+python3 draw_sample.py changes-2026.csv --key change_id --seed "A.8.32 2026"
+```
+
+The output has the size of the list, its SHA-256 and the sample: every item if there are 25 or fewer, otherwise 25. Everybody with the same list and seed gets the same sample, also if the rows are in another order. Use the control and the year as the seed, so that nobody can try seeds until the sample looks good. After one deviation, `--size 50` adds 25 more items to the first ones.
+
+The script refuses a list with a missing or double ID. It can't tell whether the list has every item, so compare the size with the system that made it.
+
+## Check the evidence files
+
+Add the checksum of each file when you do the test. `sha256sum a813-restore.md` prints it:
+
+```json
+"evidence": ["2026/a813-restore.md#sha256=5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"]
+```
+
+With `--evidence path/to/evidence`, the script reads the files in that folder. A record doesn't count if one of them is missing or was changed after the test. The report lists links and files without a checksum, because nobody can tell whether they changed.
+
+## Notice changes to old entries
+
+Keep a copy of the log after each report, for example in a Git repository, and compare the two:
+
+```bash
+python3 manual_tests.py test-log.json --previous last-week.json
+```
+
+The report lists every old entry that somebody changed or deleted, such as a failed test that is now passed or a due date that moved. New entries, a first fix and a first retest are normal work and don't appear. Somebody who can change both files can hide a change, so keep the copy where the authors of the log can't write.
+
+The report also asks about tests of 3 or more controls with the same evidence, and about more than 10 tests by one person on one day. Both can be right, so they don't change the exit code.
+
 ## Limits
 
-- The script reads the log and nothing else. It can't tell whether a test really happened, whether the evidence exists or whether the numbers are right.
+- The script reads the log and nothing else. It can't tell whether a test really happened, whether the evidence shows what the record says, or whether the numbers are right.
 - It compares names as text. Two spellings of one person look like two people.
-- It covers all 93 controls. If a control doesn't apply to you, it stays on the list without a complete test.
 - A report without open work means that the tests were done. It doesn't mean that the controls are effective.
 
 ## Tests

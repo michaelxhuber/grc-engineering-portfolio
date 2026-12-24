@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import contextlib
 import copy
+import csv
 import datetime as dt
+import hashlib
 import io
 import json
 import sys
@@ -29,8 +31,8 @@ def test(**changes):
     return {**TEST, **changes}
 
 
-def report(tests, findings=(), known=None, as_of=AS_OF):
-    log = {"data": "invented", "tests": {row["id"]: row for row in tests}, "findings": {row["id"]: row for row in findings}}
+def report(tests, findings=(), known=None, as_of=AS_OF, out=()):
+    log = {"data": "invented", "tests": {row["id"]: row for row in tests}, "findings": {row["id"]: row for row in findings}, "not_applicable": list(out)}
     return tool.evaluate(log, known or {"A.5.1": KNOWN["A.5.1"]}, as_of)
 
 
@@ -53,6 +55,9 @@ class RecordTests(unittest.TestCase):
                  ("not done: 3", {"steps": [1, 2]}), ("list of numbers", {"steps": None}), ("list of numbers", {"steps": ["1", "3"]}),
                  ("list of numbers", {"steps": [True, 3]}), ("extra step", {"control": "A.5.2"}), ("extra step", {"control": "A.5.2", "extra_step_done": "yes"}),
                  ("no evidence", {"evidence": []}), ("no evidence", {"evidence": [""]}), ("no evidence", {"evidence": "file"}),
+                 *(("placeholder", {key: value}) for value in ("TBD", "n/a", "...", "x", "None") for key in ("tester", "control_owner")),
+                 *(("placeholder", {"evidence": ["file", value]}) for value in ("todo", "N.A.", "-", "?")), ("2026-12-01", {"date": "1/11/2026"}),
+                 ("quotation marks", {"tested": "25"}),
                  ("result", {"result": "ok"}), ("numbers", {"population": None}), ("numbers", {"deviations": True}), ("numbers", {"deviations": -1}),
                  ("nothing to test", {"population": 0, "tested": 0}), ("fit together", {"tested": 26}), ("fit together", {"tested": 0}),
                  ("fit together", {"deviations": 26, "result": "failed"}), ("needed 25", {"tested": 24}), ("needed 25", {"population": 400, "tested": 24}),
@@ -89,6 +94,32 @@ class DueTests(unittest.TestCase):
             self.assertEqual("failed", self.state(*tests)[2])
 
 
+class NotApplicableTests(unittest.TestCase):
+    OUT = {"control": "A.5.1", "reason": "No such work", "approved_by": "CISO"}
+
+    def test_a_control_that_does_not_apply_is_shown_with_its_reason(self):
+        found = report([], out=[self.OUT])
+        self.assertEqual(("not applicable", "No such work", "CISO"), tuple(found["controls"][0][key] for key in ("state", "reason", "approved_by")))
+        self.assertFalse(tool.needs_work(found))
+        self.assertIn("| A.5.1 One | No such work | CISO |", tool.render(found))
+        self.assertNotIn("don't apply", tool.render(report([])))
+
+    def test_a_gap_refuses_the_log(self):
+        for change in ({"reason": "n/a"}, {"approved_by": " "}, {"control": "A.9.9"}, {"control": []}, {"since": None}, {"since": "2026-12-02"}, {"note": "x"}):
+            with self.subTest(change=change), self.assertRaises(tool.CannotRead):
+                report([], out=[{**self.OUT, **change}])
+        for out in ([self.OUT, self.OUT], ["A.5.1"]):
+            with self.assertRaises(tool.CannotRead):
+                report([], out=out)
+
+    def test_a_control_with_a_test_needs_a_later_date(self):
+        for tests, change in (([test()], {}), ([test()], {"since": "2026-11-01"}), ([test(date="soon")], {"since": "2026-11-02"})):
+            with self.assertRaisesRegex(tool.CannotRead, "has the test T"):
+                report(tests, out=[{**self.OUT, **change}])
+        self.assertEqual("not applicable", report([test(control="A.5.2")], known=KNOWN, out=[self.OUT])["controls"][0]["state"])
+        self.assertEqual("not applicable", report([test()], out=[{**self.OUT, "since": "2026-11-02"}])["controls"][0]["state"])
+
+
 class FindingTests(unittest.TestCase):
     FAILED = test(result="failed", deviations=2)
     RETEST = test(id="R", date="2026-11-20")
@@ -110,7 +141,7 @@ class FindingTests(unittest.TestCase):
         self.assertEqual("overdue", self.state(self.CLOSED, {**self.RETEST, "result": "failed", "deviations": 2}))
 
     def test_a_finding_with_gaps_stays_open(self):
-        for changes in ({"finding": ""}, {"owner": None}, {"due": "soon"}, {"retest_due": None}, {"test": "X"}, {"test": "R"}, {"test": []},
+        for changes in ({"finding": ""}, {"owner": None}, {"owner": "tbd"}, {"finding": "..."}, {"due": "soon"}, {"retest_due": None}, {"test": "X"}, {"test": "R"}, {"test": []},
                         {"retest": []}, {"retest": "X"}, {"fixed_on": None}, {"fixed_on": "2026-12-02"}, {"fixed_on": "2026-10-31"}, {"note": "x"}):
             with self.subTest(changes=changes):
                 self.assertEqual("incomplete", self.state({**self.CLOSED, **changes}))
@@ -132,6 +163,178 @@ class FindingTests(unittest.TestCase):
                 self.assertTrue(tool.needs_work(report(tests, findings)))
 
 
+class WorkListTests(unittest.TestCase):
+    TESTS = [test(result="failed", deviations=2), test(id="U", control="A.5.2", control_owner="other", tester="helper", evidence=[]),
+             test(id="V", control="A.5.2", control_owner="third", tester="helper", date="2026-10-01", result="failed", deviations=2, extra_step_done=True)]
+    FINDINGS = [{**FINDING, "owner": "Fixer"}, {**FINDING, "id": "G", "owner": "other"}]
+
+    def mine(self, name):
+        log = {"data": "invented", "tests": {row["id"]: row for row in self.TESTS}, "findings": {row["id"]: row for row in self.FINDINGS},
+               "not_applicable": []}
+        found = tool.only_for(tool.evaluate(log, KNOWN, AS_OF), log, name)
+        return found, ([row["control"] for row in found["controls"]], [row["id"] for row in found["findings"]],
+                       [row["id"] for row in found["records_that_do_not_count"]], found["failed_tests_without_finding"])
+
+    def test_each_person_sees_only_the_own_work(self):
+        self.assertEqual(([], ["F"], [], []), self.mine(" fixer")[1])
+        self.assertEqual((["A.5.2"], ["G"], [], []), self.mine("other")[1])  # the newest record names the owner of a control
+        self.assertEqual(([], [], [], []), self.mine("third")[1])
+        self.assertEqual(([], [], ["U"], ["V"]), self.mine("helper")[1])
+        self.assertIn("Only the work of helper", tool.render(self.mine("helper")[0]))
+        with self.assertRaisesRegex(tool.CannotRead, "nobody in the log is called 'fixr'"):
+            self.mine("fixr")
+
+    def test_csv_has_every_open_item_and_no_formula(self):
+        for bad in ("=1+1", "+1", "-1", "@x", " \t=1", "\r=1"):
+            found = report(self.TESTS, [{**FINDING, "finding": bad + ", a\nb"}], KNOWN)
+            rows = list(csv.reader(io.StringIO(tool.render_csv(found))))
+            self.assertEqual({7}, {len(row) for row in rows})
+            self.assertTrue(rows[1][3].startswith("'"), rows[1])
+            self.assertFalse([value for row in rows for value in row if value[:1] in tuple("=+-@\t\r") and value])
+        self.assertEqual(["finding", "failed test without a finding", "test record that doesn't count"], [row[0] for row in rows[1:4]])
+        self.assertEqual(1, len(tool.render_csv(report([test()])).splitlines()))
+
+    def test_plan_has_every_test_once_before_its_due_date(self):
+        known = {f"A.5.{number}": KNOWN["A.5.1"] for number in range(1, 13)}
+        tests = [test(id="1", control="A.5.10", date="2025-10-01"), test(id="2", control="A.5.11", date="2026-01-20"),
+                 test(id="3", control="A.5.12", date="2026-04-05"), test(id="4", control="A.5.9", date="2025-09-01")]
+        plan = tool.make_plan(report(tests, known=known), 2)
+        self.assertEqual({"month": "2026-12", "controls": ["A.5.9", "A.5.10"], "after_due": ["A.5.9", "A.5.10"]}, plan[0])
+        months = {control: row["month"] for row in plan for control in row["controls"]}
+        self.assertEqual((set(known), 12), (set(months), sum(len(row["controls"]) for row in plan)))
+        self.assertEqual(("2027-01", "2027-03"), (months["A.5.11"], months["A.5.12"]))  # December is full
+        self.assertTrue(all(len(row["controls"]) <= 2 for row in plan))
+        self.assertEqual("2027-01", tool.add_months("2026-12", 1))
+        self.assertEqual("2025-12", tool.add_months("2026-01", -1))
+        # Tests that are all due in one month move forward, not behind the date.
+        tests = [test(id=str(number), control=f"A.5.{number}", date="2026-05-10") for number in range(1, 6)]
+        plan = tool.make_plan(report(tests, known={f"A.5.{number}": KNOWN["A.5.1"] for number in range(1, 6)}), 2)
+        self.assertEqual([("2027-02", 1), ("2027-03", 2), ("2027-04", 2)], [(row["month"], len(row["controls"])) for row in plan])
+        self.assertIn("## Plan", tool.render({**report(tests), "plan": plan}))
+
+
+class HonestyTests(unittest.TestCase):
+    def changes(self, change):
+        old = {"data": "invented", "tests": {"T": test(), "GAP": test(id="GAP", tester=None)},
+               "findings": {"F": dict(FINDING), "OLD": {**FINDING, "id": "OLD", "fixed_on": "2026-11-10", "retest": "R"}}, "not_applicable": []}
+        new = copy.deepcopy(old)
+        change(new)
+        return [(row["kind"], row["id"], row["change"].split()[0]) for row in tool.changed_records(old, new)]
+
+    def test_a_changed_or_deleted_entry_is_found(self):
+        for change, expected in ((lambda log: log["tests"]["T"].update(result="failed"), ("test", "T", "result")),
+                                 (lambda log: log["tests"]["T"].update(tested=True), ("test", "T", "tested")),
+                                 (lambda log: log["tests"]["T"].update(note="x"), ("test", "T", "note")),
+                                 (lambda log: log["tests"].pop("T"), ("test", "T", "was")),
+                                 (lambda log: log["findings"].pop("F"), ("finding", "F", "was")),
+                                 (lambda log: log["findings"]["F"].update(due="2027-12-01"), ("finding", "F", "due")),
+                                 (lambda log: log["findings"]["F"].update(owner="other"), ("finding", "F", "owner")),
+                                 (lambda log: log["findings"]["OLD"].update(fixed_on="2026-11-20"), ("finding", "OLD", "fixed_on")),
+                                 (lambda log: log["findings"]["OLD"].update(retest=None), ("finding", "OLD", "retest")),
+                                 (lambda log: log["tests"]["GAP"].update(tester="auditor"), ("test", "GAP", "tester")),
+                                 (lambda log: log["not_applicable"].append({"control": "A.5.1"}), ("control", "A.5.1", "doesn't"))):
+            with self.subTest(expected=expected):
+                self.assertEqual([expected], self.changes(change))
+
+    def test_normal_work_is_no_change(self):
+        def work(log):
+            log["tests"]["U"] = test(id="U")
+            log["findings"]["G"] = dict(FINDING)
+            log["findings"]["F"].update(fixed_on="2026-11-10", retest="U")
+        self.assertEqual([], self.changes(work))
+
+    def test_a_change_needs_work_and_is_in_the_report(self):
+        found = report([test()])
+        self.assertFalse(tool.needs_work(found))
+        self.assertNotIn("older log", tool.render(found))
+        self.assertIn("Nobody changed", tool.render({**found, "changed_records": []}))
+        found["changed_records"] = [{"kind": "test", "id": "T", "change": "was deleted"}]
+        self.assertTrue(tool.needs_work(found))
+        self.assertIn("| test | T | was deleted |", tool.render(found))
+        with self.assertRaises(tool.CannotRead):
+            tool.changed_records({"data": "real"}, {"data": "invented"})
+
+    def test_the_same_evidence_for_three_controls_is_a_question(self):
+        rows = [test(id=str(number), control=f"A.5.{number}", evidence=["b", "a"] if number % 2 else ["a", "b"]) for number in range(1, 4)]
+        self.assertEqual([], report(rows[:2])["looks_copied"])
+        self.assertEqual([], report([{**row, "control": "A.5.1"} for row in rows])["looks_copied"])
+        found = report(rows)
+        self.assertEqual([["1", "2", "3"]], [row["tests"] for row in found["looks_copied"]])
+        self.assertIn("name the same evidence: 1, 2, 3", tool.render(found))
+
+    def test_many_tests_on_one_day_are_a_question(self):
+        rows = [test(id=str(number), tester="Auditor" if number % 2 else "auditor ") for number in range(11)]
+        self.assertEqual([], report(rows[:10])["many_on_one_day"])
+        self.assertEqual([{"tester": "auditor", "date": "2026-11-01", "tests": 11}], report(rows)["many_on_one_day"])
+        self.assertIn("auditor recorded 11 tests on 2026-11-01", tool.render(report(rows)))
+
+
+class EvidenceTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name) / "evidence"
+        self.folder.mkdir()
+        (self.folder / "a.csv").write_text("rows")
+        (self.folder.parent / "secret").write_text("rows")
+        self.sum = hashlib.sha256(b"rows").hexdigest()
+
+    def check(self, *evidence):
+        return tool.evaluate({"data": "invented", "tests": {"T": test(evidence=list(evidence))}, "findings": {}, "not_applicable": []},
+                             {"A.5.1": KNOWN["A.5.1"]}, AS_OF, self.folder)
+
+    def test_unchanged_evidence_counts(self):
+        for value in (self.sum, self.sum.upper()):
+            found = self.check(f"a.csv#sha256={value}")
+            self.assertEqual(([], []), (found["records_that_do_not_count"], found["evidence_without_checksum"]))
+
+    def test_missing_or_changed_evidence_does_not_count(self):
+        (self.folder / "link").symlink_to(self.folder.parent / "secret")
+        for entry, reason in ((f"b.csv#sha256={self.sum}", "missing"), ("b.csv", "missing"), (f"a.csv#sha256={'0' * 64}", "changed"),
+                              ("a.csv#sha256=", "64 characters"), (f".#sha256={self.sum}", "must be a file"),
+                              (f"../secret#sha256={self.sum}", "outside"), (f"link#sha256={self.sum}", "outside"),
+                              (f"{self.folder.parent}/secret#sha256={self.sum}", "outside")):
+            with self.subTest(entry=entry):
+                found = self.check(f"a.csv#sha256={self.sum}", entry)
+                self.assertEqual("no complete test", found["controls"][0]["state"])
+                self.assertIn(reason, found["records_that_do_not_count"][0]["problems"][0])
+
+    def test_evidence_that_nobody_can_check_is_named(self):
+        found = self.check("a.csv", "https://tickets.example/1")
+        self.assertEqual(["a.csv", "https://tickets.example/1"], [row["evidence"] for row in found["evidence_without_checksum"]])
+        self.assertIn("## Evidence without a checksum", tool.render(found))
+        self.assertIsNone(report([test()])["evidence_without_checksum"])
+
+
+class DamagedLogTests(unittest.TestCase):
+    def test_a_wrong_type_never_stops_the_report_with_a_python_error(self):
+        """People edit the log by hand, so every field can hold anything."""
+        good = {"tests": [test(result="failed", deviations=2), test(id="R", date="2026-11-20")], "findings": [{**FINDING, "fixed_on": "2026-11-10", "retest": "R"}],
+                "not_applicable": [{"control": "A.5.2", "reason": "why", "approved_by": "CISO", "since": "2026-01-01"}]}
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "log.json"
+            for part, rows in good.items():
+                for number, row in enumerate(rows):
+                    for field in [*row, None]:
+                        for junk in (None, 5, True, "", [], {}, [None], [["x"]], {"a": 1}, "A.5.1", "R"):
+                            log = copy.deepcopy({"data": "invented", **good})
+                            if field is None:
+                                log[part][number] = junk
+                            else:
+                                log[part][number][field] = junk
+                            path.write_text(json.dumps(log), encoding="utf-8")
+                            with self.subTest(part=part, field=field, junk=junk):
+                                try:
+                                    loaded = tool.load_log(path)
+                                    found = tool.evaluate(loaded, KNOWN, AS_OF, Path(folder))
+                                    for text in (tool.render(found), tool.render_csv(found), tool.render(tool.only_for(found, loaded, "auditor"))):
+                                        self.assertTrue(text)
+                                    tool.make_plan(found, 1)
+                                    tool.changed_records(loaded, loaded)
+                                except tool.CannotRead as error:
+                                    self.assertTrue(str(error))
+
+
 class CommandTests(unittest.TestCase):
     EXAMPLE = LAB / "fixtures/example.json"
 
@@ -146,6 +349,12 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(1, code)
         self.assertEqual((LAB / "reports/example.md").read_text(encoding="utf-8"), out)
 
+    def test_every_option_reaches_the_report(self):
+        plan = json.loads(self.run_main(self.EXAMPLE, "--as-of", AS_OF, "--plan", "1", "--json")[1])["plan"]
+        self.assertGreater(len(plan), 80)
+        self.assertTrue(self.run_main(self.EXAMPLE, "--as-of", AS_OF, "--csv")[1].startswith("kind,id,control"))
+        self.assertIn("Nobody changed", self.run_main(self.EXAMPLE, "--as-of", AS_OF, "--previous", self.EXAMPLE)[1])
+
     def test_the_report_covers_every_control(self):
         found = json.loads(self.run_main(self.EXAMPLE, "--as-of", AS_OF, "--json")[1])
         self.assertEqual(93, len(found["controls"]))
@@ -156,7 +365,7 @@ class CommandTests(unittest.TestCase):
         double, unnamed = copy.deepcopy(good), copy.deepcopy(good)
         double["tests"].append(double["tests"][0])
         del unnamed["findings"][0]["id"]
-        for log in (double, unnamed, {**good, "data": "live"}, {**good, "tests": None}, {**good, "findings": ["x"]}, [], {},
+        for log in (double, unnamed, {**good, "data": "live"}, {**good, "tests": None}, {**good, "findings": ["x"]}, {**good, "not_applicable": {}}, [], {},
                     {key: value for key, value in good.items() if key != "findings"}):
             with tempfile.TemporaryDirectory() as folder:
                 path = Path(folder) / "log.json"
@@ -165,6 +374,11 @@ class CommandTests(unittest.TestCase):
                 path.write_text(json.dumps(good)[:-20], encoding="utf-8")
                 self.assertEqual((2, ""), self.run_main(path)[:2])
         self.assertEqual(2, self.run_main("missing.json")[0])
+        self.assertEqual(2, self.run_main(self.EXAMPLE, "--json", "--previous", "missing.json")[0])
+        self.assertEqual(2, self.run_main(self.EXAMPLE, "--plan", "0")[0])
+        self.assertEqual(2, self.run_main(self.EXAMPLE, "--evidence", "missing")[0])
+        self.assertEqual(2, self.run_main(self.EXAMPLE, "--previous", "missing.json")[0])
+        self.assertEqual(2, self.run_main(self.EXAMPLE, "--owner", "")[0])
         self.assertEqual(2, self.run_main(self.EXAMPLE, "--as-of", "today")[0])
 
 
