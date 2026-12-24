@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Check the build pipeline of this repository for a part of A.5.21, A.8.25 and A.8.28.
+"""Check the build pipeline of this repository for a part of A.5.21, A.8.8, A.8.25 and A.8.28.
 
 A.5.21: actions, tools and dependencies have a fixed version, and CI audits the dependencies for known advisories.
+A.8.8: Dependabot looks for new versions in every folder with dependencies.
 A.8.25: every test suite runs in CI for each change to main, and the QA gate passes only after every job succeeded.
 A.8.28: CI searches all Python code for security mistakes, and nobody can switch a finding off without a reason.
 
@@ -40,7 +41,19 @@ GATE_COMMAND = f"""jq -e --argjson req "$REQUIRED_JOBS" '{GATE_RULE}' <<< "$RESU
 OTHER_INSTALLERS = (r"\b(?:npm (?!ci --ignore-scripts(?:\n|$)|ci before |audit )\S+|npx|yarn|pnpm|bunx?|pipx|uvx|conda install|uv (?:pip|tool|run)|go install|cargo install|gem install"
                     r"|brew install|apt(?:-get)? (?:-\S+ )*install|docker (?:run|pull)|git clone|gh release download)(?!\S)")
 
-
+DEPENDABOT = ".github/dependabot.yml"
+# Which files show that a folder has dependencies of a type.
+MANIFESTS = {
+    "pip": ("*requirements*.txt", "*pyproject.toml", "*Pipfile", "*setup.py"),
+    "npm": ("*package.json",),
+    "terraform": ("*.tf", "*.terraform.lock.hcl"),
+}
+UPDATE_ENTRY = re.compile(
+    r"  - package-ecosystem: (?P<type>[a-z-]+)\n"
+    r"    directories:\n(?P<folders>(?:      - /\S*\n)+)"
+    r"    schedule:\n      interval: monthly\n"
+    r"    groups:\n      [a-z-]+:\n        patterns: \[\"\*\"\]\n"
+)
 RUFF_RULES = ["[lint]", 'select = ["E9", "F", "B", "S"]', 'ignore = ["S603", "S607"]',
               "[lint.per-file-ignores]", '"**/test_*.py" = ["S101"]']
 LINT = "scripts/lint.sh"
@@ -189,6 +202,38 @@ def pinned_supply_chain(root: Path = ROOT) -> list[str]:
     return problems
 
 
+def updated_folders(text: str) -> dict[str, list[str]]:
+    """The folders in Dependabot's settings. A line in another form is an error, so it can't switch updates off unseen."""
+    body = "".join(line + "\n" for line in text.splitlines() if line.strip() and not line.lstrip().startswith("#"))
+    entries = list(UPDATE_ENTRY.finditer(body))
+    if not entries or body != "version: 2\nupdates:\n" + "".join(entry[0] for entry in entries):
+        raise ValueError("a setting has an unexpected form")
+    if len({entry["type"] for entry in entries}) != len(entries):
+        raise ValueError("a type is there twice")
+    return {entry["type"]: [line.split("- ", 1)[1] for line in entry["folders"].splitlines()] for entry in entries}
+
+
+def dependency_updates(root: Path = ROOT) -> list[str]:
+    """A.8.8: Dependabot looks for new versions in every folder with dependencies."""
+    if not (root / DEPENDABOT).is_file():
+        return [f"{DEPENDABOT} is missing"]
+    try:
+        found = updated_folders((root / DEPENDABOT).read_text(encoding="utf-8"))
+    except ValueError as error:
+        return [f"{DEPENDABOT}: {error}"]
+    # "/" stands for all workflows. An action of this repository can use other actions too.
+    wanted = {"github-actions": {"/"} | {"/" + Path(name).parent.as_posix().removeprefix(".")
+                                         for name in tracked(root, "*action.yml", "*action.yaml")}}
+    for kind, patterns in MANIFESTS.items():
+        wanted[kind] = {"/" + Path(name).parent.as_posix().removeprefix(".") for name in tracked(root, *patterns)}
+    problems = []
+    for kind in sorted(wanted.keys() | found.keys()):
+        listed = set(found.get(kind, []))
+        problems += [f"{DEPENDABOT}: {kind} in {folder} is missing" for folder in sorted(wanted.get(kind, set()) - listed)]
+        problems += [f"{DEPENDABOT}: no {kind} dependencies in {folder}" for folder in sorted(listed - wanted.get(kind, set()))]
+    return problems
+
+
 def required_tests(root: Path = ROOT) -> list[str]:
     """A.8.25: each change runs every test suite, and the gate needs every job to succeed."""
     problems = []
@@ -306,6 +351,7 @@ def run(check: Callable[[Path], list[str]], root: Path) -> list[str]:
 def main(root: Path = ROOT) -> int:
     failed = False
     for control, title, check in (("A.5.21", "pinned and audited components", pinned_supply_chain),
+                                  ("A.8.8", "monthly search for updates", dependency_updates),
                                   ("A.8.25", "required tests", required_tests),
                                   ("A.8.28", "search for security mistakes", secure_coding)):
         problems = run(check, root)

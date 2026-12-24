@@ -1,6 +1,6 @@
 # One pull request a month for each type of package. Nothing merges by itself.
 # The groups apply to version updates only. Security updates open at once and one by one, if they are on in the
-# repository settings. tools/test_dependabot.py fails if a folder with dependencies is missing here.
+# repository settings. tools/pipeline_check.py fails if a folder with dependencies is missing here.
 version: 2
 updates:
   - package-ecosystem: github-actions

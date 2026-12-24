@@ -1655,10 +1655,10 @@
       "title": "Management of technical vulnerabilities",
       "template": "isms-templates/vulnerability-management-control.md",
       "script": {
-        "checks_now": "Ubuntu or Debian security updates that an automatic run left pending, and known vulnerabilities in global npm packages",
+        "checks_now": "Ubuntu or Debian security updates that an automatic run left pending, and known vulnerabilities in global npm packages. Also whether Dependabot is set to look for new versions in every folder of this repository with dependencies",
         "planned": null,
         "waits_for_real_system": false,
-        "not_proven": "Flaws without a published fix, other package types and containers, or whether an accepted risk is still justified"
+        "not_proven": "Flaws without a published fix, other package types and containers, whether an accepted risk is still justified, or whether Dependabot runs and somebody merges its updates"
       },
       "manual": {
         "test": "isms-templates/vulnerability-management-control.md#test-procedure",
