@@ -84,6 +84,12 @@ class RiskRegister(unittest.TestCase):
         self.setUp()
         self.risk("EX-04")["residual"].update(likelihood=3, impact=4)
         self.assert_error("EX-04: the residual score 12 can't be accepted")
+        self.setUp()
+        self.assertEqual(10, self.data["criteria"]["treat_from"])  # the limit itself needs treatment too
+        risk = self.risk("EX-04")
+        risk["residual"].update(likelihood=2, impact=5)
+        risk["controls"] = [control for control in risk["controls"] if control["lowers"] == "likelihood"]
+        self.assert_error("EX-04: the residual score 10 can't be accepted")
 
     def test_controls_explain_exactly_what_changes(self):
         self.risk("EX-14")["controls"][0]["lowers"] = "impact"

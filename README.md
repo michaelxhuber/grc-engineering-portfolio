@@ -67,7 +67,7 @@ Compare all three pillars side by side in [engineering projects](engineering/REA
 
 ### [Evidence collection](evidence-collector/CASE-STUDY.md) · A.8.24 and A.8.32
 
-I set a renewal threshold of 14 days for HTTPS certificates. In the [offline test](evidence-collector/test_collect.py#L704-L724 "test_cryptography_tls_trust_and_expiry"), a trusted certificate with exactly 14 days left passes; move its expiry one second earlier and it fails.
+I set a renewal threshold of 14 days for HTTPS certificates. In the [offline test](evidence-collector/test_collect.py#L731-L751 "test_cryptography_tls_trust_and_expiry"), a trusted certificate with exactly 14 days left passes; move its expiry one second earlier and it fails.
 
 The [collector](evidence-collector/README.md) checks parts of 24 Annex A controls using Linux and GitHub data — including change approvals, source-code access, root access, installed software baselines, known exploited vulnerabilities, and a [backup restore drill](evidence-collector/README.md#what-counts-as-evidence). It writes NIST OSCAL 1.2.2 Assessment Results, a CycloneDX 1.6 SBOM, and supports independent off-server timestamps and locked copies. [Configure it](evidence-collector/CONFIGURATION.md) for your own host; all collector tests run offline with Python 3.10+ ([reproduce the boundary](evidence-collector/CASE-STUDY.md#reproduce-the-boundary-offline)).
 
