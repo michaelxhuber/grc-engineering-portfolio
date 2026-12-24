@@ -15,12 +15,13 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 - The evidence collector checks part of A.8.6: space and inodes of every disk file system, the memory that programs can still get, and whether a disk would be full within 30 days at its average growth. It needs no settings.
 - CI searches all Python code for typical security mistakes, such as a command that is started through a shell with outside input. An accepted finding needs a reason in the code. [`tools/pipeline_check.py`](tools/pipeline_check.py) checks these rules for a part of A.8.28.
 - [`tools/licence_check.py`](tools/licence_check.py) compares the licence of every Python and npm package with an [approved list](tools/approved-licences.json), for a part of A.5.32. CI fails for a licence that isn't on the list, is missing or can't be read.
-- `check_exports.py` can accept a finding for a limited time, with a reason, an approver and an end date. The report still shows it. With `--rule`, only the chosen rules run.
+- [`control_status.py`](engineering/grc-labs/control-status/README.md) joins the results of the evidence collector, the exported lists and the manual tests into one page for all 93 controls. It shows what to do first and never sets a conclusion.
 - [`draw_sample.py`](engineering/grc-labs/manual-tests/draw_sample.py) draws the sample for a manual test. The same list and seed always give the same sample, so another tester can repeat it.
 - `manual_tests.py` compares evidence files with their checksums (`--evidence`). A test record with missing or changed evidence doesn't count.
 - `manual_tests.py` lists old test records and findings that somebody changed or deleted (`--previous`). It also asks about the same evidence for several controls and about many tests on one day.
 - `manual_tests.py` can show the work of one person (`--owner`), write the open work as CSV (`--csv`) and spread the missing tests over the coming months (`--plan`).
 - `manual_tests.py` accepts a list of controls that don't apply, with a reason and an approver. It rejects placeholders such as `TBD` as evidence, tester or owner, and so does `control_records.py`.
+- `check_exports.py` can accept a finding for a limited time, with a reason, an approver and an end date. The report still shows it. With `--rule`, only the chosen rules run.
 
 ### Changed
 - The evidence collector stops with the name of the setting if a number or switch is wrong, such as `24h`. Before, it stopped with a Python error, and `nan` could turn a failed check into a passed one. It also names a setting that looks misspelled, a program that isn't installed, and the reason of a failed collection.

@@ -43,6 +43,7 @@ fi
 "$PYTHON" -B -m unittest discover -s engineering/grc-labs/iam-audit/tests -p 'test_*.py'
 "$PYTHON" -B -m unittest discover -s engineering/grc-labs/export-checks/tests -p 'test_*.py'
 "$PYTHON" -B -m unittest discover -s engineering/grc-labs/manual-tests/tests -p 'test_*.py'
+"$PYTHON" -B -m unittest discover -s engineering/grc-labs/control-status/tests -p 'test_*.py'
 "$PYTHON" -B -m unittest discover -s engineering/grc-labs/assurance-dashboard/tests -p 'test_*.py'
 "$PYTHON" -B -m unittest discover -s engineering/grc-labs/itgc-workbook/tests -p 'test_*.py'
 "$PYTHON" -B -m unittest discover -s .agents/skills/adapt-isms-template/scripts -p 'test_*.py'

@@ -1,0 +1,187 @@
+"""The overview never looks better than its inputs. All inputs here are invented."""
+from __future__ import annotations
+
+import contextlib
+import copy
+import datetime as dt
+import io
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+LAB = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(LAB), str(LAB.parent / "export-checks")]
+
+import check_exports  # noqa: E402
+import control_status as tool  # noqa: E402
+
+AS_OF = dt.date(2026, 12, 1)
+REGISTER = LAB / "fixtures/evidence-register.json"
+LOG = LAB.parent / "manual-tests/fixtures/example.json"
+EXPORTS = check_exports.evaluate(LAB.parent / "export-checks/fixtures/example",
+                                 check_exports.load_rules(LAB.parent / "export-checks/rules.json"), AS_OF)
+
+
+class OverviewTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.register = json.loads(REGISTER.read_text(encoding="utf-8"))
+        self.exports = copy.deepcopy(EXPORTS)
+        self.log = tool.manual_tests.load_log(LOG)
+
+    def view(self, *sources: str) -> dict[str, dict]:
+        chosen = {name: getattr(self, name) if name in sources else None for name in ("register", "exports", "log")}
+        self.report = tool.evaluate(**chosen, as_of=AS_OF, invented_register=True)
+        return {row["control"]: row for row in self.report["controls"]}
+
+    def why(self, control: str, *sources: str) -> str:
+        return "\n".join(self.view(*sources)[control]["why"])
+
+    def row(self, control: str) -> dict:
+        return next(row for row in self.register["controls"] if row["control"] == control)
+
+    def test_the_published_page_is_current(self) -> None:
+        self.view("register", "exports", "log")
+        self.assertEqual((LAB / "reports/example.md").read_text(encoding="utf-8"), tool.render(self.report))
+
+    def test_every_control_has_one_row(self) -> None:
+        for sources in (("register",), ("exports",), ("log",), ("register", "exports", "log")):
+            self.assertEqual(93, len(self.view(*sources)))
+
+    def test_a_passed_script_never_finishes_a_control(self) -> None:
+        self.assertIn("no test log", self.why("A.8.17", "register"))
+        self.assertEqual("no complete manual test", self.why("A.8.17", "register", "log"))
+
+    def test_nothing_to_do_needs_both_the_script_and_the_manual_test(self) -> None:
+        test = next(test for test in self.log["tests"].values() if test["control"] == "A.6.1")
+        steps = sorted(tool.manual_tests.controls()["A.8.17"]["steps"])
+        self.log["tests"]["NEW"] = {**test, "id": "NEW", "control": "A.8.17", "steps": steps, "date": "2026-11-01"}
+        self.assertFalse(self.view("register", "log")["A.8.17"]["needs_attention"])
+        self.assertIn("## Nothing to do now\n\nA.6.3, A.7.2, A.8.17\n", tool.render(self.report))
+        for status, level in (("fail", 1), ("stale", 2)):
+            self.row("A.8.17")["status"] = status
+            self.assertEqual(level, self.view("register", "log")["A.8.17"]["level"])
+
+    def test_old_or_missing_results_are_named(self) -> None:
+        self.register["controls"].remove(self.row("A.8.17"))
+        self.assertIn("no result of the server check", self.why("A.8.17", "register"))
+        for when, old in (("2026-11-30T00:00:00Z", False), ("2026-11-29T23:59:00Z", True)):
+            self.register["collected_at"] = when
+            self.assertEqual(old, "is old" in self.why("A.8.16", "register"), when)
+        for when, old in (("2026-11-24", False), ("2026-11-23", True)):
+            self.exports["as_of"] = when
+            self.assertEqual(old, "is old" in self.why("A.6.5", "exports"), when)
+
+    def test_every_problem_of_an_exported_list_is_named(self) -> None:
+        self.assertIn("LT-103 still assigned", self.why("A.5.11", "exports"))
+        row = next(row for row in self.exports["results"] if "A.5.11.leaver-devices" in row["evidence_ids"])
+        row["findings"] = [{"id": f"LT-{number}", "reason": "is late"} for number in range(5)]
+        self.assertIn("; and 2 more", self.why("A.5.11", "exports"))
+        row.update(status="error", error="devices: cut off", findings=[])
+        self.assertIn("not tested, devices: cut off", self.why("A.5.11", "exports"))
+        self.assertIn("LT-103 hasn't reported", self.view("exports")["A.7.9"]["accepted"][0])
+        self.assertIn("## Accepted for now", tool.render(self.report))
+        self.exports["rules_left_out"] = ["labels"]
+        self.view("exports")
+        self.assertIn("nobody ran:** labels", tool.render(self.report))
+
+    def test_every_open_item_of_the_manual_tests_is_named(self) -> None:
+        view = self.view("log")
+        text = json.dumps(view)
+        for name in ("F-02", "F-03", "MT-08", "MT-09", "MT-10", "MT-11"):
+            self.assertIn(name, text)
+        self.assertNotIn("F-01", text)
+        self.assertEqual(1, view["A.8.13"]["level"])
+        # An older failed test without a finding stays visible after a later test passed.
+        failed = self.log["tests"]["MT-10"]
+        self.log["tests"]["LATER"] = {**failed, "id": "LATER", "date": "2026-11-30", "result": "passed", "deviations": 0}
+        self.assertIn("MT-10 failed, and nobody", self.why(failed["control"], "log"))
+
+    def test_an_entry_without_a_known_control_does_not_disappear(self) -> None:
+        self.log["tests"]["MT-09"]["control"] = "A.9.9"
+        self.log["findings"]["F-02"]["test"] = "nothing"
+        self.view("log")
+        self.assertEqual(2, len(self.report["entries_without_control"]))
+        self.assertIn("## Entries without a known control", tool.render(self.report))
+
+    def test_a_control_that_does_not_apply_is_shown(self) -> None:
+        self.log["not_applicable"] = [{"control": "A.7.8", "reason": "No own site", "approved_by": "CISO"}]
+        self.assertFalse(self.view("log")["A.7.8"]["needs_attention"])
+        self.assertIn("| No own site |", tool.render(self.report))
+
+    def test_invented_data_is_never_mixed_with_real_results(self) -> None:
+        for change in ({"exports": {**self.exports, "data": "real"}}, {"log": {**self.log, "data": "real"}}, {"invented_register": False}):
+            with self.subTest(change=list(change)), self.assertRaisesRegex(tool.CannotUse, "can't be mixed"):
+                tool.evaluate(**{"register": self.register, "exports": self.exports, "log": self.log, "invented_register": True, **change}, as_of=AS_OF)
+
+    def test_unclear_input_gives_no_overview(self) -> None:
+        controls, results = self.register["controls"], self.exports["results"]
+        failed = next(row for row in results if row["status"] == "fail")
+        for name, change in (("register", {"controls": []}), ("register", {"controls": controls + controls[:1]}), ("register", {"collected_at": None}),
+                             ("register", {"collected_at": "2026-12-01T03:35:00"}), ("register", {"collected_at": "2026-12-02T03:35:00Z"}),
+                             ("register", {"controls": [{**controls[0], "status": "ok"}]}), ("register", {"controls": [{**controls[0], "control": "A.9.9"}]}),
+                             ("register", {"controls": [{"control": "A.5.7"}]}), ("exports", {"results": []}), ("exports", {"as_of": "2026-12-02"}),
+                             ("exports", {"data": None}), ("exports", {"results": [{**failed, "status": "good"}]}),
+                             ("exports", {"results": [{**failed, "findings": []}]}), ("exports", {"results": [{**failed, "evidence_ids": ["A.9.9.x"]}]})):
+            with self.subTest(name=name, change=str(change)[:60]), self.assertRaises(tool.CannotUse):
+                self.setUp()
+                getattr(self, name).update(change)
+                self.view(name)
+        with self.assertRaisesRegex(tool.CannotUse, "at least one"):
+            self.view()
+
+    def test_a_wrong_type_never_ends_in_a_python_error(self) -> None:
+        for name, key in (("register", "controls"), ("exports", "results")):
+            source = getattr(self, name)
+            failed = next(row for row in source[key] if row["status"] == "fail")
+            for field in [*failed, None]:
+                for junk in (None, 5, True, "", [], {}, [None], [["x"]], {"a": 1}, "fail"):
+                    changed = {**source, key: [junk if field is None else {**failed, field: junk}]}
+                    with self.subTest(source=name, field=field, junk=junk):
+                        try:
+                            setattr(self, name, changed)
+                            self.view(name)
+                            self.assertTrue(tool.render(self.report))
+                        except tool.CannotUse as error:
+                            self.assertTrue(str(error))
+            for extra in ({"rules_left_out": 5}, {"rules_left_out": None}, {"as_of": 5}, {"collected_at": 5}, {"data": []}):
+                with self.subTest(source=name, extra=extra):
+                    try:
+                        setattr(self, name, {**source, **extra})
+                        self.view(name)
+                    except tool.CannotUse as error:
+                        self.assertTrue(str(error))
+
+    def test_the_page_hides_empty_parts_and_marks_real_data(self) -> None:
+        self.view("register")
+        page = tool.render(self.report)
+        for part in ("Accepted for now", "Nothing to do now\n\n", "## Plan", "don't apply\n", "**Confidential.**"):
+            self.assertNotIn(part, page)
+        self.assertIn("**Not included:** exported lists, manual tests.", page)
+        self.assertIn("**Confidential.**", tool.render({**self.report, "data": "real"}))
+        self.view("register", "exports", "log")
+        self.assertNotIn("Not included", tool.render(self.report))
+
+    def test_text_from_an_input_cannot_change_the_page(self) -> None:
+        self.row("A.8.17").update(status="fail", detail="a|b <script>\nc")
+        self.view("register")
+        self.assertIn("a\\|b &lt;script> c", tool.render(self.report))
+
+    def test_command(self) -> None:
+        def run(*args: object) -> int:
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                return tool.main([str(arg) for arg in args])
+        self.assertEqual(1, run("--register", REGISTER, "--as-of", AS_OF, "--invented-register", "--tests", LOG, "--json"))
+        self.assertEqual(2, run("--register", REGISTER, "--as-of", "today"))
+        self.assertEqual(2, run("--register", REGISTER, "--as-of", AS_OF, "--tests", LOG))
+        with tempfile.TemporaryDirectory() as folder:
+            for content in ("", "null", "[]", "{", "{}"):
+                path = Path(folder) / "input.json"
+                path.write_text(content, encoding="utf-8")
+                for option in ("--register", "--exports", "--tests"):
+                    self.assertEqual(2, run(option, path, "--as-of", AS_OF), (option, content))
+
+
+if __name__ == "__main__":
+    unittest.main()

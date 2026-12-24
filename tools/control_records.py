@@ -429,7 +429,8 @@ def render(data: dict, checks: dict[str, list[dict]], reasons: dict[str, dict]) 
         "4. **Conclusion:** the tester decides from the manual test, with the script result as one input.",
         "5. **Follow-up:** each finding gets an owner, a due date and a retest.", "",
         "The [manual test routine](../engineering/grc-labs/manual-tests/README.md) lists the tests that are due, the "
-        "records with gaps and the findings that are still open.", "",
+        "records with gaps and the findings that are still open. The [overview](../engineering/grc-labs/control-status/README.md) "
+        "joins them with the script results and shows what to do first.", "",
         "**Rules:**", "",
         "- A script result never sets a conclusion.",
         "- If a live check fails or becomes stale, an effective control needs a review. Only a documented review "
