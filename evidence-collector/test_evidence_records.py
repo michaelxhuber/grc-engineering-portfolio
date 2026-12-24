@@ -273,6 +273,8 @@ class PeriodTests(unittest.TestCase):
         path.chmod(0o640)
         path.write_text("{}", encoding="utf-8")
         self.assertEqual("2026-01-02", json.loads(self.run_main("--json")[1])["compared_with"])
+        self.rewrite(2, settings=None)
+        self.assertEqual("2026-01-01", json.loads(self.run_main("--json")[1])["compared_with"])
         self.FIRST = dt.date(2026, 1, 1)
         self.assertIn("Record before the period: none", self.run_main()[1])
 

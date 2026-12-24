@@ -146,7 +146,7 @@ def conditions(register):
 
 
 def last_conditions(folder, entries, first):
-    """The day and the conditions of the newest unchanged record of real data before the period.
+    """The day and the conditions of the newest unchanged record of real data with its limits before the period.
 
     A limit that somebody loosened the day before would otherwise look as if it had always been so."""
     for day in sorted((day for day in entries if day < first), reverse=True):
@@ -156,7 +156,8 @@ def last_conditions(folder, entries, first):
             register = json.loads(data) if sha256(data) == entries[day]["sha256"] else None
         except (OSError, ValueError):
             continue
-        if isinstance(register, dict) and register.get("data", "real") == "real":
+        # A record without its limits can't show a change, so naming it would promise too much.
+        if isinstance(register, dict) and register.get("data", "real") == "real" and isinstance(register.get("settings"), dict):
             return str(day), conditions(register)
     return None, {}
 
