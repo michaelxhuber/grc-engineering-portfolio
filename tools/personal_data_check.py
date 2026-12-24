@@ -8,6 +8,7 @@ IBANs and payment card numbers. Domains that are reserved for examples pass. Eve
 in tools/allowed-personal-data.json with the files it may appear in and the reason.
 The output names the file, the line and the kind, never the value, because the logs of a public repository are public.
 A pass doesn't prove that there is no personal data: names, addresses, pictures and encoded text aren't recognised.
+It finds slips, not values that somebody hides on purpose: "x!name@domain" counts as "name@domain", for example.
 """
 from __future__ import annotations
 
@@ -45,7 +46,7 @@ MAILBOX_QUOTED = re.compile(r'"(?:[^"\\\n]|\\.){1,64}"$')  # up to 64 characters
 # RFC 2606 and RFC 6761 reserve these names, so nobody can own a mailbox there.
 RESERVED = re.compile(r"[.@](?:example\.(?:com|net|org)|example|test|invalid|localhost)$", re.I)
 # Visa, Mastercard, American Express and Discover, by their first digits and length.
-CARD_NUMBER = re.compile(r"4\d{12}(?:\d{3}){0,2}|5[1-5]\d{14}|2(?:2[2-9]\d|[3-6]\d\d|7[01]\d|720)\d{12}|3[47]\d{13}|6(?:011|5\d\d)\d{12}")
+CARD_NUMBER = re.compile(r"4\d{12}(?:\d{3}){0,2}|5[1-5]\d{14}|2(?:2[2-9]\d|[3-6]\d\d|7[01]\d|720)\d{12}|3[47]\d{13}|6(?:011|4[4-9]\d|5\d\d)\d{12}")
 # Length of an IBAN for each country, from version 101 of the IBAN registry.
 IBAN_LENGTH = {
     "AD": 24, "AE": 23, "AL": 28, "AT": 20, "AZ": 28, "BA": 20, "BE": 16, "BG": 22, "BH": 22, "BI": 27,
