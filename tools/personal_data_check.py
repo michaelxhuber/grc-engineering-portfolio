@@ -1,0 +1,176 @@
+#!/usr/bin/env python3
+"""Look for personal data in the files of this repository, for a part of A.5.34.
+
+Usage: python3 tools/personal_data_check.py
+
+It reads every file that Git tracks or would add, and looks for email addresses, international phone numbers,
+IBANs and payment card numbers. Domains that are reserved for examples pass. Every other value needs an entry
+in tools/allowed-personal-data.json with the files it may appear in and the reason.
+The output names the file, the line and the kind, never the value, because the logs of a public repository are public.
+A pass doesn't prove that there is no personal data: names, addresses, pictures and encoded text aren't recognised.
+"""
+from __future__ import annotations
+
+import gzip
+import io
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import zipfile
+import zlib
+
+ROOT = Path(__file__).resolve().parents[1]
+ALLOWED = "tools/allowed-personal-data.json"
+MAX_BYTES = 100_000_000
+EMAIL, PHONE, IBAN, CARD = "email address", "phone number", "IBAN", "payment card number"
+
+SPACE = r"[^\S\n]"  # any space, also a non-breaking one, but not a line break
+PATTERNS = {
+    EMAIL: re.compile(r"[\w.%+'-]*[\w%+-]@(?:[\w-]+\.)+[^\W\d_](?:[\w-]*\w)?"),
+    PHONE: re.compile(rf"(?<![\w.+])(?:\+|(?<!\d{SPACE})00)[1-9]\d{{0,2}}(?:(?:{SPACE}|[()/.-])*\d){{7,14}}(?![\w])"
+                      rf"|(?i:\b(?:tel|telefon|phone|telephone|mobile?|handy|fax)\b[\W_]{{0,8}})"
+                      rf"\(?0(?:(?:{SPACE}|[()/.-])*\d){{6,14}}(?!\w)"),
+    # The next two look ahead, so that a number in front of the value can't hide it.
+    IBAN: re.compile(rf"(?<![^\W_])(?=([A-Za-z]{{2}}\d{{2}}(?:(?:{SPACE}|-)?[A-Za-z0-9]){{11,30}}))"),
+    CARD: re.compile(rf"(?<![\w.])(?=(\d(?:(?:{SPACE}|-)?\d){{12,18}}))"),
+}
+# RFC 2606 and RFC 6761 reserve these names, so nobody can own a mailbox there.
+RESERVED = re.compile(r"(?:^|\.)(?:example\.(?:com|net|org)|example|test|invalid|localhost)$", re.I)
+# Visa, Mastercard, American Express and Discover, by their first digits and length.
+CARD_NUMBER = re.compile(r"4\d{12}(?:\d{3}){0,2}|5[1-5]\d{14}|2(?:2[2-9]\d|[3-6]\d\d|7[01]\d|720)\d{12}|3[47]\d{13}|6(?:011|5\d\d)\d{12}")
+# Length of an IBAN for each country of the SEPA area, from the IBAN registry.
+IBAN_LENGTH = {
+    "AD": 24, "AL": 28, "AT": 20, "BE": 16, "BG": 22, "CH": 21, "CY": 28, "CZ": 24, "DE": 22, "DK": 18, "EE": 20,
+    "ES": 24, "FI": 18, "FR": 27, "GB": 22, "GI": 23, "GR": 27, "HR": 21, "HU": 28, "IE": 22, "IS": 26, "IT": 27,
+    "LI": 21, "LT": 20, "LU": 20, "LV": 21, "MC": 27, "MD": 24, "ME": 22, "MK": 19, "MT": 31, "NL": 18, "NO": 15,
+    "PL": 28, "PT": 25, "RO": 24, "RS": 22, "SE": 24, "SI": 19, "SK": 24, "SM": 27, "VA": 22,
+}
+
+
+def iban(text: str) -> str | None:
+    """Return the IBAN at the start of the text. The pattern can also catch the words after it."""
+    compact = re.sub(r"[\s-]", "", text).upper()
+    value = compact[:IBAN_LENGTH.get(compact[:2], 0)]
+    if len(value) < 15 or len(value) != IBAN_LENGTH[compact[:2]]:
+        return None
+    number = "".join(str(int(char, 36)) for char in value[4:] + value[:4])
+    return value if int(number) % 97 == 1 else None
+
+
+def card(text: str) -> str | None:
+    """Return the card number at the start of the text. It ends where a group of digits ends."""
+    for end in [match.end() for match in re.finditer(r"\d+", text)][::-1]:
+        digits = re.sub(r"\D", "", text[:end])
+        total = sum(sum(divmod(int(digit) * (1 + index % 2), 10)) for index, digit in enumerate(reversed(digits)))
+        if CARD_NUMBER.fullmatch(digits) and total % 10 == 0:
+            return digits
+    return None
+
+
+def find(text: str) -> list[tuple[int, str, str]]:
+    """Return line number, kind and value of everything that looks like personal data."""
+    found = []
+    for kind, pattern in PATTERNS.items():
+        for match in pattern.finditer(text):
+            value: str | None = match[0]
+            if kind == EMAIL:
+                value = None if RESERVED.search(match[0].rpartition("@")[2]) else match[0].lower()
+            elif kind == PHONE:
+                value = re.sub(r"[^\d+]", "", match[0])
+            elif kind == IBAN:
+                value = iban(match[1])
+            elif kind == CARD:
+                value = card(match[1])
+            if value:
+                found.append((text.count("\n", 0, match.start()) + 1, kind, value))
+    return found
+
+
+def texts(data: bytes) -> list[str]:
+    """Return the readable text of a file. Raises ValueError for a format that the check can't read."""
+    if data.startswith(b"\x1f\x8b"):
+        with gzip.open(io.BytesIO(data)) as handle:
+            data = handle.read(MAX_BYTES + 1)
+        if len(data) > MAX_BYTES:
+            raise ValueError("too large")
+        return texts(data)
+    if data.startswith(b"PK\x03\x04"):  # also Word, Excel and PowerPoint files
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            if sum(member.file_size for member in archive.infolist()) > MAX_BYTES:
+                raise ValueError("too large")
+            return [text for member in archive.infolist() if not member.is_dir()
+                    for text in [member.filename, *texts(archive.read(member))]]
+    if b"\0" in data:
+        raise ValueError("not text")
+    return [data.decode("utf-8")]
+
+
+def load_allowed(root: Path) -> list[dict]:
+    entries = json.loads((root / ALLOWED).read_text(encoding="utf-8"))["allowed"]
+    for entry in entries:
+        if set(entry) != {"kind", "value", "files", "reason"} or entry["kind"] not in PATTERNS:
+            raise ValueError("every entry needs a known kind, a value, files and a reason, and nothing else")
+        if not all(isinstance(entry[key], str) and entry[key].strip() for key in ("value", "reason")):
+            raise ValueError("value and reason must be text")
+        if not isinstance(entry["files"], list) or not entry["files"] or not all(
+                isinstance(name, str) and name and "*" not in name for name in entry["files"]):
+            raise ValueError("files must name each file in full")
+        # "*@domain" is the only wildcard, for names such as algorithms that only look like an address.
+        if "*" in entry["value"] and not re.fullmatch(r"\*@(?:[\w-]+\.)+[a-z]+", entry["value"]):
+            raise ValueError("the only wildcard is *@ in front of a full domain")
+    return entries
+
+
+def problems(root: Path = ROOT) -> tuple[list[str], int]:
+    """Return the problems and the number of files that were read."""
+    listed = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+                            cwd=root, capture_output=True, check=True, timeout=60).stdout
+    names = sorted({os.fsdecode(name) for name in listed.split(b"\0") if name})
+    if not names:
+        return ["Git lists no files, so nothing was checked"], 0
+    allowed = load_allowed(root)
+    used: set[tuple[int, str]] = set()
+    result = []
+    for name in names:
+        path = root / name
+        try:
+            # Git stores only the target of a link. The file behind it is read under its own name.
+            data = os.fsencode(os.readlink(path)) if path.is_symlink() else path.read_bytes()
+            parts = [name, *texts(data)]
+        except (OSError, EOFError, ValueError, RuntimeError, NotImplementedError, zipfile.BadZipFile, zlib.error) as exc:
+            result.append(f"{name}: can't be read as text ({type(exc).__name__}), so it wasn't checked")
+            continue
+        for part in parts:
+            for line, kind, value in find(part):
+                matches = [index for index, entry in enumerate(allowed)
+                           if entry["kind"] == kind and (name in entry["files"] or name == ALLOWED)
+                           and entry["value"].lower() in (value.lower(), "*@" + value.rpartition("@")[2])]
+                used.update((index, name) for index in matches)
+                if not matches:
+                    result.append(f"{name}:{line}: {kind} that isn't in {ALLOWED}")
+    for index, entry in enumerate(allowed):
+        result += [f"{ALLOWED}: entry {index + 1} isn't needed for {name}. Remove it"
+                   for name in entry["files"] if (index, name) not in used]
+    return list(dict.fromkeys(result)), len(names)
+
+
+def main() -> int:
+    try:
+        found, count = problems()
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError) as exc:
+        print(f"Personal data check: error: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return 1
+    if found:
+        print("\n".join(["Personal data check: fail", *found]), file=sys.stderr)
+        print("Replace the value with an invented one, such as an address at example.com. "
+              "If it was real and already pushed, treat it as disclosed.", file=sys.stderr)
+        return 1
+    print(f"Personal data check: pass, {count} files read. It doesn't recognise names, postal addresses or pictures.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

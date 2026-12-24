@@ -24,6 +24,7 @@ Run everything with one command before you open a pull request:
 
 It runs:
 - `tools/check_repo.py`: links, privacy and binary checks.
+- `tools/personal_data_check.py`: email addresses, phone numbers, IBANs and payment card numbers. Use invented values, such as addresses at `example.com`.
 - `tools/validate_templates.py`: template structure, and that each framework ID exists.
 - `tools/pipeline_check.py`: pinned actions, tools and dependencies, and that CI requires every test suite.
 - `tools/check_commits.py`: addresses, AI lines, session links and task IDs in commits you have not merged yet.

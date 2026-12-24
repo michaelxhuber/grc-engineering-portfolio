@@ -25,8 +25,8 @@ Each of the 93 controls in ISO/IEC 27001:2022 Annex A has one record. It says wh
 
 | Script | Controls |
 |---|---|
-| A check exists for a part of the control | 30 |
-| A check is planned | 9 |
+| A check exists for a part of the control | 31 |
+| A check is planned | 8 |
 | A check is possible, but it needs a real system that this repository doesn't include | 26 |
 | No useful script, manual test only | 28 |
 
@@ -35,7 +35,7 @@ The existing checks use different data. One control can have checks of more than
 | Data | Meaning | Controls |
 |---|---|---|
 | Live | The check reads a real system when you run it | 18 |
-| Repository | The check reads the files of this repository. CI runs it for every change | 2 |
+| Repository | The check reads the files of this repository. CI runs it for every change | 3 |
 | Synthetic | The check uses invented data and shows only that the check works | 10 |
 | Historical | The evidence comes from a real environment that no longer exists | 3 |
 
@@ -83,7 +83,7 @@ The existing checks use different data. One control can have checks of more than
 | **A.5.31** [Legal, statutory, regulatory and contractual requirements](../isms-templates/legal-compliance-verification.md)<br>Applies because: Law | None | The whole control, for example that the register is complete and correctly interpreted | [Test](../isms-templates/legal-compliance-verification.md#test-procedure) | Not concluded |
 | **A.5.32** [Intellectual property rights](../isms-templates/intellectual-property-rights-control.md)<br>Applies because: Contract | **Planned:** Whether package licences in the SBOM are on the approved list | Commercial licence counts, copied content, or licences with missing metadata | [Test](../isms-templates/intellectual-property-rights-control.md#test-procedure) | Not concluded |
 | **A.5.33** [Protection of records](../isms-templates/records-protection-and-management-control.md)<br>Applies because: Risk [EX-13](risk-register.md#ex-13-confidential-information-goes-to-the-wrong-person-or-is-kept-too-long), Law | **Planned:** Whether records exist for the full retention period, are write-protected and match their hashes | That the right records were kept, or that the retention period is legally correct | [Test](../isms-templates/records-protection-and-management-control.md#test-procedure) | Not concluded |
-| **A.5.34** [Privacy and protection of personal identifiable information (PII)](../isms-templates/protection-of-pii-procedure.md)<br>Applies because: Risk [EX-12](risk-register.md#ex-12-real-customer-data-ends-up-in-a-test-system), Law | **Planned:** Whether personal data patterns appear in places where they are not allowed | Lawful basis, purpose, transparency and data subject rights | [Test](control-tests.md#a534-privacy-and-protection-of-pii) | Not concluded |
+| **A.5.34** [Privacy and protection of personal identifiable information (PII)](../isms-templates/protection-of-pii-procedure.md)<br>Applies because: Risk [EX-12](risk-register.md#ex-12-real-customer-data-ends-up-in-a-test-system), Law | **Now (repository):** Whether files of this repository hold email addresses, phone numbers, IBANs or payment card numbers that aren't on a list of allowed values | Names, postal addresses, pictures and encoded text, older versions of the files, other systems, lawful basis, purpose, transparency and data subject rights | [Test](control-tests.md#a534-privacy-and-protection-of-pii) | Not concluded |
 | **A.5.35** [Independent review of information security](../isms-templates/information-security-policy-control.md)<br>Applies because: ISMS | None | The whole control, for example that the reviewer was independent and competent | [Test, step 4](../isms-templates/information-security-policy-control.md#test-procedure)<br>**Also:** Check that the reviewer didn't work on or manage the reviewed area, and that they have the competence for it. Inspect the evidence behind sampled findings. | Not concluded |
 | **A.5.36** [Compliance with policies, rules and standards for information security](../isms-templates/compliance-review-control.md)<br>Applies because: ISMS | **Planned:** Summarise failed technical checks against the policy that sets each threshold | Compliance with rules that no check covers | [Test](../isms-templates/compliance-review-control.md#test-procedure) | Not concluded |
 | **A.5.37** [Documented operating procedures](../isms-templates/documented-procedures-control.md)<br>Applies because: Risk [EX-07](risk-register.md#ex-07-a-faulty-or-insecure-change-reaches-the-live-product) | None | The whole control, for example that the procedure is correct and used | [Test](../isms-templates/documented-procedures-control.md#test-procedure) | Not concluded |

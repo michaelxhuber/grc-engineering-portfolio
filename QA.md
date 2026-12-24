@@ -32,7 +32,7 @@ The functional tests use synthetic data and need no cloud account. CI downloads 
 
 | Job | What it protects against |
 |---|---|
-| Repository, Python tests, and OSCAL 1.2.2 schema | Bugs in the tools, broken links, invalid OSCAL files |
+| Repository, Python tests, and OSCAL 1.2.2 schema | Bugs in the tools, broken links, personal data in files, invalid OSCAL files |
 | Static checks and collector coverage | Typical code mistakes, collector code without tests (at least 88% combined statement and branch coverage) |
 | Collector tests on the oldest supported Python | Code that needs a newer Python than the documentation says |
 | Root reviews with the real tools of Ubuntu 26.04 | A new version of `apt`, `sudo`, `sshd` or `systemctl` that answers differently from the prepared examples in the unit tests |

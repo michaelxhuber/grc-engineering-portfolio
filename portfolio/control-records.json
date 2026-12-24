@@ -854,10 +854,10 @@
       "title": "Privacy and protection of personal identifiable information (PII)",
       "template": "isms-templates/protection-of-pii-procedure.md",
       "script": {
-        "checks_now": null,
-        "planned": "Whether personal data patterns appear in places where they are not allowed",
+        "checks_now": "Whether files of this repository hold email addresses, phone numbers, IBANs or payment card numbers that aren't on a list of allowed values",
+        "planned": null,
         "waits_for_real_system": false,
-        "not_proven": "Lawful basis, purpose, transparency and data subject rights"
+        "not_proven": "Names, postal addresses, pictures and encoded text, older versions of the files, other systems, lawful basis, purpose, transparency and data subject rights"
       },
       "manual": {
         "test": "portfolio/control-tests.md#a534-privacy-and-protection-of-pii",
