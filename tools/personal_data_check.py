@@ -29,7 +29,8 @@ EMAIL, PHONE, IBAN, CARD = "email address", "phone number", "IBAN", "payment car
 
 SPACE = r"[^\S\n]"  # any space, also a non-breaking one, but not a line break
 PATTERNS = {
-    EMAIL: re.compile(r"[\w.%+'-]*[\w%+-]@(?:[\w-]+\.)+[^\W\d_](?:[\w-]*\w)?"),
+    # Starts at the @. A pattern for the part before it would take minutes on a very long line.
+    EMAIL: re.compile(r"(?<=[\w%+-])@(?:[\w-]+\.)+[^\W\d_](?:[\w-]*\w)?"),
     PHONE: re.compile(rf"(?<![\w.+])(?:\+|(?<!\d{SPACE})00)[1-9]\d{{0,2}}(?:(?:{SPACE}|[()/.-])*\d){{7,14}}(?![\w])"
                       rf"|(?i:\b(?:tel|telefon|phone|telephone|mobile?|handy|fax)\b[\W_]{{0,8}})"
                       rf"\(?0(?:(?:{SPACE}|[()/.-])*\d){{6,14}}(?!\w)"),
@@ -37,8 +38,9 @@ PATTERNS = {
     IBAN: re.compile(rf"(?<![^\W_])(?=([A-Za-z]{{2}}\d{{2}}(?:(?:{SPACE}|-)?[A-Za-z0-9]){{11,30}}))"),
     CARD: re.compile(rf"(?<![\w.])(?=(\d(?:(?:{SPACE}|-)?\d){{12,18}}))"),
 }
+MAILBOX = re.compile(r"[\w.%+'-]")  # a character of the part before the @
 # RFC 2606 and RFC 6761 reserve these names, so nobody can own a mailbox there.
-RESERVED = re.compile(r"(?:^|\.)(?:example\.(?:com|net|org)|example|test|invalid|localhost)$", re.I)
+RESERVED = re.compile(r"[.@](?:example\.(?:com|net|org)|example|test|invalid|localhost)$", re.I)
 # Visa, Mastercard, American Express and Discover, by their first digits and length.
 CARD_NUMBER = re.compile(r"4\d{12}(?:\d{3}){0,2}|5[1-5]\d{14}|2(?:2[2-9]\d|[3-6]\d\d|7[01]\d|720)\d{12}|3[47]\d{13}|6(?:011|5\d\d)\d{12}")
 # Length of an IBAN for each country, from version 101 of the IBAN registry.
@@ -79,10 +81,15 @@ def find(text: str) -> list[tuple[int, str, str]]:
     """Return line number, kind and value of everything that looks like personal data."""
     found = []
     for kind, pattern in PATTERNS.items():
+        line = last = 0
         for match in pattern.finditer(text):
+            line, last = line + text.count("\n", last, match.start()), match.start()
             value: str | None = match[0]
             if kind == EMAIL:
-                value = None if RESERVED.search(match[0].rpartition("@")[2]) else match[0].lower()
+                start = match.start()
+                while start and MAILBOX.match(text[start - 1]):
+                    start -= 1
+                value = None if RESERVED.search(match[0]) else text[start:match.end()].lower()
             elif kind == PHONE:
                 value = re.sub(r"[^\d+]", "", match[0])
             elif kind == IBAN:
@@ -90,24 +97,41 @@ def find(text: str) -> list[tuple[int, str, str]]:
             elif kind == CARD:
                 value = card(match[1])
             if value:
-                found.append((text.count("\n", 0, match.start()) + 1, kind, value))
+                found.append((line + 1, kind, value))
     return found
+
+
+def gzip_notes(data: bytes) -> list[str]:
+    """The original file name and other notes in the header of a gzip file (RFC 1952)."""
+    flags, start, notes = data[3], 10, []
+    if flags & 4:
+        start = 12 + int.from_bytes(data[10:12], "little")
+        notes.append(data[12:start])
+    for flag in (8, 16):
+        if flags & flag:
+            end = data.index(b"\0", start)
+            notes.append(data[start:end])
+            start = end + 1
+    return [note.decode("latin-1") for note in notes]
 
 
 def texts(data: bytes) -> list[str]:
     """Return the readable text of a file. Raises ValueError for a format that the check can't read."""
     if data.startswith(b"\x1f\x8b"):
         with gzip.open(io.BytesIO(data)) as handle:
-            data = handle.read(MAX_BYTES + 1)
-        if len(data) > MAX_BYTES:
+            content = handle.read(MAX_BYTES + 1)
+        if len(content) > MAX_BYTES:
             raise ValueError("too large")
-        return texts(data)
+        return [*gzip_notes(data), *texts(content)]
     if data.startswith(b"PK\x03\x04"):  # also Word, Excel and PowerPoint files
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
             if sum(member.file_size for member in archive.infolist()) > MAX_BYTES:
                 raise ValueError("too large")
-            return [text for member in archive.infolist() if not member.is_dir()
-                    for text in [member.filename, *texts(archive.read(member))]]
+            result = [archive.comment.decode("latin-1")]
+            for member in archive.infolist():
+                result += [member.filename, member.comment.decode("latin-1"), member.extra.decode("latin-1")]
+                result += [] if member.is_dir() else texts(archive.read(member))
+            return result
     if b"\0" in data:
         raise ValueError("not text")
     return [data.decode("utf-8")]

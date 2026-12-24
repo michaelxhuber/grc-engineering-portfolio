@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
+import time
 import unittest
 from unittest import mock
 import zipfile
@@ -31,7 +32,8 @@ def kinds(text):
 class PatternTests(unittest.TestCase):
     def test_personal_data_is_found(self):
         cases = {check.EMAIL: [MAIL, MAIL.upper(), f"<{MAIL}>", f"mailto:{MAIL}.", "jörg" + AT + "müller.example.de",
-                               "a" + AT + "example.com.firma.de", "a" + AT + "notexample.com", "o'neil+x" + AT + "mail.co.uk"],
+                               "a" + AT + "example.com.firma.de", "a" + AT + "notexample.com", "o'neil+x" + AT + "mail.co.uk",
+                               "a" + AT + "example.com'b" + AT + "firma.de", "a" + AT + "example.com%b" + AT + "firma.de"],
                  check.IBAN: [IBAN, IBAN.replace(" ", ""), IBAN.lower(), IBAN.replace(" ", "\u00a0"), IBAN + " Musterbank",
                               "IBAN:" + IBAN.replace(" ", "-"), "GB82 WEST 1234 " + "5698 7654 32",
                               "AE07 0331 2345 6789 " + "0123 456", "TR33 0006 1005 1978 6457 " + "8413 26"],
@@ -51,8 +53,15 @@ class PatternTests(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertEqual([], kinds(text))
 
+    def test_long_lines_take_no_more_time_than_their_length(self):
+        # A pattern that tries every start and every length needs minutes for these.
+        started = time.monotonic()
+        for text in ("a", "a.", "a@", "a@a.", "+1", "+1 ", "00 1", "tel 0", "tel ", "DE12", "DE12 ", "4 ", "-", " ", MAIL + "\n"):
+            check.find(text * (50_000 // len(text)))
+        self.assertLess(time.monotonic() - started, 30)
+
     def test_the_line_is_the_line_of_the_value(self):
-        self.assertEqual([(3, check.EMAIL, MAIL)], check.find(f"one\ntwo\n{MAIL}\n"))
+        self.assertEqual([(3, check.EMAIL, MAIL), (5, check.EMAIL, MAIL)], check.find(f"one\ntwo\n{MAIL}\n\n{MAIL}\n"))
 
 
 class RepositoryTests(unittest.TestCase):
@@ -104,6 +113,29 @@ class RepositoryTests(unittest.TestCase):
                 self.write(name, data)
                 self.assertEqual(1, len(self.found()))
                 (self.root / name).unlink()
+
+    def test_the_notes_of_an_archive_are_read(self):
+        def zipped(change):
+            data = io.BytesIO()
+            with zipfile.ZipFile(data, "w") as archive:
+                member = zipfile.ZipInfo("safe.txt")
+                change(archive, member)
+                archive.writestr(member, "safe")
+            return data.getvalue()
+        note, packed = MAIL.encode(), gzip.compress(b"safe")
+        header, rest = packed[:3], packed[4:10]
+        size = len(note).to_bytes(2, "little")
+        cases = {"comment": zipped(lambda archive, member: setattr(archive, "comment", note)),
+                 "member comment": zipped(lambda archive, member: setattr(member, "comment", note)),
+                 "member extra": zipped(lambda archive, member: setattr(member, "extra", b"\x99\x99" + size + note)),
+                 "folder": zipped(lambda archive, member: archive.writestr(MAIL + "/", "")),
+                 "gzip name": header + b"\x08" + rest + note + b"\0" + packed[10:],
+                 "gzip comment": header + b"\x18" + rest + b"safe\0" + note + b"\0" + packed[10:],
+                 "gzip extra": header + b"\x0c" + rest + size + note + b"safe\0" + packed[10:]}
+        for name, data in cases.items():
+            with self.subTest(name=name):
+                self.write("b.bin", data)
+                self.assertEqual([f"b.bin:1: email address that isn't in {check.ALLOWED}"], self.found())
 
     def test_a_file_that_cannot_be_read_fails(self):
         with mock.patch.object(check, "MAX_BYTES", 1000):
