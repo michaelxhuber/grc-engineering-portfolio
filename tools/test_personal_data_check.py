@@ -14,6 +14,7 @@ import time
 import unittest
 from unittest import mock
 import zipfile
+import zlib
 
 from tools import personal_data_check as check
 
@@ -150,6 +151,45 @@ class RepositoryTests(unittest.TestCase):
                 self.write("b.bin", data)
                 self.assertEqual([f"b.bin:1: email address that isn't in {check.ALLOWED}"], self.found())
 
+    def test_no_byte_of_an_archive_stays_unread(self):
+        def zipped(name, content, kind=zipfile.ZIP_STORED):
+            data = io.BytesIO()
+            with zipfile.ZipFile(data, "w", kind) as archive:
+                archive.writestr(name, content)
+            return data.getvalue()
+        note, plain = MAIL.encode(), zipped("a.txt", "safe")
+        listing = plain.index(b"PK\x01\x02")
+        end = plain.index(b"PK\x05\x06")
+        moved = (listing + len(note)).to_bytes(4, "little")
+        gap = plain[:listing] + note + plain[listing:end + 16] + moved + plain[end + 20:]
+        hidden = zipped("a.txt", "safe" + MAIL)
+        cut = hidden.index(b"PK\x01\x02")
+        shorter = hidden[:cut] + hidden[cut:cut + 16] + zlib.crc32(b"safe").to_bytes(4, "little") + hidden[cut + 20:]
+        shorter = shorter[:cut + 24] + (4).to_bytes(4, "little") + shorter[cut + 28:]
+        packed = zipped("a.txt", "safe", zipfile.ZIP_DEFLATED)
+        cut = packed.index(b"PK\x01\x02")
+        size = int.from_bytes(packed[cut + 20:cut + 24], "little") + len(note)
+        tail = (packed[:cut] + note + packed[cut:cut + 20] + size.to_bytes(4, "little") + packed[cut + 24:-6]
+                + (cut + len(note)).to_bytes(4, "little") + packed[-2:])
+        extra = io.BytesIO()
+        with zipfile.ZipFile(extra, "w") as archive:
+            member = zipfile.ZipInfo("a.txt")
+            member.extra = b"\x99\x99" + len(note).to_bytes(2, "little") + note
+            archive.writestr(member, "safe")
+        first, _, last = extra.getvalue().rpartition(note)  # the listing at the end repeats the notes of each member
+        cases = {"only in front of the content": first + b"\0" * len(note) + last, "content of a folder": zipped("notes/", MAIL), "gap": gap, "longer than stated": shorter, "after the packed data": tail,
+                 "second gzip stream": gzip.compress(b"safe") + gzip.compress(b"")[:3] + b"\x08" + b"\0" * 6 + note + b"\0"
+                 + gzip.compress(b"")[10:], "after gzip": gzip.compress(b"safe") + note,
+                 "unknown packing": zipped("a.txt", "safe", zipfile.ZIP_LZMA),
+                 "wrong checksum": plain[:listing + 16] + b"\0" * 4 + plain[listing + 20:]}
+        for name, data in cases.items():
+            with self.subTest(name=name):
+                if name not in ("after gzip", "content of a folder", "wrong checksum"):
+                    opened = gzip.decompress(data) if data[:1] == b"\x1f" else zipfile.ZipFile(io.BytesIO(data)).read("a.txt")
+                    self.assertIn(opened, (b"safe", note))  # other programs open it without an error
+                self.write("b.bin", data)
+                self.assertTrue(self.found())
+
     def test_nested_archives_share_one_limit(self):
         def zipped(*members):
             data = io.BytesIO()
@@ -161,6 +201,7 @@ class RepositoryTests(unittest.TestCase):
         with mock.patch.object(check, "MAX_BYTES", 2000):
             for name, data, fits in (("one", zipped(part), True), ("two", zipped(part, part), True),
                                      ("three", zipped(part, part, part), False), ("zip in zip", zipped(zipped(part, part), part), False),
+                                     ("zip in gzip", gzip.compress(zipped(b"a" * 1100)), False),
                                      ("gzip in gzip", gzip.compress(gzip.compress(b"a" * 1990)), False)):
                 with self.subTest(name=name):
                     self.write("b.bin", data)

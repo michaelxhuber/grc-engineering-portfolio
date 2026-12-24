@@ -97,7 +97,7 @@ If a commit breaks a rule, fix it before you push. If you have already pushed it
 ## Pull requests
 
 - **Branch:** a type prefix and a short slug, for example `docs/readme-walkthrough-video`, `fix/collector-metric-prefix` or `feat/mcp-policy-gate-proxy`. Use `docs/`, `fix/`, `feat/`, `test/` or `chore/`. Don't name branches after the agent (`claude/`, `agy/`, `codex/`).
-- **Title:** an imperative sentence in sentence case. Leave out a version number on normal PRs; add one in parentheses at the end only when the PR ships a release, for example `(v1.3.2)`.
+- **Title:** an imperative sentence in sentence case. If the PR adds or changes a check for one to three Annex A controls, name them at the end, for example `(A.8.32)`. For more controls, list them in the description. Leave out a version number on normal PRs; add one in parentheses at the end only when the PR ships a release, for example `(v1.3.2)`.
 - **Body:** a short summary of what changed and why, then `## Verification` with what you ran and the results.
 - **Label:** add one of `documentation`, `bug`, `enhancement`, `evidence-collector` or `accessibility` when you open the PR.
 - Keep each pull request to one change. Link an issue (`Fixes #N`) and say how to reproduce a bug.
