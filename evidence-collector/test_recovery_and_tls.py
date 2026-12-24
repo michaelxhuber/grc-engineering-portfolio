@@ -126,6 +126,18 @@ class OldVersionTests(unittest.TestCase):
         with self.assertRaises(ConnectionRefusedError):
             old_tls.accepted("127.0.0.1", port)
 
+    def test_a_server_that_never_answers_is_an_error(self):
+        connect = socket.create_connection
+        with socket.create_server(("127.0.0.1", 0)) as server, \
+                patch.object(socket, "create_connection", lambda address, timeout: connect(address, timeout=0.2)):
+            with self.assertRaises(TimeoutError):
+                old_tls.accepted("127.0.0.1", server.getsockname()[1])
+
+    def test_an_unfinished_connection_is_not_a_working_one(self):
+        with patch.object(old_tls, "context") as context:
+            context.return_value.wrap_bio.return_value.do_handshake.side_effect = ssl.SSLWantReadError
+            self.assertFalse(old_tls.can_test())
+
     def test_a_blocked_old_version_is_noticed(self):
         def modern(side):
             return ssl.SSLContext(side)
