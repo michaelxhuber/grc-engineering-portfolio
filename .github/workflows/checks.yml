@@ -186,6 +186,19 @@ jobs:
           cd evidence-collector && python -B collect.py --help
           cd .. && python -B -m unittest discover -s .agents/skills/adapt-isms-template/scripts -p 'test_*.py' -v
 
+  real-tools:
+    name: Root reviews with the real tools of Ubuntu 26.04
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run both reviews, change the runner and expect them to name each change
+        run: sudo env RUNNER_ENVIRONMENT="$RUNNER_ENVIRONMENT" python3 -B tools/try_reviews.py
+
   policy-as-code:
     name: OPA / Rego and Conftest fail-closed checks
     runs-on: ubuntu-24.04
@@ -381,7 +394,7 @@ jobs:
   qa:
     name: QA gate
     if: always()
-    needs: [repo-and-python, static-and-coverage, oldest-python, policy-as-code, terraform-and-wasm, dependency-audit, secret-and-privacy-scan]
+    needs: [repo-and-python, static-and-coverage, oldest-python, real-tools, policy-as-code, terraform-and-wasm, dependency-audit, secret-and-privacy-scan]
     permissions: {}
     runs-on: ubuntu-24.04
     timeout-minutes: 2
@@ -389,7 +402,7 @@ jobs:
       - name: Require every QA job to succeed
         env:
           RESULTS: ${{ toJSON(needs) }}
-          REQUIRED_JOBS: '["repo-and-python","static-and-coverage","oldest-python","policy-as-code","terraform-and-wasm","dependency-audit","secret-and-privacy-scan"]'
+          REQUIRED_JOBS: '["repo-and-python","static-and-coverage","oldest-python","real-tools","policy-as-code","terraform-and-wasm","dependency-audit","secret-and-privacy-scan"]'
         run: |
           jq -r 'to_entries[] | [.key, .value.result] | @tsv' <<< "$RESULTS"
           jq -e --argjson req "$REQUIRED_JOBS" '($req | length > 0) and (($req - keys) | length == 0) and (keys | length == ($req | length)) and all(.[]; .result == "success")' <<< "$RESULTS"

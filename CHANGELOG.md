@@ -19,6 +19,7 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 - The evidence collector checks part of A.8.19. [`software_review.py`](evidence-collector/software_review.py) compares requested packages, package sources, npm, pip, snap and Flatpak packages, and programs without a package with an approved list. The check fails until you set `ISMS_SOFTWARE_STAMP`. It works with `apt` 2 and 3.
 - [`tools/pipeline_check.py`](tools/pipeline_check.py) checks the build pipeline of this repository for a part of A.5.21 and A.8.25: fixed versions, checksums, dependency audits and a gate that requires every test. Its traceability entries have the new `data_source` value `repository`.
 - Releases after v1.11.0 get a signed record from GitHub. The [README](README.md#verify-a-release) shows how to verify a release and its files.
+- CI runs the two reviews that need root on Ubuntu 26.04 with its real tools. [`tools/try_reviews.py`](tools/try_reviews.py) changes every part that they compare and expects them to name each change. The unit tests use prepared answers, so they can't notice a new version of `apt` or `sudo` that answers differently.
 
 ### Changed
 - A pull request description may end with the footer that Claude Code on the web adds. Commit messages and every other AI line, session link or requester line are still rejected.

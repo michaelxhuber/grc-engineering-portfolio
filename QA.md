@@ -20,6 +20,7 @@ The worst bug in a compliance tool is a check that passes although the control h
 | Unit tests | Does each check pass and fail when it should? | `test_*.py` and `*_test.rego` next to the code |
 | Negative tests | Does a broken Terraform plan, an empty file or a missing tool lead to a failure? | Conftest steps in [`checks.yml`](.github/workflows/checks.yml), [`test_fail_closed.py`](evidence-collector/test_fail_closed.py), [`test_evidence_gaps.py`](evidence-collector/test_evidence_gaps.py) |
 | End-to-end tests | Do the parts work together? | [MCP demo](engineering/mcp-policy-gate/README.md#run-the-demo), [GitLab gate](engineering/grc-labs/gitlab-ci-gate/README.md), [policy lab](engineering/grc-labs/grc-policy-as-code/README.md#run-the-foundation) |
+| Tests on a real system | Do the reviews that need root understand the tools of a current Ubuntu version? | [`try_reviews.py`](tools/try_reviews.py) |
 | Format tests | Does the output match the published standard? | NIST OSCAL 1.2.2 JSON Schema |
 | Document tests | Are links, counts, clause IDs and settings in the documents true? | [`tools/`](tools/) |
 
@@ -34,6 +35,7 @@ The functional tests use synthetic data and need no cloud account. CI downloads 
 | Repository, Python tests, and OSCAL 1.2.2 schema | Bugs in the tools, broken links, invalid OSCAL files |
 | Static checks and collector coverage | Typical code mistakes, collector code without tests (at least 88% combined statement and branch coverage) |
 | Collector tests on the oldest supported Python | Code that needs a newer Python than the documentation says |
+| Root reviews with the real tools of Ubuntu 26.04 | A new version of `apt`, `sudo`, `sshd` or `systemctl` that answers differently from the prepared examples in the unit tests |
 | OPA / Rego and Conftest fail-closed checks | Policies that let a broken configuration pass |
 | Terraform, Rego and Wasm parity | Terraform code that no longer validates, a browser policy that decides differently from OPA |
 | Python and npm dependency advisories | Known vulnerabilities in the resolved Python requirements and the policy lab lockfile |
@@ -54,7 +56,7 @@ python3 -m venv .venv
 PATH="$PWD/.venv/bin:$PATH" ./scripts/verify-all.sh
 ```
 
-The runner lists any skips. To include schema checks, set `OSCAL_SCHEMA_PATH` to the NIST 1.2.2 assessment results schema, `MCP_OSCAL_PATH` to the [demo output](engineering/mcp-policy-gate/README.md#run-the-demo), `OSCAL_MODEL_SCHEMA_DIR` to the [component and profile schema directory](engineering/compliance-pipeline/oscal/README.md) and `CYCLONEDX_SCHEMA_DIR` to the CycloneDX 1.6.2 schema directory. CI separately runs the dependency audits, Terraform plan, Wasm comparison, minimum Python version and full-history secret scan.
+The runner lists any skips. To include schema checks, set `OSCAL_SCHEMA_PATH` to the NIST 1.2.2 assessment results schema, `MCP_OSCAL_PATH` to the [demo output](engineering/mcp-policy-gate/README.md#run-the-demo), `OSCAL_MODEL_SCHEMA_DIR` to the [component and profile schema directory](engineering/compliance-pipeline/oscal/README.md) and `CYCLONEDX_SCHEMA_DIR` to the CycloneDX 1.6.2 schema directory. CI separately runs the root reviews on a real system, the dependency audits, Terraform plan, Wasm comparison, minimum Python version and full-history secret scan.
 
 To repeat the online dependency checks from a clean checkout, use a separate environment.
 
@@ -66,6 +68,8 @@ tools/.venv/bin/pip-audit --strict -r tools/requirements-audit.txt -r tools/requ
   -r engineering/grc-labs/iam-audit/requirements.txt -r engineering/grc-labs/compliance-reporter/requirements.txt
 (cd engineering/grc-labs/grc-policy-as-code && npm audit --ignore-scripts --audit-level=low)
 ```
+
+[`try_reviews.py`](tools/try_reviews.py) adds a root account and other risky changes. It runs only on a runner that GitHub hosts and deletes after the job.
 
 If an audit fails, check the advisory and its dependency chain. Upgrade or remove the affected dependency, then run that audit again. A failed download leaves the result unknown and blocks the gate.
 
