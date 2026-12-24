@@ -115,22 +115,30 @@ def gzip_notes(data: bytes) -> list[str]:
     return [note.decode("latin-1") for note in notes]
 
 
-def texts(data: bytes) -> list[str]:
-    """Return the readable text of a file. Raises ValueError for a format that the check can't read."""
+def spend(budget: list[int], size: int) -> None:
+    budget[0] -= size
+    if budget[0] < 0:
+        raise ValueError("too large")
+
+
+def texts(data: bytes, budget: list[int] | None = None) -> list[str]:
+    """Return the readable text of a file. Raises ValueError for a format that the check can't read.
+
+    All archives inside one file share one budget of unpacked bytes, so that a small file can't fill the memory.
+    """
+    budget = [MAX_BYTES] if budget is None else budget
     if data.startswith(b"\x1f\x8b"):
         with gzip.open(io.BytesIO(data)) as handle:
-            content = handle.read(MAX_BYTES + 1)
-        if len(content) > MAX_BYTES:
-            raise ValueError("too large")
-        return [*gzip_notes(data), *texts(content)]
+            content = handle.read(budget[0] + 1)
+        spend(budget, len(content))
+        return [*gzip_notes(data), *texts(content, budget)]
     if data.startswith(b"PK\x03\x04"):  # also Word, Excel and PowerPoint files
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
-            if sum(member.file_size for member in archive.infolist()) > MAX_BYTES:
-                raise ValueError("too large")
+            spend(budget, sum(member.file_size for member in archive.infolist()))
             result = [archive.comment.decode("latin-1")]
             for member in archive.infolist():
                 result += [member.filename, member.comment.decode("latin-1"), member.extra.decode("latin-1")]
-                result += [] if member.is_dir() else texts(archive.read(member))
+                result += [] if member.is_dir() else texts(archive.read(member), budget)
             return result
     if b"\0" in data:
         raise ValueError("not text")

@@ -137,6 +137,22 @@ class RepositoryTests(unittest.TestCase):
                 self.write("b.bin", data)
                 self.assertEqual([f"b.bin:1: email address that isn't in {check.ALLOWED}"], self.found())
 
+    def test_nested_archives_share_one_limit(self):
+        def zipped(*members):
+            data = io.BytesIO()
+            with zipfile.ZipFile(data, "w") as archive:
+                for number, member in enumerate(members):
+                    archive.writestr(str(number), member)
+            return data.getvalue()
+        part = gzip.compress(b"a" * 900)
+        with mock.patch.object(check, "MAX_BYTES", 2000):
+            for name, data, fits in (("one", zipped(part), True), ("two", zipped(part, part), True),
+                                     ("three", zipped(part, part, part), False), ("zip in zip", zipped(zipped(part, part), part), False),
+                                     ("gzip in gzip", gzip.compress(gzip.compress(b"a" * 1990)), False)):
+                with self.subTest(name=name):
+                    self.write("b.bin", data)
+                    self.assertEqual(fits, not self.found())
+
     def test_a_file_that_cannot_be_read_fails(self):
         with mock.patch.object(check, "MAX_BYTES", 1000):
             for data in (MAIL.encode("utf-16"), MAIL.encode("utf-16-le"), b"\xff\xfe", b"\x89PNG\r\n\x1a\n\0", b"\x1f\x8bcut", b"PK\x03\x04cut",
