@@ -131,6 +131,17 @@ class FindingTests(unittest.TestCase):
     def state(self, finding, retest=None, failed=None, as_of=AS_OF):
         return report([failed or self.FAILED, retest or self.RETEST], [finding], KNOWN, as_of)["findings"][0]["state"]
 
+    def test_a_retest_on_the_same_day_replaces_the_failed_test_only_after_every_finding_is_closed(self):
+        day = self.FAILED["date"]
+        tests = [self.FAILED, {**self.RETEST, "date": day}]
+        closed = {**self.CLOSED, "fixed_on": day}
+        for findings, last in (([closed], "R"), ([], self.FAILED["id"]), ([{**closed, "retest": None}], self.FAILED["id"]),
+                               ([closed, {**self.FIXED, "id": "F2", "fixed_on": None}], self.FAILED["id"])):
+            for order in (tests, tests[::-1]):
+                with self.subTest(findings=findings, first=order[0]["id"]):
+                    result = report(order, findings, KNOWN)
+                    self.assertEqual([last], [row["last_test"] for row in result["controls"] if row["last_test"]])
+
     def test_a_finding_is_closed_only_by_a_retest_that_passed(self):
         self.assertEqual("open", self.state(FINDING))
         self.assertEqual("overdue", self.state({**FINDING, "due": "2026-11-30"}))
