@@ -99,6 +99,7 @@ Not every finding needs a fix now. A laptop in repair can't report to the device
   {
     "evidence_id": "A.7.9.portable-devices",
     "entry": "LT-103",
+    "problem": "hasn't reported",
     "reason": "The device is with the repair service and comes back on 11 December",
     "approved_by": "CISO",
     "until": "2026-12-18"
@@ -108,7 +109,7 @@ Not every finding needs a fix now. A laptop in repair can't report to the device
 
 - The report still shows the finding, with the reason, the approver and the end date.
 - After `until`, the finding is open again. The date can be at most 365 days away, so somebody has to decide again.
-- An exception covers one finding of one entry in one rule. If the entry has several, add `problem` with a part of the text of the accepted one.
+- An exception covers one problem of one entry in one rule. `problem` is a part of the text of the finding. If the same laptop loses its encryption later, that is a new finding. Leave out numbers that change every day, such as the days since the last report.
 - The report names exceptions that have expired or that no finding matches any more.
 - An exception without a reason, approver or date stops the whole run.
 
