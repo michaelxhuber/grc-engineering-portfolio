@@ -270,6 +270,13 @@ class CopyTests(unittest.TestCase):
                     f"records/{self.name(8)}", f"records/{self.name(1)}", f"timestamps/{self.name(1, '')}.127.0.0.1.tsr"):
             self.server.unlocked = {key}
             self.run_copy(False, f"NOT LOCKED: {key}")
+        # After the retention period, a record may lose its lock. The index and the timestamps prove the later records.
+        with patch.object(collect, "RECORDS_KEEP_DAYS", 0.5):  # every record is older
+            self.server.unlocked = {f"records/{self.name(8)}"}
+            self.run_copy()
+            for key in (f"index/{self.name(8, '.jsonl')}", f"timestamps/{self.name(1, '')}.127.0.0.1.tsr"):
+                self.server.unlocked = {key}
+                self.run_copy(False, f"NOT LOCKED: {key}")
         self.server.unlocked = set()
         self.run_copy()
 
@@ -286,6 +293,9 @@ class CopyTests(unittest.TestCase):
             self.audit(True, f"deleted after the retention period: {self.name(8)}", keep_days=8, **options)
             self.audit(False, f"MISSING IN THE COPY: {self.name(8)}", keep_days=9, **options)
             self.audit(False, f"MISSING IN THE COPY: {self.name(8)}", **options)
+            self.audit(True, f"deleted on the system after the retention period: {self.name(8)}", keep_days=8, **options)
+            self.audit(False, f"MISSING ON THE SYSTEM: {self.name(8)}", keep_days=9, **options)
+            self.audit(False, f"MISSING ON THE SYSTEM: {self.name(8)}", **options)
             del self.server.objects[f"index/{self.name(8, '.jsonl')}"]  # without it nobody can check the later ones
             self.run_copy(False, f"MISSING IN THE COPY: index/{self.name(8, '.jsonl')}")
 
@@ -418,6 +428,16 @@ class CopyTests(unittest.TestCase):
         self.run_copy()
         self.store(0)
         self.audit(True, f"NOT IN THE COPY: {self.name(0)}", max_delay_hours=24 * 9)
+        path = self.state / "records" / self.name(0)  # nobody outside has it, but its own index does
+        good = path.read_bytes()
+        path.unlink()
+        self.audit(False, f"MISSING ON THE SYSTEM: {self.name(0)}", max_delay_hours=24 * 9)
+        path.write_bytes(b"{}")
+        self.audit(False, f"CHANGED ON THE SYSTEM: {self.name(0)}", max_delay_hours=24 * 9)
+        path.unlink()
+        (self.dir / "elsewhere").write_bytes(good)
+        path.symlink_to(self.dir / "elsewhere")
+        self.audit(False, f"CHANGED ON THE SYSTEM: {self.name(0)}", max_delay_hours=24 * 9)
         shutil.rmtree(self.state / "records")
         for days in range(8, 0, -1):
             self.store(days)

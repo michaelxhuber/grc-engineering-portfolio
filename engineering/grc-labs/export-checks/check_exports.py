@@ -485,19 +485,21 @@ def row_values(rule: dict, exports: Exports) -> tuple[int, list[tuple[str, str]]
         rows = [{**row, key: item} for row, item in zip(rows, spelled_like(ids, [row[key] for row in rows]), strict=True)]
         present = {row[key] for row in rows}
         findings += [(item, f"is missing. The list {other} expects it") for item in expected - present]
-        if not source["report_extra"]:  # for example the old training of people who left
-            rows = [row for row in rows if row[key] in expected]
-        else:
+        if source["report_extra"]:
             findings += [(item, f"isn't expected by the list {other}") for item in present - expected]
+    counts = {row[key] for row in rows}
+    if rule["population"] and not rule["population"]["report_extra"]:
+        counts &= expected  # for example without the old training of people who left
     for item in rule["require"]:
         catalogue: set[str] = set()
         if "in_list" in item:
             target, column = item["in_list"]["list"], item["in_list"]["column"]
             catalogue = set(unique(target, [identifier(f"{target}: {column}", row[column])
                                             for row in exports.rows(target, (column,))]))
+        # meets() refuses a value that nobody can read, also in a row that doesn't count.
         findings += [(row[key], item["problem"]) for row in rows
-                     if not meets(f"{name}: {row[key]}", item, row[item["column"]], today, catalogue)]
-    return len(expected | {row[key] for row in rows}), findings
+                     if not meets(f"{name}: {row[key]}", item, row[item["column"]], today, catalogue) and row[key] in counts]
+    return len(expected | counts), findings
 
 
 def same_entries(rule: dict, exports: Exports) -> tuple[int, list[tuple[str, str]]]:
@@ -560,11 +562,15 @@ def no_shared_values(rule: dict, exports: Exports) -> tuple[int, list[tuple[str,
     def plain(value: str) -> str:  # "+49 30 1" and "0049-30-1" stay different, but spaces, case and signs don't count
         return "".join(char for char in value.casefold() if char.isalnum())
 
+    if exports.exported_on(rule["other"]) < exports.exported_on(name):
+        raise CannotTest(f"{rule['other']}: the export is older than the list {name!r}")
     real = {column: {plain(row[column]) for row in exports.rows(rule["other"], columns)} - {""} for column in columns}
     empty = [column for column in columns if not real[column]]
     if empty:
         raise CannotTest(f"{rule['other']}: no values to compare in {', '.join(empty)}")
     rows, _ = selected(exports, name, rule["key"], {}, {}, columns)
+    if not any(plain(row[column]) for row in rows for column in columns):  # looks like a broken export
+        raise CannotTest(f"{name}: no values to compare in {', '.join(columns)}")
     anywhere = set().union(*real.values())  # a real address in the phone column is still a real address
     return len(rows), [(row[rule["key"]], f"has a real value in {column}") for row in rows for column in columns
                        if plain(row[column]) in anywhere]
@@ -643,6 +649,8 @@ def accept(rule: dict, findings: list[tuple[str, str]], exceptions: list[dict], 
             why = f"it expired on {row['until']}"
         elif len(hits) > 1:  # each accepted finding needs its own decision
             why = "problem matches more than one finding of the entry. Use a longer part of the text"
+        elif hits[0] in accepted:
+            raise CannotTest(f"exceptions.json: two exceptions accept the same finding of {row['entry']}")
         else:
             accepted[hits[0]] = row
             continue

@@ -38,6 +38,12 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 - A.8.20 also finds a public Funnel that somebody started for a short time or for a named service. A.8.21 and A.8.24 also test those services and forwarded ports with TLS. A field in the settings of Tailscale Serve that the check doesn't know is an error.
 - A.8.33 and A.8.11 also find a real value in another column, such as a mail address in the phone column.
 - An exception in `check_exports.py` must name the problem with whole words of at least 5 letters together. A single letter would have accepted nearly every finding.
+- `evidence_records.py` refuses a second record for one day, and an invented record no longer changes the limits of a real period. The report names a limit that disappeared.
+- `evidence_copy.py` always tests the lock of the index and the timestamps. `evidence_proof.py` finds a record that is missing on the system or was changed before its first copy.
+- `collect.py` and `evidence_copy.py` ignore the compiled copies in `__pycache__`, which could differ from the source files that the version names.
+- `control_status.py` counts the age of a report from its oldest list. It refuses a register that doesn't say whether its data is real, a rule that is there twice, findings that don't fit the status, and evidence from after the run.
+- `check_exports.py` refuses test data without any value to compare, real data that is older than the test data, two exceptions for one finding, and a value that nobody can read in a row that doesn't count.
+- `manual_tests.py` takes the owner of a control only from a dated record, refuses a folder as evidence and checks the list of controls that don't apply when it reads the log.
 - `collector_version.py` also names a package folder or compiled module that Python would load instead of a file of the collector.
 - `evidence_records.py` compares the first day of a period with the last record before it, and lists the limits of the last day.
 - `control_status.py` still shows a finding that isn't closed when its control no longer applies, and refuses a register with an unknown kind of data.

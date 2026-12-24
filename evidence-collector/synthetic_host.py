@@ -120,6 +120,7 @@ class SyntheticHost:
                 MOUNTS=self.dir / "mounts", MEMINFO=self.dir / "meminfo", statvfs=lambda mount: self.disks[str(mount)],
                 OS_RELEASE=self.dir / "os-release", KERNEL="6.8.0-1-generic",
                 NPM_GLOBAL=True, NPM_PREFIXES=(), VULN_IGNORE=(), SBOM=True, ssl=tls, socket=MagicMock()),
+            patch.dict(collect.LIMITS, ISMS_RESTORE_TARGET_MINUTES=30.0),  # the register names the limit that applied
             patch.object(urllib.request, "urlopen", self.urlopen),
             patch.object(collector_version, "version", lambda: dict(VERSION)),
             patch.multiple(old_tls, can_test=lambda: True, accepted=lambda host, port: self.old_tls),

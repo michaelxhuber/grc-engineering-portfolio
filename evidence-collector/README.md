@@ -2,7 +2,7 @@
 
 A standard-library Python collector that checks parts of 24 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
 
-The 398 collector tests use fixtures. Running them requires no access to the systems being assessed.
+The 403 collector tests use fixtures. Running them requires no access to the systems being assessed.
 
 The collector needs Linux and the Python version named in the [configuration guide](CONFIGURATION.md), which lists every setting and what each check needs. The [sample](sample/) shows its output for an invented host.
 
@@ -195,7 +195,7 @@ With `ISMS_RESTORE_TARGET_MINUTES` set, A.5.30 compares the measured time with y
 python3 collector_version.py --register evidence-register.json
 ```
 
-`SAME` means that the register names exactly these program files. It doesn't prove that they wrote it: somebody with root rights could change the result and keep the hash. To see that, run the collector again yourself, or compare the stored evidence with the outside copy, as described below. If the collector runs from a copy without Git, the commit is unknown, but the hash still works. The hash covers every file next to the collector that Python could load, also packages in folders and compiled modules. It leaves out `__pycache__`, where Python stores its own compiled copies.
+`SAME` means that the register names exactly these program files. It doesn't prove that they wrote it: somebody with root rights could change the result and keep the hash. To see that, run the collector again yourself, or compare the stored evidence with the outside copy, as described below. If the collector runs from a copy without Git, the commit is unknown, but the hash still works. The hash covers every file next to the collector that Python could load, also packages in folders and compiled modules. It leaves out the compiled copies in `__pycache__`, because `collect.py` and `evidence_copy.py` don't use them when you start them as programs.
 
 The register also names the computer and the time in UTC. Its field `settings` holds every limit and switch that applied, such as `ISMS_BACKUP_MAX_HOURS`. Settings with text can hold paths or names of systems, so the register leaves them out. The OSCAL file has no computer name.
 
@@ -222,7 +222,7 @@ The numbers come from the system itself, so an item that the source doesn't know
 **Was a result changed later?** On the system itself, nobody can rule that out, because root can rewrite every file and every hash. [`evidence_copy.py`](evidence_copy.py) therefore runs after the collector and leaves proof in two places outside:
 
 - **Timestamp:** an outside service signs the newest link of the index together with the date and time (RFC 3161). The link depends on all earlier records, so one timestamp covers them all. The service sees only this hash. Nobody can backdate a record afterwards, not even the owner of the system.
-- **Locked copy:** each record, its index line and its timestamps go to storage that refuses to change or delete them for the retention period. Every run compares the whole copy with the system, and tests the lock by sending the oldest and the newest object of each kind again. A record that is missing before its retention period ends fails the run. The script never overwrites, repairs or deletes anything. Run it as a user of its own that can only read `ISMS_STATE`. Then the collector can neither read the storage key nor change the result.
+- **Locked copy:** each record, its index line and its timestamps go to storage that refuses to change or delete them for the retention period. Every run compares the whole copy with the system, and tests the lock by sending the oldest and the newest object of each kind again. A record that is missing before its retention period ends fails the run. The script never overwrites, repairs or deletes anything. Run it as a user of its own that can only read `ISMS_STATE`. Then the collector can neither read the storage key nor change the result. Set the lock of the folders `index` and `timestamps` without an end. Only `records` may have the retention period as its limit.
 
 ```bash
 export ISMS_TIMESTAMP_URLS=https://freetsa.org/tsr
@@ -240,7 +240,7 @@ python3 evidence_proof.py --copy download --roots timestamp-roots.pem --state st
 
 `LATE` means that a record got its first timestamp more than 48 hours after the time it claims, so it could have been written later. This is expected for records from before the first timestamp. `--since` names the first day that needs one in time.
 
-`OLD COPY` means that nothing newer than 48 hours is in the copy. If you downloaded it on an earlier day, name that day with `--as-of`. With `--keep-days`, records older than the retention period may be missing. Delete only the folder `records` then, because the later records can't be checked without the old index lines.
+`OLD COPY` means that nothing newer than 48 hours is in the copy. If you downloaded it on an earlier day, name that day with `--as-of`. With `--keep-days`, records older than the retention period may be missing in the copy and on the system. Without it, every record must be in both. Delete only the folder `records` then, because the later records can't be checked without the old index lines.
 
 What stays open:
 

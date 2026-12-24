@@ -97,6 +97,7 @@ class RecordTests(unittest.TestCase):
             "wrong link": {"previous": er.START}, "other file": {"file": "../../x.json"}, "extra field": {"note": "x"},
             "no time zone": {"stored_at": when.replace(tzinfo=None).isoformat()},
             "another time zone": {"stored_at": when.astimezone(dt.timezone(dt.timedelta(hours=1))).isoformat()},
+            "second record of a day": {"stored_at": (NOW - DAY + dt.timedelta(minutes=5)).isoformat(), "file": name(1)},
             "older than the last": {"stored_at": entry["stored_at"], "file": entry["file"]},
         }.items():
             cases[label] = good + json.dumps({**new, **change}).encode() + b"\n"
@@ -316,6 +317,22 @@ class PeriodTests(unittest.TestCase):
         self.rewrite(9, collector={"sha256": "a" * 64})
         self.rewrite(10, collector={"sha256": "b" * 64})
         self.assertIn("2026-01-10: collector (SHA-256) was aaaaaaaaaaaa and is now bbbbbbbbbbbb", self.run_main()[1])
+
+    def test_an_invented_record_never_names_a_limit_of_the_real_system(self):
+        self.rewrite(6, data="invented", settings={"LIMIT": 99}, ran_on="example")
+        self.rewrite(10, data="invented", settings={"LIMIT": 99}, ran_on="example")
+        report = json.loads(self.run_main("--json")[1])
+        self.assertEqual((["2026-01-07: LIMIT was 30 and is now 5"], {"LIMIT": 5}), (report["changes"], report["settings_at_the_end"]))
+        # A period of only invented records isn't compared with a real one before it.
+        self.FIRST = dt.date(2026, 1, 10)
+        report = json.loads(self.run_main("--json")[1])
+        self.assertEqual((None, [], {"LIMIT": 99}), (report["compared_with"], report["changes"], report["settings_at_the_end"]))
+
+    def test_a_limit_that_disappears_is_named_once(self):
+        self.rewrite(8, settings={})
+        self.rewrite(9, settings={})
+        report = json.loads(self.run_main("--json")[1])
+        self.assertEqual(["2026-01-07: LIMIT was 30 and is now 5", "2026-01-08: LIMIT was 5 and is no longer named"], report["changes"])
 
     def test_a_period_of_only_invented_records_is_marked_as_an_example(self):
         self.FIRST = dt.date(2026, 1, 9)

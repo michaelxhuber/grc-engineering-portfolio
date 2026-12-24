@@ -97,7 +97,7 @@ def proven(entries, times):
     return result[::-1]
 
 
-def compare(copy, chain, entries, state, limit, as_of):
+def compare(chain, entries, state, limit, as_of, keep_days):
     """Differences between the copy and the system that wrote it."""
     folder, problems, notes = state / "records", [], []
     try:
@@ -113,13 +113,21 @@ def compare(copy, chain, entries, state, limit, as_of):
         for entry in own[same:]:
             late = as_of - entry["when"] > limit  # not the age of the newest record: after a stop there is no newer one
             (problems if late else notes).append(f"NOT IN THE COPY: {entry['file']}")
-    for entry in entries[:same]:
+    for entry in own:  # also the ones that aren't in the copy yet
         path = folder / entry["file"]
-        if path.exists() and er.sha256(path.read_bytes()) != entry["sha256"]:
+        if not path.is_symlink() and not path.exists():
+            if past_retention(entry, as_of, keep_days):
+                notes.append(f"deleted on the system after the retention period: {entry['file']}")
+            else:
+                problems.append(f"MISSING ON THE SYSTEM: {entry['file']}")
+        elif path.is_symlink() or not path.is_file() or er.sha256(path.read_bytes()) != entry["sha256"]:
             problems.append(f"CHANGED ON THE SYSTEM: {entry['file']}")
-        elif not path.exists() and (copy / RECORD_FOLDER / entry["file"]).exists():
-            notes.append(f"only in the copy: {entry['file']}")
     return problems, notes
+
+
+def past_retention(entry, as_of, keep_days):
+    """Whether a record may be gone. Without a retention period, none may."""
+    return keep_days is not None and (as_of - entry["when"]).days >= keep_days
 
 
 def _equal_start(one, two):
@@ -137,7 +145,7 @@ def check(copy, roots, state=None, since=None, max_delay_hours=48.0, as_of=None,
     listed = {entry["file"] for entry in entries}
     for entry in entries:
         path = copy / RECORD_FOLDER / entry["file"]
-        if not path.is_file() and keep_days is not None and (as_of - entry["when"]).days >= keep_days:
+        if not path.is_file() and past_retention(entry, as_of, keep_days):
             notes.append(f"deleted after the retention period: {entry['file']}")
         elif not path.is_file():
             problems.append(f"MISSING IN THE COPY: {entry['file']}")
@@ -160,7 +168,7 @@ def check(copy, roots, state=None, since=None, max_delay_hours=48.0, as_of=None,
         problems.append(f"OLD COPY: the newest record is from {entries[-1]['when']:%Y-%m-%d %H:%M} UTC. Newer ones were never copied, or "
                         "somebody removed them. If you downloaded it earlier, name that day with --as-of")
     if state:
-        found, more = compare(copy, chain, entries, state, limit, as_of)
+        found, more = compare(chain, entries, state, limit, as_of, keep_days)
         problems, notes = problems + found, notes + more
     lines = [f"{len(entries)} records from {entries[0]['file'][:10]} to {entries[-1]['file'][:10]}, "
              f"{in_time} with an outside timestamp within {max_delay_hours:g} hours", *notes, *problems]
@@ -191,7 +199,7 @@ def main(argv=None):
     parser.add_argument("--since", type=day, help="first day that needs a timestamp in time (YYYY-MM-DD)")
     parser.add_argument("--max-delay-hours", type=float, default=48.0, help="longest time between a record and its timestamp")
     parser.add_argument("--as-of", type=end_of_day, help="day of the download (YYYY-MM-DD, UTC), if it wasn't today")
-    parser.add_argument("--keep-days", type=int, help="retention period: an older record may be missing in the copy, a newer one may not")
+    parser.add_argument("--keep-days", type=int, help="retention period: an older record may be missing, a newer one may not")
     args = parser.parse_args(argv)
     if args.keep_days is not None and args.keep_days < 1:
         parser.error("--keep-days must be at least 1")

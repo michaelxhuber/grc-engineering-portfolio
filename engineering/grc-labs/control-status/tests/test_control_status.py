@@ -45,7 +45,7 @@ class OverviewTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()) as out:
             path = Path(folder) / "export-checks.json"
             path.write_text(json.dumps(self.exports, indent=2) + "\n", encoding="utf-8")
-            tool.main(["--register", str(REGISTER), "--exports", str(path), "--tests", str(LOG), "--as-of", "2026-12-01", "--invented-register"])
+            tool.main(["--register", str(REGISTER), "--exports", str(path), "--tests", str(LOG), "--as-of", "2026-12-01"])
         self.assertEqual((LAB / "reports/example.md").read_text(encoding="utf-8"), out.getvalue())
 
     def test_every_control_has_one_row(self) -> None:
@@ -71,10 +71,66 @@ class OverviewTests(unittest.TestCase):
         self.assertIn("no result of the server check", self.why("A.8.17", "register"))
         for when, old in (("2026-11-30T00:00:00Z", False), ("2026-11-29T23:59:00Z", True)):
             self.register["collected_at"] = when
+            for row in self.register["controls"]:
+                row["evidence_time"] = when
             self.assertEqual(old, "is old" in self.why("A.8.16", "register"), when)
-        for when, old in (("2026-11-24", False), ("2026-11-23", True)):
-            self.exports["as_of"] = when
+        for when, old in (("2026-11-24", False), ("2026-11-23", True)):  # a new report on old lists is old
+            self.exports["lists"][-1]["exported_on"] = when
             self.assertEqual(old, "is old" in self.why("A.6.5", "exports"), when)
+
+    def test_a_report_needs_the_day_of_every_list(self) -> None:
+        good = self.exports["lists"]
+        for lists in (None, {}, [], [None], good + ["x"], [{**good[0], "exported_on": None}], [{**good[0], "exported_on": "2026-12-02"}], [{**good[0], "exported_on": "soon"}]):
+            with self.subTest(lists=str(lists)[:60]), self.assertRaisesRegex(tool.CannotUse, "needs its lists"):
+                self.exports["lists"] = lists
+                self.view("exports")
+        # Nothing was read when every rule ended with an error.
+        errors = [{**row, "status": "error", "findings": [], "accepted": [], "error": "x"} for row in self.exports["results"]]
+        self.exports.update(lists=[], results=errors)
+        self.assertEqual(93, len(self.view("exports")))
+        for junk in (None, 5, [], {}):
+            self.exports["results"] = [junk]
+            with self.assertRaises(tool.CannotUse):
+                self.view("exports")
+
+    def test_a_report_with_a_changed_rule_is_never_better(self) -> None:
+        results = self.exports["results"]
+        failed = next(row for row in results if row["status"] == "fail")
+        passed = {**failed, "findings": [], "status": "pass"}
+        for label, rows in {"twice": [*results, passed], "two rules": [{**failed, "evidence_ids": ["A.6.5.leaver-accounts", "A.8.11.masked-values"]}],
+                            "passed with findings": [{**failed, "status": "pass"}], "error with findings": [{**failed, "status": "error"}],
+                            "accepted with open ones": [{**failed, "status": "accepted"}]}.items():
+            with self.subTest(label), self.assertRaisesRegex(tool.CannotUse, "a rule twice|two rules|don't fit|unclear"):
+                self.exports["results"] = rows
+                self.view("exports")
+
+    def test_a_control_that_a_rule_leaves_out_is_named(self) -> None:
+        self.exports["results"] = copy.deepcopy(EXPORTS["results"])
+        row = next(row for row in self.exports["results"] if len(row["evidence_ids"]) > 1)
+        gone = row["evidence_ids"].pop()
+        control, rule = ".".join(gone.split(".")[:3]), ".".join(gone.split(".")[3:])
+        self.assertIn(f"leaves out this control for the rule {rule}", self.why(control, "exports"))
+
+    def test_the_four_numbers_add_up_to_all_controls(self) -> None:
+        self.log["not_applicable"] = [{"control": control, "reason": "No office", "approved_by": "CISO"} for control in ("A.6.5", "A.7.6")]
+        view = self.view("register", "exports", "log")
+        self.assertTrue(view["A.6.5"]["needs_attention"])  # its lists have findings, although it doesn't apply
+        table = tool.render(self.report).split("| What | Controls |")[1].split("\n\n")[0]
+        self.assertEqual(93, sum(int(line.split("|")[2]) for line in table.splitlines()[2:]))
+
+    def test_evidence_from_after_the_run_is_refused(self) -> None:
+        for when, fine in (("2026-12-01T03:50:00Z", True), ("2026-12-01T03:51:00Z", False), ("2030-01-01T00:00:00Z", False)):
+            self.row("A.8.17")["evidence_time"] = when
+            with self.subTest(when), contextlib.nullcontext() if fine else self.assertRaisesRegex(tool.CannotUse, "not later than the register"):
+                self.view("register")
+
+    def test_questions_of_the_manual_tests_are_on_the_page(self) -> None:
+        test = next(iter(self.log["tests"].values()))
+        for number, control in enumerate(("A.5.1", "A.5.2", "A.5.3")):
+            self.log["tests"][f"C{number}"] = {**test, "id": f"C{number}", "control": control, "evidence": ["same"]}
+        self.view("log")
+        self.assertIn("name the same evidence: C0, C1, C2", "\n".join(self.report["questions"]))
+        self.assertIn("## Worth a question", tool.render(self.report))
 
     def test_a_whole_source_that_is_missing_stands_at_every_control_it_checks(self) -> None:
         test = next(test for test in self.log["tests"].values() if test["control"] == "A.6.1")
@@ -194,9 +250,15 @@ class OverviewTests(unittest.TestCase):
         self.assertIn("| No own site |", tool.render(self.report))
 
     def test_invented_data_is_never_mixed_with_real_results(self) -> None:
-        for change in ({"exports": {**self.exports, "data": "real"}}, {"log": {**self.log, "data": "real"}}, {"invented_register": False}):
+        for change in ({"exports": {**self.exports, "data": "real"}}, {"log": {**self.log, "data": "real"}}, {"register": {**self.register, "data": "real"}, "invented_register": False}):
             with self.subTest(change=list(change)), self.assertRaisesRegex(tool.CannotUse, "can't be mixed"):
                 tool.evaluate(**{"register": self.register, "exports": self.exports, "log": self.log, "invented_register": True, **change}, as_of=AS_OF)
+
+    def test_a_register_must_say_what_it_is(self) -> None:
+        for change in ({}, {"data": None}, {"data": "example"}, {"data": ""}):
+            register = {key: value for key, value in self.register.items() if key != "data"} | change
+            with self.subTest(change), self.assertRaisesRegex(tool.CannotUse, "whether it is real or invented"):
+                tool.evaluate(register, None, None, AS_OF)
 
     def test_unclear_input_gives_no_overview(self) -> None:
         controls, results = self.register["controls"], self.exports["results"]
@@ -257,7 +319,7 @@ class OverviewTests(unittest.TestCase):
                 return tool.main([str(arg) for arg in args])
         self.assertEqual(1, run("--register", REGISTER, "--as-of", AS_OF, "--invented-register", "--tests", LOG, "--json"))
         self.assertEqual(2, run("--register", REGISTER, "--as-of", "today"))
-        self.assertEqual(2, run("--register", REGISTER, "--as-of", AS_OF, "--tests", LOG))
+        self.assertEqual(1, run("--register", REGISTER, "--as-of", AS_OF, "--tests", LOG))
         with tempfile.TemporaryDirectory() as folder:
             for content in ("", "null", "[]", "{", "{}"):
                 path = Path(folder) / "input.json"

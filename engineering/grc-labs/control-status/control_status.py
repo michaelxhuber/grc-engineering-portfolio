@@ -29,6 +29,7 @@ from tools.control_records import parse_timestamp, past_date, read_json, recorde
 
 RULES = ROOT / "engineering/grc-labs/export-checks/rules.json"
 EXPORT_MAX_DAYS = 7
+CLOCK_TOLERANCE = dt.timedelta(minutes=15)  # a run of the collector takes a few minutes
 SHOWN = 3  # findings of one rule before "and 4 more"
 # What to do first. The number sorts the page.
 NOW, SOON, LATER = 1, 2, 3
@@ -66,20 +67,24 @@ def live_controls() -> list[str]:
     return [control for control, checks in recorded_checks(ROOT).items() if any(check["data_source"] == "live" for check in checks)]
 
 
-def evidence_end(row: dict) -> dt.date:
+def evidence_end(row: dict, collected: dt.datetime) -> dt.date:
     """The last day on which the evidence of a passed check is recent enough. The collector decides how long that is."""
     try:
         hours = dt.timedelta(hours=row["freshness_window_hours"])
-        return (parse_timestamp(row["evidence_time"]) + hours).astimezone(dt.timezone.utc).date()
+        start = parse_timestamp(row["evidence_time"])
+        if start > collected + CLOCK_TOLERANCE:
+            raise ValueError("later than the register")
+        return (start + hours).astimezone(dt.timezone.utc).date()
     except (KeyError, TypeError, ValueError, OverflowError) as error:
-        raise CannotUse(f"the register needs evidence_time and freshness_window_hours for the passed check of {row['control']}") from error
+        raise CannotUse(f"the register needs evidence_time, not later than the register, and freshness_window_hours for the passed check of {row['control']}") from error
 
 
 def from_register(data: object, known: dict[str, dict], as_of: dt.date) -> dict[str, list[tuple[int, str]]]:
     """Failed, stale and missing results of the evidence collector."""
     rows = rows_of("the register", data, "controls", {"control": str, "status": str, "detail": str})
     try:
-        day = parse_timestamp(data["collected_at"]).astimezone(dt.timezone.utc).date()
+        collected = parse_timestamp(data["collected_at"])
+        day = collected.astimezone(dt.timezone.utc).date()
     except (KeyError, ValueError) as error:
         raise CannotUse("the register needs collected_at, a time with a time zone") from error
     if day > as_of:
@@ -93,7 +98,7 @@ def from_register(data: object, known: dict[str, dict], as_of: dt.date) -> dict[
             found[control] = [(NOW, f"the server check of {day} failed: {row['detail']}")]
         elif row["status"] == "stale":
             found[control] = [(SOON, f"the server check of {day} is stale: {row['detail']}")]
-        elif (end := evidence_end(row)) < as_of:
+        elif (end := evidence_end(row, collected)) < as_of:
             found[control] = [(SOON, f"the evidence of the server check of {day} counted only until {end}")]
         if (as_of - day).days > 1:
             found.setdefault(control, []).append((SOON, f"the result of the server check is old, from {day}"))
@@ -121,8 +126,12 @@ def from_exports(data: object, known: dict[str, dict], as_of: dt.date) -> tuple[
     day = past_date(data.get("as_of"), as_of)
     if day is None:
         raise CannotUse(f"the export report needs as_of, a day that isn't after {as_of}")
+    exported = [past_date(item.get("exported_on"), day) for item in data["lists"] if isinstance(item, dict)] if isinstance(data.get("lists"), list) else [None]
+    if None in exported or len(exported) != len(data["lists"]) or (not exported and {row["status"] for row in rows} != {"error"}):
+        raise CannotUse("the export report needs its lists, each with exported_on, a day that isn't after the report")
+    oldest = min(exported, default=day)
     found: dict[str, list[tuple[int, str]]] = {}
-    ran = set()
+    ran: dict[str, set[str]] = {}
     for row in rows:
         controls = [".".join(str(item).split(".")[:3]) for item in row["evidence_ids"]]
         if not controls or not set(controls) <= set(known) or row["status"] not in ("pass", "accepted", "fail", "error", "not tested"):
@@ -132,8 +141,13 @@ def from_exports(data: object, known: dict[str, dict], as_of: dt.date) -> tuple[
             raise CannotUse(f"the export report has unclear accepted findings in {row['title']!r}")
         if not all(past_date(item.get("until"), dt.date.max) for item in kept):
             raise CannotUse(f"the export report has an accepted finding without a valid end date in {row['title']!r}")
-        rule = ".".join(str(row["evidence_ids"][0]).split(".")[3:])
-        ran.add(rule)
+        named = {".".join(str(item).split(".")[3:]) for item in row["evidence_ids"]}
+        rule = min(named)
+        if len(named) != 1 or not rule or rule in ran:
+            raise CannotUse(f"the export report has a rule twice or an unclear one in {row['title']!r}")
+        ran[rule] = set(controls)
+        if (row["findings"] and row["status"] != "fail") or (kept and row["status"] not in ("accepted", "fail")):
+            raise CannotUse(f"the export report has findings that don't fit the status {row['status']!r} in {row['title']!r}")
         name = f'exported lists of {day}, {rule}, "{row["title"]}"'
         # The report can be some days old, so an exception that was valid then may have ended since.
         why = [(NOW, f"{name}: {item.get('id')} {item.get('reason')}, accepted only until {item['until']}")
@@ -146,14 +160,17 @@ def from_exports(data: object, known: dict[str, dict], as_of: dt.date) -> tuple[
             why.append((NOW, f"{name}: " + "; ".join(shown) + (f"; and {more} more" if more > 0 else "")))
         elif row["status"] in ("error", "not tested"):
             why.append((SOON, f"{name}: not tested" + (f", {row['error']}" if row.get("error") else "")))
-        if (as_of - day).days > EXPORT_MAX_DAYS:
-            why.append((SOON, f"{name}: the result is old"))
+        if (as_of - oldest).days > EXPORT_MAX_DAYS:  # the data is as old as its oldest list, not as the report
+            why.append((SOON, f"{name}: the result is old, with a list from {oldest}"))
         for control in dict.fromkeys(controls):
             found[control] = found.get(control, []) + why
     left_out = [rule for rule in export_rules() if rule not in ran]
     for rule in left_out:
         for control in export_rules()[rule]:
             found.setdefault(control, []).append((LATER, f"nobody ran the rule {rule} for exported lists"))
+    for rule, controls in export_rules().items():
+        for control in controls - ran.get(rule, controls):
+            found.setdefault(control, []).append((SOON, f"the export report leaves out this control for the rule {rule}"))
     return found, left_out
 
 
@@ -223,8 +240,9 @@ def evaluate(register: object, exports: object, log: dict | None, as_of: dt.date
     kinds = {}
     if register is not None:
         marked = isinstance(register, dict) and register.get("data") == "invented"
-        if isinstance(register, dict) and register.get("data", "real") not in ("real", "invented"):
-            raise CannotUse("the register must say whether its data is real or invented")
+        if isinstance(register, dict) and not invented_register and register.get("data") not in ("real", "invented"):
+            raise CannotUse('the register must say in "data" whether it is real or invented. Every newer version of the evidence collector does that. '
+                            "Use --invented-register for an older example")
         kinds["register"] = "invented" if invented_register or marked else "real"
     if exports is not None:
         source = exports.get("data") if isinstance(exports, dict) else None
@@ -247,12 +265,13 @@ def evaluate(register: object, exports: object, log: dict | None, as_of: dt.date
         parts.append(found)
     else:
         parts.append({control: [(LATER, NO_EXPORTS)] for controls in export_rules().values() for control in controls})
-    states, unknown, open_findings = {}, [], {}
+    states, unknown, open_findings, questions = {}, [], {}, []
     if log is not None:
         report = manual_tests.evaluate(log, known, as_of)
         states = {row["control"]: row for row in report["controls"]}
         found, unknown = from_tests(report, log["tests"])
         parts.append(found)
+        questions = manual_tests.questions(report)
         for row in report["findings"]:
             if row["state"] != "closed":
                 open_findings.setdefault(row["control"], []).append(finding_line(row))
@@ -275,7 +294,7 @@ def evaluate(register: object, exports: object, log: dict | None, as_of: dt.date
                      "why": [text for _, text in why], "passed": passed.get(control, []), "accepted": accepted.get(control, []),
                      "not_applicable": states[control]["reason"] if out else None})
     return {"as_of": str(as_of), "data": next(iter(kinds.values())), "sources": sorted(kinds), "rules_left_out": left_out, "files": [],
-            "entries_without_control": unknown, "controls": rows}
+            "entries_without_control": unknown, "questions": questions, "controls": rows}
 
 
 def render(report: dict) -> str:
@@ -303,8 +322,9 @@ def render(report: dict) -> str:
     clear = [row for row in rows if not row["needs_attention"] and not row["not_applicable"]]
     out = [row for row in rows if row["not_applicable"]]
     counts = [[label, sum(row["level"] == level and row not in waiting for row in open_rows)] for level, label in LABELS.items()]
+    quiet = [row for row in out if not row["needs_attention"]]  # the others are already counted above
     lines += manual_tests.table(["What", "Controls"], [*counts, ["Only the manual test is missing", len(waiting)],
-                                                       ["Nothing to do now", len(clear)], ["Don't apply", len(out)]])
+                                                       ["Nothing to do now", len(clear)], ["Don't apply", len(quiet)]])
     lines += ["The word \"stale\" means that the evidence of a check is older than its limit, so nobody knows the state of today.", ""]
     for level, label in LABELS.items():
         chosen = [row for row in open_rows if row["level"] == level and row not in waiting]
@@ -319,6 +339,8 @@ def render(report: dict) -> str:
         lines += ["## Accepted for now", "", *manual_tests.table(["Control", "Finding"], [
             [f"{row['control']} {row['title']}", row["accepted"]]
             for row in rows if row["accepted"]])]
+    if report["questions"]:
+        lines += ["## Worth a question", "", *(f"- {cell(item)}" for item in report["questions"]), ""]
     if out:
         lines += ["## Controls that don't apply", "", *manual_tests.table(["Control", "Reason"], [
             [f"{row['control']} {row['title']}", row["not_applicable"]] for row in out])]

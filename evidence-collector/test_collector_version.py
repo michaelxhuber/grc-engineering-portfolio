@@ -1,9 +1,13 @@
 """Which version wrote a register, and how many items each check looked at."""
+import ast
 import contextlib
 import io
 import json
+import os
+import py_compile
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -73,6 +77,35 @@ class VersionTests(unittest.TestCase):
                 self.assertEqual(self.changed(), [name])
                 self.assertNotEqual(collector_version.version(self.folder)["sha256"], before)
                 path.unlink()
+
+    def test_every_import_is_from_python_or_from_this_folder(self):
+        """A module from anywhere else would run without being a part of the version."""
+        known = {path.stem for path in collector_version.HERE.glob("*.py")} | set(sys.stdlib_module_names)
+        for name in collector_version.program_files(collector_version.HERE):
+            path = collector_version.HERE / name
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+                names = [alias.name for alias in node.names] if isinstance(node, ast.Import) else [node.module] if isinstance(node, ast.ImportFrom) and not node.level else []
+                self.assertLessEqual({name.split(".")[0] for name in names}, known, path.name)
+
+    def test_a_changed_compiled_copy_never_runs(self):
+        for path in collector_version.HERE.glob("*.py"):
+            shutil.copy(path, self.folder)
+        source = self.folder / "known_exploited.py"
+        good = source.read_bytes()
+        when = source.stat()
+        source.write_bytes(good + b"\nprint('CHANGED COPY')\n")
+        copy = self.folder / "__pycache__" / f"known_exploited.{sys.implementation.cache_tag}.pyc"
+        copy.parent.mkdir()
+        py_compile.compile(str(source), str(copy), invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)  # Python never compares it
+        source.write_bytes(good)
+        os.utime(source, ns=(when.st_atime_ns, when.st_mtime_ns))
+        for program in ("collect", "evidence_copy"):
+            with self.subTest(program):
+                done = subprocess.run([sys.executable, "-c", f"import runpy; runpy.run_path('{program}.py')"], cwd=self.folder, capture_output=True, text=True, timeout=60, check=True)  # noqa: S603 - runs only this repository's own code
+                self.assertNotIn("CHANGED COPY", done.stdout)
+        done = subprocess.run([sys.executable, "-B", "-c", "import known_exploited"], cwd=self.folder, capture_output=True, text=True, timeout=60, check=True)
+        self.assertIn("CHANGED COPY", done.stdout)  # without that setting, it would have run
+        self.assertEqual([copy.name], [path.name for path in (self.folder / "__pycache__").iterdir()])  # and writes none
 
     def test_a_committed_package_belongs_to_the_program(self):
         (self.folder / "parts").mkdir()

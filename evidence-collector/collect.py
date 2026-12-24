@@ -30,12 +30,16 @@ import sys
 import tempfile
 from pathlib import Path
 
-import collector_version
-import evidence_records
-import known_exploited
-import old_tls
-from check_scope import SCOPE
-from evidence_records import write_whole
+# Python would run a compiled copy from __pycache__ without comparing its content with the source, and the version of
+# the collector names only the source. So neither read nor write such copies of the modules here.
+sys.pycache_prefix, sys.dont_write_bytecode = os.devnull, True
+
+import collector_version  # noqa: E402
+import evidence_records  # noqa: E402
+import known_exploited  # noqa: E402
+import old_tls  # noqa: E402
+from check_scope import SCOPE  # noqa: E402
+from evidence_records import write_whole  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 LIMITS = {}  # each number and switch in use, for the register. Settings with text can name paths or hosts, so they stay out

@@ -328,6 +328,9 @@ class ExportChecksTests(unittest.TestCase):
                 path.write_bytes(content.encode())
                 self.assertEqual(expected, self.found("A.6.5.leaver-accounts"))
         self.assertIn("acc-03-old", expected)
+        header, *rows = text.splitlines()  # a semicolon in a header with commas separates nothing
+        path.write_text("\n".join([f"{header},note;more", *(f"{row}," for row in rows)]) + "\n", encoding="utf-8")
+        self.assertEqual(expected, self.found("A.6.5.leaver-accounts"))
 
     def test_an_empty_row_never_hides_a_missing_one(self) -> None:
         path = self.folder / "accounts.csv"
@@ -483,6 +486,7 @@ class ExportChecksTests(unittest.TestCase):
     def test_record_older_than_its_store_allows_is_found(self) -> None:
         self.assertEqual({}, self.found("A.8.10.retention"))
         self.change("stored_records", "REC-3", created_on="2026-06-03")
+        self.change("stored_records", "REC-1", created_on="2026-12-01")  # the day of the export
         self.assertEqual({"REC-3": "is 181 days old, and applications keeps records for 180 days"}, self.found("A.8.10.retention"))
         self.change("stored_records", "REC-3", legal_hold="yes")
         self.assertEqual({}, self.found("A.8.10.retention"))
@@ -586,6 +590,27 @@ class ExportChecksTests(unittest.TestCase):
                 self.change(name, entry, **{column: wrong})
                 self.refused(evidence_id, reason)
                 self.write(name, *before)
+
+    def test_comparison_without_values_or_with_older_real_data_is_refused(self) -> None:
+        for evidence_id, name, other in (("A.8.11.masked-values", "masked_customers", None), ("A.8.33.test-data", "test_customers", "production_customers")):
+            rule = next(rule for rule in RULES["rules"] if rule["id"] == evidence_id.split(".", 3)[3])
+            self.assertIn(other, (None, rule["other"]))
+            columns, rows = before = self.table(name)
+            self.write(name, columns, [{**row, **dict.fromkeys(rule["columns"], " - ")} for row in rows])
+            self.refused(evidence_id, f"{name}: no values to compare")
+            self.write(name, *before)
+            self.manifest(**{rule["other"]: {"exported_on": "2026-11-30"}})
+            self.refused(evidence_id, "older than the list")
+            self.manifest(**{name: {"exported_on": "2026-11-30"}})
+            self.assertEqual({}, self.found(evidence_id))
+            self.manifest(**{rule["other"]: {"exported_on": "2026-12-01"}})
+
+    def test_unreadable_value_is_refused_in_a_row_that_does_not_count(self) -> None:
+        self.assertEqual({}, self.found("A.6.3.training"))
+        self.add("training", "P-99", "soon")
+        self.refused("A.6.3.training", "must be a date")
+        self.change("training", "P-99", completed_on="2020-01-01")  # old training of somebody who left
+        self.assertEqual({}, self.found("A.6.3.training"))
 
     def test_entry_that_exists_twice_is_refused_in_row_rules(self) -> None:
         for evidence_id, name, column in (("A.8.1.managed-devices", "managed_devices", "device_id"),
@@ -746,6 +771,11 @@ class ExportChecksTests(unittest.TestCase):
         self.assertEqual(60, len(report["results"][0]["findings"]))
         self.assertIn("- and 10 more of 60. The JSON report", tool.render(report))
         self.assertNotIn("acc-055x", tool.render(report))
+        columns, rows = self.table("accounts")
+        self.write("accounts", columns, rows[:-60 + tool.SHOWN_ON_PAGE])
+        report = tool.evaluate(self.folder, RULES, AS_OF, ["leaver-accounts"])
+        self.assertEqual(tool.SHOWN_ON_PAGE, len(report["results"][0]["findings"]))
+        self.assertNotIn(" more of ", tool.render(report))
 
     def test_report_that_does_not_arrive_is_an_error(self) -> None:
         with open("/dev/full", "w", encoding="ascii") as full:
@@ -771,6 +801,9 @@ class ExportChecksTests(unittest.TestCase):
                 self.accept({"problem": problem})
                 self.assertEqual({"LT-103"}, set(self.found("A.7.9.portable-devices")))
                 self.assertIn("whole words", tool.evaluate(self.folder, RULES, AS_OF)["exceptions_without_effect"][0]["why"])
+        self.assertEqual(5, tool.PROBLEM_MIN_LETTERS)
+        self.assertTrue(tool.names_problem("since", "hasn't reported since May"))  # exactly as long as needed
+        self.assertFalse(tool.names_problem("last", "hasn't reported in the last days"))
         self.accept({"problem": finding})
         self.assertEqual("accepted", self.result("A.7.9.portable-devices")["status"])
 
@@ -782,8 +815,18 @@ class ExportChecksTests(unittest.TestCase):
         self.change("managed_devices", "LT-103", last_check_in="2026-11-01", encrypted="no")
         row = self.result("A.7.9.portable-devices")
         self.assertEqual((["isn't encrypted"], 1), ([item["reason"] for item in row["findings"]], len(row["accepted"])))
-        self.accept({"problem": "n"})
-        self.assertEqual(2, len(self.result("A.7.9.portable-devices")["findings"]))
+        self.change("remote_access", "acc-01", mfa="no", managed_device_only="no")
+        self.accept({"evidence_id": "A.6.7.remote-access", "entry": "acc-01", "problem": "can connect"})
+        self.assertEqual(2, len(self.result("A.6.7.remote-access")["findings"]))
+        self.assertIn("more than one finding", tool.evaluate(self.folder, RULES, AS_OF, ["remote-access"])["exceptions_without_effect"][0]["why"])
+
+    def test_two_exceptions_for_one_finding_are_refused(self) -> None:
+        self.change("managed_devices", "LT-103", last_check_in="2026-11-01")
+        finding = self.result("A.7.9.portable-devices")["accepted"][0]["reason"]
+        self.accept({}, {"problem": finding, "until": "2027-01-31", "approved_by": "CEO"})
+        self.refused("A.7.9.portable-devices", "two exceptions accept the same finding of LT-103")
+        self.accept({"until": "2026-11-30"}, {"problem": finding})  # the old decision has ended
+        self.assertEqual("accepted", self.result("A.7.9.portable-devices")["status"])
 
     def test_exception_never_covers_a_problem_that_replaces_the_accepted_one(self) -> None:
         self.change("managed_devices", "LT-103", last_check_in="2026-12-01", encrypted="no")
