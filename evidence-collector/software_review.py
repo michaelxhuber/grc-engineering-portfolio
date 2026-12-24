@@ -130,7 +130,10 @@ def package_sources(owned):
     config = host.output("apt-config", "dump")
     # Pairs, not a mapping: a setting with several values has one line for each of them.
     settings = re.findall(r'^(\S+) "(.*)";$', config, flags=re.MULTILINE)
-    if any([value for name, value in settings if name == place] != [usual_value] for place, usual_value in APT_PLACES.items()):
+    places = {place: [value for name, value in settings if name == place] for place in APT_PLACES}
+    if not places["Dir::Etc::trusted"]:  # apt 3 has no such setting any more
+        del places["Dir::Etc::trusted"]
+    if any(values != [APT_PLACES[place]] for place, values in places.items()):
         raise ValueError("apt reads its sources from an unusual place")
     found = {f"{name} = {value}": "apt setting" if REPLACED.fullmatch(name) else "unsafe apt setting" for name, value in settings
              if (SWITCHED_ON.fullmatch(name) and value.lower() not in OFF)

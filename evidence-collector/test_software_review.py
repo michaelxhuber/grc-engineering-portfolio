@@ -199,6 +199,18 @@ class ReviewTests(unittest.TestCase):
         self.host.answers["apt-config"] = 'Dir::Etc "/other";\n' + CONFIG + SAFE + last
         self.assert_no_review("unusual place")
 
+    def test_apt_3_has_no_setting_for_the_old_key_file(self):
+        self.host.answers["apt-config"] = (CONFIG + SAFE).replace('Dir::Etc::trusted "trusted.gpg";\n', "")
+        self.approve()
+        self.assertEqual(0, self.review()[0])
+        for name in review.APT_PLACES:
+            if name != "Dir::Etc::trusted":
+                with self.subTest(missing=name):
+                    self.host.answers["apt-config"] = CONFIG.replace(f'{name} "{review.APT_PLACES[name]}";\n', "") + SAFE
+                    self.assert_no_review("unusual place")
+        self.host.answers["apt-config"] = CONFIG.replace('"trusted.gpg"', '"other.gpg"') + SAFE
+        self.assert_no_review("unusual place")
+
     def test_a_missing_or_empty_key_is_no_review(self):
         self.approve()
         for name in ("usr/share/keyrings/editor.gpg", "etc/apt/keyrings/vendor.asc"):
