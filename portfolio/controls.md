@@ -25,8 +25,8 @@ Each of the 93 controls in ISO/IEC 27001:2022 Annex A has one record. It says wh
 
 | Script | Controls |
 |---|---|
-| A check exists for a part of the control | 29 |
-| A check is planned | 10 |
+| A check exists for a part of the control | 30 |
+| A check is planned | 9 |
 | A check is possible, but it needs a real system that this repository doesn't include | 26 |
 | No useful script, manual test only | 28 |
 
@@ -34,7 +34,7 @@ The existing checks use different data. One control can have checks of more than
 
 | Data | Meaning | Controls |
 |---|---|---|
-| Live | The check reads a real system when you run it | 17 |
+| Live | The check reads a real system when you run it | 18 |
 | Repository | The check reads the files of this repository. CI runs it for every change | 2 |
 | Synthetic | The check uses invented data and shows only that the check works | 10 |
 | Historical | The evidence comes from a real environment that no longer exists | 3 |
@@ -129,7 +129,7 @@ The existing checks use different data. One control can have checks of more than
 | **A.8.3** [Information access restriction](../isms-templates/sensitive-information-access-management.md)<br>Applies because: Risk [EX-02](risk-register.md#ex-02-a-current-or-former-employee-takes-customer-data) | **Now (synthetic):** Whether a planned IAM policy lets the report role read only one approved S3 object | Bucket policies, existing trust policies, access inside applications and databases, or live permissions | [Test](../isms-templates/sensitive-information-access-management.md#test-procedure) | Not concluded |
 | **A.8.4** [Access to source code](../isms-templates/source-code-access-management.md)<br>Applies because: Risk [EX-07](risk-register.md#ex-07-a-faulty-or-insecure-change-reaches-the-live-product) | **Now (live):** Whether active rules protect main, and whether the owner's last access review found only approved collaborators, invitations, deploy keys and bypass rights | Changes to access between two reviews, local clones, stolen sessions, access tokens, installed apps, or whether each person still needs access | [Test](../isms-templates/source-code-access-management.md#test-procedure) | Not concluded |
 | **A.8.5** [Secure authentication](../isms-templates/secure-authentication-control.md)<br>Applies because: Risk [EX-01](risk-register.md#ex-01-an-attacker-takes-over-an-administrator-account), [EX-03](risk-register.md#ex-03-a-forged-request-diverts-a-payment) | **Now (live):** Effective SSH configuration: password and keyboard-interactive login off, public key login on | Root login (reported, not judged), MFA, key protection, or logins to other services | [Test](../isms-templates/secure-authentication-control.md#test-procedure) | Not concluded |
-| **A.8.6** [Capacity management](../isms-templates/capacity-management-oversight.md)<br>Applies because: Risk [EX-14](risk-register.md#ex-14-the-customer-platform-is-overloaded-or-fails-at-peak-times) | **Planned:** Disk, inode and memory use against a threshold, and days until full | Whether the forecast fits business plans; other bottlenecks | [Test](../isms-templates/capacity-management-oversight.md#test-procedure) | Not concluded |
+| **A.8.6** [Capacity management](../isms-templates/capacity-management-oversight.md)<br>Applies because: Risk [EX-14](risk-register.md#ex-14-the-customer-platform-is-overloaded-or-fails-at-peak-times) | **Now (live):** Whether space and inodes of each disk file system and the memory of the host stay within their limits, and whether a disk would be full within 30 days at its average growth | Processor, network and cloud limits, short peaks between two runs, network drives, whether anybody acts on a warning, or whether the forecast fits business plans | [Test](../isms-templates/capacity-management-oversight.md#test-procedure) | Not concluded |
 | **A.8.7** [Protection against malware](../isms-templates/malware-protection-control.md)<br>Applies because: Risk [EX-04](risk-register.md#ex-04-ransomware-encrypts-the-shared-files-and-systems) | **Now (live):** Package integrity and unknown set-ID files | Absence of malware; changed configuration files (reported, not judged); separate mounts, file capabilities and files outside packages | [Test](../isms-templates/malware-protection-control.md#test-procedure) | Not concluded |
 | **A.8.8** [Management of technical vulnerabilities](../isms-templates/vulnerability-management-control.md)<br>Applies because: Risk [EX-05](risk-register.md#ex-05-an-attacker-uses-a-known-vulnerability-before-it-is-fixed) | **Now (live):** Ubuntu or Debian security updates that an automatic run left pending, and known vulnerabilities in global npm packages | Flaws without a published fix, other package types and containers, or whether an accepted risk is still justified | [Test](../isms-templates/vulnerability-management-control.md#test-procedure) | Not concluded |
 | **A.8.9** [Configuration management](../isms-templates/configuration-management-control.md)<br>Applies because: Risk [EX-05](risk-register.md#ex-05-an-attacker-uses-a-known-vulnerability-before-it-is-fixed), [EX-06](risk-register.md#ex-06-cloud-storage-with-customer-files-is-open-to-the-public) | **Now (live, historical):** CI results and names of local systemd units against the repository, and required tags in a Terraform plan | File contents, drop-in overrides, linked units, other configuration, or that the repository version is deployed | [Test](../isms-templates/configuration-management-control.md#test-procedure) | Not concluded |

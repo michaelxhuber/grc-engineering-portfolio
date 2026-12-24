@@ -1,8 +1,8 @@
 # Evidence collector and NIST OSCAL 1.2.2 generator (case study)
 
-A standard-library Python collector that checks parts of 17 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
+A standard-library Python collector that checks parts of 18 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
 
-The 253 collector tests use fixtures. Running them requires no access to the systems being assessed.
+The 273 collector tests use fixtures. Running them requires no access to the systems being assessed.
 
 The collector needs Linux and the Python version named in the [configuration guide](CONFIGURATION.md), which lists every setting and what each check needs. The [sample](sample/) shows its output for an invented host.
 
@@ -35,6 +35,7 @@ A check tests one part of a control. A pass doesn't show that the whole control 
 | `A.8.15` Logging | Are operational logs and journald heartbeats actively written? |
 | `A.8.5` Secure authentication | Does effective `sshd` configuration prohibit password login? |
 | `A.8.8` Technical vulnerabilities | Are unattended security updates current, and are global tooling packages checked against OSV? |
+| `A.8.6` Capacity management | Do disk space, inodes and memory stay within their limits, and will no disk be full within 30 days? |
 | `A.8.17` Clock synchronisation | Is NTP enabled and synchronized? |
 | `A.8.7` Protection against malware | Do the files that the collector may read match their packages, and does a package own each set-ID file it can find? |
 
@@ -125,6 +126,10 @@ The review doesn't see everything:
 
 **Host checks.** A.8.20 reads UFW configuration files and inspects listening sockets. Live firewall rules remain outside this check. For A.8.2, the collector judges its own process. It needs `NoNewPrivileges=yes` in the systemd unit, or `setpriv --no-new-privs python3 collect.py` in a shell. The collector does not probe `sudo`: with that flag set, `sudo` refuses even a user who may run everything. A.8.9 compares unit names. It does not compare file contents and does not see drop-in overrides. A.8.7 compares installed files with their packages and searches the root filesystem for set-ID files that no package owns. An unprivileged user cannot open every file and folder, so the detail line counts what was not checked because permission was denied. A pass says nothing about those files and folders. Missing files, files that are unreadable for another reason, other search errors and an empty search result fail the check. Changes to package configuration files are reported separately.
 
+**Capacity (A.8.6).** The check reads the use of space and inodes for the root file system and for every mounted device or ZFS file system. It also reads the memory that programs can still get. It fails above 85% use or below 10% available memory. A disk that the collector can't reach is an error.
+
+Each run stores the used bytes of the day. From at least 7 values over 14 days, the check calculates the average growth of up to 30 days and fails if a disk would be full in less than 30 days. Before that, the detail line says that there is no forecast yet, and only the limits count. A large one-time copy can cause a warning, and growth that started yesterday hardly shows. The check doesn't see network drives, processor load or short peaks between two runs.
+
 **Backups (A.8.13).** The check reads one of three sources: a status file that the backup job writes (`ISMS_BACKUP_STAMP`), the result of its systemd unit (`ISMS_BACKUP_UNIT`) or a folder of archives (`ISMS_BACKUP_DIR`). A configured unit must be loaded and a configured timer must be active. A service exit cannot renew an expired status file. The first two sources rely on what the job reports about itself. For a folder, the check reads the header of a `.age` file and states when it did not check the encryption of another format. The collector itself never decrypts, restores or looks for the off-site copy.
 
 **Restore drill (A.8.13).** A backup job can report success for months while nobody could restore the data. [`restore_drill.py`](restore_drill.py) restores the newest [restic](https://restic.net) snapshot and checks that the data can be used. Run it about every three months on another machine, because the original one may be the thing you lose. It needs credentials that can only read the repository, and the repository password.
@@ -164,7 +169,7 @@ The measured time covers only the restore of the data. It doesn't prove a recove
 
 ## Design choices
 
-- **Fail closed.** Collection errors and missing evidence return `fail`. A successful check with expired evidence returns `stale`, and so do A.8.4, A.8.2, A.8.18 and A.8.19 when only their review is too old, A.8.13 when only its restore drill is too old, and A.8.32 and A.8.29 when nothing happened in their period. [One test](test_fail_closed.py) starts from a synthetic host on which all 17 checks pass, then breaks each command and removes each evidence file in turn. A host without `npm` may pass A.8.8, because it has no global npm packages to check.
+- **Fail closed.** Collection errors and missing evidence return `fail`. A successful check with expired evidence returns `stale`, and so do A.8.4, A.8.2, A.8.18 and A.8.19 when only their review is too old, A.8.13 when only its restore drill is too old, and A.8.32 and A.8.29 when nothing happened in their period. [One test](test_fail_closed.py) starts from a synthetic host on which all 18 checks pass, then breaks each command and removes each evidence file in turn. A host without `npm` may pass A.8.8, because it has no global npm packages to check.
 - **Freshness over presence.** A pass expires automatically when its evidence ages past its freshness window.
 - **Least privilege.** Runs as an unprivileged user reading explicit stamps and metrics, noting visibility limits in the detail line.
 - **Configuration by environment.** Every path, repository, unit, and threshold uses an `ISMS_*` environment variable with generic defaults.
