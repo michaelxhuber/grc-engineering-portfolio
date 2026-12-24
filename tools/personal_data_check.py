@@ -11,7 +11,6 @@ A pass doesn't prove that there is no personal data: names, addresses, pictures 
 """
 from __future__ import annotations
 
-import gzip
 import io
 import json
 import os
@@ -146,6 +145,36 @@ def read(path: Path) -> bytes:
     return data
 
 
+def unpack(data: bytes, bits: int, budget: list[int]) -> bytes:
+    """Unpack one stream. Data after its end would stay unread, so it is an error."""
+    stream = zlib.decompressobj(bits)
+    content = stream.decompress(data, budget[0] + 1)
+    spend(budget, len(content))
+    if not stream.eof or stream.unused_data:
+        raise ValueError("cut off, or data after the end")
+    return content
+
+
+def zip_texts(data: bytes, budget: list[int]) -> list[str]:
+    """Read every member, and as plain text every byte that belongs to no member: names, comments, other notes and gaps."""
+    result, end = [], 0
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        for member in sorted(archive.infolist(), key=lambda item: item.header_offset):
+            header = data[member.header_offset:member.header_offset + 30]
+            start = member.header_offset + 30 + sum(int.from_bytes(header[at:at + 2], "little") for at in (26, 28))
+            packed = data[start:start + member.compress_size]
+            if member.compress_type == zipfile.ZIP_DEFLATED:
+                content = unpack(packed, -15, budget)
+            else:
+                spend(budget, len(packed))
+                content = packed
+            if zlib.crc32(content) != member.CRC:
+                raise ValueError("damaged, encrypted or in an unknown format")
+            result += [data[end:start].decode("latin-1"), member.filename, *texts(content, budget)]
+            end = start + member.compress_size
+    return [*result, data[end:].decode("latin-1")]
+
+
 def texts(data: bytes, budget: list[int] | None = None) -> list[str]:
     """Return the readable text of a file. Raises ValueError for a format that the check can't read.
 
@@ -153,18 +182,10 @@ def texts(data: bytes, budget: list[int] | None = None) -> list[str]:
     """
     budget = [MAX_BYTES] if budget is None else budget
     if data.startswith(b"\x1f\x8b"):
-        with gzip.open(io.BytesIO(data)) as handle:
-            content = handle.read(budget[0] + 1)
-        spend(budget, len(content))
+        content = unpack(data, 31, budget)
         return [*gzip_notes(data), *texts(content, budget)]
     if data.startswith(b"PK\x03\x04"):  # also Word, Excel and PowerPoint files
-        with zipfile.ZipFile(io.BytesIO(data)) as archive:
-            spend(budget, sum(member.file_size for member in archive.infolist()))
-            result = [archive.comment.decode("latin-1")]
-            for member in archive.infolist():
-                result += [member.filename, member.comment.decode("latin-1"), member.extra.decode("latin-1")]
-                result += [] if member.is_dir() else texts(archive.read(member), budget)
-            return result
+        return zip_texts(data, budget)
     if b"\0" in data:
         raise ValueError("not text")
     return [data.decode("utf-8")]
