@@ -197,7 +197,7 @@ jobs:
           persist-credentials: false
 
       - name: Run both reviews, change the runner and expect them to name each change
-        run: sudo python3 -B tools/try_reviews.py --throwaway-machine
+        run: sudo env RUNNER_ENVIRONMENT="$RUNNER_ENVIRONMENT" python3 -B tools/try_reviews.py
 
   policy-as-code:
     name: OPA / Rego and Conftest fail-closed checks

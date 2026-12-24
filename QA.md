@@ -69,7 +69,7 @@ tools/.venv/bin/pip-audit --strict -r tools/requirements-audit.txt -r tools/requ
 (cd engineering/grc-labs/grc-policy-as-code && npm audit --ignore-scripts --audit-level=low)
 ```
 
-[`try_reviews.py`](tools/try_reviews.py) adds a root account and other risky changes, and it never undoes them. Run it only on a machine that you delete afterwards.
+[`try_reviews.py`](tools/try_reviews.py) adds a root account and other risky changes. It runs only on a runner that GitHub hosts and deletes after the job.
 
 If an audit fails, check the advisory and its dependency chain. Upgrade or remove the affected dependency, then run that audit again. A failed download leaves the result unknown and blocks the gate.
 

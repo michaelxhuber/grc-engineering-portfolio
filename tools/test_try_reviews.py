@@ -1,7 +1,12 @@
 """The run on a real system covers every root review, and can fail."""
+import contextlib
+import io
+import os
 import re
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import try_reviews
 
@@ -24,7 +29,7 @@ class TryReviewsTests(unittest.TestCase):
     def test_ci_runs_it(self):
         workflow = (ROOT / ".github/workflows/checks.yml").read_text(encoding="utf-8")
         job = re.search(r"^  real-tools:\n(.*?)(?=^  \S)", workflow, flags=re.M | re.S)[1]
-        self.assertIn("\n        run: sudo python3 -B tools/try_reviews.py --throwaway-machine\n", job)
+        self.assertIn("\n        run: sudo env RUNNER_ENVIRONMENT=\"$RUNNER_ENVIRONMENT\" python3 -B tools/try_reviews.py\n", job)
         self.assertNotRegex(job, r"(?m)^\s*(?:- )?if:")
 
     def test_only_the_exact_changes_are_accepted(self):
@@ -43,9 +48,21 @@ class TryReviewsTests(unittest.TestCase):
             with self.subTest(case=label):
                 self.assertTrue(try_reviews.problems_in(*case))
 
-    def test_it_needs_the_confirmation(self):
-        with self.assertRaises(SystemExit):
-            try_reviews.main([])
+    def test_it_changes_only_a_machine_that_github_deletes(self):
+        for value, tried in (("github-hosted", True), ("self-hosted", False), ("", False), (None, False)):
+            with self.subTest(runner=value), \
+                    mock.patch.dict(os.environ, {} if value is None else {"RUNNER_ENVIRONMENT": value}, clear=True), \
+                    mock.patch.object(os, "geteuid", return_value=0), \
+                    mock.patch.object(os, "umask"), \
+                    mock.patch.object(tempfile, "mkdtemp", return_value="unused"), \
+                    mock.patch.object(try_reviews, "try_review", return_value=[]) as review, \
+                    contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                if tried:
+                    self.assertEqual(0, try_reviews.main([]))
+                else:
+                    with self.assertRaises(SystemExit):
+                        try_reviews.main([])
+                self.assertEqual(tried, review.called)
 
 
 if __name__ == "__main__":

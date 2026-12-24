@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run the reviews that need root against the real tools of a machine, instead of prepared examples.
 
-  sudo python3 tools/try_reviews.py --throwaway-machine
+  sudo env RUNNER_ENVIRONMENT="$RUNNER_ENVIRONMENT" python3 tools/try_reviews.py
 
 The unit tests use prepared answers of apt, sudo, sshd and systemctl. A new version of such a tool can answer
 differently, and only a run on a real system shows that. For each review this script
@@ -10,8 +10,9 @@ differently, and only a run on a real system shows that. For each review this sc
 2. makes at least one change in every part, such as a new root account or an unsigned package source,
 3. expects the review to fail and to name exactly these changes.
 
-It never undoes the changes, and they open the machine to others. Use a machine that you delete afterwards, such as
-a CI runner.
+The changes open the machine to others, and the script doesn't undo them. It runs only on a runner that GitHub hosts:
+GitHub deletes that machine after the job, also when the script fails or is killed halfway. A self-hosted runner, a
+server or your own computer would stay open, so there the script stops before the first change.
 """
 import argparse
 import datetime as dt
@@ -143,9 +144,9 @@ def try_review(script, change, folder):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--throwaway-machine", action="store_true", required=True,
-                        help="confirm that this machine is deleted afterwards")
     parser.parse_args(argv)
+    if os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted":
+        parser.error("this opens the machine to others, so it runs only on a runner that GitHub hosts and deletes")
     if os.geteuid() != 0:
         parser.error("the reviews need root")
     os.umask(0o022)  # otherwise others could change the new files, which is one more difference
