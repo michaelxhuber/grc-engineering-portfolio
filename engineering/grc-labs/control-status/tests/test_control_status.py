@@ -128,6 +128,18 @@ class OverviewTests(unittest.TestCase):
         row.update(status="error", error="no list", findings=[])
         self.assertEqual([], self.view("exports", "log")["A.7.13"]["why"])
 
+    def test_an_open_finding_stays_when_its_control_does_not_apply(self) -> None:
+        for finding_id, control in [(row["id"], row["control"]) for row in tool.manual_tests.evaluate(self.log, tool.manual_tests.controls(), AS_OF)["findings"]
+                                    if row["state"] != "closed"]:
+            with self.subTest(finding_id):
+                self.log["not_applicable"] = [{"control": control, "reason": "No longer used", "approved_by": "CISO", "since": str(AS_OF)}]
+                self.assertIn(finding_id, " ".join(self.view("log")[control]["why"]))
+
+    def test_register_with_an_unknown_kind_of_data_is_refused(self) -> None:
+        for kind in ("synthetic", "", None, []):
+            with self.subTest(kind), self.assertRaisesRegex(tool.CannotUse, "real or invented"):
+                tool.evaluate({**self.register, "data": kind}, None, None, AS_OF)
+
     def test_marked_example_register_counts_as_invented(self) -> None:
         self.register["data"] = "invented"
         with self.assertRaisesRegex(tool.CannotUse, "invented data"):

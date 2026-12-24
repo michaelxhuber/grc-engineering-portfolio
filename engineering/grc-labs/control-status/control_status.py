@@ -157,6 +157,10 @@ def from_exports(data: object, known: dict[str, dict], as_of: dt.date) -> tuple[
     return found, left_out
 
 
+def finding_line(row: dict) -> tuple[int, str]:
+    return SOON if row["state"] == "open" else NOW, f"finding {row['id']} is {row['state']}: {row['action']}"
+
+
 def from_tests(report: dict, tests: dict[str, dict]) -> tuple[dict[str, list[tuple[int, str]]], list[str]]:
     """Open findings, records with gaps and due tests of the manual routine, and entries without a known control."""
     found: dict[str, list[tuple[int, str]]] = {}
@@ -170,7 +174,7 @@ def from_tests(report: dict, tests: dict[str, dict]) -> tuple[dict[str, list[tup
 
     for row in report["findings"]:
         if row["state"] != "closed":
-            add(row["control"], SOON if row["state"] == "open" else NOW, f"finding {row['id']} is {row['state']}: {row['action']}")
+            add(row["control"], *finding_line(row))
     for row in report["records_that_do_not_count"]:
         add(row["control"], SOON, f"the test record {row['id']} doesn't count: {'; '.join(row['problems'])}")
     for key in report["failed_tests_without_finding"]:
@@ -219,6 +223,8 @@ def evaluate(register: object, exports: object, log: dict | None, as_of: dt.date
     kinds = {}
     if register is not None:
         marked = isinstance(register, dict) and register.get("data") == "invented"
+        if isinstance(register, dict) and register.get("data", "real") not in ("real", "invented"):
+            raise CannotUse("the register must say whether its data is real or invented")
         kinds["register"] = "invented" if invented_register or marked else "real"
     if exports is not None:
         source = exports.get("data") if isinstance(exports, dict) else None
@@ -241,12 +247,15 @@ def evaluate(register: object, exports: object, log: dict | None, as_of: dt.date
         parts.append(found)
     else:
         parts.append({control: [(LATER, NO_EXPORTS)] for controls in export_rules().values() for control in controls})
-    states, unknown = {}, []
+    states, unknown, open_findings = {}, [], {}
     if log is not None:
         report = manual_tests.evaluate(log, known, as_of)
         states = {row["control"]: row for row in report["controls"]}
         found, unknown = from_tests(report, log["tests"])
         parts.append(found)
+        for row in report["findings"]:
+            if row["state"] != "closed":
+                open_findings.setdefault(row["control"], []).append(finding_line(row))
     accepted: dict[str, list[str]] = {}
     for row in exports["results"] if exports is not None else []:
         for item in (item for item in row.get("accepted", []) if not ended(item, as_of)):
@@ -260,8 +269,8 @@ def evaluate(register: object, exports: object, log: dict | None, as_of: dt.date
         if log is None:
             why.append((LATER, "nobody can tell whether the manual test was done, because there is no test log"))
         out = states.get(control, {}).get("state") == "not applicable"
-        if out:  # a gap doesn't matter for this control, but a failure shows that it may apply after all
-            why = [item for item in why if item[0] == NOW]
+        if out:  # a gap doesn't matter for this control, but a failure or an open finding shows that it may apply after all
+            why = [item for item in why if item[0] == NOW or item in open_findings.get(control, [])]
         rows.append({"control": control, "title": info["title"], "needs_attention": bool(why), "level": why[0][0] if why else None,
                      "why": [text for _, text in why], "passed": passed.get(control, []), "accepted": accepted.get(control, []),
                      "not_applicable": states[control]["reason"] if out else None})

@@ -35,11 +35,11 @@ You get the [example page](reports/example.md). All data in it is invented. Add 
 | Plan | A manual test that is due within 30 days |
 | Only the manual test is missing | Nobody did a complete manual test yet, and nothing else is wrong |
 
-A passed server check counts until its evidence is too old for the evidence collector, which can be the same day. Every result of a server check is old after one day, and a result of exported lists after 7 days.
+The page is about a day, not a time. A passed server check therefore counts until the end of the day on which its evidence gets too old for the evidence collector. That can be the day of the check. Every result of a server check is old after one day, and a result of exported lists after 7 days.
 
 Next to each reason, the page shows what passed for the same control. A pass never removes a finding of another source. If a report on exported lists is missing, or a rule of [`rules.json`](../export-checks/rules.json) didn't run, its controls say so.
 
-A control that doesn't apply, with a reason in the log of the manual tests, has no gaps. A failed check still puts it on top, because it may apply after all.
+A control that doesn't apply, with a reason in the log of the manual tests, has no gaps. A failed check or a finding that isn't closed still shows it, because it may apply after all.
 
 The last table names the files behind the page with their date and SHA-256. Each reason names the source, the rule or record and the date.
 

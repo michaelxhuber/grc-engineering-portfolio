@@ -259,6 +259,23 @@ class PeriodTests(unittest.TestCase):
         self.assertIn("8 of 10 days have an unchanged record of real data", text)
         self.assertNotIn("A.8.24", text)
 
+    def test_a_limit_that_changed_just_before_the_period_is_named(self):
+        self.FIRST = dt.date(2026, 1, 7)
+        report = json.loads(self.run_main("--json")[1])
+        self.assertEqual(("2026-01-06", ["2026-01-07: LIMIT was 30 and is now 5"], {"LIMIT": 5}),
+                         (report["compared_with"], report["changes"], report["settings_at_the_end"]))
+        text = self.run_main()[1]
+        self.assertIn("Record before the period: 2026-01-06", text)
+        self.assertIn("Limits on the last day: LIMIT 5", text)
+        # A changed or invented record is no basis for the comparison.
+        self.rewrite(6, data="invented")
+        path = self.folder / "2026-01-03.json"
+        path.chmod(0o640)
+        path.write_text("{}", encoding="utf-8")
+        self.assertEqual("2026-01-02", json.loads(self.run_main("--json")[1])["compared_with"])
+        self.FIRST = dt.date(2026, 1, 1)
+        self.assertIn("Record before the period: none", self.run_main()[1])
+
     def test_a_changed_or_deleted_record_is_never_a_pass(self):
         (self.folder / "2026-01-08.json").unlink()
         path = self.folder / "2026-01-02.json"

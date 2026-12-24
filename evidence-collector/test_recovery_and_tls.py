@@ -79,6 +79,53 @@ class HostTests(unittest.TestCase):
             self.assert_result("A.8.21", "fail", "no TLS endpoint")
 
 
+class ServeTests(unittest.TestCase):
+    """Settings of Tailscale Serve, with the field names of its ServeConfig."""
+    WEB = {"service.example.org:443": {}}
+
+    def setUp(self):
+        self.host = SyntheticHost()
+        self.host.__enter__()
+        self.addCleanup(self.host.__exit__)
+
+    def served(self, settings):
+        real = self.host.answer
+        return patch.object(self.host, "answer", lambda cmd: settings if cmd[0] == "tailscale" else real(cmd))
+
+    def row(self, control, settings):
+        with self.served(settings), patch.object(collect, "CONTROLS", [c for c in collect.CONTROLS if c[0] == control]):
+            return collect.collect()["controls"][0]
+
+    def test_a_public_funnel_fails_wherever_it_stands(self):
+        funnel = {"Web": {"service.example.org:8443": {}}, "AllowFunnel": {"service.example.org:8443": True}}
+        self.assertEqual("pass", self.row("A.8.20", {"Web": self.WEB})["status"])
+        for settings in (funnel, {"Web": self.WEB, "Foreground": {"session": funnel}},
+                         {"Web": self.WEB, "Foreground": {"session": {"Services": {"svc:example": funnel}}}}):
+            with self.subTest(settings):
+                row = self.row("A.8.20", settings)
+                self.assertEqual("fail", row["status"])
+                self.assertIn("public Funnel entries: 1", row["detail"])
+
+    def test_every_kind_of_tls_endpoint_is_tested(self):
+        forwarded = {"TCP": {"5432": {"TCPForward": "127.0.0.1:5432", "TerminateTLS": "db.example.org"}, "22": {"TCPForward": "127.0.0.1:22"}}}
+        named = {"svc:example": {"TCP": {"443": {"HTTPS": True}}, "Web": {"named.example.org:443": {}}}}
+        settings = {"TCP": {"443": {"HTTPS": True}, **forwarded["TCP"]}, "Web": self.WEB, "Services": named,
+                    "Foreground": {"session": {"Web": {"short.example.org:8443": {}}}}}
+        self.assertEqual([("db.example.org", 5432), ("named.example.org", 443), ("service.example.org", 443), ("short.example.org", 8443)],
+                         collect.tls_endpoints(settings))
+        for control in ("A.8.21", "A.8.24"):
+            row = self.row(control, settings)
+            self.assertEqual(("pass", 4), (row["status"], row["looked_at"]["items"]), row["detail"])
+
+    def test_settings_that_nobody_can_read_completely_fail(self):
+        for settings in ({"Web": self.WEB, "NewField": {}}, {"Web": self.WEB, "Foreground": {"session": {"NewField": {}}}},
+                         {"Web": self.WEB, "Services": {"svc:example": []}}, {"Web": self.WEB, "Foreground": []},
+                         {"Web": self.WEB, "TCP": {"443": True}}, {"Web": self.WEB, "TCP": {"no port": {}}}, {"Web": {"no-port": {}}}, []):
+            for control in ("A.8.20", "A.8.21", "A.8.24"):
+                with self.subTest(settings=settings, control=control):
+                    self.assertEqual("fail", self.row(control, settings)["status"])
+
+
 class OldVersionTests(unittest.TestCase):
     """Real connections to a small local server. It uses ciphers without a certificate."""
 

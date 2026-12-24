@@ -57,6 +57,32 @@ class VersionTests(unittest.TestCase):
         self.assertEqual(self.changed(), ["oscal.py"])
         self.assertNotEqual(collector_version.version(self.folder)["sha256"], before)
 
+    def test_a_module_that_python_would_load_instead_is_named(self):
+        self.commit()
+        before = collector_version.version(self.folder)["sha256"]
+        (self.folder / "sample").mkdir()
+        (self.folder / "sample" / "notes.py").write_text("")  # no package, so Python takes the file of the same name
+        (self.folder / "__pycache__").mkdir()
+        (self.folder / "__pycache__" / "oscal.cpython-313.pyc").write_text("")
+        self.assertEqual(self.changed(), [])
+        for name in ("oscal/__init__.py", "json/__init__.pyc", "oscal.abi3.so", "oscal.cpython-313-x86_64-linux-gnu.so", "csv.pyc"):
+            with self.subTest(name):
+                path = self.folder / name
+                path.parent.mkdir(exist_ok=True)
+                path.write_text("")
+                self.assertEqual(self.changed(), [name])
+                self.assertNotEqual(collector_version.version(self.folder)["sha256"], before)
+                path.unlink()
+
+    def test_a_committed_package_belongs_to_the_program(self):
+        (self.folder / "parts").mkdir()
+        (self.folder / "parts" / "__init__.py").write_text("")
+        (self.folder / "parts" / "one.py").write_text("")
+        self.commit()
+        self.assertEqual(self.changed(), [])
+        (self.folder / "parts" / "one.py").write_text("# changed")
+        self.assertEqual(self.changed(), ["parts/one.py"])
+
     def test_a_change_that_git_was_told_to_ignore_is_named(self):
         self.commit()
         git(self.top, "update-index", "--assume-unchanged", "evidence-collector/collect.py")

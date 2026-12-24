@@ -56,7 +56,7 @@ These rules use six types. You can add your own rule in `rules.json` without a c
 | `same_entries` | Two lists must name the same entries. The rule reports what is only in one of them |
 | `done_in_time` | The time between two steps must stay within a limit, for example 4 hours for an event with high priority |
 | `within_retention` | No record may be older than the limit of its store. Records with a legal hold don't count |
-| `no_shared_values` | No value from the production data may appear in the list. The report names the record and the column, never the value |
+| `no_shared_values` | No value from the named columns of the production data may appear in any of these columns of the list. The report names the record and the column, never the value |
 | `one_group_only` | An account, network or credential may belong to one environment only |
 
 A rule names every value that a status can have. An unknown value is an error, so a misspelled status can't drop out unnoticed.
@@ -121,7 +121,7 @@ Not every finding needs a fix now. A laptop in repair can't report to the device
 
 - The report still shows the finding, with the reason, the approver and the end date.
 - After `until`, the finding is open again. The date can be at most 365 days away, so somebody has to decide again.
-- An exception covers one problem of one entry in one rule. `problem` is a part of the text of the finding. If the same laptop loses its encryption later, that is a new finding. Leave out numbers that change every day, such as the days since the last report.
+- An exception covers one problem of one entry in one rule. `problem` is a part of the text of the finding: whole words with at least 8 letters together, or the whole text. If the same laptop loses its encryption later, that is a new finding. Leave out numbers that change every day, such as the days since the last report.
 - The report names exceptions that have expired or that no finding matches any more.
 - An exception without a reason, approver or date stops the whole run.
 

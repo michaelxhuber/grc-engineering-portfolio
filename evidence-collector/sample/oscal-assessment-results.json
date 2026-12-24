@@ -1,6 +1,6 @@
 {
   "assessment-results": {
-    "uuid": "005ed1ff-2146-5168-86f5-485d7a4d7a69",
+    "uuid": "2c72663a-1073-5f28-afa2-67227279c72c",
     "metadata": {
       "title": "Synthetic example host Automated Assessment Results (ISO/IEC 27001:2022)",
       "published": "2026-01-15T12:00:00Z",
@@ -40,7 +40,7 @@
     },
     "results": [
       {
-        "uuid": "b865d0aa-55fa-5c2a-83e6-5e73375c2643",
+        "uuid": "a286320c-b316-52fc-895c-bf467d37edde",
         "title": "ISO/IEC 27001:2022 Annex A Automated Checks",
         "description": "Automated checks for parts of ISO/IEC 27001:2022 Annex A controls at 2026-01-15T12:00:00Z: 23 of 24 checks passed (1 fail, 0 stale). A passed check does not show that the whole control is effective.",
         "start": "2026-01-15T12:00:00Z",
@@ -391,9 +391,9 @@
             "expires": "2026-01-17T07:00:00Z"
           },
           {
-            "uuid": "d3051c2a-9348-5071-be74-1707bf6e4773",
+            "uuid": "deeab731-d7ff-5579-8655-5b6c2d9ae409",
             "title": "A.8.20 Networks security automated check",
-            "description": "host firewall on, default inbound DROP; TCP ports bound beyond the VPN: 22 (allowed: 22); 1 HTTPS services on the VPN only; public Funnel entries: 0",
+            "description": "host firewall on, default inbound DROP; TCP ports bound beyond the VPN: 22 (allowed: 22); 1 TLS services on the VPN only; public Funnel entries: 0",
             "props": [
               {
                 "name": "control-id",
@@ -1625,9 +1625,9 @@
             ]
           },
           {
-            "uuid": "6f8f9938-f89e-5026-8682-b4bc90f5dbc5",
+            "uuid": "3e58399a-0a95-519d-9b2d-34ceee7acb67",
             "title": "A.8.20 firewall configuration and public listeners: pass",
-            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.8.20 (Networks security): firewall configuration and public listeners. It does not show whether the whole control is effective. host firewall on, default inbound DROP; TCP ports bound beyond the VPN: 22 (allowed: 22); 1 HTTPS services on the VPN only; public Funnel entries: 0",
+            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.8.20 (Networks security): firewall configuration and public listeners. It does not show whether the whole control is effective. host firewall on, default inbound DROP; TCP ports bound beyond the VPN: 22 (allowed: 22); 1 TLS services on the VPN only; public Funnel entries: 0",
             "props": [
               {
                 "name": "control-id",
@@ -1667,7 +1667,7 @@
             },
             "related-observations": [
               {
-                "observation-uuid": "d3051c2a-9348-5071-be74-1707bf6e4773"
+                "observation-uuid": "deeab731-d7ff-5579-8655-5b6c2d9ae409"
               }
             ]
           },
@@ -2595,7 +2595,7 @@
               "hashes": [
                 {
                   "algorithm": "SHA-256",
-                  "value": "66678ea92d9f868445410347ca8b8b4b2c6d44e58b09083488c3cfcb200aaf7f"
+                  "value": "9cc90f9f676a11052fe1ac8fe488148d52bb0cb47b0a6246987ad6aef098aeac"
                 }
               ]
             }

@@ -512,6 +512,11 @@ class ExportChecksTests(unittest.TestCase):
                     self.assertEqual({entry: f"has a real value in {column}"}, self.found(evidence_id))
                     self.write(name, *before)
 
+    def test_real_value_in_another_column_is_found(self) -> None:
+        self.change("test_customers", "T-1", phone="ben@customer.example", email="555-0102")
+        self.assertEqual({"T-1"}, set(self.found("A.8.33.test-data")))
+        self.assertEqual(2, len(self.result("A.8.33.test-data")["findings"]))
+
     def test_real_data_without_values_is_refused(self) -> None:
         columns, rows = self.table("production_customers")
         self.write("production_customers", columns, [{**row, "phone": " - "} for row in rows])
@@ -757,6 +762,17 @@ class ExportChecksTests(unittest.TestCase):
         report = tool.evaluate(self.folder, RULES, AS_OF)
         self.assertEqual(["it expired on 2026-11-30"], [row["why"] for row in report["exceptions_without_effect"]])
         self.assertIn("it expired on 2026-11-30", tool.render(report))
+
+    def test_exception_must_name_the_problem(self) -> None:
+        self.change("managed_devices", "LT-103", last_check_in="2026-11-01")
+        finding = self.result("A.7.9.portable-devices")["accepted"][0]["reason"]
+        for problem in ("e", "hasn't", "asn't reported", "hasn't repor"):
+            with self.subTest(problem):
+                self.accept({"problem": problem})
+                self.assertEqual({"LT-103"}, set(self.found("A.7.9.portable-devices")))
+                self.assertIn("whole words", tool.evaluate(self.folder, RULES, AS_OF)["exceptions_without_effect"][0]["why"])
+        self.accept({"problem": finding})
+        self.assertEqual("accepted", self.result("A.7.9.portable-devices")["status"])
 
     def test_exception_without_a_finding_is_named(self) -> None:
         self.assertEqual(["LT-103"], [row["entry"] for row in tool.evaluate(self.folder, RULES, AS_OF)["exceptions_without_effect"]])

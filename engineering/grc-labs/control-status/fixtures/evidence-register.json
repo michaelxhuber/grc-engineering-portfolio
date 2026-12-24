@@ -41,7 +41,7 @@
       "control": "A.8.20",
       "name": "Networks security",
       "status": "pass",
-      "detail": "host firewall on, default inbound DROP; TCP ports bound beyond the VPN: 22 (allowed: 22); 1 HTTPS services on the VPN only; public Funnel entries: 0",
+      "detail": "host firewall on, default inbound DROP; TCP ports bound beyond the VPN: 22 (allowed: 22); 1 TLS services on the VPN only; public Funnel entries: 0",
       "evidence_time": "2026-12-01T03:30:00+00:00",
       "freshness_window_hours": 24,
       "template": "Network Security Control"

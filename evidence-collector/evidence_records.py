@@ -145,10 +145,28 @@ def conditions(register):
     return found | ({"computer": register["ran_on"]} if "ran_on" in register else {})
 
 
+def last_conditions(folder, entries, first):
+    """The day and the conditions of the newest unchanged record of real data before the period.
+
+    A limit that somebody loosened the day before would otherwise look as if it had always been so."""
+    for day in sorted((day for day in entries if day < first), reverse=True):
+        path = folder / f"{day}.json"
+        try:
+            data = b"" if path.is_symlink() else path.read_bytes()
+            register = json.loads(data) if sha256(data) == entries[day]["sha256"] else None
+        except (OSError, ValueError):
+            continue
+        if isinstance(register, dict) and register.get("data", "real") == "real":
+            return str(day), conditions(register)
+    return None, {}
+
+
 def period(folder, first, last):
     """Count the results of a period. A day without a record or with a changed one never counts, and an invented one never counts as real."""
     entries = {entry["when"].date(): entry for entry in read_index(folder)[0]}
-    missing, changed, invented, changes, before = [], [], [], [], {}
+    missing, changed, invented, changes = [], [], [], []
+    before_day, before = last_conditions(folder, entries, first)
+    settings = {}
     controls, stored = {}, []
     days = [first + dt.timedelta(days=number) for number in range((last - first).days + 1)]
     for day in days:
@@ -173,6 +191,7 @@ def period(folder, first, last):
             invented.append(str(day))
         stored.append((str(day), rows))
         now = conditions(register)
+        settings = register["settings"] if isinstance(register.get("settings"), dict) else {}
         changes += [f"{day}: {name} was {before[name]} and is now {now[name]}" for name in sorted(set(before) & set(now)) if before[name] != now[name]]
         before |= now
     # Invented and real results never go into one total. A folder of only invented records is an example, and the report says so.
@@ -187,7 +206,7 @@ def period(folder, first, last):
     for found in controls.values():
         found["missing"] = len(days) - found["pass"] - found["fail"] - found["stale"]
     return {"data": "invented" if example else "real", "from": str(first), "to": str(last), "days": len(days), "days_without_record": missing, "days_with_changed_record": changed,
-            "days_with_invented_data": invented, "changes": changes, "controls": dict(sorted(controls.items()))}
+            "days_with_invented_data": invented, "compared_with": before_day, "changes": changes, "settings_at_the_end": settings, "controls": dict(sorted(controls.items()))}
 
 
 def period_text(report):
@@ -200,6 +219,8 @@ def period_text(report):
     for name, key in (("Days without a record", "days_without_record"), ("Days with a changed record", "days_with_changed_record"),
                       ("Days with invented data", "days_with_invented_data"), ("Changed limits, program files or computer", "changes")):
         lines.append(f"{name}: {', '.join(report[key]) or 'none'}")
+    lines.append(f"Record before the period: {report['compared_with'] or 'none, so an earlier change of a limit would not show'}")
+    lines.append(f"Limits on the last day: {', '.join(f'{name} {value}' for name, value in report['settings_at_the_end'].items()) or 'not recorded'}")
     for control, row in report["controls"].items():
         lines += ["", f"{control}: {row['pass']} passed, {row['fail']} failed, {row['stale']} stale, {row['missing']} without a result"]
         lines += [f"  {day}" for day in row["days_not_passed"]]

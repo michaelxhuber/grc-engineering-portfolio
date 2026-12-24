@@ -33,6 +33,7 @@ SAFE_TEXT = re.compile(r"[\w.@:/+-](?:[\w.@:/+ -]{0,98}[\w.@:/+-])?")
 # A line with a total under the table would count as an entry.
 TOTAL = re.compile(r"(?:grand )?(?:total|sum|count|summe|gesamt|anzahl)\s*[:=]?\s*[0-9., ]*", re.I)
 CONTROL_ID = re.compile(r"A\.[5-8]\.[1-9][0-9]?")
+PROBLEM_MIN_LETTERS = 8  # shortest part of a finding's text that an exception can name
 EXCEPTION_KEYS = {"evidence_id", "entry", "problem", "reason", "approved_by", "until"}
 EXCEPTION_MAX_DAYS = 365
 PLACEHOLDERS = {"tbd", "todo", "tba", "na", "none", "x", "xx", "xxx", "unknown", "test", ""}
@@ -564,8 +565,9 @@ def no_shared_values(rule: dict, exports: Exports) -> tuple[int, list[tuple[str,
     if empty:
         raise CannotTest(f"{rule['other']}: no values to compare in {', '.join(empty)}")
     rows, _ = selected(exports, name, rule["key"], {}, {}, columns)
+    anywhere = set().union(*real.values())  # a real address in the phone column is still a real address
     return len(rows), [(row[rule["key"]], f"has a real value in {column}") for row in rows for column in columns
-                       if plain(row[column]) in real[column]]
+                       if plain(row[column]) in anywhere]
 
 
 def one_group_only(rule: dict, exports: Exports) -> tuple[int, list[tuple[str, str]]]:
@@ -618,6 +620,12 @@ def load_exceptions(folder: Path, rules: dict, as_of: dt.date) -> list[dict]:
     return rows
 
 
+def names_problem(problem: str, finding: str) -> bool:
+    """Whether the text names this finding. A part such as "e" would fit nearly every finding, also a new one."""
+    enough = sum(char.isalpha() for char in problem) >= PROBLEM_MIN_LETTERS
+    return problem == finding or (enough and re.search(rf"(?<!\w){re.escape(problem)}(?!\w)", finding) is not None)
+
+
 def accept(rule: dict, findings: list[tuple[str, str]], exceptions: list[dict], as_of: dt.date) -> tuple[list, list, list]:
     """Split the findings of a rule into open and accepted ones. The third list names the exceptions without effect.
 
@@ -626,8 +634,10 @@ def accept(rule: dict, findings: list[tuple[str, str]], exceptions: list[dict], 
     accepted, without_effect = {}, []
     for row in (row for row in exceptions if row["rule"] == rule["id"]):
         own = [(item, reason) for item, reason in findings if item == row["entry"]]
-        hits = [finding for finding in own if row["problem"] in finding[1]]
-        if not hits:
+        hits = [finding for finding in own if names_problem(row["problem"], finding[1])]
+        if not hits and any(row["problem"] in reason for _, reason in own):
+            why = f"problem must be whole words of the finding with at least {PROBLEM_MIN_LETTERS} letters, or its whole text"
+        elif not hits:
             why = "no finding matches it any more"
         elif row["until"] < as_of.isoformat():
             why = f"it expired on {row['until']}"

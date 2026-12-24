@@ -19,8 +19,24 @@ HERE = Path(__file__).resolve().parent
 NOT_PART = ("test_", "synthetic_host.py", "build_sample.py")  # they never run on a real system
 
 
+LOADABLE = (".py", ".pyc", ".so", ".pyd")
+
+
+def loadable(names):
+    """The files, named from the collector's folder, that Python could load in a real run.
+
+    A folder with an __init__ file and a compiled module come before a .py file with the same name."""
+    packages = {name.split("/")[0] for name in names if name.count("/") == 1 and name.split("/")[1].startswith("__init__.")}
+    return sorted(name for name in names if name.endswith(LOADABLE) and not name.startswith(NOT_PART) and "__pycache__" not in name
+                  and ("/" not in name or name.split("/")[0] in packages))
+
+
 def program_files(folder=HERE):
-    return {path.name: path.read_bytes() for path in sorted(folder.glob("*.py")) if not path.name.startswith(NOT_PART)}
+    names = [path.name for path in folder.iterdir() if not path.is_dir()]
+    for package in (path for path in folder.iterdir() if path.is_dir() and any(path.glob("__init__.*"))):
+        names += [f"{package.name}/{Path(place, name).relative_to(package).as_posix()}"
+                  for place, _, files in os.walk(package) for name in files]
+    return {name: (folder / name).read_bytes() for name in loadable(names)}
 
 
 def combined(files):
@@ -40,11 +56,11 @@ def committed(folder):
     """The commit of the folder and {file: blob ID}. (None, {}) for a copy without Git."""
     try:
         commit = git(folder, "rev-parse", "--verify", "HEAD").strip()
-        rows = [line.split(maxsplit=3) for line in git(folder, "ls-tree", "HEAD", "./").splitlines()]
+        rows = [line.split(maxsplit=3) for line in git(folder, "ls-tree", "-r", "HEAD", "./").splitlines()]
     except (OSError, subprocess.SubprocessError):
         return None, {}
-    blobs = {Path(name).name: blob for _, kind, blob, name in rows if kind == "blob" and name.endswith(".py")}
-    blobs = {name: blob for name, blob in blobs.items() if not name.startswith(NOT_PART)}
+    blobs = {name: blob for _, kind, blob, name in rows if kind == "blob"}
+    blobs = {name: blobs[name] for name in loadable(blobs)}
     return (commit, blobs) if commit and "collect.py" in blobs else (None, {})
 
 

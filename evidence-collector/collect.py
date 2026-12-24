@@ -735,13 +735,49 @@ def serve_status():
     if result.returncode:
         raise RuntimeError("could not read service status")
     status = json.loads(result.stdout)
-    if not isinstance(status.get("Web", {}), dict):
-        raise ValueError("invalid service list")
-    for endpoint in status.get("Web", {}):
-        host, _, port = endpoint.rpartition(":")
-        if not host or not port.isdecimal() or not 1 <= int(port) <= 65535:
-            raise ValueError("invalid service endpoint")
+    list(serve_parts(status))
     return status
+
+
+SERVE_KEYS = {"TCP", "Web", "AllowFunnel", "Services", "Foreground", "Tun"}
+
+
+def serve_parts(status):
+    """Each part of the settings. A command without --bg writes to "Foreground" and a named service to "Services".
+
+    An unknown field is an error, because it could hold an endpoint that nobody looks at."""
+    if not isinstance(status, dict) or any(not isinstance(status.get(key), dict | None) for key in SERVE_KEYS - {"Tun"}):
+        raise ValueError("invalid service list")
+    if set(status) - SERVE_KEYS:
+        raise ValueError("the service list has an unknown field")
+    for port, handler in (status.get("TCP") or {}).items():
+        if not isinstance(handler, dict):
+            raise ValueError("invalid service list")
+        endpoint(f"port:{port}")
+    for name in status.get("Web") or {}:
+        endpoint(name)
+    yield status
+    for key in ("Services", "Foreground"):
+        for part in (status.get(key) or {}).values():
+            yield from serve_parts(part)
+
+
+def endpoint(name):
+    """Host and port of an endpoint such as "service.example.org:443"."""
+    host, _, port = name.rpartition(":")
+    if not host or not port.isdecimal() or not 1 <= int(port) <= 65535:
+        raise ValueError("invalid service endpoint")
+    return host, int(port)
+
+
+def tls_endpoints(status):
+    """Host and port of everything that Tailscale serves with TLS: web services and forwarded ports."""
+    found = set()
+    for part in serve_parts(status):
+        found |= {endpoint(name) for name in part.get("Web") or {}}
+        found |= {endpoint(f"{handler['TerminateTLS']}:{port}") for port, handler in (part.get("TCP") or {}).items()
+                  if handler.get("TerminateTLS")}
+    return sorted(found)
 
 
 def listener_class(addr):
@@ -795,9 +831,8 @@ def host_firewall():
 
 def network_security():
     status = serve_status()
-    served = sorted({hp.rsplit(":", 1)[-1] for hp in status.get("Web", {})})
-    funnel = status.get("AllowFunnel") or {}
-    funnels = [k for k, v in funnel.items() if v]
+    served = {port for _, port in tls_endpoints(status)}
+    funnels = {name for part in serve_parts(status) for name, on in (part.get("AllowFunnel") or {}).items() if on}
     public = public_tcp_ports()
     extra = sorted(public - PUBLIC_PORTS, key=lambda p: int(p) if p.isdigit() else 0)
     fw_on, fw_policy = host_firewall()
@@ -808,21 +843,20 @@ def network_security():
             f"host firewall {'on' if fw_on else 'OFF'}, default inbound {fw_policy}; "
             f"TCP ports bound beyond the VPN: {ports} (allowed: {', '.join(sorted(PUBLIC_PORTS)) or 'none'})"
             f"{'; NOT ALLOWED: ' + ', '.join(extra) if extra else ''}; "
-            f"{len(served)} HTTPS services on the VPN only; public Funnel entries: {len(funnels)}", NOW)
+            f"{len(served)} TLS services on the VPN only; public Funnel entries: {len(funnels)}", NOW)
 
 
 CERTIFICATE_MIN_DAYS = 14
 
 
 def cryptography():
-    status = serve_status()
-    looked_at(len(status.get("Web", {})), "TLS endpoints")
+    endpoints = tls_endpoints(serve_status())
+    looked_at(len(endpoints), "TLS endpoints")
     days, first = [], None
-    for hostport in status.get("Web", {}):
-        host, port = hostport.rsplit(":", 1)
+    for host, port in endpoints:
         try:
             ctx = ssl.create_default_context()
-            with socket.create_connection((host, int(port)), timeout=10) as sock:
+            with socket.create_connection((host, port), timeout=10) as sock:
                 with ctx.wrap_socket(sock, server_hostname=host) as tls:
                     cert = tls.getpeercert()
             exp = dt.datetime.strptime(cert["notAfter"], "%b %d %H:%M:%S %Y %Z").replace(tzinfo=dt.timezone.utc)
@@ -2052,21 +2086,20 @@ def recovery_time():
 
 def network_services():
     """Whether each served TLS endpoint uses TLS 1.2 or newer and refuses older versions."""
-    endpoints = sorted(serve_status().get("Web", {}))
+    endpoints = tls_endpoints(serve_status())
     looked_at(len(endpoints), "TLS endpoints")
     if not endpoints:
         return False, "no TLS endpoint found", None
     if not old_tls.can_test():
         return False, "this system can't speak TLS 1.0 or 1.1, so a refusal would prove nothing", None
     versions, old = set(), []
-    for endpoint in endpoints:
-        host, port = endpoint.rsplit(":", 1)
+    for host, port in endpoints:
         # First a normal connection. A service that doesn't answer at all would otherwise look like a refusal.
-        with socket.create_connection((host, int(port)), timeout=10) as sock:
+        with socket.create_connection((host, port), timeout=10) as sock:
             with ssl.create_default_context().wrap_socket(sock, server_hostname=host) as tls:
                 versions.add(tls.version())
-        if old_tls.accepted(host, int(port)):
-            old.append(endpoint)
+        if old_tls.accepted(host, port):
+            old.append((host, port))
     current = versions <= {"TLSv1.2", "TLSv1.3"}
     # The names of the endpoints stay out of the evidence.
     detail = (f"{len(endpoints)} TLS endpoints, normal connections use {', '.join(sorted(map(str, versions)))}; "
