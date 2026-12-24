@@ -2,6 +2,8 @@
 import datetime as dt
 import io
 import json
+from pathlib import Path
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -80,7 +82,7 @@ class RecordTests(unittest.TestCase):
         entry = json.loads(lines[20])
         later = json.dumps({**entry, "sha256": er.sha256(b"new")}).encode() + b"\n"
         cases = {
-            "empty": b"", "cut off": good[:-1], "half a line": good[:-30] + b"\n", "no JSON": b"x\n" + good, "blank line": good + b"\n",
+            "empty": b"", "cut off": good[:-1], "other end": good[:-1] + b"X", "half a line": good[:-30] + b"\n", "no JSON": b"x\n" + good, "blank line": good + b"\n",
             "first line removed": b"".join(lines[1:]), "line removed": b"".join(lines[:20] + lines[21:]),
             "line changed": b"".join(lines[:20] + [later] + lines[21:]), "line repeated": good + lines[-1],
             "lines swapped": b"".join(lines[:20] + [lines[21], lines[20]] + lines[22:]), "not UTF-8": good + b"\xff\n",
@@ -128,6 +130,26 @@ class RecordTests(unittest.TestCase):
                 path.chmod(mode)
                 self.assert_results("pass", "fail", f"1 NOT WRITE-PROTECTED: {path.name}")
                 path.chmod(good)
+
+    def test_a_folder_further_up_that_others_may_change_fails(self):
+        base = self.host.dir
+        for mode, status in ((0o777, "fail"), (0o770, "fail"), (0o1777, "pass"), (0o755, "pass")):
+            with self.subTest(mode=oct(mode)):
+                base.chmod(mode)
+                self.assert_results("pass", status, *([f"1 NOT WRITE-PROTECTED: {base.name}"] if status == "fail" else []))
+        # The state folder can also be a link. Then the folders on both ways count.
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        other = Path(temporary.name)
+        (other / "deep").mkdir()
+        (base / "state").rename(other / "deep/state")
+        (base / "state").symlink_to(other / "deep/state")
+        self.assert_results("pass", "pass")
+        other.chmod(0o777)
+        self.assert_results("pass", "fail", f"1 NOT WRITE-PROTECTED: {other.name}")
+        other.chmod(0o755)
+        base.chmod(0o777)
+        self.assert_results("pass", "fail", f"1 NOT WRITE-PROTECTED: {base.name}")
 
     def test_a_time_in_the_future_does_not_pass(self):
         self.assertTrue(er.store(self.folder, b"x", NOW + DAY))
