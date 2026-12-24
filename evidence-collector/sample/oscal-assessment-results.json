@@ -1,6 +1,6 @@
 {
   "assessment-results": {
-    "uuid": "90c8b4c8-9d7f-55ba-a64c-e2772dc2ad32",
+    "uuid": "6a77c9a2-ff9e-5055-85bc-7f2281b7d8f4",
     "metadata": {
       "title": "Synthetic example host Automated Assessment Results (ISO/IEC 27001:2022)",
       "published": "2026-01-15T12:00:00Z",
@@ -40,9 +40,9 @@
     },
     "results": [
       {
-        "uuid": "e0465e80-c9e5-5421-ab7c-aade4f09a2d6",
+        "uuid": "7c879468-e0a8-5aa9-9f8f-a0f49b6a5176",
         "title": "ISO/IEC 27001:2022 Annex A Automated Checks",
-        "description": "Automated checks for parts of ISO/IEC 27001:2022 Annex A controls at 2026-01-15T12:00:00Z: 15 of 16 checks passed (1 fail, 0 stale). A passed check does not show that the whole control is effective.",
+        "description": "Automated checks for parts of ISO/IEC 27001:2022 Annex A controls at 2026-01-15T12:00:00Z: 16 of 17 checks passed (1 fail, 0 stale). A passed check does not show that the whole control is effective.",
         "start": "2026-01-15T12:00:00Z",
         "end": "2026-01-15T12:00:00Z",
         "props": [
@@ -52,11 +52,11 @@
           },
           {
             "name": "checks-total",
-            "value": "16"
+            "value": "17"
           },
           {
             "name": "checks-pass",
-            "value": "15"
+            "value": "16"
           },
           {
             "name": "checks-fail",
@@ -124,6 +124,9 @@
                 },
                 {
                   "control-id": "A.8.18"
+                },
+                {
+                  "control-id": "A.8.19"
                 },
                 {
                   "control-id": "A.8.15"
@@ -661,6 +664,53 @@
               {
                 "href": "#5612cab5-54f2-568d-876a-1a2260d1b97f",
                 "description": "Control A.8.18 (Use of privileged utility programs) record in evidence-register.json; applies template Privileged Utility Program Management."
+              }
+            ],
+            "collected": "2026-01-15T05:00:00Z",
+            "expires": "2026-01-16T07:00:00Z"
+          },
+          {
+            "uuid": "06219cb9-4096-5cd5-93b1-87cafdc273b6",
+            "title": "A.8.19 Installation of software on operational systems automated check",
+            "description": "software review 7 hours ago: 24 requested packages, 5 package sources, keys and settings, 3 npm, pip, snap and Flatpak packages, 4 programs without a package; 0 differences from the approved list",
+            "props": [
+              {
+                "name": "control-id",
+                "value": "A.8.19"
+              },
+              {
+                "name": "collector-status",
+                "value": "pass"
+              },
+              {
+                "name": "freshness-window-hours",
+                "value": "26.0"
+              },
+              {
+                "name": "applies-template",
+                "value": "Software Installation Management"
+              }
+            ],
+            "methods": [
+              "EXAMINE"
+            ],
+            "types": [
+              "control-objective"
+            ],
+            "origins": [
+              {
+                "actors": [
+                  {
+                    "type": "assessment-platform",
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
+                  }
+                ]
+              }
+            ],
+            "relevant-evidence": [
+              {
+                "href": "#5612cab5-54f2-568d-876a-1a2260d1b97f",
+                "description": "Control A.8.19 (Installation of software on operational systems) record in evidence-register.json; applies template Software Installation Management."
               }
             ],
             "collected": "2026-01-15T05:00:00Z",
@@ -1422,6 +1472,53 @@
             ]
           },
           {
+            "uuid": "f0eb9c1d-413c-5497-9961-7c0607d69cfa",
+            "title": "A.8.19 chosen software and its sources compared with an approved list: pass",
+            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.8.19 (Installation of software on operational systems): chosen software and its sources compared with an approved list. It does not show whether the whole control is effective. software review 7 hours ago: 24 requested packages, 5 package sources, keys and settings, 3 npm, pip, snap and Flatpak packages, 4 programs without a package; 0 differences from the approved list",
+            "props": [
+              {
+                "name": "control-id",
+                "value": "A.8.19"
+              },
+              {
+                "name": "collector-status",
+                "value": "pass"
+              },
+              {
+                "name": "coverage",
+                "value": "partial"
+              },
+              {
+                "name": "applies-template",
+                "value": "Software Installation Management"
+              }
+            ],
+            "origins": [
+              {
+                "actors": [
+                  {
+                    "type": "assessment-platform",
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
+                  }
+                ]
+              }
+            ],
+            "target": {
+              "type": "objective-id",
+              "target-id": "A.8.19.chosen-software",
+              "title": "A.8.19 chosen software and its sources compared with an approved list",
+              "status": {
+                "state": "satisfied",
+                "reason": "pass"
+              }
+            },
+            "related-observations": [
+              {
+                "observation-uuid": "06219cb9-4096-5cd5-93b1-87cafdc273b6"
+              }
+            ]
+          },
+          {
             "uuid": "a8d5d9aa-5632-529f-a690-36c8e6317c52",
             "title": "A.8.15 journal service and metric writer heartbeat: pass",
             "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.8.15 (Logging): journal service and metric writer heartbeat. It does not show whether the whole control is effective. systemd-journald active; sync client journal heartbeat 1 min ago; metrics updated 1 min ago",
@@ -1687,7 +1784,7 @@
               "hashes": [
                 {
                   "algorithm": "SHA-256",
-                  "value": "75f4daddfac9d0b2d5213241786eba7442117963053890662f714af3fd7bbc01"
+                  "value": "fbc57c12cb3d8571577f0414d39ebd59c2d3a0a1ec6682f9b40c7950904b5a16"
                 }
               ]
             }

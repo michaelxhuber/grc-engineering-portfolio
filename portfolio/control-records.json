@@ -1919,10 +1919,10 @@
       "title": "Installation of software on operational systems",
       "template": "isms-templates/software-installation-management.md",
       "script": {
-        "checks_now": null,
-        "planned": "Compare manually installed packages, package sources, global npm packages and unowned programs with an approved baseline",
+        "checks_now": "Whether the last review found only approved requested packages, package sources, npm, pip, snap and Flatpak packages, and programs without a package",
+        "planned": null,
         "waits_for_real_system": false,
-        "not_proven": "Containers and virtual environments, or whether the installation was approved and tested"
+        "not_proven": "Containers, virtual environments, home folders, versions and contents of programs, packages marked as a dependency, or whether an installation was tested and approved beforehand"
       },
       "manual": {
         "test": "isms-templates/software-installation-management.md#test-procedure",

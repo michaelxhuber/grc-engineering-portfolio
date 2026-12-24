@@ -28,7 +28,7 @@ The [historical AWS project](compliance-pipeline/README.md#run-the-checks) imple
 
 ### Evidence collection
 
-The [collector](../evidence-collector/README.md) checks Linux and GitHub evidence. Its [OSCAL generator](../evidence-collector/oscal.py) records both failed and stale evidence as `not-satisfied`. The [offline tests](../evidence-collector/CASE-STUDY.md#reproduce-the-boundary-offline) also check whether independent approval covered the final revision of a merged change (A.8.32).
+The [collector](../evidence-collector/README.md) checks Linux and GitHub evidence. Its [OSCAL generator](../evidence-collector/oscal.py) records both failed and stale evidence as `not-satisfied`. For access to source code, root access and installed software, it compares the real state with a list that a person approved. The [offline tests](../evidence-collector/CASE-STUDY.md#reproduce-the-boundary-offline) also check whether independent approval covered the final revision of a merged change (A.8.32).
 
 ### AI agent authorization
 

@@ -25,8 +25,8 @@ Each of the 93 controls in ISO/IEC 27001:2022 Annex A has one record. It says wh
 
 | Script | Controls |
 |---|---|
-| A check exists for a part of the control | 24 |
-| A check is planned | 11 |
+| A check exists for a part of the control | 25 |
+| A check is planned | 10 |
 | A check is possible, but it needs a real system that this repository doesn't include | 30 |
 | No useful script, manual test only | 28 |
 
@@ -34,7 +34,7 @@ The existing checks use different data. One control can have checks of more than
 
 | Data | Meaning | Controls |
 |---|---|---|
-| Live | The check reads a real system when you run it | 16 |
+| Live | The check reads a real system when you run it | 17 |
 | Repository | The check reads the files of this repository. CI runs it for every change | 2 |
 | Synthetic | The check uses invented data and shows only that the check works | 6 |
 | Historical | The evidence comes from a real environment that no longer exists | 3 |
@@ -142,7 +142,7 @@ The existing checks use different data. One control can have checks of more than
 | **A.8.16** [Monitoring activities](../isms-templates/anomalous-activity-monitoring-control.md)<br>Applies because: Risk [EX-04](risk-register.md#ex-04-ransomware-encrypts-the-shared-files-and-systems) | **Now (live):** Whether the sync client is up and its last sync and metrics are recent | Restarts (reported, not judged), alerts for attacks, or that anyone responds | [Test](../isms-templates/anomalous-activity-monitoring-control.md#test-procedure) | Not concluded |
 | **A.8.17** [Clock synchronization](../isms-templates/clock-synchronization-control.md)<br>Applies because: Risk [EX-04](risk-register.md#ex-04-ransomware-encrypts-the-shared-files-and-systems) | **Now (live):** Whether NTP is enabled and synchronised | That the time source is trustworthy, or the state of other hosts | [Test](../isms-templates/clock-synchronization-control.md#test-procedure) | Not concluded |
 | **A.8.18** [Use of privileged utility programs](../isms-templates/privileged-utility-program-management.md)<br>Applies because: Risk [EX-01](risk-register.md#ex-01-an-attacker-takes-over-an-administrator-account) | **Now (live):** Whether the last review found only approved sudo rights | What was done with a tool, tools that need no sudo rule, accounts in a directory service, or changes by root to the approved list or the stamp | [Test](../isms-templates/privileged-utility-program-management.md#test-procedure) | Not concluded |
-| **A.8.19** [Installation of software on operational systems](../isms-templates/software-installation-management.md)<br>Applies because: Risk [EX-05](risk-register.md#ex-05-an-attacker-uses-a-known-vulnerability-before-it-is-fixed) | **Planned:** Compare manually installed packages, package sources, global npm packages and unowned programs with an approved baseline | Containers and virtual environments, or whether the installation was approved and tested | [Test](../isms-templates/software-installation-management.md#test-procedure) | Not concluded |
+| **A.8.19** [Installation of software on operational systems](../isms-templates/software-installation-management.md)<br>Applies because: Risk [EX-05](risk-register.md#ex-05-an-attacker-uses-a-known-vulnerability-before-it-is-fixed) | **Now (live):** Whether the last review found only approved requested packages, package sources, npm, pip, snap and Flatpak packages, and programs without a package | Containers, virtual environments, home folders, versions and contents of programs, packages marked as a dependency, or whether an installation was tested and approved beforehand | [Test](../isms-templates/software-installation-management.md#test-procedure) | Not concluded |
 | **A.8.20** [Networks security](../isms-templates/network-security-control.md)<br>Applies because: Risk [EX-05](risk-register.md#ex-05-an-attacker-uses-a-known-vulnerability-before-it-is-fixed) | **Now (live):** Firewall configuration, public TCP listeners and public tunnel entries | UDP, allow rules, container rules that bypass the firewall, provider firewalls and what an outsider can reach | [Test](../isms-templates/network-security-control.md#test-procedure) | Not concluded |
 | **A.8.21** [Security of network services](../isms-templates/network-services-security.md)<br>Applies because: Risk [EX-05](risk-register.md#ex-05-an-attacker-uses-a-known-vulnerability-before-it-is-fixed) | **Planned:** Whether DNS, VPN and similar services use the required protocol versions | Provider security and service agreements | [Test](../isms-templates/network-services-security.md#test-procedure) | Not concluded |
 | **A.8.22** [Segregation of networks](../isms-templates/network-segregation-control.md)<br>Applies because: Risk [EX-05](risk-register.md#ex-05-an-attacker-uses-a-known-vulnerability-before-it-is-fixed) | **Open, needs a real system:** Try connections between zones and compare them with the allowed list | Paths that were not tried | [Test](../isms-templates/network-segregation-control.md#test-procedure) | Not concluded |

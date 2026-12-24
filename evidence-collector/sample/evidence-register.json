@@ -101,6 +101,15 @@
       "template": "Privileged Utility Program Management"
     },
     {
+      "control": "A.8.19",
+      "name": "Installation of software on operational systems",
+      "status": "pass",
+      "detail": "software review 7 hours ago: 24 requested packages, 5 package sources, keys and settings, 3 npm, pip, snap and Flatpak packages, 4 programs without a package; 0 differences from the approved list",
+      "evidence_time": "2026-01-15T05:00:00+00:00",
+      "freshness_window_hours": 26.0,
+      "template": "Software Installation Management"
+    },
+    {
       "control": "A.8.15",
       "name": "Logging",
       "status": "pass",
