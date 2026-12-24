@@ -193,6 +193,7 @@ class CopyTests(unittest.TestCase):
         before = dict(self.server.objects)
         self.run_copy()
         self.assertEqual(before, self.server.objects)
+        self.assertEqual(["records"], [path.name for path in self.state.iterdir()])  # read access is enough
         self.store(0)
         self.run_copy()
         self.assertEqual(3, len(self.server.objects) - len(before))
@@ -280,7 +281,7 @@ class CopyTests(unittest.TestCase):
             self.run_copy(False, "no timestamp")  # signed by a service that isn't approved
         with patch.object(ec, "CLOCK_TOLERANCE", dt.timedelta(seconds=-1)):
             self.run_copy(False, "clock")
-        self.assertEqual([], list((self.state / "timestamps").glob("*")) if (self.state / "timestamps").exists() else [])
+        self.assertFalse((self.dir / "timestamps").exists())
 
     def test_one_of_two_services_is_enough_and_the_other_one_is_named(self):
         with patch.object(ec, "URLS", (self.url, "http://localhost:1/")):

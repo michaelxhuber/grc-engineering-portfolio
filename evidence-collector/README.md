@@ -210,7 +210,7 @@ The numbers come from the system itself, so an item that the source doesn't know
 **Was a result changed later?** On the system itself, nobody can rule that out, because root can rewrite every file and every hash. [`evidence_copy.py`](evidence_copy.py) therefore runs after the collector and leaves proof in two places outside:
 
 - **Timestamp:** an outside service signs the newest link of the index together with the date and time (RFC 3161). The link depends on all earlier records, so one timestamp covers them all. The service sees only this hash. Nobody can backdate a record afterwards, not even the owner of the system.
-- **Locked copy:** each record, its index line and its timestamps go to storage that refuses to change or delete them for the retention period. Every run compares the whole copy with the system, and tests the lock by sending an object again that is already there. The script never overwrites, repairs or deletes anything.
+- **Locked copy:** each record, its index line and its timestamps go to storage that refuses to change or delete them for the retention period. Every run compares the whole copy with the system, and tests the lock by sending an object again that is already there. The script never overwrites, repairs or deletes anything. Run it as a user of its own that can only read `ISMS_STATE`. Then the collector can neither read the storage key nor change the result.
 
 ```bash
 export ISMS_TIMESTAMP_URLS=https://freetsa.org/tsr

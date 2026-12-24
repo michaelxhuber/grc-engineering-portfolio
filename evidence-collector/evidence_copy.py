@@ -11,6 +11,9 @@ The storage must refuse to overwrite and delete for the retention period. The sc
 sends an object again that is already there, and the storage must answer that a lock protects it. Cloudflare R2 with
 a bucket lock gives this answer. It never overwrites or deletes anything.
 
+The timestamps stay next to the stamp. Run the script as another user than the collector, which then can read neither
+the key of the storage nor change the result. It needs only read access to ISMS_STATE.
+
 Whoever has root rights here could stop the script or change its result. So check the copy with evidence_proof.py on
 another machine.
 """
@@ -154,7 +157,7 @@ def timestamp(folder, day, link, now):
     return good, problems
 
 
-def expected(state, entries, lines):
+def expected(state, timestamps, entries, lines):
     """{key: content} of everything that belongs into the copy, by day."""
     wanted = {Path(entry["file"]).stem: {f"{LINE_FOLDER}/{Path(entry['file']).stem}.jsonl": line + b"\n"}
               for entry, line in zip(entries, lines, strict=True)}
@@ -162,7 +165,7 @@ def expected(state, entries, lines):
         path = state / "records" / f"{day}.json"
         if path.exists():
             parts[f"{RECORD_FOLDER}/{day}.json"] = path.read_bytes()
-    for path in sorted((state / STAMP_FOLDER).glob("*.tsr")):
+    for path in sorted(timestamps.glob("*.tsr")):
         if path.name[:10] in wanted:
             wanted[path.name[:10]][f"{STAMP_FOLDER}/{path.name}"] = path.read_bytes()
     return wanted
@@ -212,7 +215,7 @@ def protect(stamp, now):
     """One run. Returns the content of the stamp, or None if the last one is unreadable."""
     result = {"schema": 1, "ok": False, "generated_at": now.isoformat(timespec="seconds"), "records": 0, "link": None,
               "timestamps": 0, "copied": False, "copied_link": None, "problems": []}
-    problems = result["problems"]
+    problems, own = result["problems"], stamp.parent / STAMP_FOLDER  # not in ISMS_STATE, which another user may own
     try:
         result["link"], result["copied_link"] = before, copied = last_links(stamp)
     except (OSError, ValueError, KeyError, TypeError):
@@ -236,12 +239,12 @@ def protect(stamp, now):
         return result  # locked storage would keep the wrong content for years
     notes = []
     if URLS:
-        result["timestamps"], notes = timestamp(collect.STATE / STAMP_FOLDER, Path(entries[-1]["file"]).stem, newest, now)
+        result["timestamps"], notes = timestamp(own, Path(entries[-1]["file"]).stem, newest, now)
         if not result["timestamps"]:
             problems += notes
     if BUCKET:
         try:
-            problems += copy(Storage(), expected(collect.STATE, entries, lines), entries, chain.index(copied) + 1 if copied else 0, now)
+            problems += copy(Storage(), expected(collect.STATE, own, entries, lines), entries, chain.index(copied) + 1 if copied else 0, now)
         except (OSError, ET.ParseError) as exc:
             problems.append(f"no copy: {exc}")
         if not problems:
