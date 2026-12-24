@@ -68,6 +68,13 @@ else
   skipped+=("CycloneDX 1.6 SBOM schema validation (CYCLONEDX_SCHEMA_DIR unset)")
 fi
 
+if [[ -n "${LICENCE_PYTHON:-}" ]]; then
+  "$LICENCE_PYTHON" -B tools/licence_check.py
+  passed+=("Approved licences")
+else
+  skipped+=("Approved licences (LICENCE_PYTHON unset)")
+fi
+
 echo "==> 3/6 Compliance reporter & GitLab CI gate (optional pandas dependency)"
 if "$PYTHON" -c "import pandas" 2>/dev/null; then
   "$PYTHON" -B -m unittest discover -s engineering/grc-labs/compliance-reporter/tests -p 'test_*.py'

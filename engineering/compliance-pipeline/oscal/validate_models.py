@@ -24,7 +24,7 @@ def validate_models(schemas=None):
             name = f"oscal_{model}_schema.json"
             schema = (schemas or Path(tmp)) / name
             if schemas is None:
-                with urlopen(f"{RELEASE}/{name}", timeout=30) as response:
+                with urlopen(f"{RELEASE}/{name}", timeout=30) as response:  # noqa: S310 - fixed https address
                     schema.write_bytes(response.read())
             if sha256(schema.read_bytes()).hexdigest() != digest:
                 raise ValueError(f"{name} checksum mismatch")
