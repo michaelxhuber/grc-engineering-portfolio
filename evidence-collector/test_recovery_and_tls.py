@@ -118,7 +118,20 @@ class OldVersionTests(unittest.TestCase):
         self.assertEqual("TLSv1", self.ask(old, old))
         self.assertEqual("TLSv1.1", self.ask(less_old, versions.TLSv1_3))
         self.assertIsNone(self.ask(versions.TLSv1_2, versions.TLSv1_3))
-        self.assertIsNone(self.ask(old, old, b"not TLS"))
+
+    def test_only_a_clear_refusal_counts_as_one(self):
+        old = ssl.TLSVersion.TLSv1_2  # the local server answers with fixed bytes and doesn't use it
+        alert = b"\x15\x03\x01\x00\x02\x02"
+        self.assertIsNone(self.ask(old, old, alert + bytes([70])))
+        unclear = {"not TLS": b"not TLS", "closed without an answer": b"", "handshake failure": alert + bytes([40]),
+                   "internal error": alert + bytes([80]), "cut off": alert[:4]}
+        for name, answer in unclear.items():
+            with self.subTest(name), self.assertRaises(OSError):
+                self.ask(old, old, answer)
+
+    def test_a_reset_connection_is_an_error(self):
+        with patch.object(ssl.SSLContext, "wrap_socket", side_effect=ConnectionResetError), self.assertRaises(ConnectionResetError):
+            self.ask(ssl.TLSVersion.TLSv1_2, ssl.TLSVersion.TLSv1_3, b"")
 
     def test_a_closed_port_is_an_error(self):
         with socket.create_server(("127.0.0.1", 0)) as server:
