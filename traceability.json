@@ -264,7 +264,7 @@
     {
       "artefact_id": "ART-990C7F2A",
       "control_id": "A.5.16",
-      "operation": "Flag IAM users with no recorded activity for 90 days. Creating an access key counts as activity.",
+      "operation": "Flag IAM users with no recorded use for 90 days. A new user has 90 days from its creation; a new access key doesn't count as use.",
       "implementation": "engineering/grc-labs/iam-audit/iam_audit/evaluate.py:_users",
       "test": "engineering/grc-labs/iam-audit/tests/test_evaluate.py:test_user_unused_for_90_days_fails_even_if_used_before",
       "evidence_id": "IAM-010",
