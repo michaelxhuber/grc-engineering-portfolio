@@ -227,11 +227,18 @@ def evaluate(log: dict, known: dict[str, dict], as_of: dt.date, folder: Path | N
             problems[key] = problems.get(key, []) + found
         unchecked += [{"id": key, "evidence": entry} for entry in open_entries]
     complete, excluded = set(tests) - set(problems), left_out(log, known, as_of)
+    progress = {key: finding_state(finding, tests, complete, as_of) for key, finding in findings.items()}
+    open_tests = {str(finding.get("test")) for key, finding in findings.items() if progress[key][0] != "closed"}
+    settled = {finding["test"] for key, finding in findings.items() if progress[key][0] == "closed"} - open_tests
+
+    def newest(test: dict) -> tuple[str, int]:
+        """Of two tests on one day, the failed one counts, unless a retest closed all of its findings."""
+        return test["date"], 1 if test["result"] != "failed" else 0 if test["id"] in settled else 2
+
     rows = []
     for control, info in known.items():
         own = [tests[key] for key in complete if tests[key]["control"] == control]
-        # Of two tests on one day, the failed one counts.
-        last = max(own, key=lambda test: (test["date"], test["result"] == "failed"), default=None)
+        last = max(own, key=newest, default=None)
         due = last and dt.date.fromisoformat(last["date"]) + dt.timedelta(days=info["max_age_days"])
         state = ("not applicable" if control in excluded else "no complete test" if last is None else "overdue" if due < as_of
                  else "due soon" if (due - as_of).days <= DUE_SOON_DAYS else "in date")
@@ -241,7 +248,7 @@ def evaluate(log: dict, known: dict[str, dict], as_of: dt.date, folder: Path | N
                      "approved_by": excluded[control]["approved_by"] if control in excluded else None})
     states = []
     for key, finding in findings.items():
-        state, action = finding_state(finding, tests, complete, as_of)
+        state, action = progress[key]
         test = tests.get(finding["test"]) if filled(finding.get("test")) else None
         states.append({"id": key, "control": (test or {}).get("control"), "finding": finding.get("finding"),
                        "owner": finding.get("owner"), "state": state, "action": action})
