@@ -15,6 +15,13 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 - CI searches all Python code for typical security mistakes, such as a command that is started through a shell with outside input. An accepted finding needs a reason in the code. [`tools/pipeline_check.py`](tools/pipeline_check.py) checks these rules for a part of A.8.28.
 - [`tools/licence_check.py`](tools/licence_check.py) compares the licence of every Python and npm package with an [approved list](tools/approved-licences.json), for a part of A.5.32. CI fails for a licence that isn't on the list, is missing or can't be read.
 
+### Changed
+- The evidence collector stops with the name of the setting if a number or switch is wrong, such as `24h`. Before, it stopped with a Python error, and `nan` could turn a failed check into a passed one. It also names a setting that looks misspelled, a program that isn't installed, and the reason of a failed collection.
+
+### Fixed
+- A full disk or a power cut no longer leaves half an output file of the evidence collector, and half a line in `history.log` no longer swallows the next run.
+- A temporary file that disappears during the search for set-ID files no longer fails A.8.7.
+
 ## [1.13.0] - 2026-12-24
 
 ### Added

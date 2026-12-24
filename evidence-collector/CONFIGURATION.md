@@ -19,6 +19,8 @@ export ISMS_BACKUP_UNIT=backup.service
 setpriv --no-new-privs python3 collect.py --check
 ```
 
+A number has no unit, so write `24` and not `24h`. A wrong number stops the run and names the setting, because a guess could turn a failed check into a passed one. A name that looks like a misspelled setting is ignored, and the collector says so.
+
 As a systemd service, set `NoNewPrivileges=yes` and `User=`, and pass the settings through `EnvironmentFile=`. A timer decides how often it runs. A.8.15, A.8.16 and A.8.17 have a freshness window of one hour, so their last result says little after that.
 
 ## What each check needs
