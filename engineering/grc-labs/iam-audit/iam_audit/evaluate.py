@@ -287,7 +287,9 @@ def _users(inventory: Inventory, now: datetime) -> list[Finding]:
                 )
         last_activity = _latest(
             [user.password_last_used, user.create_date]
-            + [key.last_used or key.create_date for key in user.access_keys]
+            + [key.last_used for key in user.access_keys]
+            # A new key is not a use. A key date in the future is still an error.
+            + [key.create_date for key in user.access_keys if key.create_date > now]
         )
         unused_user_days = (now - last_activity).days if last_activity else (now - user.create_date).days
         never_used = user.password_last_used is None and not any(key.last_used for key in user.access_keys)

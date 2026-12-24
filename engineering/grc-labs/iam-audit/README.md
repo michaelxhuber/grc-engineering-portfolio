@@ -26,7 +26,7 @@ It maps each check to NIST SP 800-53, ISO/IEC 27001:2022, and CIS AWS Foundation
 | IAM-007 | Root MFA is off | critical |
 | IAM-008 | Password policy missing or length under 14. Expiry is not required (NIST SP 800-63B) | high |
 | IAM-009 | Role trust allows `Principal=*` | critical |
-| IAM-010 | IAM user unused for 90 days | medium |
+| IAM-010 | IAM user unused for 90 days. A new access key doesn't count as use | medium |
 | IAM-012 | Customer policy allows `service:*` on `Resource=*` | medium |
 
 ## Run

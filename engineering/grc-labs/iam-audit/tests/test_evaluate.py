@@ -267,6 +267,21 @@ class EvaluateFixtureTests(unittest.TestCase):
             with self.subTest(last_used=last_used):
                 self.assertEqual(expected, len(fails(self.check(users=[user]), "IAM-010")))
 
+    def test_new_access_key_does_not_count_as_use_of_the_user(self) -> None:
+        cases = (
+            ("old user, new key never used", "2025-01-01", "2026-08-01", None, None, 1),
+            ("old user, new inactive key", "2025-01-01", "2026-08-01", None, None, 1),
+            ("old user, new key used", "2025-01-01", "2026-08-01", "2026-08-02", None, 0),
+            ("old user, new key unused, recent sign-in", "2025-01-01", "2026-08-01", None, "2026-08-10", 0),
+            ("new user, new key never used", "2026-08-01", "2026-08-01", None, None, 0),
+        )
+        for label, user_created, key_created, key_used, signed_in, expected in cases:
+            key = {"access_key_id": "test", "create_date": key_created, "last_used": key_used,
+                   "status": "Inactive" if "inactive" in label else "Active"}
+            user = {"user_name": "u", "create_date": user_created, "password_last_used": signed_in, "access_keys": [key]}
+            with self.subTest(case=label):
+                self.assertEqual(expected, len(fails(self.check(users=[user]), "IAM-010")))
+
     def test_password_policy_requires_a_reported_integer_length(self) -> None:
         for value in (14, 16, 20):
             self.assertFalse(fails(self.check(password_policy={"MinimumPasswordLength": value}), "IAM-008"))

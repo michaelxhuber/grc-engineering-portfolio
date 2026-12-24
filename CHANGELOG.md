@@ -4,6 +4,8 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-24
+
 ### Added
 - The MCP proxy reads its time limit for OPA from `MCP_OPA_TIMEOUT_SECONDS`. The default is still one second.
 - Every entry in [`traceability.json`](traceability.json) now has a `data_source`: `live`, `repository`, `synthetic` or `historical`. CI rejects an entry without one, and only the evidence collector's checks can be `live`.
@@ -29,6 +31,7 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 ### Fixed
 - The evidence collector counted an approval from any GitHub account for A.8.32. In a public repository, anybody can submit one. Now it counts only approvals from accounts with write access.
 - The collector's outputs said that controls passed or were satisfied, although each check tests only part of a control. The OSCAL report, the Markdown page and the dashboard now count checks and state this limit. The Markdown page no longer shows a percentage of passed checks.
+- The IAM audit counted a new access key as activity. A user who never signed in and never used the key passed IAM-010 for another 90 days. Now only a recorded use counts, or the creation of the user itself.
 - The MCP demo and its tests could fail on a slow computer, because the proxy denies a call when OPA needs more than one second. They now allow 30 seconds, and a test runs the demo with a slow OPA.
 
 ## [1.12.0] - 2026-12-23
