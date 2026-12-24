@@ -168,6 +168,33 @@ class ExportChecksTests(unittest.TestCase):
                     self.refused("A.5.3.role-conflicts", "isn't in the catalogue")
                     self.write(name, columns, rows)
 
+    def test_entry_that_exists_twice_is_refused(self) -> None:
+        # Two spellings of one entry could hide a match, for example a role that no forbidden pair names.
+        for name, evidence_id, cells in (("roles", "A.5.3.role-conflicts", ("Create payment",)),
+                                         ("people", "A.5.3.role-conflicts", ("p-02", "")),
+                                         ("accounts", "A.6.5.leaver-accounts", ("ACC-01", "P-01", "active", "")),
+                                         ("devices", "A.5.11.leaver-devices", ("lt-101", "P-01", "assigned", "")),
+                                         ("badges", "A.7.2.leaver-badges", ("b-01", "P-01", "active", ""))):
+            with self.subTest(list=name):
+                columns, rows = self.table(name)
+                self.add(name, *cells)
+                self.refused(evidence_id, "exists twice")
+                self.write(name, columns, rows)
+
+    def test_unusual_id_or_role_is_refused_in_every_list(self) -> None:
+        for name, column, evidence_id in (("people", "person_id", "A.5.3.role-conflicts"),
+                                          ("devices", "person_id", "A.5.11.leaver-devices"),
+                                          ("badge_log", "badge_id", "A.7.2.badge-use-after-leaving"),
+                                          ("badge_log", "person_id", "A.7.2.badge-use-after-leaving"),
+                                          ("roles", "role", "A.5.3.role-conflicts"),
+                                          ("role_assignments", "person_id", "A.5.3.role-conflicts")):
+            for wrong in ("P-01 ", "a|b", "line\nbreak"):
+                with self.subTest(list=name, column=column, wrong=wrong):
+                    columns, rows = self.table(name)
+                    self.write(name, columns, [*rows[:-1], {**rows[-1], column: wrong}])
+                    self.refused(evidence_id, "unusual characters")
+                    self.write(name, columns, rows)
+
     def test_untrusted_list_is_refused(self) -> None:
         original = (self.folder / "accounts.csv").read_bytes()
         text = original.decode()
@@ -208,6 +235,7 @@ class ExportChecksTests(unittest.TestCase):
             ({"rows": 0}, "rows must be"), ({"rows": True}, "rows must be"), ({"rows": "9"}, "rows must be"),
             ({"exported_on": "2026-12-02"}, "in the future"), ({"exported_on": "2026-11-23"}, "older than 7 days"),
             ({"exported_on": None}, "must be a date"), ({"file": "../exports/accounts.csv"}, "same folder"),
+            ({"file": 5}, "file must be text"),
             ({"note": "x"}, "needs file"), (None, "has no list"),
         ):
             with self.subTest(values=values):
@@ -283,7 +311,7 @@ class ExportChecksTests(unittest.TestCase):
     def test_weak_rules_file_is_refused(self) -> None:
         original = json.loads((LAB / "rules.json").read_text(encoding="utf-8"))
         path = self.folder / "rules.json"
-        for change in ({"not_proven": ""}, {"grace_days": -1}, {"grace_days": True}, {"grace_days": 9999}, {"type": "other"},
+        for change in ({"not_proven": ""}, {"grace_days": -1}, {"grace_days": True}, {"grace_days": 9999}, {"late_within_days": 0}, {"open": " "}, {"closed": ""}, {"type": "other"},
                        {"closed": "active"}, {"controls": []}, {"controls": ["A.9.1"]}, {"id": "role-conflicts"},
                        {"extra": 1}):
             with self.subTest(change=change):
