@@ -23,6 +23,8 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+from evidence_records import write_whole
+
 OSCAL_VERSION = "1.2.2"
 OUTPUT_NAME = "oscal-assessment-results.json"
 
@@ -424,7 +426,7 @@ def write_assessment_results(
     digest = hashlib.sha256(register_bytes).hexdigest() if register_bytes is not None else None
     doc = build_assessment_results(register, register_sha256=digest, system_name=system_name)
     out_path = Path(out_dir) / OUTPUT_NAME
-    out_path.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
+    write_whole(out_path, json.dumps(doc, indent=2) + "\n")
     return out_path
 
 
