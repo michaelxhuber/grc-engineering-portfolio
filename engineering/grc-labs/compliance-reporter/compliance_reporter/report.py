@@ -102,7 +102,7 @@ def render_markdown(summary: pd.DataFrame, meta: dict[str, Any]) -> str:
 
 
 def _cell(value: Any) -> str:
-    if value is None or (isinstance(value, float) and pd.isna(value)):
+    if value is None or (pd.api.types.is_scalar(value) and bool(pd.isna(value))):
         return ""
     return str(value).replace("|", "\\|").replace("\r\n", " ").replace("\r", " ").replace("\n", " ")
 

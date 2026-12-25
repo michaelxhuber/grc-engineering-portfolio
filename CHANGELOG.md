@@ -30,12 +30,15 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 - The reports of `check_exports.py`, `manual_tests.py` and `control_status.py` name the files behind them with dates and SHA-256. A report on real data also says when and on which computer it was made.
 
 ### Changed
+- A.5.7 displays the CVSS base score and version (CVSS 3.1, 3.0 or 2.0) from OSV next to each known exploited vulnerability hit, or `no CVSS score available` when unavailable. The score is informational for triage only and never turns a hit into a pass.
+- `manual_tests.py --csv` fills the `owner` column of due tests from the newest dated test record for the control or an optional `owner` field on the control record, and writes `unknown` when neither names one. `--owner` uses the same rule, and `--json` includes `owner` on each control.
 - `control_status.py` shows passed checks next to a finding, and names each rule or report that is missing. A control that doesn't apply no longer shows gaps.
 - `check_exports.py` names the line, the value or the double entries behind an error, and refuses a line with a total. It compares people in upper and lower case, and its page shows at most 50 findings of a rule.
 - The evidence collector stops with the name of the setting if a number or switch is wrong, such as `24h`. Before, it stopped with a Python error, and `nan` could turn a failed check into a passed one. It also names a setting that looks misspelled, a program that isn't installed, and the reason of a failed collection.
 - `check_exports.py` reads lists that Excel saved with semicolons, a byte order mark or empty rows. Its messages name the entry, the value and the accepted values, or the line of a mistake in the manifest.
 
 ### Fixed
+- The CycloneDX SBOM now includes held, half-configured and other Debian or Ubuntu packages that may still have files on disk, skipping only `not-installed` and `config-files` entries, and fails closed on an unrecognized `dpkg-query` status.
 - A.8.20 also finds a public Funnel that somebody started for a short time or for a named service. A.8.21 and A.8.24 also test those services and forwarded ports with TLS. A field in the settings of Tailscale Serve that the check doesn't know is an error.
 - A.8.33 and A.8.11 also find a real value in another column, such as a mail address in the phone column.
 - An exception in `check_exports.py` must name the problem with whole words of at least 5 letters together. A single letter would have accepted nearly every finding.

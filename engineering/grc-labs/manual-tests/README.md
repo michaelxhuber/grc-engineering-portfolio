@@ -37,9 +37,11 @@ To get a reminder, run the script once a week with a scheduler and send the repo
 | `--csv` | The open work as a table, for a ticket system or a spreadsheet |
 | `--plan 8` | A plan with at most 8 tests a month: overdue tests first, tests with a due date before that date, and the missing ones in the free places |
 
-A report on real data also says when, on which computer and from which log it was made. Each line of the CSV says whether the data is real or invented.
+A report on real data also says when, on which computer and from which log it was made. Each line of the CSV has the columns `kind`, `id`, `control`, `what`, `owner`, `state`, `next` and `data`, and says whether the data is real or invented.
 
-A name that isn't in the log is an error, so a typing mistake doesn't look like a person without work.
+For each due test (`kind` `test`), `owner` comes from the newest dated test record for that control with an owner (ignoring drafts without a past date or with a placeholder owner), or from an optional `owner` field on the control record if the log has no dated test for it yet. When neither names an owner, the CSV writes `unknown` instead of leaving the cell blank. `--owner` matches controls by the same rule.
+
+A name that isn't in the log or the control records is an error, so a typing mistake doesn't look like a person without work.
 
 ## Use your own log
 

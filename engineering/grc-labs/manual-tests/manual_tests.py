@@ -33,6 +33,7 @@ sys.path.insert(0, str(ROOT))
 from tools.control_records import DATA, answered, filled, past_date, read_json, test_steps, wrong_keys  # noqa: E402
 
 DUE_SOON_DAYS = 30
+UNKNOWN_OWNER = "unknown"
 SAMPLE = 25  # the templates ask for every item up to 25, and for at least 25 of more
 SAME_EVIDENCE_CONTROLS = 3  # the same evidence for this many controls looks copied
 TESTS_PER_DAY = 10  # more tests by one person on one day look as if nobody did them
@@ -85,13 +86,15 @@ def load_log(path: Path) -> dict:
 
 
 def controls() -> dict[str, dict]:
-    """For each control: title, manual test, the steps it needs, the extra step and the longest time between tests."""
+    """For each control: title, manual test, the steps it needs, the extra step, the longest time between tests and optional owner."""
     found = {}
     for record in read_json(ROOT / DATA)["controls"]:
         manual = record["manual"]
+        owner = record.get("owner") if answered(record.get("owner")) else manual.get("owner")
         found[record["control"]] = {
             "title": record["title"], "test": manual["test"], "extra_step": manual["extra_step"],
-            "steps": set(manual["steps"] or test_steps(ROOT, manual["test"])), "max_age_days": manual["max_age_days"]}
+            "steps": set(manual["steps"] or test_steps(ROOT, manual["test"])), "max_age_days": manual["max_age_days"],
+            "owner": owner if answered(owner) else None}
     return found
 
 
@@ -242,9 +245,17 @@ def evaluate(log: dict, known: dict[str, dict], as_of: dt.date, folder: Path | N
     open_tests = {str(finding.get("test")) for key, finding in findings.items() if progress[key][0] != "closed"}
     settled = {finding["test"] for key, finding in findings.items() if progress[key][0] == "closed"} - open_tests
 
-    def newest(test: dict) -> tuple[str, int]:
+    def newest(test: dict) -> tuple[str, int, str]:
         """Of two tests on one day, the failed one counts, unless a retest closed all of its findings."""
-        return test["date"], 1 if test["result"] != "failed" else 0 if test["id"] in settled else 2
+        return test["date"], 1 if test["result"] != "failed" else 0 if test["id"] in settled else 2, test["id"]
+
+    owners: dict[str, tuple[tuple[str, int, int, str], str]] = {}
+    for key, test in tests.items():
+        control = test.get("control")
+        if filled(control) and control in known and past_date(test.get("date"), as_of) and answered(test.get("control_owner")):
+            rank = (test["date"], int(key in complete), newest(test)[1] if key in complete else 0, key)
+            if control not in owners or rank > owners[control][0]:
+                owners[control] = (rank, test["control_owner"])
 
     rows = []
     for control, info in known.items():
@@ -253,7 +264,9 @@ def evaluate(log: dict, known: dict[str, dict], as_of: dt.date, folder: Path | N
         due = last and dt.date.fromisoformat(last["date"]) + dt.timedelta(days=info["max_age_days"])
         state = ("not applicable" if control in excluded else "no complete test" if last is None else "overdue" if due < as_of
                  else "due soon" if (due - as_of).days <= DUE_SOON_DAYS else "in date")
-        rows.append({"control": control, "title": info["title"], "state": state, "due": due and str(due),
+        fallback = info.get("owner")
+        owner = owners[control][1] if control in owners else (fallback if answered(fallback) else None)
+        rows.append({"control": control, "title": info["title"], "owner": owner, "state": state, "due": due and str(due),
                      "last_test": last and last["id"], "last_result": last and last["result"], "manual_test": info["test"],
                      "reason": excluded[control]["reason"] if control in excluded else None,
                      "approved_by": excluded[control]["approved_by"] if control in excluded else None})
@@ -318,22 +331,18 @@ def many_on_one_day(tests: dict[str, dict]) -> list[dict]:
 def only_for(report: dict, log: dict, name: str) -> dict:
     """The work of one person: own findings, tests of own controls, and own test records with a gap or without a finding."""
     tests, findings = log["tests"], log["findings"]
-    people = {str(row[key]) for rows, keys in ((tests, ("tester", "control_owner")), (findings, ("owner",)))
-              for row in rows.values() for key in keys if filled(row.get(key))}
+    people = ({str(row[key]) for rows, keys in ((tests, ("tester", "control_owner")), (findings, ("owner",)))
+               for row in rows.values() for key in keys if filled(row.get(key))}
+              | {row["owner"] for row in report["controls"] if filled(row.get("owner"))})
     if not any(same_person(name, person) for person in people):
         raise CannotRead(f"nobody in the log is called {name!r}. The names are: {', '.join(sorted(people))}")
 
     def own(row: dict, key: str) -> bool:
         return filled(row.get(key)) and same_person(row[key], name)
 
-    last: dict[str, dict] = {}  # the newest record of a control says who owns it now
-    dated = [test for test in tests.values() if past_date(test.get("date"), dt.date.fromisoformat(report["as_of"])) and answered(test.get("control_owner"))]
-    for test in sorted(dated, key=lambda test: test["date"]):  # a draft without a date or an owner decides nothing
-        if filled(test.get("control")):
-            last[test["control"]] = test
     unchecked = report["evidence_without_checksum"]  # None: nobody compared the files
     return {**report, "owner": name,
-            "controls": [row for row in report["controls"] if row["control"] in last and own(last[row["control"]], "control_owner")],
+            "controls": [row for row in report["controls"] if own(row, "owner")],
             "findings": [row for row in report["findings"] if own(row, "owner")],
             "records_that_do_not_count": [row for row in report["records_that_do_not_count"] if own(tests[row["id"]], "tester")],
             "failed_tests_without_finding": [key for key in report["failed_tests_without_finding"] if own(tests[key], "tester")],
@@ -379,7 +388,8 @@ def open_work(report: dict) -> list[list[str]]:
               for key in report["failed_tests_without_finding"]]
     lines += [["test record that doesn't count", row["id"], row["control"], "", "", "open", "; ".join(row["problems"])]
               for row in report["records_that_do_not_count"]]
-    lines += [["test", "", row["control"], row["title"], "", row["state"], f"due on {row['due']}" if row["due"] else "do the first test"]
+    lines += [["test", "", row["control"], row["title"], row["owner"] if answered(row.get("owner")) else UNKNOWN_OWNER,
+               row["state"], f"due on {row['due']}" if row["due"] else "do the first test"]
               for row in report["controls"] if row["state"] not in ("in date", "not applicable")]
     return lines
 
@@ -461,8 +471,8 @@ def render(report: dict) -> str:
              *([f"Made on {report['made']['at']} on {cell(report['made']['ran_on'])} from {cell(report['made']['log'])} "
                 f"{report['made']['log_sha256'][:12]}, with `manual_tests.py` {report['made']['manual_tests_sha256'][:12]} and the control records "
                 f"{report['made']['control_records_sha256'][:12]} (start of the SHA-256).", ""] if report["made"] else []),
-             *([f"**Only the work of {cell(report['owner'])}.** A control without any test record has no owner in the log, "
-                "so it isn't listed here.", ""] if report["owner"] else []),
+             *([f"**Only the work of {cell(report['owner'])}.** A control without a known owner isn't listed here.", ""]
+               if report["owner"] else []),
              *table(["What", "Number"], [
                  ["Controls with a test that is overdue", len(count["overdue"])],
                  [f"Controls with a test that is due within {DUE_SOON_DAYS} days", len(count["due soon"])],

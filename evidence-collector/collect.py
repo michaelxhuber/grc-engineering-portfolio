@@ -1495,8 +1495,23 @@ def os_distro(path=Path("/etc/os-release")):
     return "debian"
 
 
+DPKG_ABSENT_STATES = frozenset({"not-installed", "config-files"})
+DPKG_STATES = DPKG_ABSENT_STATES | frozenset({
+    "half-installed",
+    "unpacked",
+    "half-configured",
+    "triggers-awaited",
+    "triggers-pending",
+    "installed",
+})
+
+
 def dpkg_installed_packages():
-    """Return sorted [(name, version, arch)] for installed Debian packages via dpkg-query."""
+    """Return sorted [(name, version, arch)] for Debian packages with files on disk via dpkg-query.
+
+    Includes held, half-configured, unpacked, half-installed and trigger-pending packages, skipping
+    only not-installed and config-files entries. Fails closed on malformed or unknown status fields.
+    """
     result = run(["dpkg-query", "-W", "-f=${Package}\t${Version}\t${Architecture}\t${Status}\n"])
     if result.returncode != 0:
         raise RuntimeError("dpkg-query failed")
@@ -1508,7 +1523,13 @@ def dpkg_installed_packages():
         if len(parts) != 4:
             raise ValueError("malformed dpkg-query line")
         name, version, arch, status = (p.strip() for p in parts)
-        if status != "install ok installed":
+        status_parts = status.split()
+        if len(status_parts) != 3:
+            raise ValueError("malformed dpkg-query status")
+        _, _, state = status_parts
+        if state not in DPKG_STATES:
+            raise ValueError(f"unrecognized dpkg-query status state: {state!r}")
+        if state in DPKG_ABSENT_STATES:
             continue
         if not name or not version or not arch:
             raise ValueError("incomplete dpkg-query entry")
@@ -2006,14 +2027,20 @@ def known_exploited_packages():
     packages, kernel = known_exploited.source_packages(listing.stdout, KERNEL)
     looked_at(len(packages), "source packages")
     catalogue, published = known_exploited.read_catalogue(KEV_URL)
-    found, nameless = known_exploited.findings(OSV_URL, release, packages)
+    osv_ids = {}
+    found, nameless = known_exploited.findings(OSV_URL, release, packages, osv_ids=osv_ids)
     hits = {cve: names for cve, names in found.items() if cve in catalogue}
     unsolved = sorted(set(hits) - accepted)
+    scores = known_exploited.cvss_scores(OSV_URL, unsolved[:5], osv_ids) if unsolved else {}
     current = fresh(published, KEV_MAX_DAYS * 24)
+    shown_hits = [
+        f"{cve} ({', '.join(sorted(hits[cve]))}, {known_exploited.format_cvss(scores.get(cve))})"
+        for cve in unsolved[:5]
+    ]
     detail = (f"{len(catalogue)} known exploited vulnerabilities, catalogue of {published:%Y-%m-%d}"
               + ("" if current else ", TOO OLD")
               + f"; {len(packages)} source packages of {release} compared, {'with' if kernel else 'without'} a kernel; "
-              + (f"{len(unsolved)} AFFECT THIS HOST: " + ", ".join(f"{cve} ({', '.join(sorted(hits[cve]))})" for cve in unsolved[:5])
+              + (f"{len(unsolved)} AFFECT THIS HOST: " + ", ".join(shown_hits)
                  if unsolved else "none affects an installed version")
               + (f"; {len(set(hits) & accepted)} accepted" if set(hits) & accepted else "")
               + (f"; {len(nameless)} ADVISORIES WITHOUT A CVE can't be compared: {', '.join(sorted(nameless)[:5])}" if nameless else ""))

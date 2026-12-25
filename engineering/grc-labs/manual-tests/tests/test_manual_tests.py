@@ -225,8 +225,97 @@ class WorkListTests(unittest.TestCase):
             self.assertEqual({"invented"}, {row[7] for row in rows[1:]})
             self.assertTrue(rows[1][3].startswith("'"), rows[1])
             self.assertFalse([value for row in rows for value in row if value[:1] in tuple("=+-@\t\r") and value])
-        self.assertEqual(["finding", "failed test without a finding", "test record that doesn't count"], [row[0] for row in rows[1:4]])
+        self.assertEqual(["finding", "failed test without a finding", "test record that doesn't count", "test"], [row[0] for row in rows[1:5]])
+        self.assertEqual("other", rows[4][4])
         self.assertEqual(1, len(tool.render_csv(report([test()])).splitlines()))
+
+    def test_csv_and_owner_filter_resolve_control_owner_from_newest_dated_record(self):
+        old = test(id="T1", date="2025-10-01", control_owner="old lead")
+        new = test(id="T2", date="2025-11-15", control_owner="current lead")
+        drafts = (
+            test(id="D1", date=None, control_owner="draft lead"),
+            test(id="D2", date="soon", control_owner="draft lead"),
+            test(id="D3", date="2026-12-02", control_owner="future lead"),
+            test(id="D4", date="2026-11-30", control_owner="TBD"),
+            test(id="D5", date="2026-11-30", control_owner="unknown"),
+            test(id="D6", date="2026-11-30", control_owner=None),
+        )
+        for ordered in ([old, new, *drafts], [new, old, *drafts]):
+            found = report(ordered, known={"A.5.1": KNOWN["A.5.1"]})
+            self.assertEqual("current lead", found["controls"][0]["owner"])
+            rows = [row for row in list(csv.reader(io.StringIO(tool.render_csv(found))))[1:] if row[0] == "test"]
+            self.assertEqual([["test", "", "A.5.1", "One", "current lead", "overdue", "due on 2026-11-15", "invented"]], rows)
+            log = {"data": "invented", "tests": {row["id"]: row for row in ordered}, "findings": {}, "not_applicable": []}
+            filtered = tool.only_for(found, log, "Current Lead")
+            self.assertEqual(["A.5.1"], [row["control"] for row in filtered["controls"]])
+            self.assertEqual("current lead", list(csv.reader(io.StringIO(tool.render_csv(filtered))))[1][4])
+            self.assertEqual([], tool.only_for(found, log, "old lead")["controls"])
+
+    def test_same_day_records_pick_control_owner_deterministically(self):
+        complete = test(id="A", date="2025-11-01", control_owner="complete owner")
+        incomplete = test(id="Z", date="2025-11-01", control_owner="incomplete owner", evidence=[])
+        for ordered in ([complete, incomplete], [incomplete, complete]):
+            self.assertEqual("complete owner", report(ordered)["controls"][0]["owner"])
+        failed = test(id="T", date="2025-11-01", result="failed", deviations=2, control_owner="before retest")
+        retest = test(id="R", date="2025-11-01", result="passed", control_owner="after retest")
+        closed = {**FINDING, "test": "T", "fixed_on": "2025-11-01", "retest": "R"}
+        for ordered in ([failed, retest], [retest, failed]):
+            self.assertEqual("after retest", report(ordered, [closed])["controls"][0]["owner"])
+            self.assertEqual("before retest", report(ordered, [])["controls"][0]["owner"])
+        first = test(id="T1", date="2025-11-01", control_owner="first owner")
+        second = test(id="T2", date="2025-11-01", control_owner="second owner")
+        for ordered in ([first, second], [second, first]):
+            self.assertEqual("second owner", report(ordered)["controls"][0]["owner"])
+
+    def test_csv_and_owner_filter_use_control_record_owner_when_log_has_no_dated_test(self):
+        known = {"A.5.1": {**KNOWN["A.5.1"], "owner": "policy lead"}, "A.5.2": {**KNOWN["A.5.2"], "owner": "TBD"}}
+        draft = test(id="D", control="A.5.1", date=None, control_owner="draft lead")
+        found = report([draft], known=known)
+        rows = {row[2]: row for row in list(csv.reader(io.StringIO(tool.render_csv(found))))[1:] if row[0] == "test"}
+        self.assertEqual("policy lead", found["controls"][0]["owner"])
+        self.assertIsNone(found["controls"][1]["owner"])
+        self.assertEqual("policy lead", rows["A.5.1"][4])
+        self.assertEqual(tool.UNKNOWN_OWNER, rows["A.5.2"][4])
+        log = {"data": "invented", "tests": {"D": draft}, "findings": {}, "not_applicable": []}
+        mine = tool.only_for(found, log, "policy lead")
+        self.assertEqual(["A.5.1"], [row["control"] for row in mine["controls"]])
+        self.assertEqual("policy lead", list(csv.reader(io.StringIO(tool.render_csv(mine))))[1][4])
+        # A dated test record overrides the control record owner.
+        dated = test(id="T", control="A.5.1", date="2025-11-01", control_owner="log lead")
+        self.assertEqual("log lead", report([dated], known=known)["controls"][0]["owner"])
+        # controls() reads optional owner from either the control record or its manual block.
+        fake = {"controls": [
+            {"control": "A.5.1", "title": "One", "owner": "top owner",
+             "manual": {"test": "one.md#test-procedure", "steps": [1], "extra_step": None, "max_age_days": 365}},
+            {"control": "A.5.2", "title": "Two", "owner": "TBD",
+             "manual": {"test": "two.md#test-procedure", "steps": [1], "extra_step": None, "max_age_days": 90, "owner": "manual owner"}},
+            {"control": "A.5.3", "title": "Three",
+             "manual": {"test": "three.md#test-procedure", "steps": [1], "extra_step": None, "max_age_days": 90, "owner": None}},
+        ]}
+        with unittest.mock.patch.object(tool, "read_json", return_value=fake):
+            loaded = tool.controls()
+        self.assertEqual(("top owner", "manual owner", None), (loaded["A.5.1"]["owner"], loaded["A.5.2"]["owner"], loaded["A.5.3"]["owner"]))
+
+    def test_csv_marks_unknown_control_owner_explicitly_and_never_matches_owner_filter(self):
+        found = report([], known={"A.5.1": KNOWN["A.5.1"]})
+        self.assertIsNone(found["controls"][0]["owner"])
+        rows = list(csv.reader(io.StringIO(tool.render_csv(found))))
+        self.assertEqual(["test", "", "A.5.1", "One", "unknown", "no complete test", "do the first test", "invented"], rows[1])
+        log = {"data": "invented", "tests": {}, "findings": {}, "not_applicable": []}
+        with self.assertRaisesRegex(tool.CannotRead, "nobody in the log is called 'unknown'"):
+            tool.only_for(found, log, "unknown")
+
+    def test_csv_neutralizes_formula_characters_in_control_owner(self):
+        for bad in ("=1+1", "+owner", "-owner", "@owner", " \t=owner", "\r+owner", "\n-owner", "=owner, a\nb"):
+            with self.subTest(bad=bad):
+                from_log = report([test(date="2025-11-01", control_owner=bad)], known={"A.5.1": KNOWN["A.5.1"]})
+                from_record = report([], known={"A.5.1": {**KNOWN["A.5.1"], "owner": bad}})
+                for found in (from_log, from_record):
+                    rows = list(csv.reader(io.StringIO(tool.render_csv(found))))
+                    owner_cell = rows[1][4]
+                    self.assertNotEqual(tool.UNKNOWN_OWNER, owner_cell)
+                    self.assertTrue(owner_cell.startswith("'"), owner_cell)
+                    self.assertFalse(any(ch in owner_cell for ch in "\t\r\n"))
 
     def test_plan_has_every_test_once_before_its_due_date(self):
         known = {f"A.5.{number}": KNOWN["A.5.1"] for number in range(1, 13)}
@@ -404,7 +493,15 @@ class CommandTests(unittest.TestCase):
     def test_every_option_reaches_the_report(self):
         plan = json.loads(self.run_main(self.EXAMPLE, "--as-of", AS_OF, "--plan", "1", "--json")[1])["plan"]
         self.assertGreater(len(plan), 80)
-        self.assertTrue(self.run_main(self.EXAMPLE, "--as-of", AS_OF, "--csv")[1].startswith("kind,id,control"))
+        csv_text = self.run_main(self.EXAMPLE, "--as-of", AS_OF, "--csv")[1]
+        self.assertTrue(csv_text.startswith("kind,id,control"))
+        test_rows = {row[2]: row for row in list(csv.reader(io.StringIO(csv_text)))[1:] if row[0] == "test"}
+        self.assertEqual("identity manager", test_rows["A.5.16"][4])
+        self.assertEqual("HR manager", test_rows["A.6.1"][4])
+        self.assertEqual("unknown", test_rows["A.5.1"][4])
+        self.assertTrue(all(row[4] for row in test_rows.values()))
+        owner_csv = list(csv.reader(io.StringIO(self.run_main(self.EXAMPLE, "--as-of", AS_OF, "--owner", "identity manager", "--csv")[1])))
+        self.assertEqual([["test", "", "A.5.16", "Identity management", "identity manager", "overdue", "due on 2026-11-10", "invented"]], owner_csv[1:])
         self.assertIn("Nobody changed", self.run_main(self.EXAMPLE, "--as-of", AS_OF, "--previous", self.EXAMPLE)[1])
 
     def test_report_on_real_data_names_its_log(self):
