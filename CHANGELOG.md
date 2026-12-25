@@ -29,6 +29,7 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 - The reports of `check_exports.py`, `manual_tests.py` and `control_status.py` name the files behind them with dates and SHA-256. A report on real data also says when and on which computer it was made.
 
 ### Changed
+- `manual_tests.py --csv` fills the `owner` column of due tests from the newest dated test record for the control or an optional `owner` field on the control record, and writes `unknown` when neither names one. `--owner` uses the same rule, and `--json` includes `owner` on each control.
 - `control_status.py` shows passed checks next to a finding, and names each rule or report that is missing. A control that doesn't apply no longer shows gaps.
 - `check_exports.py` names the line, the value or the double entries behind an error, and refuses a line with a total. It compares people in upper and lower case, and its page shows at most 50 findings of a rule.
 - The evidence collector stops with the name of the setting if a number or switch is wrong, such as `24h`. Before, it stopped with a Python error, and `nan` could turn a failed check into a passed one. It also names a setting that looks misspelled, a program that isn't installed, and the reason of a failed collection.
