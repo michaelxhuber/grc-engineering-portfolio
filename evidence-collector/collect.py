@@ -1495,8 +1495,23 @@ def os_distro(path=Path("/etc/os-release")):
     return "debian"
 
 
+DPKG_ABSENT_STATES = frozenset({"not-installed", "config-files"})
+DPKG_STATES = DPKG_ABSENT_STATES | frozenset({
+    "half-installed",
+    "unpacked",
+    "half-configured",
+    "triggers-awaited",
+    "triggers-pending",
+    "installed",
+})
+
+
 def dpkg_installed_packages():
-    """Return sorted [(name, version, arch)] for installed Debian packages via dpkg-query."""
+    """Return sorted [(name, version, arch)] for Debian packages with files on disk via dpkg-query.
+
+    Includes held, half-configured, unpacked, half-installed and trigger-pending packages, skipping
+    only not-installed and config-files entries. Fails closed on malformed or unknown status fields.
+    """
     result = run(["dpkg-query", "-W", "-f=${Package}\t${Version}\t${Architecture}\t${Status}\n"])
     if result.returncode != 0:
         raise RuntimeError("dpkg-query failed")
@@ -1508,7 +1523,13 @@ def dpkg_installed_packages():
         if len(parts) != 4:
             raise ValueError("malformed dpkg-query line")
         name, version, arch, status = (p.strip() for p in parts)
-        if status != "install ok installed":
+        status_parts = status.split()
+        if len(status_parts) != 3:
+            raise ValueError("malformed dpkg-query status")
+        _, _, state = status_parts
+        if state not in DPKG_STATES:
+            raise ValueError(f"unrecognized dpkg-query status state: {state!r}")
+        if state in DPKG_ABSENT_STATES:
             continue
         if not name or not version or not arch:
             raise ValueError("incomplete dpkg-query entry")

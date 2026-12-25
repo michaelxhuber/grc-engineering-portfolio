@@ -99,19 +99,105 @@ class CycloneDxSbomTests(unittest.TestCase):
     def test_dpkg_installed_packages_filters_status_and_fails_closed(self):
         stdout = (
             "openssl\t3.0.13-1\tamd64\tinstall ok installed\n"
+            "nginx\t1.24.0-2\tamd64\thold ok installed\n"
+            "libssl3\t3.0.13-1\tamd64\tinstall ok half-configured\n"
+            "openssh-server\t1:9.6p1-3\tamd64\thold ok half-configured\n"
+            "brokenpkg\t2.1-1\tamd64\tinstall reinstreq half-installed\n"
+            "unpackedpkg\t1.4-1\tamd64\tinstall ok unpacked\n"
+            "awaitedpkg\t0.9-1\tall\tinstall ok triggers-awaited\n"
+            "pendingpkg\t0.8-1\tall\tinstall ok triggers-pending\n"
             "oldpkg\t1.0-1\tamd64\tdeinstall ok config-files\n"
+            "purgedpkg\t\t\tpurge ok not-installed\n"
+            "neverpkg\t1.0-1\tamd64\tunknown ok not-installed\n"
             "ca-certificates\t20260101\tall\tinstall ok installed\n"
         )
         with patch.object(collect, "run", return_value=_done(0, stdout)):
             pkgs = collect.dpkg_installed_packages()
-        self.assertEqual(pkgs, [("ca-certificates", "20260101", "all"), ("openssl", "3.0.13-1", "amd64")])
+        self.assertEqual(
+            pkgs,
+            [
+                ("awaitedpkg", "0.9-1", "all"),
+                ("brokenpkg", "2.1-1", "amd64"),
+                ("ca-certificates", "20260101", "all"),
+                ("libssl3", "3.0.13-1", "amd64"),
+                ("nginx", "1.24.0-2", "amd64"),
+                ("openssh-server", "1:9.6p1-3", "amd64"),
+                ("openssl", "3.0.13-1", "amd64"),
+                ("pendingpkg", "0.8-1", "all"),
+                ("unpackedpkg", "1.4-1", "amd64"),
+            ],
+        )
         with patch.object(collect, "run", return_value=_done(1, "")), self.assertRaises(RuntimeError):
             collect.dpkg_installed_packages()
         with patch.object(collect, "run", return_value=_done(0, "broken-line\n")), self.assertRaises(ValueError):
             collect.dpkg_installed_packages()
-        with patch.object(collect, "run", return_value=_done(0, "pkg\t\tamd64\tinstall ok installed\n")), \
-                self.assertRaises(ValueError):
-            collect.dpkg_installed_packages()
+        for incomplete_line in (
+            "pkg\t\tamd64\tinstall ok installed\n",
+            "pkg\t\tamd64\thold ok installed\n",
+            "pkg\t1.0-1\t\tinstall ok half-configured\n",
+            "\t1.0-1\tamd64\thold ok half-configured\n",
+        ):
+            with self.subTest(line=incomplete_line), \
+                    patch.object(collect, "run", return_value=_done(0, incomplete_line)), \
+                    self.assertRaises(ValueError):
+                collect.dpkg_installed_packages()
+
+    def test_dpkg_installed_packages_rejects_malformed_and_unknown_status(self):
+        bad_statuses = (
+            "",
+            "installed",
+            "install ok",
+            "install ok installed extra",
+            "install ok unknown-state",
+            "install ok INSTALLED",
+            "deinstall ok config-file",
+            "purge ok removed",
+        )
+        for bad_status in bad_statuses:
+            line = f"openssl\t3.0.13-1\tamd64\t{bad_status}\n"
+            with self.subTest(status=bad_status), \
+                    patch.object(collect, "run", return_value=_done(0, line)), \
+                    self.assertRaises(ValueError):
+                collect.dpkg_installed_packages()
+
+        bad_line = "openssl\t3.0.13-1\tamd64\tinstall ok mystery\n"
+        with patch.object(collect, "run", return_value=_done(0, bad_line)), \
+                patch.object(collect, "NPM_GLOBAL", False):
+            deb, npm, incomplete, _ = collect.collect_sbom_inventory(strict=False)
+            self.assertEqual((deb, npm, incomplete), ([], [], ["dpkg-query"]))
+            with self.assertRaises(ValueError):
+                collect.collect_sbom_inventory(strict=True)
+
+    def test_sbom_includes_held_and_half_configured_packages_end_to_end(self):
+        dpkg_stdout = (
+            "openssl\t3.0.13-1\tamd64\tinstall ok installed\n"
+            "held-pkg\t2.4.1-1\tamd64\thold ok installed\n"
+            "half-cfg-pkg\t1.2.3-4\tamd64\tinstall ok half-configured\n"
+            "held-half-cfg\t5.0.0-1\tarm64\thold ok half-configured\n"
+            "leftover-pkg\t0.5-1\tamd64\tdeinstall ok config-files\n"
+            "purged-pkg\t0.4-1\tamd64\tpurge ok not-installed\n"
+        )
+        reg = {"collected_at": "2026-12-22T10:00:00+00:00", "controls": []}
+        buf = io.StringIO()
+        with patch.object(collect, "collect", return_value=reg), \
+                patch.object(collect, "run", return_value=_done(0, dpkg_stdout)), \
+                patch.object(collect, "os_distro", return_value="ubuntu"), \
+                patch.object(collect, "NPM_GLOBAL", False), \
+                patch("sys.stdout", buf):
+            self.assertEqual(0, collect.main(["--check", "--sbom"]))
+        doc = json.loads(buf.getvalue())
+        self.assertEqual([], sbom.validate_document(doc))
+        names = [c["name"] for c in doc["components"]]
+        self.assertEqual(names, ["half-cfg-pkg", "held-half-cfg", "held-pkg", "openssl"])
+        self.assertNotIn("leftover-pkg", names)
+        self.assertNotIn("purged-pkg", names)
+        props = {p["name"]: p["value"] for p in doc["metadata"]["properties"]}
+        self.assertEqual(props["components-deb"], "4")
+        self.assertNotIn("incomplete-sources", props)
+        depends_on = doc["dependencies"][0]["dependsOn"]
+        self.assertIn("pkg:deb/ubuntu/held-pkg@2.4.1-1?arch=amd64", depends_on)
+        self.assertIn("pkg:deb/ubuntu/half-cfg-pkg@1.2.3-4?arch=amd64", depends_on)
+        self.assertIn("pkg:deb/ubuntu/held-half-cfg@5.0.0-1?arch=arm64", depends_on)
 
     def test_collect_sbom_inventory_handles_missing_tools_and_incomplete_sources(self):
         def missing_tools(cmd, **kw):

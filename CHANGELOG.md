@@ -35,6 +35,7 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 - `check_exports.py` reads lists that Excel saved with semicolons, a byte order mark or empty rows. Its messages name the entry, the value and the accepted values, or the line of a mistake in the manifest.
 
 ### Fixed
+- The CycloneDX SBOM now includes held, half-configured and other Debian or Ubuntu packages that may still have files on disk, skipping only `not-installed` and `config-files` entries, and fails closed on an unrecognized `dpkg-query` status.
 - A.8.20 also finds a public Funnel that somebody started for a short time or for a named service. A.8.21 and A.8.24 also test those services and forwarded ports with TLS. A field in the settings of Tailscale Serve that the check doesn't know is an error.
 - A.8.33 and A.8.11 also find a real value in another column, such as a mail address in the phone column.
 - An exception in `check_exports.py` must name the problem with whole words of at least 5 letters together. A single letter would have accepted nearly every finding.

@@ -2,7 +2,7 @@
 
 A standard-library Python collector that checks parts of 24 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
 
-The 403 collector tests use fixtures. Running them requires no access to the systems being assessed.
+The 405 collector tests use fixtures. Running them requires no access to the systems being assessed.
 
 The collector needs Linux and the Python version named in the [configuration guide](CONFIGURATION.md), which lists every setting and what each check needs. The [sample](sample/) shows its output for an invented host.
 
@@ -11,7 +11,7 @@ The collector needs Linux and the Python version named in the [configuration gui
 1. **Collect (`collect.py`).** Each check returns pass or fail, a detail line, and the timestamp of its newest underlying evidence. A check that also reads something live, such as A.8.2, reports the time of the run, as long as its review isn't too old.
 2. **Judge freshness.** Each control has a freshness window. Evidence older than the window becomes stale, even if the check last passed. Evidence dated more than 15 minutes in the future fails, because the clock or the file time must be wrong. Collection errors fail closed as fail, never as skipped.
 3. **Emit NIST OSCAL 1.2.2 (`oscal.py`).** Translates the register into a schema-conformant OSCAL 1.2.2 `assessment-results` document with deterministic UUIDv5 identifiers, Annex A control mappings, assessment methods (`EXAMINE` / `TEST`), and a SHA-256 back-matter hash binding the OSCAL document to the source register.
-4. **Emit CycloneDX 1.6 SBOM (`sbom.py`).** Produces a deterministic `sbom.cdx.json` inventory of installed Debian packages (`dpkg-query`) and global npm packages across the default and configured `ISMS_NPM_PREFIXES` prefixes, bound by SHA-256 to `evidence-register.json` without writing hostnames or paths.
+4. **Emit CycloneDX 1.6 SBOM (`sbom.py`).** Produces a deterministic `sbom.cdx.json` inventory of Debian packages with files on disk (`dpkg-query`, including held and half-configured packages while excluding `not-installed` and `config-files` entries) and global npm packages across the default and configured `ISMS_NPM_PREFIXES` prefixes, bound by SHA-256 to `evidence-register.json` without writing hostnames or paths.
 5. **Render offline dashboard (`dashboard.py`).** Generates a self-contained HTML dashboard using design-system tokens (`design_tokens.py`, no hardcoded hex colors, 12 px minimum font size) plus a Markdown status page with a 7-day trend (`history.log`).
 
 ## What it checks
