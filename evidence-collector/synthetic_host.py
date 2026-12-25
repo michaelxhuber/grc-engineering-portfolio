@@ -93,6 +93,7 @@ class SyntheticHost:
         self.catalogue_time = ago(24 * 3)
         self.osv = {"openssl": ["UBUNTU-CVE-2001-0001"], "example-src": ["UBUNTU-CVE-2001-0002"]}
         self.advisories = {}
+        self.severities = {}
         self.write("state/history.log", "".join(
             f"{ago(24 * days)} " + " ".join(f"{control[0]}=pass" for control in collect.CONTROLS) + "\n" for days in range(20, 0, -1)))
         tls = MagicMock()
@@ -171,9 +172,14 @@ class SyntheticHost:
                                           "vulnerabilities": [{"cveID": cve} for cve in self.catalogue]}).encode())
         if "/vulns/" in request.full_url:
             name = request.full_url.rsplit("/", 1)[-1]
-            if name not in self.advisories:
+            if name not in self.advisories and name not in self.severities:
                 raise urllib.error.HTTPError(request.full_url, 404, "Not Found", None, None)
-            return io.BytesIO(json.dumps({"id": name, "upstream": self.advisories[name]}).encode())
+            record = {"id": name}
+            if name in self.advisories:
+                record["upstream"] = self.advisories[name]
+            if name in self.severities:
+                record["severity"] = self.severities[name]
+            return io.BytesIO(json.dumps(record).encode())
         queries = json.loads(request.data)["queries"]
         answers = [{"vulns": [{"id": name} for name in ids]} if (ids := self.osv.get(query["package"]["name"])) else {} for query in queries]
         return io.BytesIO(json.dumps({"results": answers}).encode())

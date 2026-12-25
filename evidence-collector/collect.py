@@ -2027,14 +2027,20 @@ def known_exploited_packages():
     packages, kernel = known_exploited.source_packages(listing.stdout, KERNEL)
     looked_at(len(packages), "source packages")
     catalogue, published = known_exploited.read_catalogue(KEV_URL)
-    found, nameless = known_exploited.findings(OSV_URL, release, packages)
+    osv_ids = {}
+    found, nameless = known_exploited.findings(OSV_URL, release, packages, osv_ids=osv_ids)
     hits = {cve: names for cve, names in found.items() if cve in catalogue}
     unsolved = sorted(set(hits) - accepted)
+    scores = known_exploited.cvss_scores(OSV_URL, unsolved[:5], osv_ids) if unsolved else {}
     current = fresh(published, KEV_MAX_DAYS * 24)
+    shown_hits = [
+        f"{cve} ({', '.join(sorted(hits[cve]))}, {known_exploited.format_cvss(scores.get(cve))})"
+        for cve in unsolved[:5]
+    ]
     detail = (f"{len(catalogue)} known exploited vulnerabilities, catalogue of {published:%Y-%m-%d}"
               + ("" if current else ", TOO OLD")
               + f"; {len(packages)} source packages of {release} compared, {'with' if kernel else 'without'} a kernel; "
-              + (f"{len(unsolved)} AFFECT THIS HOST: " + ", ".join(f"{cve} ({', '.join(sorted(hits[cve]))})" for cve in unsolved[:5])
+              + (f"{len(unsolved)} AFFECT THIS HOST: " + ", ".join(shown_hits)
                  if unsolved else "none affects an installed version")
               + (f"; {len(set(hits) & accepted)} accepted" if set(hits) & accepted else "")
               + (f"; {len(nameless)} ADVISORIES WITHOUT A CVE can't be compared: {', '.join(sorted(nameless)[:5])}" if nameless else ""))
