@@ -136,6 +136,6 @@ The word "stale" means that the evidence of a check is older than its limit, so 
 
 | Source | File | Date | SHA-256 |
 |---|---|---|---|
-| register | evidence-register.json | 2026-12-01T03:35:00+00:00 | `fba5419eb1eb` |
+| register | evidence-register.json | 2026-12-01T03:35:00+00:00 | `d9b7a4ad94f0` |
 | exports | export-checks.json | 2026-12-01, oldest list from 2026-12-01 | `503a67e59519` |
 | tests | example.json | see each test | `b73059a7ea5d` |

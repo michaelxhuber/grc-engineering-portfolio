@@ -123,7 +123,7 @@ Not every finding needs a fix now. A laptop in repair can't report to the device
 - After `until`, the finding is open again. The date can be at most 365 days away, so somebody has to decide again.
 - An exception covers one problem of one entry in one rule. `problem` is a part of the text of the finding: whole words with at least 5 letters together. If the same laptop loses its encryption later, that is a new finding. Leave out numbers that change every day, such as the days since the last report.
 - The report names exceptions that have expired or that no finding matches any more.
-- An exception without a reason, approver or date stops the whole run.
+- An exception without a reason, approver or date stops the whole run. Two exceptions for the same finding end that rule with an error.
 
 The tool can't tell whether the approver really agreed. Keep the decision where your risk process records it.
 
@@ -161,7 +161,7 @@ A rule ends with an error, and never with a pass, if one of its lists:
 
 The message names the list, the entry and the value, so you can correct the export.
 
-The people list and other lists of expected entries can't be older than the list they are compared with. If nobody left, the leaver rules say "not tested".
+The people list, the production data and other lists of expected entries can't be older than the list they are compared with. A masked or test dataset without any value in the compared columns can't be tested either. If nobody left, the leaver rules say "not tested".
 
 ## Limits
 

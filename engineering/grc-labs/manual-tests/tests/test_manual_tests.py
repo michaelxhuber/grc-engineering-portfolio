@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 LAB = Path(__file__).resolve().parents[1]
@@ -208,6 +209,14 @@ class WorkListTests(unittest.TestCase):
         with self.assertRaisesRegex(tool.CannotRead, "nobody in the log is called 'fixr'"):
             self.mine("fixr")
 
+    def test_a_draft_never_changes_the_owner_of_a_control(self):
+        for draft in ({"date": None}, {"date": "soon"}, {"date": "2027-01-01"}, {"date": "2026-11-30", "control_owner": "TBD"}, {"date": "2026-11-30", "control_owner": None}):
+            with self.subTest(draft), unittest.mock.patch.object(self, "TESTS", [*self.TESTS, test(**{"id": "D", "control": "A.5.2", "control_owner": "third", **draft})]):
+                self.assertEqual((["A.5.2"], ["G"]), self.mine("other")[1][:2])
+
+    def test_the_list_of_one_person_says_when_nobody_compared_the_evidence(self):
+        self.assertIsNone(self.mine("helper")[0]["evidence_without_checksum"])
+
     def test_csv_has_every_open_item_and_no_formula(self):
         for bad in ("=1+1", "+1", "-1", "@x", " \t=1", "\r=1"):
             found = report(self.TESTS, [{**FINDING, "finding": bad + ", a\nb"}], KNOWN)
@@ -276,6 +285,15 @@ class HonestyTests(unittest.TestCase):
                                ([{**row, "since": "2026-11-01"}], ['since was null and is now "2026-11-01"'])):
             self.assertEqual(expected, [found["change"] for found in tool.changed_records(old, {**old, "not_applicable": rows})])
 
+    def test_a_damaged_exclusion_never_hides_a_change(self):
+        row = {"control": "A.5.1", "reason": "No office", "approved_by": "CISO"}
+        for rows in (None, {}, [row, row], [None], ["A.5.1"], [{"control": "A.5.1"}], [{**row, "note": "x"}], [{**row, "control": None}], [{**row, "control": ["A.5.1"]}]):
+            with self.subTest(rows=rows), tempfile.TemporaryDirectory() as folder:
+                path = Path(folder) / "log.json"
+                path.write_text(json.dumps({"data": "invented", "tests": [], "findings": [], "not_applicable": rows}), encoding="utf-8")
+                with self.assertRaisesRegex(tool.CannotRead, "not_applicable"):
+                    tool.load_log(path)
+
     def test_a_change_needs_work_and_is_in_the_report(self):
         found = report([test()])
         self.assertFalse(tool.needs_work(found))
@@ -322,9 +340,10 @@ class EvidenceTests(unittest.TestCase):
             self.assertEqual(([], []), (found["records_that_do_not_count"], found["evidence_without_checksum"]))
 
     def test_missing_or_changed_evidence_does_not_count(self):
+        (self.folder / "reports").mkdir()
         (self.folder / "link").symlink_to(self.folder.parent / "secret")
         for entry, reason in ((f"b.csv#sha256={self.sum}", "missing"), ("b.csv", "missing"), (f"a.csv#sha256={'0' * 64}", "changed"),
-                              ("a.csv#sha256=", "64 characters"), (f".#sha256={self.sum}", "must be a file"),
+                              ("a.csv#sha256=", "64 characters"), (f".#sha256={self.sum}", "must be a file"), ("reports", "must be a file"),
                               (f"../secret#sha256={self.sum}", "outside"), (f"link#sha256={self.sum}", "outside"),
                               (f"{self.folder.parent}/secret#sha256={self.sum}", "outside")):
             with self.subTest(entry=entry):

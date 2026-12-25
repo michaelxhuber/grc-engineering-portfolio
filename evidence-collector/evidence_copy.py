@@ -22,6 +22,7 @@ import datetime as dt
 import hashlib
 import hmac
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -31,9 +32,11 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-import collect
-import evidence_records as er
-from evidence_proof import CLOCK_TOLERANCE, LINE_FOLDER, RECORD_FOLDER, STAMP_FOLDER, links, openssl, token_time
+sys.pycache_prefix, sys.dont_write_bytecode = os.devnull, True  # as in collect.py: only the source counts
+
+import collect  # noqa: E402
+import evidence_records as er  # noqa: E402
+from evidence_proof import CLOCK_TOLERANCE, LINE_FOLDER, RECORD_FOLDER, STAMP_FOLDER, links, openssl, token_time  # noqa: E402
 
 URLS = tuple(url.strip() for url in collect.ENV("ISMS_TIMESTAMP_URLS", "").split(",") if url.strip())
 ROOTS = collect.ENV("ISMS_TIMESTAMP_ROOTS", "")
@@ -198,7 +201,8 @@ def copy(storage, wanted, entries, confirmed, now):
             if status != 200:
                 problems.append(f"not copied: {key} (HTTP {status})")
     for folder in (LINE_FOLDER, RECORD_FOLDER, STAMP_FOLDER):  # a lock can cover only a part of the bucket
-        keys = [key for day, parts in wanted.items() if day not in old for key in parts if key.startswith(f"{folder}/")]
+        # Only a record may lose its lock after the retention period. The later ones can't be checked without the old index lines.
+        keys = [key for day, parts in wanted.items() if folder != RECORD_FOLDER or day not in old for key in parts if key.startswith(f"{folder}/")]
         for key in dict.fromkeys(keys[:1] + keys[-1:]):  # a shorter lock would no longer protect the oldest one
             if not any(key in problem for problem in problems) and not storage.is_locked(key, objects[key]):
                 problems.append(f"NOT LOCKED: {key}")

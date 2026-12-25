@@ -57,6 +57,19 @@ def by_id(name: str, rows: object) -> dict[str, dict]:
     return found
 
 
+def entries_left_out(rows: object) -> list[dict]:
+    if not isinstance(rows, list):
+        raise CannotRead("not_applicable must be a list")
+    for row in rows:
+        optional = {"since"} & set(row) if isinstance(row, dict) else set()
+        if wrong := wrong_keys("each entry of not_applicable", row, NOT_APPLICABLE_KEYS | optional):
+            raise CannotRead(wrong[0])
+    names = [row["control"] for row in rows]
+    if not all(map(filled, names)) or len(set(names)) != len(names):
+        raise CannotRead("not_applicable: a control is unknown or listed twice")
+    return rows
+
+
 def load_log(path: Path) -> dict:
     try:
         log = read_json(path)
@@ -68,7 +81,7 @@ def load_log(path: Path) -> dict:
     if log["data"] not in ("real", "invented"):
         raise CannotRead('data must be "real" or "invented"')
     return {"data": log["data"], "tests": by_id("tests", log["tests"]), "findings": by_id("findings", log["findings"]),
-            "not_applicable": log.get("not_applicable", [])}
+            "not_applicable": entries_left_out(log.get("not_applicable", []))}
 
 
 def controls() -> dict[str, dict]:
@@ -84,20 +97,15 @@ def controls() -> dict[str, dict]:
 
 def left_out(log: dict, known: dict[str, dict], as_of: dt.date) -> dict[str, dict]:
     """Controls that don't apply. A gap here refuses the log, because the control would leave the list without a decision."""
-    rows, found = log["not_applicable"], {}
-    if not isinstance(rows, list):
-        raise CannotRead("not_applicable must be a list")
-    for row in rows:
-        optional = {"since"} & set(row) if isinstance(row, dict) else set()
-        if wrong := wrong_keys("each entry of not_applicable", row, NOT_APPLICABLE_KEYS | optional):
-            raise CannotRead(wrong[0])
+    found: dict[str, dict] = {}
+    for row in entries_left_out(log["not_applicable"]):
         control = row["control"]
-        if not filled(control) or control not in known or control in found:
-            raise CannotRead(f"not_applicable: {control!r} is unknown or listed twice")
+        if control not in known:
+            raise CannotRead(f"not_applicable: {control!r} is unknown")
         if not (answered(row["reason"]) and answered(row["approved_by"])):
             raise CannotRead(f"not_applicable: {control} needs a reason and the person who approved it")
         since = past_date(row.get("since"), as_of)
-        if optional and since is None:
+        if "since" in row and since is None:
             raise CannotRead(f"not_applicable: since of {control} must be a past date such as 2026-12-01")
         for test in log["tests"].values():
             done = past_date(test.get("date"), dt.date.max)
@@ -169,10 +177,12 @@ def check_evidence(test: dict, folder: Path) -> tuple[list[str], list[str]]:
             problems.append(f"the evidence {name} is outside the evidence folder")
         elif not path.exists():
             problems.append(f"the evidence {name} is missing")
+        elif not path.is_file():
+            problems.append(f"the evidence {name} must be a file")
         elif not mark:
             unchecked.append(entry)
-        elif not path.is_file() or not re.fullmatch(r"[0-9a-fA-F]{64}", expected):
-            problems.append(f"the evidence {name} must be a file with a SHA-256 checksum of 64 characters")
+        elif not re.fullmatch(r"[0-9a-fA-F]{64}", expected):
+            problems.append(f"the evidence {name} needs a SHA-256 checksum of 64 characters")
         else:
             try:
                 digest = hashlib.sha256(path.read_bytes()).hexdigest()
@@ -269,7 +279,7 @@ def changed_records(old: dict, new: dict) -> list[dict]:
         raise CannotRead("the older log has another kind of data")
     found = []
     for kind, key in (("test", "tests"), ("finding", "findings"), ("control", "not_applicable")):
-        rows = [{str(row.get("control")): row for row in log[key] if isinstance(row, dict)} if kind == "control" else log[key]
+        rows = [{row["control"]: row for row in log[key]} if kind == "control" else log[key]
                 for log in (old, new)]
         for name, before in rows[0].items():
             after = rows[1].get(name)
@@ -317,16 +327,18 @@ def only_for(report: dict, log: dict, name: str) -> dict:
         return filled(row.get(key)) and same_person(row[key], name)
 
     last: dict[str, dict] = {}  # the newest record of a control says who owns it now
-    for test in sorted(tests.values(), key=lambda test: str(test.get("date"))):
+    dated = [test for test in tests.values() if past_date(test.get("date"), dt.date.fromisoformat(report["as_of"])) and answered(test.get("control_owner"))]
+    for test in sorted(dated, key=lambda test: test["date"]):  # a draft without a date or an owner decides nothing
         if filled(test.get("control")):
             last[test["control"]] = test
+    unchecked = report["evidence_without_checksum"]  # None: nobody compared the files
     return {**report, "owner": name,
             "controls": [row for row in report["controls"] if row["control"] in last and own(last[row["control"]], "control_owner")],
             "findings": [row for row in report["findings"] if own(row, "owner")],
             "records_that_do_not_count": [row for row in report["records_that_do_not_count"] if own(tests[row["id"]], "tester")],
             "failed_tests_without_finding": [key for key in report["failed_tests_without_finding"] if own(tests[key], "tester")],
             "changed_records": None, "looks_copied": [],
-            "evidence_without_checksum": [row for row in report["evidence_without_checksum"] or [] if own(tests[row["id"]], "tester")], "many_on_one_day": []}  # questions about others don't belong in a work list
+            "evidence_without_checksum": unchecked and [row for row in unchecked if own(tests[row["id"]], "tester")], "many_on_one_day": []}  # questions about others don't belong in a work list
 
 
 def add_months(month: str, count: int) -> str:
@@ -383,6 +395,11 @@ def render_csv(report: dict) -> str:
     writer.writerow(["kind", "id", "control", "what", "owner", "state", "next", "data"])
     writer.writerows([safe(value) for value in [*row, report["data"]]] for row in open_work(report))
     return out.getvalue()
+
+
+def questions(report: dict) -> list[str]:
+    return [*(f"{len(row['tests'])} tests of different controls name the same evidence: {', '.join(row['tests'])}" for row in report["looks_copied"]),
+            *(f"{row['tester']} recorded {row['tests']} tests on {row['date']}" for row in report["many_on_one_day"])]
 
 
 def needs_work(report: dict) -> bool:
@@ -477,9 +494,7 @@ def render(report: dict) -> str:
         lines += table(["Kind", "ID", "Change"], [[row["kind"], row["id"], row["change"]] for row in report["changed_records"]]) \
             if report["changed_records"] else ["Nobody changed or deleted an old entry.", ""]
     if report["looks_copied"] or report["many_on_one_day"]:
-        lines += ["## Worth a question", ""]
-        lines += [f"- {len(row['tests'])} tests of different controls name the same evidence: {cell(', '.join(row['tests']))}" for row in report["looks_copied"]]
-        lines += [f"- {cell(row['tester'])} recorded {row['tests']} tests on {cell(row['date'])}" for row in report["many_on_one_day"]] + [""]
+        lines += ["## Worth a question", "", *(f"- {cell(item)}" for item in questions(report)), ""]
     due = sorted(count["overdue"] + count["due soon"], key=lambda row: row["due"])
     if due:
         lines += ["## Next tests", "", *table(["Control", "Due", "Last result", "Manual test"], [

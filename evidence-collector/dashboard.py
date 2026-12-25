@@ -3,10 +3,10 @@ import html, json
 from datetime import datetime, timezone
 from pathlib import Path
 
-try:
-    from evidence.design_tokens import DARK
-    from evidence.evidence_records import write_whole
-except ImportError:
+if __package__:  # part of a package: only the files next to this one, never a package of the same name elsewhere
+    from .design_tokens import DARK
+    from .evidence_records import write_whole
+else:
     from design_tokens import DARK
     from evidence_records import write_whole
 

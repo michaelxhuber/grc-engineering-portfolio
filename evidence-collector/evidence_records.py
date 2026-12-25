@@ -66,7 +66,7 @@ def read_index(folder):
             when = dt.datetime.fromisoformat(entry["stored_at"])
             fits = (set(entry) == {"file", "sha256", "stored_at", "previous"} and entry["previous"] == link
                     and when.utcoffset() == dt.timedelta(0) and entry["file"] == f"{when:%Y-%m-%d}.json"
-                    and (last is None or when > last))
+                    and (last is None or when.date() > last.date()))  # one record a day
         except (ValueError, KeyError, TypeError):
             fits = False
         if not fits:
@@ -166,8 +166,7 @@ def period(folder, first, last):
     """Count the results of a period. A day without a record or with a changed one never counts, and an invented one never counts as real."""
     entries = {entry["when"].date(): entry for entry in read_index(folder)[0]}
     missing, changed, invented, changes = [], [], [], []
-    before_day, before = last_conditions(folder, entries, first)
-    settings = {}
+    settings, registers = {}, []
     controls, stored = {}, []
     days = [first + dt.timedelta(days=number) for number in range((last - first).days + 1)]
     for day in days:
@@ -191,12 +190,18 @@ def period(folder, first, last):
         if register.get("data", "real") != "real":  # records from before this field are real
             invented.append(str(day))
         stored.append((str(day), rows))
-        now = conditions(register)
-        settings = register["settings"] if isinstance(register.get("settings"), dict) else {}
-        changes += [f"{day}: {name} was {before[name]} and is now {now[name]}" for name in sorted(set(before) & set(now)) if before[name] != now[name]]
-        before |= now
+        registers.append(register)
     # Invented and real results never go into one total. A folder of only invented records is an example, and the report says so.
     example = len(invented) == len(stored) > 0
+    before_day, before = (None, {}) if example else last_conditions(folder, entries, first)
+    for (day, _), register in zip(stored, registers, strict=True):
+        if not example and day in invented:
+            continue  # its limits say nothing about the real system
+        now = conditions(register)
+        settings = register["settings"] if isinstance(register.get("settings"), dict) else {}
+        changes += [f"{day}: {name} was {before[name]} and is now {now[name]}" if name in now else f"{day}: {name} was {before[name]} and is no longer named"
+                    for name in sorted(before) if before[name] != now.get(name)]
+        before = now
     for day, rows in stored:
         for control, status in rows.items():
             found = controls.setdefault(control, {"pass": 0, "fail": 0, "stale": 0, "days_not_passed": []})

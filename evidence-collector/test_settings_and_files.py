@@ -2,6 +2,7 @@
 import io
 import json
 import os
+import re
 import stat
 import subprocess
 import sys
@@ -46,8 +47,17 @@ class Settings(unittest.TestCase):
         self.assertTrue(all(type(value) in (int, float, bool) for value in limits.values()))
         with SyntheticHost():
             register = collect.collect()
-        self.assertEqual((collect.LIMITS, "example-host", "invented"), (register["settings"], register["ran_on"], register["data"]))
+        self.assertEqual(({**collect.LIMITS, "ISMS_RESTORE_TARGET_MINUTES": 30.0}, "example-host", "invented"), (register["settings"], register["ran_on"], register["data"]))
         self.assertNotIn("example-host", json.dumps(oscal.build_assessment_results(register, register_sha256="0" * 64)))
+
+    def test_the_register_names_the_limits_that_the_checks_use(self):
+        """A test host or a patch that changes a limit in one place only would publish a wrong one."""
+        source = (HERE / "collect.py").read_text(encoding="utf-8")
+        pairs = re.findall(r'^([A-Z_]+) = number\("(ISMS_[A-Z_]+)"', source, re.MULTILINE)
+        self.assertGreater(len(pairs), 10)
+        with SyntheticHost():
+            for constant, setting in pairs:
+                self.assertEqual(getattr(collect, constant), collect.LIMITS[setting], constant)
 
     def test_a_firewall_file_that_cannot_be_read_is_not_a_firewall_that_is_off(self):
         with SyntheticHost() as host:
