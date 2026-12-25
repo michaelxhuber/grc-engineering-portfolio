@@ -8,17 +8,26 @@ This repository turns written security policies into repeatable checks that anyo
 
 **Michael Huber** · [CGRC, SSCP and Security+](portfolio/index.md#certifications)
 
+```mermaid
+flowchart LR
+  R["93 Written Security Rules"] --> A["Automated Checks (Servers, AI Proxy, Cloud)"]
+  R --> H["Human Audits (Manual Tests)"]
+  A --> Q["One Honest Priority List (Do first / Then / Plan)"]
+  H --> Q
+  Q --> D["Human Sign-Off (Scripts Never Conclude)"]
+```
+
 ## What this does, in plain English
 
 | What it solves | Plain-English idea | Technical implementation |
 |---|---|---|
-| **Check blueprints before building** | Catch missing locks in cloud plans before anything goes live | Cloud Policy-as-Code ([case study](engineering/compliance-pipeline/CASE-STUDY.md) · Terraform, OPA, Conftest) |
-| **Check live servers every day** | Verify real host settings automatically and lock tamper-proof receipts off-site | Evidence Collector ([case study](evidence-collector/CASE-STUDY.md) · parts of 24 Annex A controls, OSCAL 1.2.2, CycloneDX 1.6) |
+| **Track all 93 security rules honestly** | Combine server checks, company lists (like former staff still holding accounts or laptops), and human audits into one priority list — never faking a "100% green" score | Annex A Control Process ([all 93 controls](portfolio/controls.md) · `./scripts/demo.sh`) |
+| **Check live servers every day** | Verify real host settings automatically and lock tamper-proof receipts off-site so nobody can quietly alter history | Evidence Collector ([case study](evidence-collector/CASE-STUDY.md) · parts of 24 Annex A controls, OSCAL 1.2.2, CycloneDX 1.6) |
 | **Put a guard in front of AI** | Stop an AI assistant from exceeding a person's permissions and require independent approval for risky actions | Runtime AI Proxy ([case study](engineering/mcp-policy-gate/CASE-STUDY.md) · MCP stdio proxy, OPA) |
-| **Track all 93 security rules honestly** | Combine server checks, exported lists (like leavers who still have an account or laptop), and human audits into one priority list — never faking a "100% green" score | Annex A Control Process ([all 93 controls](portfolio/controls.md) · `./scripts/demo.sh`) |
+| **Check cloud blueprints before building** | Catch missing locks in cloud plans before anything goes live | Cloud Policy-as-Code ([case study](engineering/compliance-pipeline/CASE-STUDY.md) · Terraform, OPA, Conftest) |
 
 **Choose how to explore:**
-- **2 minutes (non-technical overview):** Watch the [walkthrough video](#five-minute-walkthrough) or scan the three short stories below.
+- **2 minutes (non-technical overview):** Look at the diagram above, watch the [walkthrough video](#five-minute-walkthrough), or read the sample output under [Verify the repository](#verify-the-repository).
 - **5 minutes (CISO / hiring manager):** Read the [five-minute reviewer guide](REVIEWER-GUIDE.md) and [threat model](THREAT-MODEL.md), or run `./scripts/demo.sh` with Python 3 alone.
 - **Deep dive (engineer / auditor):** Inspect [all 93 controls](portfolio/controls.md), [traceability](traceability.json), [governance templates](portfolio/index.md), and run `./scripts/verify-all.sh`.
 
@@ -51,12 +60,6 @@ Compare all three pillars side by side in [engineering projects](engineering/REA
 
 ## Three case studies
 
-### [Cloud infrastructure](engineering/compliance-pipeline/CASE-STUDY.md) · A.8.24, A.5.15 and A.8.3
-
-An S3 storage bucket sends its access logs to a second bucket that's easy to overlook. To test my [Rego rule](engineering/compliance-pipeline/policies/sc28_encryption_aws.rego), I removed the encryption settings for both buckets from a copy of the Terraform plan. Conftest flagged each by name, giving a clear reason to reject the plan. Verifying how AWS stored the files afterward would require a separate check.
-
-[Run the plan checks](REVIEWER-GUIDE.md#4-test) locally with Conftest (the original AWS environment was torn down after the exercise). In the companion [IAM access review](engineering/compliance-pipeline/CASE-STUDY.md#can-the-report-reader-read-more-than-one-file), widening a report reader's object ARN to `*` causes Conftest to reject the plan and record the denial in OSCAL.
-
 ### [Evidence collection](evidence-collector/CASE-STUDY.md) · A.8.24 and A.8.32
 
 I set a renewal threshold of 14 days for HTTPS certificates. In the [offline test](evidence-collector/test_collect.py#L704-L724 "test_cryptography_tls_trust_and_expiry"), a trusted certificate with exactly 14 days left passes; move its expiry one second earlier and it fails.
@@ -68,6 +71,12 @@ The [collector](evidence-collector/README.md) checks parts of 24 Annex A control
 An analyst asks a release agent to deploy a change. The agent has deployment rights and the request carries a signed approval, but the analyst lacks permission. My Model Context Protocol (MCP) proxy blocks the request before it ever reaches the tool. Checking the mock server's own log confirms only the authorized ticket read and the engineer's approved release went through.
 
 [Run the simulation](engineering/mcp-policy-gate/README.md#run-the-demo) locally with Python 3, Make, and Open Policy Agent (OPA) 1.x.
+
+### [Cloud infrastructure](engineering/compliance-pipeline/CASE-STUDY.md) · A.8.24, A.5.15 and A.8.3
+
+An S3 storage bucket sends its access logs to a second bucket that's easy to overlook. To test my [Rego rule](engineering/compliance-pipeline/policies/sc28_encryption_aws.rego), I removed the encryption settings for both buckets from a copy of the Terraform plan. Conftest flagged each by name, giving a clear reason to reject the plan. Verifying how AWS stored the files afterward would require a separate check.
+
+[Run the plan checks](REVIEWER-GUIDE.md#4-test) locally with Conftest (the original AWS environment was torn down after the exercise). In the companion [IAM access review](engineering/compliance-pipeline/CASE-STUDY.md#can-the-report-reader-read-more-than-one-file), widening a report reader's object ARN to `*` causes Conftest to reject the plan and record the denial in OSCAL.
 
 ## How the governance documents connect to the tests
 
@@ -107,7 +116,17 @@ cd grc-engineering-portfolio
 ./scripts/verify-all.sh  # full test, policy, privacy, and schema suite
 ```
 
-[GitHub Actions](.github/workflows/checks.yml) runs the same checks on pull requests and every Monday, alongside [GitHub CodeQL](QA.md#automatic-checks). The [QA plan](QA.md) explains the test levels, bug severities, and release checklist; [`THREAT-MODEL.md`](THREAT-MODEL.md) maps every trust boundary in the repository.
+What `./scripts/demo.sh` produces on invented fixture data (excerpt):
+
+```text
+Do first: 35 | Then: 5 | Plan: 1 | Only the manual test is missing: 52
+
+- A.5.3  Segregation of duties: P-02 holds both "approve payment" and "create payment"
+- A.5.18 Access rights: acc-03 still active 18 days after the last day of P-03
+- A.5.19 Information security in supplier relationships: manual test MT-10 failed, and nobody recorded a finding
+```
+
+[GitHub Actions](.github/workflows/checks.yml) runs the full verification suite on pull requests and every Monday, alongside [GitHub CodeQL](QA.md#automatic-checks). The [QA plan](QA.md) explains the test levels, bug severities, and release checklist; [`THREAT-MODEL.md`](THREAT-MODEL.md) maps every trust boundary in the repository.
 
 [Changelog](CHANGELOG.md) · [Plain-text index](llms.txt) · [Threat model](THREAT-MODEL.md) · [QA plan](QA.md)
 
