@@ -1,0 +1,5 @@
+record_id,store,created_on,legal_hold
+REC-1,support tickets,2026-06-01,no
+REC-2,support tickets,2024-03-01,no
+REC-3,applications,2026-01-15,no
+REC-4,applications,2026-01-15,yes

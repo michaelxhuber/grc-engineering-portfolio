@@ -1,8 +1,8 @@
 # Evidence collector and NIST OSCAL 1.2.2 generator (case study)
 
-A standard-library Python collector that checks parts of 22 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
+A standard-library Python collector that checks parts of 24 ISO/IEC 27001:2022 Annex A controls against a Linux host and writes machine-readable evidence, including NIST OSCAL 1.2.2 Assessment Results validated against NIST's official JSON Schema in CI.
 
-The 317 collector tests use fixtures. Running them requires no access to the systems being assessed.
+The 403 collector tests use fixtures. Running them requires no access to the systems being assessed.
 
 The collector needs Linux and the Python version named in the [configuration guide](CONFIGURATION.md), which lists every setting and what each check needs. The [sample](sample/) shows its output for an invented host.
 
@@ -24,7 +24,7 @@ A check tests one part of a control. A pass doesn't show that the whole control 
 | `A.8.29` Security testing | Did the configured test job succeed in every completed, non-cancelled run of the selected workflow on `main` over the last 7 days? |
 | `A.8.4` Access to source code | Do active rules protect `main`, and did the owner's last access review find only approved access? |
 | `A.8.12` Data leakage prevention | Are tracked files and CI secret-scan runs free of secrets, hostnames, IPs, paths, or private emails? |
-| `A.8.20` Networks security | Does the UFW configuration enable a deny-by-default inbound policy, with only allowed public TCP listeners and no public Funnel entries? |
+| `A.8.20` Networks security | Does the UFW configuration enable a deny-by-default inbound policy, with only allowed public TCP listeners and no public Funnel, also none that somebody started for a short time? |
 | `A.8.24` Use of cryptography | Do served TLS certificates verify and remain valid for at least 14 days? |
 | `A.8.9` Configuration management | Did each reported workflow succeed on the current `main` commit of the configuration repo, and does the repository hold a unit file with the same name for each locally added systemd unit? |
 | `A.8.16` Monitoring activities | Is the sync service running, logging, and succeeding within its freshness window? |
@@ -42,6 +42,8 @@ A check tests one part of a control. A pass doesn't show that the whole control 
 | `A.5.33` Protection of records | Are the stored registers complete for the retention period, without recent gaps and write-protected? |
 | `A.5.7` Threat intelligence | Does an installed package have a vulnerability that attackers are known to use? |
 | `A.5.36` Compliance with policies | Which policies have a check that doesn't pass, and has one been open for more than 14 days? |
+| `A.5.30` ICT readiness | Did the last restore drill bring the data back within the target time? |
+| `A.8.21` Network services | Do the served TLS endpoints refuse TLS 1.0 and 1.1? |
 
 ## What counts as evidence
 
@@ -138,13 +140,15 @@ Each run stores the used bytes of the day. From at least 7 values over 14 days, 
 
 A.5.33 fails if a record from the retention period (3 years by default) is missing, if two records of the last 30 days are more than 48 hours apart, or if others can write to the files or their folders. An older gap can't be repaired and doesn't fail the check. The collector never deletes a record. After the retention period, you may delete the file, but not its line.
 
-Both checks cover only the collector's own registers. They hold the results, not the data behind them, and the later runs of a day appear only in `history.log`. Somebody who can write to the folder, such as root, can rebuild the files and the index together. The detail line therefore shows the start of the newest link. Keep a copy of it, or of the whole folder, on another system and compare the two. After real damage, both checks fail until a person has looked at it: move the folder away, keep it, and write down why. The next run then starts a new index.
+Both checks cover only the collector's own registers. They hold the results, not the data behind them, and the later runs of a day appear only in `history.log`. Somebody who can write to the folder, such as root, can rebuild the files and the index together. The outside copy below makes that visible. Without one, the detail line says so and shows the start of the newest link, which you can note on another system and compare. After real damage, both checks fail until a person has looked at it: move the folder away, keep it, and write down why. The next run then starts a new index.
 
 **Known exploited vulnerabilities (A.5.7).** The check downloads CISA's catalogue of vulnerabilities that attackers already use. It then asks [OSV](https://osv.dev) which vulnerabilities affect the installed versions of all Debian or Ubuntu packages, and fails if one of them is in the catalogue. For some releases, OSV names only the security advisory, such as `DSA-5020-1`. The check then reads which vulnerabilities the advisory is about, and fails if it names none. Of several installed kernels, only the running one counts. You can accept a vulnerability until a date with `ISMS_VULN_IGNORE`.
 
 An answer without findings could also mean that nobody looked. The check therefore fails if the catalogue is cut off or more than 21 days old, if OSV leaves out an answer, or if OSV doesn't know the release of the host. The last case is tested with a very old version of `openssl`, which must have findings. The detail line shows how many packages were compared. The check doesn't see programs without a package, containers, or npm packages, which A.8.8 covers. OSV receives the names and versions of the packages, but no host name.
 
 **Open checks by policy (A.5.36).** Each check belongs to a policy of the [template library](../isms-templates/). The detail line lists the policies with a check that doesn't pass, and for how many days. One failed check doesn't fail A.5.36 at once, because the check for its own control already does. A.5.36 fails if a check hasn't passed for more than 14 days, because nobody corrected it. A single pass in between starts the time again, but a run without a result for that check doesn't. Without a growing history (`ISMS_HISTORY=0`), A.5.36 fails. The times come from `history.log`, so somebody who can write to that file can change them.
+
+**TLS versions (A.8.21).** The check connects to each TLS endpoint that Tailscale Serve offers: web services, forwarded ports with TLS, named services, and what somebody serves only while a command runs. A field in the settings of Tailscale Serve that the check doesn't know is an error. A normal connection must use TLS 1.2 or 1.3. Two more attempts allow only TLS 1.0 and only TLS 1.1, and the endpoint must answer each time that it doesn't support the version. A cut connection or an unclear answer fails the check. Many systems can't use the old versions any more, and then every service would seem to refuse them. The check therefore first makes a connection with each old version to itself, and fails if one of them doesn't work. It doesn't look at DNS, the VPN itself or endpoints that something else serves.
 
 **Backups (A.8.13).** The check reads one of three sources: a status file that the backup job writes (`ISMS_BACKUP_STAMP`), the result of its systemd unit (`ISMS_BACKUP_UNIT`) or a folder of archives (`ISMS_BACKUP_DIR`). A configured unit must be loaded and a configured timer must be active. A service exit cannot renew an expired status file. The first two sources rely on what the job reports about itself. For a folder, the check reads the header of a `.age` file and states when it did not check the encryption of another format. The collector itself never decrypts, restores or looks for the off-site copy.
 
@@ -179,13 +183,77 @@ The drill passes only if all of this is true:
 
 Copy only the stamp to the collector and set `ISMS_RESTORE_STAMP`. It holds counts and times, no names. The drill counts for 92 days if its backup was no older than `ISMS_BACKUP_MAX_HOURS` at that time. It doesn't replace the limit of 36 hours for the daily backup. When only the drill is too old, the check is `stale`. Without the setting, A.8.13 judges only the backup job, and the detail line says that no drill is configured.
 
-The measured time covers only the restore of the data. It doesn't prove a recovery time objective, because a full recovery also needs a new system. The drill can't tell whether everything important is in the backup. It compares machine names, so a renamed copy of the same machine would count as another one. A disk that ignores upper and lower case, as on most Macs, fails the drill if two different files in one folder have names that differ only in that. The drill also fails if `restic` can't restore something as a normal user. If the machine crashes during a drill, delete the folder `restore-drill-*` in the folder for temporary files yourself. The stamp isn't signed.
+With `ISMS_RESTORE_TARGET_MINUTES` set, A.5.30 compares the measured time with your target. The measured time covers only the restore of the data. It doesn't prove a recovery time objective, because a full recovery also needs a new system. The drill can't tell whether everything important is in the backup. It compares machine names, so a renamed copy of the same machine would count as another one. A disk that ignores upper and lower case, as on most Macs, fails the drill if two different files in one folder have names that differ only in that. The drill also fails if `restic` can't restore something as a normal user. If the machine crashes during a drill, delete the folder `restore-drill-*` in the folder for temporary files yourself. The stamp isn't signed.
 
 **No malware scanner, by design.** For a small, single-purpose Linux server, I judged that a signature scanner adds too little detection to justify running it. A.8.7 therefore checks program integrity and unexpected privileged files. This detects signs of tampering, not malware itself, and covers the control only in part. If you run a scanner or EDR, use its coverage and alert reports as your main evidence for A.8.7.
 
+## How an auditor can check the result
+
+**Which program wrote it?** The register and the OSCAL file name the commit of the collector, the program files that differ from it, and one SHA-256 over all program files. A program can't prove its own integrity, because a changed collector could write any hash. So compare the hash on another machine, in a fresh copy of the repository at that commit:
+
+```bash
+python3 collector_version.py --register evidence-register.json
+```
+
+`SAME` means that the register names exactly these program files. It doesn't prove that they wrote it: somebody with root rights could change the result and keep the hash. To see that, run the collector again yourself, or compare the stored evidence with the outside copy, as described below. If the collector runs from a copy without Git, the commit is unknown, but the hash still works. The hash covers every file next to the collector that Python could load, also packages in folders and compiled modules. It leaves out the compiled copies in `__pycache__`, because `collect.py` and `evidence_copy.py` don't use them when you start them as programs.
+
+The register also names the computer and the time in UTC. Its field `settings` holds every limit and switch that applied, such as `ISMS_BACKUP_MAX_HOURS`. Settings with text can hold paths or names of systems, so the register leaves them out. The OSCAL file has no computer name.
+
+**What about the last six months?** The latest result says nothing about a period. This command counts the stored results:
+
+```bash
+python3 evidence_records.py path/to/records --from 2026-01-01 --to 2026-06-30 --control A.8.13
+```
+
+It shows how often the check passed, failed or was stale, each day without a record, and each change of a limit, of the program files or of the computer in between. It also compares the first day with the last unchanged record before the period, and lists the limits of the last day. A check that passes only because of a looser limit is visible there. A day without a record, with a changed one or with invented data never counts as passed. If every record is invented, the report counts them, but it says at the top that it is only an example. The exit code is `0` if every day has an unchanged record, `1` if one is missing, changed or holds invented data, and `2` if the records can't be read.
+
+**Could somebody have deleted the newest records?** A gap in the middle shows in the index. If somebody deletes the newest records together with their lines, the folder alone can't show it. The outside copy described below does.
+
+**Did it look at everything?** "All 120 accounts are fine" says little if the system has 135. Each result therefore has three fields:
+
+| Field | Meaning |
+|---|---|
+| `looked_at` | How many items the check looked at. It is empty if the check couldn't read its evidence. |
+| `list_from` | Where the list of items comes from |
+| `not_in_list` | What this list leaves out |
+
+The numbers come from the system itself, so an item that the source doesn't know stays unseen. Compare the total with a second source where you have one. The [comparison of exported lists](../engineering/grc-labs/export-checks/README.md) does this with invented data, for example for devices that are missing from a list.
+
+**Was a result changed later?** On the system itself, nobody can rule that out, because root can rewrite every file and every hash. [`evidence_copy.py`](evidence_copy.py) therefore runs after the collector and leaves proof in two places outside:
+
+- **Timestamp:** an outside service signs the newest link of the index together with the date and time (RFC 3161). The link depends on all earlier records, so one timestamp covers them all. The service sees only this hash. Nobody can backdate a record afterwards, not even the owner of the system.
+- **Locked copy:** each record, its index line and its timestamps go to storage that refuses to change or delete them for the retention period. Every run compares the whole copy with the system, and tests the lock by sending the oldest and the newest object of each kind again. A record that is missing before its retention period ends fails the run. The script never overwrites, repairs or deletes anything. Run it as a user of its own that can only read `ISMS_STATE`. Then the collector can neither read the storage key nor change the result. Set the lock of the folders `index` and `timestamps` without an end. Only `records` may have the retention period as its limit.
+
+```bash
+export ISMS_TIMESTAMP_URLS=https://freetsa.org/tsr
+export ISMS_TIMESTAMP_ROOTS=/etc/example/timestamp-roots.pem
+export ISMS_COPY_ENDPOINT=https://account-id.r2.cloudflarestorage.com
+export ISMS_COPY_BUCKET=example-evidence   # and ISMS_COPY_KEY_ID and ISMS_COPY_SECRET
+python3 evidence_copy.py --stamp /var/lib/example/evidence-copy.json
+```
+
+With `ISMS_COPY_STAMP` set, A.5.28 fails if the last run found a difference, if there was no timestamp from any service, or if the copy holds another index. An auditor shouldn't rely on that, because it is again the system's own answer. Instead, download the bucket with a key that can only read, get the root certificates from the timestamp services, and check both on another machine:
+
+```bash
+python3 evidence_proof.py --copy download --roots timestamp-roots.pem --state state-of-the-system
+```
+
+`LATE` means that a record got its first timestamp more than 48 hours after the time it claims, so it could have been written later. This is expected for records from before the first timestamp. `--since` names the first day that needs one in time.
+
+`OLD COPY` means that nothing newer than 48 hours is in the copy. If you downloaded it on an earlier day, name that day with `--as-of`. With `--keep-days`, records older than the retention period may be missing in the copy and on the system. Without it, every record must be in both. Delete only the folder `records` then, because the later records can't be checked without the old index lines.
+
+What stays open:
+
+- **A wrong result from the start.** Somebody with root rights could change a result before it is copied. So repeat a few checks live.
+- **The time between two copies.** Only the first register of each day is stored and copied.
+- **The storage account.** With [Cloudflare R2 bucket locks](https://developers.cloudflare.com/r2/buckets/bucket-locks/), an account administrator can remove the lock. Changing a stored record afterwards still breaks its timestamp, but deleting the whole copy leaves only the system's version. The key on the system can't remove the lock.
+- **The timestamp service.** You trust its clock and its key. Use two independent services if that matters to you. The check doesn't ask whether a certificate was revoked.
+
+The lock test needs the answer that R2 gives for a locked object. Storage that keeps old versions instead, such as S3 Object Lock, fails it.
+
 ## Design choices
 
-- **Fail closed.** Collection errors and missing evidence return `fail`. A successful check with expired evidence returns `stale`, and so do A.8.4, A.8.2, A.8.18 and A.8.19 when only their review is too old, A.8.13 when only its restore drill is too old, A.8.32 and A.8.29 when nothing happened in their period, A.5.28 and A.5.33 before the first record, and A.5.36 before the second run. [One test](test_fail_closed.py) starts from a synthetic host on which all 22 checks pass, then breaks each command and removes each evidence file in turn. A host without `npm` may pass A.8.8, because it has no global npm packages to check.
+- **Fail closed.** Collection errors and missing evidence return `fail`. A successful check with expired evidence returns `stale`, and so do A.8.4, A.8.2, A.8.18 and A.8.19 when only their review is too old, A.8.13 and A.5.30 when only the restore drill is too old, A.8.32 and A.8.29 when nothing happened in their period, A.5.28 and A.5.33 before the first record, and A.5.36 before the second run. [One test](test_fail_closed.py) starts from a synthetic host on which all 24 checks pass, then breaks each command and removes each evidence file in turn. A host without `npm` may pass A.8.8, because it has no global npm packages to check.
 - **Freshness over presence.** A pass expires automatically when its evidence ages past its freshness window.
 - **Least privilege.** Runs as an unprivileged user reading explicit stamps and metrics, noting visibility limits in the detail line.
 - **Configuration by environment.** Every path, repository, unit, and threshold uses an `ISMS_*` environment variable with generic defaults.

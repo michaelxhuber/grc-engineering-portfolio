@@ -1,0 +1,4 @@
+incident_id,severity,status,opened_at,contained_at,closed_at,reviewed_at
+INC-1,high,closed,2026-11-05T10:30Z,2026-11-06T07:00Z,2026-11-07T12:00Z,2026-11-12T09:00Z
+INC-2,medium,closed,2026-11-09T09:00Z,2026-11-13T15:00Z,2026-11-14T10:00Z,
+INC-3,low,open,2026-11-28T09:00Z,,,

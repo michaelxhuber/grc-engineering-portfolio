@@ -51,7 +51,7 @@ A reporting job needs one CSV file. In the [IAM access review](engineering/compl
 
 I set a renewal threshold of 14 days for HTTPS certificates. In the [offline test](evidence-collector/test_collect.py#L704-L724 "test_cryptography_tls_trust_and_expiry"), a trusted certificate with exactly 14 days left passes. Move its expiry one second earlier and it fails. Even during the 24-hour evidence window, a certificate can cross that threshold.
 
-The [collector](evidence-collector/README.md) checks parts of 22 Annex A controls using Linux and GitHub data, including approval of merged changes. For source code access, root access and installed software, it compares the real state with a list that a person approved. A [restore drill](evidence-collector/README.md#what-counts-as-evidence) shows whether a backup can be used. [Configure it](evidence-collector/CONFIGURATION.md) for your own host. It writes NIST OSCAL 1.2.2 Assessment Results and a CycloneDX 1.6 SBOM. All 317 collector tests run offline. [Run the certificate and approval tests](evidence-collector/CASE-STUDY.md#reproduce-the-boundary-offline) with Python 3.
+The [collector](evidence-collector/README.md) checks parts of 24 Annex A controls using Linux and GitHub data, including approval of merged changes. For source code access, root access and installed software, it compares the real state with a list that a person approved. A [restore drill](evidence-collector/README.md#what-counts-as-evidence) shows whether a backup can be used. [Configure it](evidence-collector/CONFIGURATION.md) for your own host. It writes NIST OSCAL 1.2.2 Assessment Results and a CycloneDX 1.6 SBOM. All 403 collector tests run offline. [Run the certificate and approval tests](evidence-collector/CASE-STUDY.md#reproduce-the-boundary-offline) with Python 3.
 
 ### [AI agent authorization](engineering/mcp-policy-gate/CASE-STUDY.md) · A.8.2
 
@@ -71,7 +71,7 @@ The [example risk register](portfolio/risk-register.md) shows why each control w
 
 The [framework mappings](portfolio/framework-mappings.md) of all templates are also available as JSON, with a lookup command for scripts and AI agents.
 
-The [eight engineering labs](engineering/grc-labs/README.md) include IAM auditing, an IT general controls workbook and a tool that [compares exported lists](engineering/grc-labs/export-checks/README.md), for example leavers with active accounts. I use the [offline NIST lookup](engineering/oscal-control-lookup/README.md) to find related requirements.
+The [ten engineering labs](engineering/grc-labs/README.md) include IAM auditing, an IT general controls workbook and a tool that [compares exported lists](engineering/grc-labs/export-checks/README.md), for example leavers with active accounts. Another tool [tracks the manual control tests](engineering/grc-labs/manual-tests/README.md) that no script can do, and [one page](engineering/grc-labs/control-status/README.md) shows what needs attention for all 93 controls. I use the [offline NIST lookup](engineering/oscal-control-lookup/README.md) to find related requirements.
 
 ## Adapt or review the templates
 

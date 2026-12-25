@@ -1,0 +1,5 @@
+path,result
+guest/server:443,blocked
+guest/server:22,connected
+office/server:443,connected
+office/server:22,blocked

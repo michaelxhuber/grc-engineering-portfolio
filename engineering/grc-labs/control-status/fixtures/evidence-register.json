@@ -1,0 +1,222 @@
+{
+  "data": "invented",
+  "collected_at": "2026-12-01T03:35:00+00:00",
+  "controls": [
+    {
+      "control": "A.8.32",
+      "name": "Change management",
+      "status": "pass",
+      "detail": "1 first-parent changes to main in 30 days: 1 via merged PR, 0 without verified PR, PRs without verified approval: 0",
+      "evidence_time": "2026-12-01T03:30:00+00:00",
+      "freshness_window_hours": 720,
+      "template": "Change Control Procedure"
+    },
+    {
+      "control": "A.8.29",
+      "name": "Security testing in development and acceptance",
+      "status": "pass",
+      "detail": "CI test job on main (example-config), last 7 days: 1 of 1 completed runs passed; 0 cancelled by a newer run",
+      "evidence_time": "2026-12-01T03:30:00+00:00",
+      "freshness_window_hours": 168,
+      "template": "Secure Development and Testing Control"
+    },
+    {
+      "control": "A.8.4",
+      "name": "Access to source code",
+      "status": "pass",
+      "detail": "main: pull request required, force push blocked, deletion blocked, 1 named checks required; access review 20 days ago: 2 collaborators, 0 open invitations, 1 deploy keys, 0 bypass actors; 0 differences from the approved list",
+      "evidence_time": "2026-12-01T03:30:00+00:00",
+      "freshness_window_hours": 24,
+      "template": "Source Code Access Management"
+    },
+    {
+      "control": "A.8.12",
+      "name": "Data leakage prevention",
+      "status": "pass",
+      "detail": "CI secret scan on main: 1 of 1 repos passed (example-config: pass 5 h ago)",
+      "evidence_time": "2026-12-01T03:30:00+00:00",
+      "freshness_window_hours": 48,
+      "template": "Data Leakage Prevention"
+    },
+    {
+      "control": "A.8.20",
+      "name": "Networks security",
+      "status": "pass",
+      "detail": "host firewall on, default inbound DROP; TCP ports bound beyond the VPN: 22 (allowed: 22); 1 TLS services on the VPN only; public Funnel entries: 0",
+      "evidence_time": "2026-12-01T03:30:00+00:00",
+      "freshness_window_hours": 24,
+      "template": "Network Security Control"
+    },
+    {
+      "control": "A.8.24",
+      "name": "Use of cryptography",
+      "status": "pass",
+      "detail": "1 TLS endpoints verified against the system trust store; fewest days to expiry: 60",
+      "evidence_time": "2026-12-01T03:30:00+00:00",
+      "freshness_window_hours": 24,
+      "template": "Cryptography Management and Key Control"
+    },
+    {
+      "control": "A.8.9",
+      "name": "Configuration management",
+      "status": "pass",
+      "detail": "latest config-repo CI on main: success (configuration validation and tests); 1 locally added units, 0 in no reviewed repository",
+      "evidence_time": "2026-12-01T03:30:00+00:00",
+      "freshness_window_hours": 192,
+      "template": "Configuration Management Control"
+    },
+    {
+      "control": "A.8.16",
+      "name": "Monitoring activities",
+      "status": "pass",
+      "detail": "sync client up (unit active), 0 restart(s); last synced 1 min ago; metrics updated 1 min ago",
+      "evidence_time": "2026-12-01T03:30:00+00:00",
+      "freshness_window_hours": 1,
+      "template": "Anomalous Activity Monitoring Control"
+    },
+    {
+      "control": "A.8.13",
+      "name": "Information backup",
+      "status": "pass",
+      "detail": "off-site encrypted backup (restic): last success 8.0 h ago; unit result: success; timer: active; restore drill 30 days ago: 1840 files and 1 databases usable, data restored in 41 seconds",
+      "evidence_time": "2026-12-01T03:30:00+00:00",
+      "freshness_window_hours": 168,
+      "template": "Information Backup Verification"
+    },
+    {
+      "control": "A.8.2",
+      "name": "Privileged access rights",
+      "status": "pass",
+      "detail": "collector process: no-new-privileges set; not root; capabilities none; administrator groups: none; root access review 7 hours ago: 1 accounts with user ID 0, 1 members of administrator groups, 2 SSH keys of root, 9 scheduled root jobs, 3 sudo rights; 0 differences from the approved list",
+      "evidence_time": "2026-12-01T03:30:00+00:00",
+      "freshness_window_hours": 24,
+      "template": "Privileged Access Rights Management"
+    },
+    {
+      "control": "A.8.18",
+      "name": "Use of privileged utility programs",
+      "status": "pass",
+      "detail": "root access review 7 hours ago: 3 sudo rights; 0 differences from the approved list",
+      "evidence_time": "2026-12-01T03:30:00+00:00",
+      "freshness_window_hours": 26.0,
+      "template": "Privileged Utility Program Management"
+    },
+    {
+      "control": "A.8.19",
+      "name": "Installation of software on operational systems",
+      "status": "pass",
+      "detail": "software review 7 hours ago: 24 requested packages, 5 package sources, keys and settings, 3 npm, pip, snap and Flatpak packages, 4 programs without a package; 0 differences from the approved list",
+      "evidence_time": "2026-12-01T03:30:00+00:00",
+      "freshness_window_hours": 26.0,
+      "template": "Software Installation Management"
+    },
+    {
+      "control": "A.8.15",
+      "name": "Logging",
+      "status": "pass",
+      "detail": "systemd-journald active; sync client journal heartbeat 1 min ago; metrics updated 1 min ago",
+      "evidence_time": "2026-12-01T03:30:00+00:00",
+      "freshness_window_hours": 1,
+      "template": "Logging Management"
+    },
+    {
+      "control": "A.8.5",
+      "name": "Secure authentication",
+      "status": "fail",
+      "detail": "SSH login: password yes, keyboard-interactive no, public key yes; root login no; source: sshd -T stamp 30 min old",
+      "evidence_time": "2026-12-01T03:30:00+00:00",
+      "freshness_window_hours": 24,
+      "template": "Secure Authentication Control"
+    },
+    {
+      "control": "A.8.8",
+      "name": "Management of technical vulnerabilities",
+      "status": "fail",
+      "detail": "automatic security updates on; 2 security updates pending (2 new since the last run, 0 left pending by a run); reboot required",
+      "evidence_time": "2026-12-01T03:30:00+00:00",
+      "freshness_window_hours": 48,
+      "template": "Vulnerability Management Control"
+    },
+    {
+      "control": "A.8.17",
+      "name": "Clock synchronization",
+      "status": "pass",
+      "detail": "NTP enabled; clock synchronised",
+      "evidence_time": "2026-12-01T03:30:00+00:00",
+      "freshness_window_hours": 1,
+      "template": "Clock Synchronization Control"
+    },
+    {
+      "control": "A.8.6",
+      "name": "Capacity management",
+      "status": "pass",
+      "detail": "2 disk file systems, at most 64% of space and 9% of inodes used (limit 85%); full in 340 days at the earliest (limit 30); 65% of memory available (limit 10%)",
+      "evidence_time": "2026-12-01T03:30:00+00:00",
+      "freshness_window_hours": 24,
+      "template": "Capacity Management Oversight"
+    },
+    {
+      "control": "A.8.7",
+      "name": "Protection against malware",
+      "status": "pass",
+      "detail": "dpkg verify 0 h ago: 0 changed program files, 0 changed config files, 0 missing, 0 unreadable, 0 not checked (permission denied); 1 SUID/SGID files, 0 from no package",
+      "evidence_time": "2026-12-01T03:30:00+00:00",
+      "freshness_window_hours": 48,
+      "template": "Malware Protection Control"
+    },
+    {
+      "control": "A.5.28",
+      "name": "Collection of evidence",
+      "status": "pass",
+      "detail": "40 records since 2026-10-06, index without a break, newest link 7942b3a8cafb",
+      "evidence_time": "2026-12-01T03:30:00+00:00",
+      "freshness_window_hours": 48.0,
+      "template": "Incident Management Control"
+    },
+    {
+      "control": "A.5.33",
+      "name": "Protection of records",
+      "status": "pass",
+      "detail": "40 records of the last 1095 days, the oldest from 2026-10-06",
+      "evidence_time": "2026-12-01T03:30:00+00:00",
+      "freshness_window_hours": 48.0,
+      "template": "Records Protection and Management Control"
+    },
+    {
+      "control": "A.5.7",
+      "name": "Threat intelligence",
+      "status": "pass",
+      "detail": "1200 known exploited vulnerabilities, catalogue of 2026-11-22; 2 source packages of Ubuntu:24.04:LTS compared, with a kernel; none affects an installed version",
+      "evidence_time": "2026-12-01T03:30:00+00:00",
+      "freshness_window_hours": 48,
+      "template": "Threat Intelligence Management"
+    },
+    {
+      "control": "A.5.30",
+      "name": "ICT readiness for business continuity",
+      "status": "pass",
+      "detail": "restore drill 30 days ago: 1840 files and 1 databases usable, data restored in 41 seconds; target 30 minutes met; rebuilding the system isn't included",
+      "evidence_time": "2026-11-01T12:00:00+00:00",
+      "freshness_window_hours": 2208.0,
+      "template": "ICT Continuity Readiness Control"
+    },
+    {
+      "control": "A.8.21",
+      "name": "Security of network services",
+      "status": "pass",
+      "detail": "1 TLS endpoints, normal connections use TLSv1.3; all refuse TLS 1.0 and 1.1",
+      "evidence_time": "2026-12-01T03:30:00+00:00",
+      "freshness_window_hours": 24,
+      "template": "Network Services Security"
+    },
+    {
+      "control": "A.5.36",
+      "name": "Compliance with policies, rules and standards for information security",
+      "status": "pass",
+      "detail": "22 of 23 checks for 11 policies pass; open: Access Management Policy: A.8.5 for 0 days; history since 2026-10-26",
+      "evidence_time": "2026-12-01T03:30:00+00:00",
+      "freshness_window_hours": 24,
+      "template": "Compliance Review Control"
+    }
+  ]
+}

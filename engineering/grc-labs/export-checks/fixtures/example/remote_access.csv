@@ -1,0 +1,4 @@
+account_id,mfa,managed_device_only
+acc-01,yes,yes
+acc-02,no,yes
+acc-06,yes,no

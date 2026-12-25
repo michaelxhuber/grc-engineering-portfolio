@@ -29,6 +29,7 @@ MAPPINGS = "portfolio/framework-mappings.json"
 TRACEABILITY = "traceability.json"
 RISKS = "portfolio/risk-register.json"
 RISK_PAGE = "risk-register.md"
+PLACEHOLDERS = {"", "tbd", "tba", "todo", "na", "none", "null", "nil", "x", "xx", "xxx", "unknown", "pending"}
 ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 THEMES = {"A.5": ("Organizational controls", 37), "A.6": ("People controls", 8),
@@ -140,6 +141,11 @@ def filled(value: object) -> bool:
     return isinstance(value, str) and bool(value.strip())
 
 
+def answered(value: object) -> bool:
+    """Text that says something. A placeholder such as TBD or n/a only fills the field."""
+    return filled(value) and "".join(char for char in value.casefold() if char.isalnum()) not in PLACEHOLDERS
+
+
 def past_date(value: object, today: dt.date) -> dt.date | None:
     """The YYYY-MM-DD date, or None if it isn't a valid date or lies in the future."""
     if not isinstance(value, str) or not ISO_DATE.fullmatch(value):
@@ -165,7 +171,11 @@ def parse_timestamp(value: object) -> dt.datetime:
 def wrong_keys(name: str, value: object, keys: set[str]) -> list[str]:
     if not isinstance(value, dict):
         return [f"{name} must be an object"]
-    return [] if set(value) == keys else [f"{name} must have exactly these fields: {', '.join(sorted(keys))}"]
+    unknown, missing = sorted(set(value) - keys), sorted(keys - set(value))
+    if not unknown and not missing:
+        return []
+    found = [f"{what}: {', '.join(repr(key)[:60] for key in rows)}" for what, rows in (("unknown", unknown), ("missing", missing)) if rows]
+    return [f"{name} must have exactly these fields: {', '.join(sorted(keys))} ({'; '.join(found)})"]
 
 
 def conclusion_errors(record: dict, today: dt.date) -> list[str]:
@@ -177,9 +187,9 @@ def conclusion_errors(record: dict, today: dt.date) -> list[str]:
     if status == "not concluded" and (test is not None or review is not None):
         errors.append("a control with a test or review needs a conclusion")
     if status == "needs review":
-        if not filled(conclusion["reason"]):
+        if not answered(conclusion["reason"]):
             errors.append('"needs review" needs a reason')
-    elif conclusion["reason"] is not None and not filled(conclusion["reason"]):
+    elif conclusion["reason"] is not None and not answered(conclusion["reason"]):
         errors.append("reason must be text or null")
     if status in ("effective", "not effective") and test is None:
         errors.append(f'"{status}" needs a manual test record')
@@ -189,7 +199,7 @@ def conclusion_errors(record: dict, today: dt.date) -> list[str]:
         errors += wrong
         if not wrong:
             tested = past_date(test["date"], today)
-            if not filled(test["tester"]):
+            if not answered(test["tester"]):
                 errors.append("the manual test record has no tester")
             if tested is None:
                 errors.append("the manual test record needs a date that isn't in the future")
@@ -208,7 +218,7 @@ def conclusion_errors(record: dict, today: dt.date) -> list[str]:
         errors += wrong
         if not wrong:
             reviewed = past_date(review["date"], today)
-            if not (filled(review["reviewer"]) and filled(review["decision"]) and reviewed):
+            if not (answered(review["reviewer"]) and answered(review["decision"]) and reviewed):
                 errors.append("the review needs a reviewer, a decision and a date that isn't in the future")
             else:
                 if tested is not None and reviewed < tested:
@@ -223,7 +233,7 @@ def conclusion_errors(record: dict, today: dt.date) -> list[str]:
         wrong = wrong_keys("a follow-up action", action, FOLLOW_UP_KEYS)
         errors += wrong
         if not wrong:
-            if not (filled(action["finding"]) and filled(action["owner"])):
+            if not (answered(action["finding"]) and answered(action["owner"])):
                 errors.append("a follow-up action needs a finding and an owner")
             for key in ("due", "retest"):
                 if past_date(action[key], dt.date.max) is None:
@@ -245,7 +255,7 @@ def record_errors(record: dict, root: Path, title: str | None, checks: list[dict
         errors.append(f"the title differs from {SOA}: {title!r}")
     if record["template"] not in mapped:
         errors.append(f"template {record['template']!r} isn't mapped to this control")
-    if not filled(script["not_proven"]):
+    if not answered(script["not_proven"]):
         errors.append("not_proven is empty. State what the script leaves open")
     for key in ("checks_now", "planned"):
         if script[key] is not None and not filled(script[key]):
@@ -422,6 +432,9 @@ def render(data: dict, checks: dict[str, list[dict]], reasons: dict[str, dict]) 
         "3. **Manual test:** a person follows the linked test procedure and examines what the script leaves open.",
         "4. **Conclusion:** the tester decides from the manual test, with the script result as one input.",
         "5. **Follow-up:** each finding gets an owner, a due date and a retest.", "",
+        "The [manual test routine](../engineering/grc-labs/manual-tests/README.md) lists the tests that are due, the "
+        "records with gaps and the findings that are still open. The [overview](../engineering/grc-labs/control-status/README.md) "
+        "joins them with the script results and shows what to do first.", "",
         "**Rules:**", "",
         "- A script result never sets a conclusion.",
         "- If a live check fails or becomes stale, an effective control needs a review. Only a documented review "

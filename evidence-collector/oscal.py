@@ -23,6 +23,8 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+from evidence_records import write_whole
+
 OSCAL_VERSION = "1.2.2"
 OUTPUT_NAME = "oscal-assessment-results.json"
 
@@ -68,6 +70,8 @@ CONTROL_METHODS: dict[str, list[str]] = {
     "A.8.7": ["TEST"],                # dpkg --verify integrity + SUID/SGID package check
     "A.5.28": ["TEST"],               # hashes and linked index of the stored registers
     "A.5.7": ["TEST"],                # installed packages against known exploited vulnerabilities
+    "A.5.30": ["EXAMINE"],            # measured restore time against the target
+    "A.8.21": ["TEST"],               # TLS versions that the served endpoints accept
     "A.5.36": ["EXAMINE"],            # open checks of each policy over time
     "A.5.33": ["EXAMINE"],            # retention, gaps and write protection of the stored registers
 }
@@ -95,6 +99,8 @@ CONTROL_OBJECTIVES: dict[str, tuple[str, str]] = {
     "A.8.7": ("package-integrity", "integrity of installed packages and set-ID files"),
     "A.5.28": ("evidence-hashes", "hashes and linked index of the collector's stored evidence"),
     "A.5.7": ("known-exploited-vulnerabilities", "installed packages against the catalogue of known exploited vulnerabilities"),
+    "A.5.30": ("restore-time", "measured restore time of the last drill against its target"),
+    "A.8.21": ("tls-versions", "TLS versions that the served endpoints accept"),
     "A.5.36": ("open-checks-by-policy", "checks of each policy that have not passed, and for how long"),
     "A.5.33": ("evidence-retention", "retention, gaps and write protection of the collector's stored evidence"),
 }
@@ -218,6 +224,9 @@ def build_assessment_results(
         ]
         if template:
             obs_props.append({"name": "applies-template", "value": template})
+        looked_at = entry.get("looked_at")
+        if looked_at:
+            obs_props.append({"name": "items-checked", "value": str(looked_at["items"])})
 
         obs_obj: dict[str, Any] = {
             "uuid": obs_uuid,
@@ -238,6 +247,9 @@ def build_assessment_results(
             ],
             "collected": obs_collected,
         }
+        if looked_at and entry.get("list_from"):
+            obs_obj["remarks"] = (f"Looked at {looked_at['items']} {looked_at['what']}. Source of the list: {entry['list_from']}. "
+                                  f"Not in the list: {entry['not_in_list']}.")
         if raw_ev_time:
             obs_obj["expires"] = _expires_utc(raw_ev_time, window_hours)
         observations.append(obs_obj)
@@ -382,6 +394,7 @@ def build_assessment_results(
                                     "props": [
                                         {"name": "implementation", "value": "collect.py"},
                                         {"name": "oscal-bridge", "value": "oscal.py"},
+                                        *_version_props(register.get("collector")),
                                     ],
                                 }
                             ]
@@ -409,6 +422,16 @@ def build_assessment_results(
     }
 
 
+def _version_props(found: Any) -> list[dict[str, str]]:
+    """Commit, program hash and changed files of the collector that wrote the register."""
+    if not isinstance(found, dict):
+        return []
+    changed = found.get("changed_files")
+    props = {"collector-commit": found.get("commit"), "collector-sha256": found.get("sha256"),
+             "collector-changed-files": None if changed is None else str(len(changed))}
+    return [{"name": name, "value": str(value)} for name, value in props.items() if value]
+
+
 def write_assessment_results(
     out_dir: Path,
     register: dict[str, Any],
@@ -420,7 +443,7 @@ def write_assessment_results(
     digest = hashlib.sha256(register_bytes).hexdigest() if register_bytes is not None else None
     doc = build_assessment_results(register, register_sha256=digest, system_name=system_name)
     out_path = Path(out_dir) / OUTPUT_NAME
-    out_path.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
+    write_whole(out_path, json.dumps(doc, indent=2) + "\n")
     return out_path
 
 

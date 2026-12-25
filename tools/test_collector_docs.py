@@ -6,7 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 COLLECTOR = ROOT / "evidence-collector"
 # ENV("NAME", default): the default is a string literal or an expression.
-SETTING = re.compile(r'(?:ENV|environ\.get|getenv)\(\s*["\'](ISMS_[A-Z0-9_]+)["\']\s*(?:,\s*("[^"]*"|\'[^\']*\'))?')
+SETTING = re.compile(r'(?:ENV|number|switch|environ\.get|getenv)\(\s*["\'](ISMS_[A-Z0-9_]+)["\']\s*(?:,\s*("[^"]*"|\'[^\']*\'))?')
 NAME = re.compile(r"\bISMS_[A-Z0-9_]*[A-Z0-9]\b")
 
 
