@@ -204,10 +204,10 @@
       "title": "Inventory of information and other associated assets",
       "template": "isms-templates/asset-inventory-management.md",
       "script": {
-        "checks_now": null,
-        "planned": "Compare discovered hosts, cloud resources and packages with the inventory, in both directions",
-        "waits_for_real_system": true,
-        "not_proven": "Assets that discovery cannot see, and whether owner and classification are right"
+        "checks_now": "Whether the inventory and a network scan name the same systems",
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "Assets that the scan can't see, and whether owner and classification are right"
       },
       "manual": {
         "test": "isms-templates/asset-inventory-management.md#test-procedure",
@@ -312,10 +312,10 @@
       "title": "Labelling of information",
       "template": "isms-templates/information-classification-and-labelling-control.md",
       "script": {
-        "checks_now": null,
-        "planned": "Whether files or cloud resources carry a valid label",
-        "waits_for_real_system": true,
-        "not_proven": "That the label fits the content; paper is not covered"
+        "checks_now": "Whether every document in a list has a valid label",
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "That the label fits the content, and paper documents"
       },
       "manual": {
         "test": "isms-templates/information-classification-and-labelling-control.md#test-procedure",
@@ -339,9 +339,9 @@
       "title": "Information transfer",
       "template": "isms-templates/information-transfer-security-control.md",
       "script": {
-        "checks_now": null,
-        "planned": "Whether mail and file transfer endpoints enforce TLS and block anonymous sharing",
-        "waits_for_real_system": true,
+        "checks_now": "Whether transfer services need TLS 1.2 or newer and block anonymous sharing",
+        "planned": null,
+        "waits_for_real_system": false,
         "not_proven": "Transfers over other channels, agreements with recipients and verbal transfers"
       },
       "manual": {
@@ -629,10 +629,10 @@
       "title": "Assessment and decision on information security events",
       "template": "isms-templates/incident-management-control.md",
       "script": {
-        "checks_now": null,
-        "planned": "Whether events were triaged within the time limit, from ticket timestamps",
-        "waits_for_real_system": true,
-        "not_proven": "That the decision was right"
+        "checks_now": "Whether security events were assessed within the time limit for their priority",
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "That the decision was right, or that every event was reported"
       },
       "manual": {
         "test": "isms-templates/incident-management-control.md#test-procedure",
@@ -655,9 +655,9 @@
       "title": "Response to information security incidents",
       "template": "isms-templates/incident-management-control.md",
       "script": {
-        "checks_now": null,
-        "planned": "Whether incidents met their response times, from ticket timestamps",
-        "waits_for_real_system": true,
+        "checks_now": "Whether incidents were contained within the time limit for their severity",
+        "planned": null,
+        "waits_for_real_system": false,
         "not_proven": "That the response worked, or that all incidents were logged"
       },
       "manual": {
@@ -682,10 +682,10 @@
       "title": "Learning from information security incidents",
       "template": "isms-templates/incident-management-control.md",
       "script": {
-        "checks_now": null,
-        "planned": "Whether closed incidents have a review and completed actions",
-        "waits_for_real_system": true,
-        "not_proven": "That the root cause was found"
+        "checks_now": "Whether closed incidents were reviewed within 14 days, and whether open actions are overdue",
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "That the review found the root cause; That a finished action solved the problem"
       },
       "manual": {
         "test": "isms-templates/incident-management-control.md#test-procedure",
@@ -708,10 +708,10 @@
       "title": "Collection of evidence",
       "template": "isms-templates/incident-management-control.md",
       "script": {
-        "checks_now": "Whether the registers that the evidence collector stores each day still match their hashes, and whether the linked index of them has no break",
+        "checks_now": "Whether the registers that the evidence collector stores each day still match their hashes, and whether the linked index of them has no break. If an outside copy is set up, whether its last run found no difference and the storage was locked",
         "planned": null,
         "waits_for_real_system": false,
-        "not_proven": "Evidence from incidents or investigations, whether the evidence was collected lawfully and completely, or a change by somebody who rebuilds the files and the index together"
+        "not_proven": "Evidence from incidents or investigations, whether the evidence was collected lawfully and completely, a result that was wrong before it was copied, or, without an outside copy, a change by somebody who rebuilds the files and the index together"
       },
       "manual": {
         "test": "isms-templates/incident-management-control.md#test-procedure",
@@ -758,10 +758,10 @@
       "title": "ICT readiness for business continuity",
       "template": "isms-templates/ict-continuity-readiness-control.md",
       "script": {
-        "checks_now": null,
-        "planned": "Whether the recovery time measured in a drill meets the target",
+        "checks_now": "Whether the last restore drill brought the data back within the target that the owner set",
+        "planned": null,
         "waits_for_real_system": false,
-        "not_proven": "That dependencies, people and full-site recovery work"
+        "not_proven": "The time to rebuild the system, dependencies, people, recovery of a whole site, or whether the target fits the needs of the business"
       },
       "manual": {
         "test": "isms-templates/ict-continuity-readiness-control.md#test-procedure",
@@ -1000,9 +1000,9 @@
       "title": "Information security awareness, education and training",
       "template": "isms-templates/information-security-training-control.md",
       "script": {
-        "checks_now": null,
-        "planned": "Training completion and phishing simulation rates",
-        "waits_for_real_system": true,
+        "checks_now": "Whether every person in the people list finished the training in the last 365 days",
+        "planned": null,
+        "waits_for_real_system": false,
         "not_proven": "That people learned something or act differently"
       },
       "manual": {
@@ -1096,10 +1096,10 @@
       "title": "Remote working",
       "template": "isms-templates/remote-work-security-control.md",
       "script": {
-        "checks_now": null,
-        "planned": "Whether remote access requires MFA and a managed device",
-        "waits_for_real_system": true,
-        "not_proven": "How people work at home, or who can see the screen"
+        "checks_now": "Whether remote access needs MFA and a managed device",
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "How people work at home, who can see the screen, and remote access that the list leaves out"
       },
       "manual": {
         "test": "isms-templates/remote-work-security-control.md#test-procedure",
@@ -1219,10 +1219,10 @@
       "title": "Physical security monitoring",
       "template": "isms-templates/physical-security-monitoring-control.md",
       "script": {
-        "checks_now": null,
-        "planned": "Whether cameras and door sensors are online and recording",
-        "waits_for_real_system": true,
-        "not_proven": "That the coverage is right or that anyone watches and responds"
+        "checks_now": "Whether every planned camera and door sensor is online and sent data in the last day",
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "That the coverage is right, or that anyone watches and responds"
       },
       "manual": {
         "test": "isms-templates/physical-security-monitoring-control.md#test-procedure",
@@ -1243,10 +1243,10 @@
       "title": "Protecting against physical and environmental threats",
       "template": "isms-templates/secure-facility-management.md",
       "script": {
-        "checks_now": null,
-        "planned": "Whether temperature, water and smoke sensors report and alarm",
-        "waits_for_real_system": true,
-        "not_proven": "Flood, fire and break-in protection, which need inspection"
+        "checks_now": "Whether every planned temperature, water and smoke sensor is online, sends data and had an alarm test in the last 365 days",
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "Protection against flood, fire and break-in, which needs an inspection"
       },
       "manual": {
         "test": "isms-templates/secure-facility-management.md#test-procedure",
@@ -1295,10 +1295,10 @@
       "title": "Clear desk and clear screen",
       "template": "isms-templates/clear-desk-and-screen-compliance-check.md",
       "script": {
-        "checks_now": null,
-        "planned": "Whether the screen lock is enforced on managed devices",
-        "waits_for_real_system": true,
-        "not_proven": "Paper on desks, and whether users lock the screen when they leave"
+        "checks_now": "Whether every assigned device is managed and locks the screen after 10 minutes or less",
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "Paper on desks, and whether people lock the screen when they leave"
       },
       "manual": {
         "test": "isms-templates/clear-desk-and-screen-compliance-check.md#test-procedure",
@@ -1343,10 +1343,10 @@
       "title": "Security of assets off-premises",
       "template": "isms-templates/off-premises-asset-security-control.md",
       "script": {
-        "checks_now": null,
-        "planned": "Whether portable devices are encrypted and checked in recently",
-        "waits_for_real_system": true,
-        "not_proven": "Physical care of the device, or unmanaged devices"
+        "checks_now": "Whether managed laptops and phones are encrypted and reported in the last 14 days",
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "Physical care of the device, and devices without management"
       },
       "manual": {
         "test": "isms-templates/off-premises-asset-security-control.md#test-procedure",
@@ -1367,10 +1367,10 @@
       "title": "Storage media",
       "template": "isms-templates/storage-media-lifecycle-management.md",
       "script": {
-        "checks_now": null,
-        "planned": "Whether managed devices block or encrypt removable media",
-        "waits_for_real_system": true,
-        "not_proven": "Media outside managed devices, and transport or destruction"
+        "checks_now": "Whether every assigned device blocks or encrypts removable media",
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "Media outside managed devices, and their transport or destruction"
       },
       "manual": {
         "test": "isms-templates/storage-media-lifecycle-management.md#test-procedure",
@@ -1391,10 +1391,10 @@
       "title": "Supporting utilities",
       "template": "isms-templates/utility-protection-and-resilience.md",
       "script": {
-        "checks_now": null,
-        "planned": "UPS battery state and the last self-test",
-        "waits_for_real_system": true,
-        "not_proven": "That power holds under real load for the required time"
+        "checks_now": "Whether backup power supplies are charged and passed a test in the last 90 days",
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "That the power lasts long enough under real load"
       },
       "manual": {
         "test": "isms-templates/utility-protection-and-resilience.md#test-procedure",
@@ -1439,10 +1439,10 @@
       "title": "Equipment maintenance",
       "template": "isms-templates/equipment-maintenance-procedure.md",
       "script": {
-        "checks_now": null,
-        "planned": "Whether maintenance dates are met; disk health values",
-        "waits_for_real_system": true,
-        "not_proven": "Quality of the maintenance and control over the technician"
+        "checks_now": "Whether a maintenance date has passed",
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "The quality of the maintenance, and equipment that isn't in the plan"
       },
       "manual": {
         "test": "portfolio/control-tests.md#a713-equipment-maintenance",
@@ -1463,9 +1463,9 @@
       "title": "Secure disposal or re-use of equipment",
       "template": "isms-templates/secure-equipment-disposal-and-reuse-control.md",
       "script": {
-        "checks_now": null,
-        "planned": "Compare disposed assets with erasure certificates by serial number",
-        "waits_for_real_system": true,
+        "checks_now": "Whether the lists of disposed devices and erasure certificates name the same serial numbers",
+        "planned": null,
+        "waits_for_real_system": false,
         "not_proven": "That the data is gone, which needs a sample read of the media"
       },
       "manual": {
@@ -1487,10 +1487,10 @@
       "title": "User end point devices",
       "template": "isms-templates/endpoint-device-security-control.md",
       "script": {
-        "checks_now": null,
-        "planned": "Compare an MDM export with the inventory: encryption, OS version, screen lock and last check-in",
-        "waits_for_real_system": true,
-        "not_proven": "Devices that were never enrolled, and user behaviour"
+        "checks_now": "Whether every assigned device is managed, runs a supported system and reported in the last 14 days",
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "Devices that are in neither list, and what people do with them"
       },
       "manual": {
         "test": "isms-templates/endpoint-device-security-control.md#test-procedure",
@@ -1703,9 +1703,9 @@
       "title": "Information deletion",
       "template": "isms-templates/information-deletion-verification.md",
       "script": {
-        "checks_now": null,
-        "planned": "Whether any record in a named store is older than its retention limit",
-        "waits_for_real_system": true,
+        "checks_now": "Whether any record in a named store is older than its retention limit",
+        "planned": null,
+        "waits_for_real_system": false,
         "not_proven": "Copies in backups, exports or other systems, and whether deleted data can be recovered"
       },
       "manual": {
@@ -1727,10 +1727,10 @@
       "title": "Data masking",
       "template": "isms-templates/data-masking-control.md",
       "script": {
-        "checks_now": null,
-        "planned": "Whether known production values appear in a masked dataset",
-        "waits_for_real_system": true,
-        "not_proven": "That people can't be re-identified by combining fields"
+        "checks_now": "Whether contact details from production appear in a masked dataset",
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "That people can't be recognised from a combination of other columns"
       },
       "manual": {
         "test": "isms-templates/data-masking-control.md#test-procedure",
@@ -1799,9 +1799,9 @@
       "title": "Redundancy of information processing facilities",
       "template": "isms-templates/redundancy-for-information-processing-facilities.md",
       "script": {
-        "checks_now": null,
-        "planned": "Whether a second instance exists and is healthy",
-        "waits_for_real_system": true,
+        "checks_now": "Whether every critical service has at least two healthy instances",
+        "planned": null,
+        "waits_for_real_system": false,
         "not_proven": "That failover works, which only a failover test shows"
       },
       "manual": {
@@ -1967,10 +1967,10 @@
       "title": "Security of network services",
       "template": "isms-templates/network-services-security.md",
       "script": {
-        "checks_now": null,
-        "planned": "Whether DNS, VPN and similar services use the required protocol versions",
+        "checks_now": "Whether each served TLS endpoint uses TLS 1.2 or newer and refuses older versions",
+        "planned": null,
         "waits_for_real_system": false,
-        "not_proven": "Provider security and service agreements"
+        "not_proven": "DNS, VPN and other network services, the security of the provider, or the service agreements"
       },
       "manual": {
         "test": "isms-templates/network-services-security.md#test-procedure",
@@ -1991,10 +1991,10 @@
       "title": "Segregation of networks",
       "template": "isms-templates/network-segregation-control.md",
       "script": {
-        "checks_now": null,
-        "planned": "Try connections between zones and compare them with the allowed list",
-        "waits_for_real_system": true,
-        "not_proven": "Paths that were not tried"
+        "checks_now": "Whether the connections that work between network zones are exactly the allowed ones",
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "Paths that nobody tried"
       },
       "manual": {
         "test": "isms-templates/network-segregation-control.md#test-procedure",
@@ -2015,10 +2015,10 @@
       "title": "Web filtering",
       "template": "isms-templates/web-filtering-control.md",
       "script": {
-        "checks_now": null,
-        "planned": "Whether a harmless test domain is blocked from a managed device",
-        "waits_for_real_system": true,
-        "not_proven": "That new or uncategorised malicious sites are blocked; bypass by another resolver"
+        "checks_now": "Whether every assigned device blocked a test domain in the last 31 days",
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "That new malicious sites are blocked, or that nobody goes around the filter"
       },
       "manual": {
         "test": "isms-templates/web-filtering-control.md#test-procedure",
@@ -2183,9 +2183,9 @@
       "title": "Outsourced development",
       "template": "isms-templates/outsourced-development-oversight.md",
       "script": {
-        "checks_now": null,
-        "planned": "Whether commits from suppliers passed the same review and tests",
-        "waits_for_real_system": true,
+        "checks_now": "Whether changes from suppliers were reviewed by own staff and passed the tests",
+        "planned": null,
+        "waits_for_real_system": false,
         "not_proven": "That the supplier develops securely"
       },
       "manual": {
@@ -2207,10 +2207,10 @@
       "title": "Separation of development, test and production environments",
       "template": "isms-templates/environment-segregation-control.md",
       "script": {
-        "checks_now": null,
-        "planned": "Whether test and production use separate accounts, networks and credentials in the Terraform plan",
-        "waits_for_real_system": true,
-        "not_proven": "Shared admin accounts and manual connections made later"
+        "checks_now": "Whether development, test and production share accounts, networks or credentials",
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "Shared admin accounts that the list leaves out, and manual connections"
       },
       "manual": {
         "test": "isms-templates/environment-segregation-control.md#test-procedure",
@@ -2255,10 +2255,10 @@
       "title": "Test information",
       "template": "isms-templates/test-information-security-management.md",
       "script": {
-        "checks_now": null,
-        "planned": "Whether known production values or personal data patterns appear in test data",
-        "waits_for_real_system": true,
-        "not_proven": "Personal data in a form that the patterns don't match"
+        "checks_now": "Whether contact details from production appear in test data",
+        "planned": null,
+        "waits_for_real_system": false,
+        "not_proven": "Real data in other columns, in free text or from another source"
       },
       "manual": {
         "test": "isms-templates/test-information-security-management.md#test-procedure",
@@ -2279,9 +2279,9 @@
       "title": "Protection of information systems during audit testing",
       "template": "isms-templates/audit-testing-security-control.md",
       "script": {
-        "checks_now": null,
-        "planned": "Whether audit accounts are read-only and expired after the audit",
-        "waits_for_real_system": true,
+        "checks_now": "Whether active audit accounts can only read and end with the audit",
+        "planned": null,
+        "waits_for_real_system": false,
         "not_proven": "That the audit was agreed, timed and supervised"
       },
       "manual": {

@@ -1,0 +1,7 @@
+sensor_id,kind,place
+CAM-1,camera,entrance
+CAM-2,camera,server room
+DOOR-1,door,server room
+TEMP-1,temperature,server room
+WATER-1,water,server room
+SMOKE-1,smoke,archive

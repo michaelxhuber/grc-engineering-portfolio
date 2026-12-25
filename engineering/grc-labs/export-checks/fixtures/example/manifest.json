@@ -5,17 +5,23 @@
     "people": {
       "file": "people.csv",
       "exported_on": "2026-12-01",
-      "rows": 7
+      "rows": 7,
+      "source": "HR system",
+      "exported_by": "HR"
     },
     "accounts": {
       "file": "accounts.csv",
       "exported_on": "2026-12-01",
-      "rows": 9
+      "rows": 9,
+      "source": "Directory service",
+      "exported_by": "IT operations"
     },
     "devices": {
       "file": "devices.csv",
       "exported_on": "2026-12-01",
-      "rows": 7
+      "rows": 7,
+      "source": "Device register",
+      "exported_by": "IT operations"
     },
     "badges": {
       "file": "badges.csv",
@@ -42,6 +48,153 @@
       "file": "role_conflicts.csv",
       "exported_on": "2026-12-01",
       "rows": 2
+    },
+    "inventory": {
+      "file": "inventory.csv",
+      "exported_on": "2026-12-01",
+      "rows": 5
+    },
+    "discovered": {
+      "file": "discovered.csv",
+      "exported_on": "2026-12-01",
+      "rows": 4
+    },
+    "documents": {
+      "file": "documents.csv",
+      "exported_on": "2026-12-01",
+      "rows": 4
+    },
+    "transfer_services": {
+      "file": "transfer_services.csv",
+      "exported_on": "2026-12-01",
+      "rows": 3
+    },
+    "events": {
+      "file": "events.csv",
+      "exported_on": "2026-12-01",
+      "rows": 4,
+      "from": "2026-11-01"
+    },
+    "incidents": {
+      "file": "incidents.csv",
+      "exported_on": "2026-12-01",
+      "rows": 3,
+      "from": "2026-11-01"
+    },
+    "incident_actions": {
+      "file": "incident_actions.csv",
+      "exported_on": "2026-12-01",
+      "rows": 3
+    },
+    "training": {
+      "file": "training.csv",
+      "exported_on": "2026-12-01",
+      "rows": 3
+    },
+    "remote_access": {
+      "file": "remote_access.csv",
+      "exported_on": "2026-12-01",
+      "rows": 3
+    },
+    "sensor_plan": {
+      "file": "sensor_plan.csv",
+      "exported_on": "2026-12-01",
+      "rows": 6
+    },
+    "sensors": {
+      "file": "sensors.csv",
+      "exported_on": "2026-12-01",
+      "rows": 5
+    },
+    "managed_devices": {
+      "file": "managed_devices.csv",
+      "exported_on": "2026-12-01",
+      "rows": 4
+    },
+    "supported_systems": {
+      "file": "supported_systems.csv",
+      "exported_on": "2026-12-01",
+      "rows": 2
+    },
+    "power_supplies": {
+      "file": "power_supplies.csv",
+      "exported_on": "2026-12-01",
+      "rows": 2
+    },
+    "maintenance": {
+      "file": "maintenance.csv",
+      "exported_on": "2026-12-01",
+      "rows": 3
+    },
+    "disposals": {
+      "file": "disposals.csv",
+      "exported_on": "2026-12-01",
+      "rows": 2
+    },
+    "erasure_certificates": {
+      "file": "erasure_certificates.csv",
+      "exported_on": "2026-12-01",
+      "rows": 2
+    },
+    "critical_services": {
+      "file": "critical_services.csv",
+      "exported_on": "2026-12-01",
+      "rows": 2
+    },
+    "connection_tests": {
+      "file": "connection_tests.csv",
+      "exported_on": "2026-12-01",
+      "rows": 4
+    },
+    "allowed_paths": {
+      "file": "allowed_paths.csv",
+      "exported_on": "2026-12-01",
+      "rows": 2
+    },
+    "web_filter_tests": {
+      "file": "web_filter_tests.csv",
+      "exported_on": "2026-12-01",
+      "rows": 5
+    },
+    "supplier_changes": {
+      "file": "supplier_changes.csv",
+      "exported_on": "2026-12-01",
+      "rows": 3
+    },
+    "audit_accounts": {
+      "file": "audit_accounts.csv",
+      "exported_on": "2026-12-01",
+      "rows": 3
+    },
+    "stored_records": {
+      "file": "stored_records.csv",
+      "exported_on": "2026-12-01",
+      "rows": 4
+    },
+    "retention_limits": {
+      "file": "retention_limits.csv",
+      "exported_on": "2026-12-01",
+      "rows": 2
+    },
+    "production_customers": {
+      "file": "production_customers.csv",
+      "exported_on": "2026-12-01",
+      "rows": 3
+    },
+    "masked_customers": {
+      "file": "masked_customers.csv",
+      "exported_on": "2026-12-01",
+      "rows": 3
+    },
+    "test_customers": {
+      "file": "test_customers.csv",
+      "exported_on": "2026-12-01",
+      "rows": 2
+    },
+    "environment_resources": {
+      "file": "environment_resources.csv",
+      "exported_on": "2026-12-01",
+      "rows": 7
     }
   }
 }

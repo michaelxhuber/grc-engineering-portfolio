@@ -1,0 +1,4 @@
+action_id,incident_id,status,due_on
+ACT-1,INC-1,done,2026-11-20
+ACT-2,INC-1,open,2026-12-15
+ACT-3,INC-2,open,2026-11-25

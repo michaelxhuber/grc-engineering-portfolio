@@ -55,6 +55,8 @@ jobs:
           python3 -B -m unittest discover -s engineering/grc-labs/grc-automation/tests -p 'test_*.py' -v
           python3 -B -m unittest discover -s engineering/grc-labs/iam-audit/tests -p 'test_*.py' -v
           python3 -B -m unittest discover -s engineering/grc-labs/export-checks/tests -p 'test_*.py' -v
+          python3 -B -m unittest discover -s engineering/grc-labs/manual-tests/tests -p 'test_*.py' -v
+          python3 -B -m unittest discover -s engineering/grc-labs/control-status/tests -p 'test_*.py' -v
           python3 -B -m unittest discover -s engineering/grc-labs/assurance-dashboard/tests -p 'test_*.py' -v
           python3 -B -m unittest discover -s engineering/grc-labs/itgc-workbook/tests -p 'test_*.py' -v
           python3 -B -m unittest discover -s .agents/skills/adapt-isms-template/scripts -p 'test_*.py' -v
@@ -181,7 +183,7 @@ jobs:
           persist-credentials: false
 
       - name: Install the documented minimum version
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.10"
 

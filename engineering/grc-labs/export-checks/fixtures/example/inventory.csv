@@ -1,0 +1,6 @@
+asset_id,kind,owner,scanned
+srv-web-1,server,IT,yes
+srv-db-1,server,IT,yes
+srv-old-1,server,IT,yes
+printer-2,printer,Office,yes
+LT-101,laptop,Sales,no

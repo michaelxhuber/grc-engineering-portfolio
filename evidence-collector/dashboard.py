@@ -3,10 +3,12 @@ import html, json
 from datetime import datetime, timezone
 from pathlib import Path
 
-try:
-    from evidence.design_tokens import DARK
-except ImportError:
+if __package__:  # part of a package: only the files next to this one, never a package of the same name elsewhere
+    from .design_tokens import DARK
+    from .evidence_records import write_whole
+else:
     from design_tokens import DARK
+    from evidence_records import write_whole
 
 HERE = Path(__file__).resolve().parent
 COL = {"pass": DARK["ok"], "fail": DARK["bad"], "stale": DARK["warn"]}
@@ -69,7 +71,7 @@ h1{{font-size:22px;margin:0 0 4px}}.m{{color:{DARK['ink-2']};font-size:12px}}
 <div class=g>{tiles}</div><h2 style="font-size:16px;margin-top:28px">History</h2>{history([c['control'] for c in cs], out)}
 </body></html>
 """
-    (out / "dashboard.html").write_text(page, encoding="utf-8")
+    write_whole(out / "dashboard.html", page)
 
 
 if __name__ == "__main__":

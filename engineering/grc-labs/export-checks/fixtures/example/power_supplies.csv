@@ -1,0 +1,3 @@
+ups_id,battery_percent,last_test_on,last_test_result
+UPS-1,96,2026-11-03,passed
+UPS-2,61,2026-07-01,failed

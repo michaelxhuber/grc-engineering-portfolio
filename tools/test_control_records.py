@@ -74,7 +74,7 @@ class ControlRecords(unittest.TestCase):
             "doesn't belong to A.8.13": lambda r: r["manual"].update(
                 test="isms-templates/cabling-security-control.md#test-procedure"
             ),
-            "must have exactly these fields": lambda r: r["script"].update(result="effective"),
+            "waits_for_real_system (unknown: 'result')": lambda r: r["script"].update(result="effective"),
         }
         for message, change in cases.items():
             with self.subTest(message):
@@ -175,6 +175,21 @@ class ControlRecords(unittest.TestCase):
                 self.setUp()
                 self.record()["conclusion"]["reason"] = bad_reason
                 self.assert_error("reason must be text or null")
+
+    def test_a_placeholder_is_no_answer(self):
+        for word in ("TBD", "n/a", "...", "x", "None"):
+            with self.subTest(word=word):
+                self.assertFalse(cr.answered(word))
+                self.setUp()
+                self.record()["script"]["not_proven"] = word
+                self.assert_error("not_proven")
+                self.setUp()
+                self.conclude("effective", tester=word)
+                self.assert_error("tester")
+                self.setUp()
+                self.conclude("not effective", result="failed")["follow_up"] = [{**ACTION, "owner": word}]
+                self.assert_error("owner")
+        self.assertTrue(cr.answered("No access to the building"))
 
     def test_test_is_valid_on_its_last_day(self):
         self.conclude("effective", date="2026-03-01")

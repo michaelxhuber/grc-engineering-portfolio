@@ -1,0 +1,5 @@
+asset_id,address
+srv-web-1,192.0.2.10
+srv-db-1,192.0.2.11
+printer-2,192.0.2.40
+cam-unknown,192.0.2.77
