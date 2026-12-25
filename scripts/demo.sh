@@ -20,7 +20,8 @@ set -e
 if [ "$export_rc" -ne 0 ] && [ "$export_rc" -ne 1 ]; then
   exit "$export_rc"
 fi
-echo "Wrote $tmp/export-checks.json (exit $export_rc: findings present as expected for fixture data)"
+[ -s "$tmp/export-checks.json" ]
+echo "Exported-list check finished (exit $export_rc: fixture findings generated)"
 
 echo
 echo "==> 2/3 Listing due manual control tests (CSV with control owners)"
@@ -34,6 +35,7 @@ set -e
 if [ "$manual_rc" -ne 0 ] && [ "$manual_rc" -ne 1 ]; then
   exit "$manual_rc"
 fi
+[ -s "$tmp/manual-tests.csv" ]
 head -n 8 "$tmp/manual-tests.csv"
 
 echo
@@ -49,6 +51,7 @@ set -e
 if [ "$status_rc" -ne 0 ] && [ "$status_rc" -ne 1 ]; then
   exit "$status_rc"
 fi
+[ -s "$tmp/control-status.md" ]
 head -n 35 "$tmp/control-status.md"
 echo
 echo "Demo complete (all fixture data is invented; full report had $(wc -l < "$tmp/control-status.md" | tr -d ' ') lines)."
