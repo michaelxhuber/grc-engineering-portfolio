@@ -22,7 +22,7 @@ Read down a column to follow one review, or across a row to compare the evidence
 
 ### Cloud infrastructure
 
-CI runs 24 OPA tests and checks four Conftest namespaces. Fourteen tests cover the three S3 checks for encryption, public access blocking and required tags. Ten tests cover the fourth check, which limits the [report reader’s IAM grant](compliance-pipeline/CASE-STUDY.md#can-the-report-reader-read-more-than-one-file) to one object.
+CI runs OPA policy tests across all four Conftest namespaces: three S3 checks (encryption, public access blocking, and required tags) and an IAM check that limits the [report reader’s grant](compliance-pipeline/CASE-STUDY.md#can-the-report-reader-read-more-than-one-file) to one object.
 
 The [historical AWS project](compliance-pipeline/README.md#run-the-checks) implemented four controls in Terraform. Access logging has no separate gate. The original signed evidence bundle was an external artifact. The resources were torn down the same day.
 

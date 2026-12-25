@@ -28,15 +28,6 @@ def settings_in_docs(text):
 
 
 class CollectorDocumentationTests(unittest.TestCase):
-    def test_published_collector_test_counts(self):
-        loader = unittest.TestLoader()
-        count = loader.discover(str(COLLECTOR), pattern="test_*.py").countTestCases()
-        self.assertEqual([], loader.errors)
-        self.assertGreater(count, 0)
-        for path in (ROOT / "README.md", COLLECTOR / "README.md", ROOT / "llms.txt"):
-            with self.subTest(path=path.name, directory=path.parent.name):
-                self.assertRegex(path.read_text(encoding="utf-8"), rf"\b{count} collector tests\b")
-
     def test_published_number_of_checks(self):
         code = (COLLECTOR / "collect.py").read_text(encoding="utf-8")
         table = re.search(r"^CONTROLS = \[\n(.*?)^\]", code, flags=re.M | re.S)[1]

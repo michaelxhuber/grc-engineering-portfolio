@@ -2,7 +2,7 @@
 
 This historical six-week GRC Engineering Club demonstration implemented four NIST SP 800-53 controls on two S3 buckets. The AWS resources were torn down the same day. A separate [IAM example](CASE-STUDY.md#can-the-report-reader-read-more-than-one-file) uses synthetic plans for one report reader. Both reviews run offline.
 
-The [repository workflow](../../.github/workflows/checks.yml) runs 24 OPA tests (14 S3 and ten IAM) and checks four Conftest namespaces. The S3 and IAM fixtures model different workloads. Run each against its own rules.
+The [repository workflow](../../.github/workflows/checks.yml) runs OPA policy tests across all four Conftest namespaces (S3 and IAM). The S3 and IAM fixtures model different workloads. Run each against its own rules.
 
 ## S3 controls and checks
 

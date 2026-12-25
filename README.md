@@ -51,7 +51,7 @@ A reporting job needs one CSV file. In the [IAM access review](engineering/compl
 
 I set a renewal threshold of 14 days for HTTPS certificates. In the [offline test](evidence-collector/test_collect.py#L704-L724 "test_cryptography_tls_trust_and_expiry"), a trusted certificate with exactly 14 days left passes. Move its expiry one second earlier and it fails. Even during the 24-hour evidence window, a certificate can cross that threshold.
 
-The [collector](evidence-collector/README.md) checks parts of 24 Annex A controls using Linux and GitHub data, including approval of merged changes. For source code access, root access and installed software, it compares the real state with a list that a person approved. A [restore drill](evidence-collector/README.md#what-counts-as-evidence) shows whether a backup can be used. [Configure it](evidence-collector/CONFIGURATION.md) for your own host. It writes NIST OSCAL 1.2.2 Assessment Results and a CycloneDX 1.6 SBOM. All 417 collector tests run offline. [Run the certificate and approval tests](evidence-collector/CASE-STUDY.md#reproduce-the-boundary-offline) with Python 3.
+The [collector](evidence-collector/README.md) checks parts of 24 Annex A controls using Linux and GitHub data, including approval of merged changes. For source code access, root access and installed software, it compares the real state with a list that a person approved. A [restore drill](evidence-collector/README.md#what-counts-as-evidence) shows whether a backup can be used. [Configure it](evidence-collector/CONFIGURATION.md) for your own host. It writes NIST OSCAL 1.2.2 Assessment Results and a CycloneDX 1.6 SBOM. All collector tests run offline. [Run the certificate and approval tests](evidence-collector/CASE-STUDY.md#reproduce-the-boundary-offline) with Python 3.
 
 ### [AI agent authorization](engineering/mcp-policy-gate/CASE-STUDY.md) · A.8.2
 
@@ -94,10 +94,13 @@ Pass a single `.md` file for quick checks, `--keep-german` for organizations gov
 
 ## Verify the repository
 
+Try the 93-control Annex A workflow offline with Python 3 alone (zero installs, invented fixture data), or run the full verification suite:
+
 ```bash
 git clone https://github.com/michaelxhuber/grc-engineering-portfolio.git
 cd grc-engineering-portfolio
-./scripts/verify-all.sh
+./scripts/demo.sh        # 5-second stdlib demo (export checks + manual tests + 93-control status)
+./scripts/verify-all.sh  # full test, policy, privacy, and schema suite
 ```
 
 The [runner](scripts/verify-all.sh) lists each group that passed or was skipped. `OK` means every group passed. `PARTIAL` exits successfully when optional checks were skipped. A failed check stops the run with a nonzero exit. [GitHub Actions](.github/workflows/checks.yml) runs on pull requests and every Monday. Its `QA gate` summarizes the tests, dependency audits, policy checks, privacy scans and NIST OSCAL schema validation. The [QA plan](QA.md) explains the test levels, how bugs are handled and what must be true before a release.

@@ -860,6 +860,7 @@ def cryptography():
     for host, port in endpoints:
         try:
             ctx = ssl.create_default_context()
+            ctx.minimum_version = ssl.TLSVersion.TLSv1_2
             with socket.create_connection((host, port), timeout=10) as sock:
                 with ctx.wrap_socket(sock, server_hostname=host) as tls:
                     cert = tls.getpeercert()
@@ -2126,8 +2127,10 @@ def network_services():
     versions, old = set(), []
     for host, port in endpoints:
         # First a normal connection. A service that doesn't answer at all would otherwise look like a refusal.
+        ctx = ssl.create_default_context()
+        ctx.minimum_version = ssl.TLSVersion.TLSv1_2
         with socket.create_connection((host, port), timeout=10) as sock:
-            with ssl.create_default_context().wrap_socket(sock, server_hostname=host) as tls:
+            with ctx.wrap_socket(sock, server_hostname=host) as tls:
                 versions.add(tls.version())
         if old_tls.accepted(host, port):
             old.append((host, port))
