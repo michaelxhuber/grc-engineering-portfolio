@@ -281,6 +281,14 @@ def check_advisory_workflow(root: Path = ROOT) -> list[str]:
         problems.append(f"{ADVISORY_WORKFLOW}: advisory watch must never request write permissions")
     if not re.search(r"^\s*runs-on:\s*ubuntu-\d+\.\d+\s*$", active, flags=re.MULTILINE):
         problems.append(f"{ADVISORY_WORKFLOW}: must pin runner to `ubuntu-XX.YY`")
+    if re.search(r"\bactions/checkout\b", active):
+        problems.append(f"{ADVISORY_WORKFLOW}: advisory watch must not check out untrusted code")
+    if re.search(r"\bissue_comment\b", active) and not re.search(
+        r"github\.event\.comment\.user\.type\s*==\s*['\"]Bot['\"]", active
+    ):
+        problems.append(
+            f"{ADVISORY_WORKFLOW}: `issue_comment` trigger must restrict `github.event.comment.user.type == 'Bot'`"
+        )
 
     for block in _extract_run_blocks(active):
         if bad := UNSAFE_INTERP_RE.search(block):
@@ -304,7 +312,9 @@ def check_advisory_workflow(root: Path = ROOT) -> list[str]:
     return problems
 
 
-def inspect_advisory_comment(event_name: str, is_pr: bool, author: str, body: str) -> tuple[bool, str]:
+def inspect_advisory_comment(
+    event_name: str, is_pr: bool, author: str, body: str, author_type: str = "Bot"
+) -> tuple[bool, str]:
     """Evaluate a PR comment event for automated-reviewer usage-limit exhaustion.
 
     Returns (quota_exhausted, single_line_summary). All untrusted text is stripped of control
@@ -316,6 +326,8 @@ def inspect_advisory_comment(event_name: str, is_pr: bool, author: str, body: st
         return False, "Manual dry run: advisory review watch is active and zero-permission."
     if not is_pr:
         return False, "Comment is not on a pull request; ignored."
+    if author_type != "Bot":
+        return False, "Comment author is not a bot; ignored."
     if re.search(r"\b(?:reached|exceeded)\b.*\busage limits?\b|\busage limits?\b.*\bcode reviews?\b", clean_body, re.IGNORECASE):
         return (
             True,

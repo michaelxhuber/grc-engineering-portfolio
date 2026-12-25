@@ -12,7 +12,9 @@ jobs:
     name: Advisory review coverage watch
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (github.event.issue.pull_request != null && contains(github.event.comment.body, 'usage limits'))
+      (github.event.issue.pull_request != null &&
+       github.event.comment.user.type == 'Bot' &&
+       contains(github.event.comment.body, 'usage limits'))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
@@ -24,6 +26,7 @@ jobs:
           IS_PR: ${{ github.event.issue.pull_request != null }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
           COMMENT_AUTHOR: ${{ github.event.comment.user.login }}
+          COMMENT_AUTHOR_TYPE: ${{ github.event.comment.user.type }}
           COMMENT_BODY: ${{ github.event.comment.body }}
         run: |
           set -euo pipefail
@@ -32,6 +35,7 @@ jobs:
 
           event = os.environ.get("EVENT_NAME", "")
           is_pr = os.environ.get("IS_PR", "").lower() == "true"
+          is_bot = os.environ.get("COMMENT_AUTHOR_TYPE", "") == "Bot"
           issue = "".join(ch for ch in os.environ.get("ISSUE_NUMBER", "") if ch.isdigit()) or "unknown"
           author = " ".join("".join(ch if ch.isprintable() else " " for ch in os.environ.get("COMMENT_AUTHOR", "")).split()) or "unknown"
           body = " ".join("".join(ch if ch.isprintable() else " " for ch in os.environ.get("COMMENT_BODY", "")).split())
@@ -41,9 +45,9 @@ jobs:
               lines = [
                   "## Advisory review coverage watch",
                   "",
-                  "Manual dry run succeeded. This workflow uses zero repository permissions and triggers only when an automated PR review comment reports usage limits.",
+                  "Manual dry run succeeded. This workflow uses zero repository permissions and triggers only when an automated PR review bot reports usage limits.",
               ]
-          elif is_pr and re.search(r"\b(?:reached|exceeded)\b.*\busage limits?\b|\busage limits?\b.*\bcode reviews?\b", body, re.IGNORECASE):
+          elif is_pr and is_bot and re.search(r"\b(?:reached|exceeded)\b.*\busage limits?\b|\busage limits?\b.*\bcode reviews?\b", body, re.IGNORECASE):
               notice = (
                   f"PR #{issue}: automated reviewer ({author}) hit usage limits and did not review this pull request. "
                   "Run a local threat-model security review against THREAT-MODEL.md before merging."

@@ -64,6 +64,7 @@ def _make_minimal_repo(base: Path) -> Path:
         "jobs:\n"
         "  review-quota-watch:\n"
         "    name: Advisory review coverage watch\n"
+        "    if: github.event.issue.pull_request != null && github.event.comment.user.type == 'Bot'\n"
         "    runs-on: ubuntu-24.04\n"
         "    permissions: {}\n"
         "    steps:\n"
@@ -203,7 +204,14 @@ class ThreatModelValidatorEdgeCaseTests(unittest.TestCase):
         wf.write_text(good.replace("issue_comment:", "pull_request_target:"), encoding="utf-8")
         self.assertTrue(any("pull_request_target" in p for p in ctm.check_advisory_workflow(self.repo)))
 
-        # 4. Advisory job added to blocking QA gate must fail.
+        # 4. Dropping the bot-author gate on issue_comment or adding actions/checkout must fail.
+        wf.write_text(good.replace(" && github.event.comment.user.type == 'Bot'", ""), encoding="utf-8")
+        self.assertTrue(any("user.type == 'Bot'" in p for p in ctm.check_advisory_workflow(self.repo)))
+
+        wf.write_text(good.replace("steps:\n", "steps:\n      - uses: actions/checkout@abcdef123456\n"), encoding="utf-8")
+        self.assertTrue(any("check out untrusted code" in p for p in ctm.check_advisory_workflow(self.repo)))
+
+        # 5. Advisory job added to blocking QA gate must fail.
         wf.write_text(good, encoding="utf-8")
         checks = self.repo / ".github/workflows/checks.yml"
         checks.write_text('jobs:\n  qa:\n    env:\n      REQUIRED_JOBS: \'["repo-and-python","review-quota-watch"]\'\n', encoding="utf-8")
@@ -219,6 +227,15 @@ class ThreatModelValidatorEdgeCaseTests(unittest.TestCase):
         self.assertTrue(hit)
         self.assertNotIn("\n", msg)
         self.assertIn("THREAT-MODEL.md", msg)
+
+        hit_human, _ = ctm.inspect_advisory_comment(
+            "issue_comment",
+            True,
+            "random-user",
+            "You have reached your Codex usage limits for code reviews.",
+            author_type="User",
+        )
+        self.assertFalse(hit_human)
 
         hit_issue, _ = ctm.inspect_advisory_comment(
             "issue_comment", False, "bot", "You have reached your usage limits for code reviews."
