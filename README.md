@@ -2,24 +2,34 @@
 
 [![Repository checks](https://github.com/michaelxhuber/grc-engineering-portfolio/actions/workflows/checks.yml/badge.svg)](https://github.com/michaelxhuber/grc-engineering-portfolio/actions/workflows/checks.yml)
 
-Companies write down dozens of security promises — encrypt sensitive data, remove access when someone leaves, verify backups, and control what AI tools are allowed to do. I work in information security governance and business continuity, and one question drives all of this work: **how do we prove those rules actually work in practice?**
+Companies write down dozens of security promises — encrypt sensitive data, remove access when someone leaves, verify backups, and control what AI tools are allowed to do. I work in information security governance, risk, and compliance (GRC) and business continuity, and one question drives all of this work: **how do we prove those rules actually work in practice?**
 
 This repository turns written security policies into repeatable checks that anyone can rerun — while stating clearly what software can prove and what still requires human judgment.
 
 **Michael Huber** · [CGRC, SSCP and Security+](portfolio/index.md#certifications)
 
+```mermaid
+flowchart TD
+  R["93 Written Security Rules (ISO 27001)"]
+  R --> P["Preventive Gates: Cloud Plans and AI Guardrail"]
+  P --> B["Block Unsafe Changes Before They Happen"]
+  R --> E["Ongoing Checks: Live Servers, Company Lists, and Human Audits"]
+  E --> Q["One Honest Priority List (Do first / Then / Plan)"]
+  Q --> D["Human Decision (Scripts Never Sign Off Alone)"]
+```
+
 ## What this does, in plain English
 
 | What it solves | Plain-English idea | Technical implementation |
 |---|---|---|
-| **Check blueprints before building** | Catch missing locks in cloud plans before anything goes live | Cloud Policy-as-Code ([case study](engineering/compliance-pipeline/CASE-STUDY.md) · Terraform, OPA, Conftest) |
-| **Check live servers every day** | Verify real host settings automatically and lock tamper-proof receipts off-site | Evidence Collector ([case study](evidence-collector/CASE-STUDY.md) · parts of 24 Annex A controls, OSCAL 1.2.2, CycloneDX 1.6) |
+| **Track all 93 security rules honestly** | Combine server checks, company lists (like former staff still holding accounts or laptops), and human audits into one priority list — never faking a "100% green" score | Annex A Control Process ([all 93 controls](portfolio/controls.md) · `./scripts/demo.sh`) |
+| **Check live servers every day** | Verify real server settings automatically and store timestamped, locked receipts off-site so silent edits get caught | Evidence Collector ([case study](evidence-collector/CASE-STUDY.md) · parts of 24 Annex A controls, OSCAL 1.2.2, CycloneDX 1.6) |
 | **Put a guard in front of AI** | Stop an AI assistant from exceeding a person's permissions and require independent approval for risky actions | Runtime AI Proxy ([case study](engineering/mcp-policy-gate/CASE-STUDY.md) · MCP stdio proxy, OPA) |
-| **Track all 93 security rules honestly** | Combine server checks, exported lists (like leavers who still have an account or laptop), and human audits into one priority list — never faking a "100% green" score | Annex A Control Process ([all 93 controls](portfolio/controls.md) · `./scripts/demo.sh`) |
+| **Check cloud blueprints before building** | Catch missing locks in cloud plans before anything goes live | Cloud Policy-as-Code ([case study](engineering/compliance-pipeline/CASE-STUDY.md) · Terraform, OPA, Conftest) |
 
 **Choose how to explore:**
-- **2 minutes (non-technical overview):** Watch the [walkthrough video](#five-minute-walkthrough) or scan the three short stories below.
-- **5 minutes (CISO / hiring manager):** Read the [five-minute reviewer guide](REVIEWER-GUIDE.md) and [threat model](THREAT-MODEL.md), or run `./scripts/demo.sh` with Python 3 alone.
+- **2 minutes (non-technical overview):** Look at the diagram above, watch the [walkthrough video](#five-minute-walkthrough), or read [what the demo catches](#what-the-demo-catches).
+- **5 minutes (CISO / security leader):** Read the [five-minute reviewer guide](REVIEWER-GUIDE.md) and [threat model](THREAT-MODEL.md), or run `./scripts/demo.sh` with Python 3.10+.
 - **Deep dive (engineer / auditor):** Inspect [all 93 controls](portfolio/controls.md), [traceability](traceability.json), [governance templates](portfolio/index.md), and run `./scripts/verify-all.sh`.
 
 ## Five-minute walkthrough
@@ -51,23 +61,23 @@ Compare all three pillars side by side in [engineering projects](engineering/REA
 
 ## Three case studies
 
-### [Cloud infrastructure](engineering/compliance-pipeline/CASE-STUDY.md) · A.8.24, A.5.15 and A.8.3
-
-An S3 storage bucket sends its access logs to a second bucket that's easy to overlook. To test my [Rego rule](engineering/compliance-pipeline/policies/sc28_encryption_aws.rego), I removed the encryption settings for both buckets from a copy of the Terraform plan. Conftest flagged each by name, giving a clear reason to reject the plan. Verifying how AWS stored the files afterward would require a separate check.
-
-[Run the plan checks](REVIEWER-GUIDE.md#4-test) locally with Conftest (the original AWS environment was torn down after the exercise). In the companion [IAM access review](engineering/compliance-pipeline/CASE-STUDY.md#can-the-report-reader-read-more-than-one-file), widening a report reader's object ARN to `*` causes Conftest to reject the plan and record the denial in OSCAL.
-
 ### [Evidence collection](evidence-collector/CASE-STUDY.md) · A.8.24 and A.8.32
 
 I set a renewal threshold of 14 days for HTTPS certificates. In the [offline test](evidence-collector/test_collect.py#L704-L724 "test_cryptography_tls_trust_and_expiry"), a trusted certificate with exactly 14 days left passes; move its expiry one second earlier and it fails.
 
-The [collector](evidence-collector/README.md) checks parts of 24 Annex A controls using Linux and GitHub data — including change approvals, source-code access, root access, installed software baselines, known exploited vulnerabilities, and a [backup restore drill](evidence-collector/README.md#what-counts-as-evidence). It writes NIST OSCAL 1.2.2 Assessment Results, a CycloneDX 1.6 SBOM, and supports independent off-server timestamps and locked copies. [Configure it](evidence-collector/CONFIGURATION.md) for your own host; all collector tests run offline with Python 3 ([reproduce the boundary](evidence-collector/CASE-STUDY.md#reproduce-the-boundary-offline)).
+The [collector](evidence-collector/README.md) checks parts of 24 Annex A controls using Linux and GitHub data — including change approvals, source-code access, root access, installed software baselines, known exploited vulnerabilities, and a [backup restore drill](evidence-collector/README.md#what-counts-as-evidence). It writes NIST OSCAL 1.2.2 Assessment Results, a CycloneDX 1.6 SBOM, and supports independent off-server timestamps and locked copies. [Configure it](evidence-collector/CONFIGURATION.md) for your own host; all collector tests run offline with Python 3.10+ ([reproduce the boundary](evidence-collector/CASE-STUDY.md#reproduce-the-boundary-offline)).
 
 ### [AI agent authorization](engineering/mcp-policy-gate/CASE-STUDY.md) · A.8.2
 
 An analyst asks a release agent to deploy a change. The agent has deployment rights and the request carries a signed approval, but the analyst lacks permission. My Model Context Protocol (MCP) proxy blocks the request before it ever reaches the tool. Checking the mock server's own log confirms only the authorized ticket read and the engineer's approved release went through.
 
-[Run the simulation](engineering/mcp-policy-gate/README.md#run-the-demo) locally with Python 3, Make, and Open Policy Agent (OPA) 1.x.
+[Run the simulation](engineering/mcp-policy-gate/README.md#run-the-demo) locally with Python 3.10+, Make, and Open Policy Agent (OPA) 1.x.
+
+### [Cloud infrastructure](engineering/compliance-pipeline/CASE-STUDY.md) · A.8.24, A.5.15 and A.8.3
+
+An S3 storage bucket sends its access logs to a second bucket that's easy to overlook. To test my [Rego rule](engineering/compliance-pipeline/policies/sc28_encryption_aws.rego), I removed the encryption settings for both buckets from a copy of the Terraform plan. Conftest flagged each by name, giving a clear reason to reject the plan. Verifying how AWS stored the files afterward would require a separate check.
+
+[Run the plan checks](REVIEWER-GUIDE.md#4-test) locally with Conftest (the original AWS environment was torn down after the exercise). In the companion [IAM access review](engineering/compliance-pipeline/CASE-STUDY.md#can-the-report-reader-read-more-than-one-file), widening a report reader's object ARN to `*` causes Conftest to reject the plan and record the denial in OSCAL.
 
 ## How the governance documents connect to the tests
 
@@ -85,7 +95,7 @@ The 205 templates in [`isms-templates/`](isms-templates/) are written for a fict
 2. **Open the clone in a coding agent that reads Agent Skills** (Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI, or Antigravity) and ask in plain English:
    - Adapt: *"Adapt `access-management-policy.md` for our 40-person UK SaaS company (ISO 27001 only, remote on AWS)."*
    - Review: *"Review our adapted Access Management Policy against the upstream template and check audit readiness."*
-3. **Verify adapted files with Python 3** (works with or without an AI agent; writes nothing to `isms-templates/`, and `adapted/` is gitignored):
+3. **Verify adapted files with Python 3.10+** (works with or without an AI agent; writes nothing to `isms-templates/`, and `adapted/` is gitignored):
 
 ```bash
 python3 .agents/skills/adapt-isms-template/scripts/check_adapted.py \
@@ -98,7 +108,16 @@ Pass a single `.md` file for quick checks, `--keep-german` for organizations gov
 
 ## Verify the repository
 
-Try the 93-control Annex A workflow offline with Python 3 alone (zero installs, invented fixture data), or run the full verification suite:
+### What the demo catches
+
+Running `./scripts/demo.sh` on invented fixture data produces the full [example priority report](engineering/grc-labs/control-status/reports/example.md) across all 93 Annex A controls:
+
+- **Summary counts:** **35** controls under *Do first*, **5** under *Then*, **1** under *Plan*, and **52** waiting for their first manual test (0 marked effective without human review).
+- **Concrete examples flagged in the fixture run:** one person holding both `approve payment` and `create payment` roles (`A.5.3`), a former employee's account still active 18 days after departure (`A.5.18`), and a failed manual test with no recorded follow-up finding (`A.5.19`).
+
+### Run it locally
+
+Try the 93-control Annex A workflow offline with Python 3.10+ (zero external packages, invented fixture data), or run the full verification suite:
 
 ```bash
 git clone https://github.com/michaelxhuber/grc-engineering-portfolio.git
@@ -107,7 +126,7 @@ cd grc-engineering-portfolio
 ./scripts/verify-all.sh  # full test, policy, privacy, and schema suite
 ```
 
-[GitHub Actions](.github/workflows/checks.yml) runs the same checks on pull requests and every Monday, alongside [GitHub CodeQL](QA.md#automatic-checks). The [QA plan](QA.md) explains the test levels, bug severities, and release checklist; [`THREAT-MODEL.md`](THREAT-MODEL.md) maps every trust boundary in the repository.
+[GitHub Actions](.github/workflows/checks.yml) runs the full verification suite on pull requests and every Monday, alongside [GitHub CodeQL](QA.md#automatic-checks). The [QA plan](QA.md) explains the test levels, bug severities, and release checklist; [`THREAT-MODEL.md`](THREAT-MODEL.md) maps every trust boundary in the repository.
 
 [Changelog](CHANGELOG.md) · [Plain-text index](llms.txt) · [Threat model](THREAT-MODEL.md) · [QA plan](QA.md)
 
