@@ -43,6 +43,7 @@ Risk → Requirement → Implementation → Test → Evidence → Assessment →
 ## Optional
 
 - [Quality assurance](QA.md) — Test levels, bug severities, release checklist and known limits.
+- [Threat model](THREAT-MODEL.md) — Architecture-level assets, actors, entry points, trust boundaries (`TM-01` to `TM-06`), and fail-closed invariants enforced for 100% directory coverage by [`tools/check_threat_model.py`](tools/check_threat_model.py).
 - [Personal data check](tools/personal_data_check.py) — Looks for email addresses, phone numbers, IBANs and payment card numbers in the files of this repository, for a part of A.5.34.
 - [Build pipeline check](tools/pipeline_check.py) — Fixed versions, checksums, updates, required tests and security rules of this repository, for parts of A.5.21, A.8.8, A.8.25 and A.8.28.
 - [Licence check](tools/licence_check.py) — Compares the licence of every Python and npm package with an approved list, for a part of A.5.32.
