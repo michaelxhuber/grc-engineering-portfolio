@@ -20,10 +20,6 @@
       "licence": "MIT",
       "sha256": "82b08bbd2d37382c5e95b021f79cbea878d3f15e8ddc2e98ff0e0ac0a155310b"
     },
-    "pandas": {
-      "licence": "BSD-3-Clause",
-      "sha256": "1dea2e80ed1cbd0233f84cee4486b29689f133babaccf4d295e51c43051f3216"
-    },
     "pip-api": {
       "licence": "Apache-2.0",
       "sha256": "14ed54990120efea26042269885df36e1b53db858bf04b40c8cfc8c5e12f6fb1"

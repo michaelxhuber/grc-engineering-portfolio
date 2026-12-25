@@ -263,6 +263,14 @@ class RollupTests(unittest.TestCase):
         self.assertEqual(by_ctrl["AC-8"]["resources"], "'\rcr-start")
         self.assertEqual(by_ctrl["AC-8"]["owner"], "'+bare-plus")
 
+    def test_cell_renders_pandas_missing_scalars_as_empty_text(self) -> None:
+        import pandas as pd
+        from compliance_reporter.report import _cell
+
+        for missing in (None, float("nan"), pd.NA, pd.NaT):
+            self.assertEqual(_cell(missing), "")
+        self.assertEqual(_cell("a|b\nc"), "a\\|b c")
+
 
 if __name__ == "__main__":
     unittest.main()

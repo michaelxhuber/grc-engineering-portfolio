@@ -9,7 +9,7 @@ resource "random_id" "suffix" {
 locals {
   trail_name = "${var.name_prefix}-trail-${random_id.suffix.hex}"
   bucket     = "${var.name_prefix}-logs-${data.aws_caller_identity.current.account_id}-${random_id.suffix.hex}"
-  trail_arn  = "arn:${data.aws_partition.current.partition}:cloudtrail:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:trail/${local.trail_name}"
+  trail_arn  = "arn:${data.aws_partition.current.partition}:cloudtrail:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:trail/${local.trail_name}"
 }
 
 resource "aws_s3_bucket" "trail" {
@@ -90,5 +90,5 @@ resource "aws_securityhub_account" "this" {
 
 resource "aws_securityhub_standards_subscription" "nist" {
   depends_on    = [aws_securityhub_account.this]
-  standards_arn = "arn:${data.aws_partition.current.partition}:securityhub:${data.aws_region.current.name}::standards/nist-800-53/v/5.0.0"
+  standards_arn = "arn:${data.aws_partition.current.partition}:securityhub:${data.aws_region.current.region}::standards/nist-800-53/v/5.0.0"
 }
