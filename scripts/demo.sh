@@ -1,10 +1,19 @@
 #!/usr/bin/env bash
-# Zero-install offline demo of the 93-control Annex A workflow (Python 3 stdlib only).
+# Zero-install offline demo of the 93-control Annex A workflow (Python 3.10+ stdlib only).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PYTHON="${PYTHON:-python3}"
 AS_OF="2026-12-01"
+
+if ! command -v "$PYTHON" >/dev/null 2>&1; then
+  echo "Error: scripts/demo.sh requires Python 3.10 or newer ('$PYTHON' not found)." >&2
+  exit 2
+fi
+if ! "$PYTHON" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 10) else 1)'; then
+  echo "Error: scripts/demo.sh requires Python 3.10 or newer (found $("$PYTHON" --version 2>&1 || true))." >&2
+  exit 2
+fi
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT

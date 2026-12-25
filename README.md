@@ -29,7 +29,7 @@ flowchart TD
 
 **Choose how to explore:**
 - **2 minutes (non-technical overview):** Look at the diagram above, watch the [walkthrough video](#five-minute-walkthrough), or read [what the demo catches](#what-the-demo-catches).
-- **5 minutes (CISO / hiring manager):** Read the [five-minute reviewer guide](REVIEWER-GUIDE.md) and [threat model](THREAT-MODEL.md), or run `./scripts/demo.sh` with Python 3.10+.
+- **5 minutes (CISO / security leader):** Read the [five-minute reviewer guide](REVIEWER-GUIDE.md) and [threat model](THREAT-MODEL.md), or run `./scripts/demo.sh` with Python 3.10+.
 - **Deep dive (engineer / auditor):** Inspect [all 93 controls](portfolio/controls.md), [traceability](traceability.json), [governance templates](portfolio/index.md), and run `./scripts/verify-all.sh`.
 
 ## Five-minute walkthrough
@@ -113,7 +113,7 @@ Pass a single `.md` file for quick checks, `--keep-german` for organizations gov
 Running `./scripts/demo.sh` on invented fixture data produces the full [example priority report](engineering/grc-labs/control-status/reports/example.md) across all 93 Annex A controls:
 
 - **Summary counts:** **35** controls under *Do first*, **5** under *Then*, **1** under *Plan*, and **52** waiting for their first manual test (0 marked effective without human review).
-- **Concrete examples flagged in the fixture run:** one person holding both `approve payment` and `create payment` roles (`A.5.3`), former employees' accounts still active after departure (`A.5.18`), and a failed manual test with no recorded follow-up finding (`A.5.19`).
+- **Concrete examples flagged in the fixture run:** one person holding both `approve payment` and `create payment` roles (`A.5.3`), a former employee's account still active 18 days after departure (`A.5.18`), and a failed manual test with no recorded follow-up finding (`A.5.19`).
 
 ### Run it locally
 
