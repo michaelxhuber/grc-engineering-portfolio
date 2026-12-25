@@ -1,6 +1,6 @@
 # Five-minute reviewer guide · A.8.24, Use of cryptography
 
-Start with these two lines in the [S3 logging configuration](engineering/compliance-pipeline/terraform/main.tf#L101-L107 "aws_s3_bucket_logging").
+Start with these two lines in the [S3 logging configuration](engineering/compliance-pipeline/terraform/main.tf#L107-L113 "aws_s3_bucket_logging").
 
 ```hcl
 bucket        = aws_s3_bucket.primary.id
@@ -21,7 +21,7 @@ The [Statement of Applicability](portfolio/soa.md#a8-technological-controls-34-o
 
 ## 3. Implementation
 
-In [the two encryption resources](engineering/compliance-pipeline/terraform/main.tf#L40-L58 "aws_s3_bucket_server_side_encryption_configuration"), follow each `bucket` reference back to `primary` or `log`. The [SC-28 rule](engineering/compliance-pipeline/policies/sc28_encryption_aws.rego#L13-L44 "configuration.root_module.resources") looks for those references in the plan. You can also see `AES256` in Terraform, but the rule doesn't check the algorithm.
+In [the two encryption resources](engineering/compliance-pipeline/terraform/main.tf#L46-L64 "aws_s3_bucket_server_side_encryption_configuration"), follow each `bucket` reference back to `primary` or `log`. The [SC-28 rule](engineering/compliance-pipeline/policies/sc28_encryption_aws.rego#L13-L44 "configuration.root_module.resources") looks for those references in the plan. You can also see `AES256` in Terraform, but the rule doesn't check the algorithm.
 
 ## 4. Test
 

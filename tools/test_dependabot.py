@@ -23,13 +23,13 @@ SETTINGS = "# A comment\nversion: 2\nupdates:\n" + "\n".join(
 
 
 class DependabotTests(unittest.TestCase):
-    def problems(self, settings: str | None, *more: str) -> list[str]:
+    def problems(self, settings: str | None, *more: str, content: dict[str, str] | None = None) -> list[str]:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             subprocess.run(["git", "init", "-q", folder], check=True)
             for name in FILES + more:
                 (root / name).parent.mkdir(parents=True, exist_ok=True)
-                (root / name).write_text("x\n", encoding="utf-8")
+                (root / name).write_text((content or {}).get(name, "x\n"), encoding="utf-8")
             if settings is not None:
                 (root / DEPENDABOT).write_text(settings, encoding="utf-8")
             return dependency_updates(root)
@@ -54,6 +54,14 @@ class DependabotTests(unittest.TestCase):
         for kind, folder in (("github-actions", "/"), ("pip", "/tools"), ("npm", "/lab"), ("terraform", "/lab")):
             with self.subTest(kind=kind):
                 self.assertEqual(1, len(self.problems(SETTINGS.replace(ENTRY.format(kind, folder), ""))))
+
+    def test_a_provider_on_one_line_fails(self):
+        # Dependabot can't change such a line. Its update then ends with an error, or leaves out the folder.
+        one_line = 'terraform {\n  required_providers {\n    aws = { source = "hashicorp/aws", version = "~> 5.0" }\n  }\n}\n'
+        several = one_line.replace("{ source", "{\n      source").replace(", version", "\n      version").replace('" }', '"\n    }')
+        for text, count in ((one_line, 1), (several, 0), (one_line.replace("    aws", "    # aws"), 0)):
+            with self.subTest(text=text):
+                self.assertEqual(count, len(self.problems(SETTINGS, content={"lab/main.tf": text})))
 
     def test_settings_that_switch_updates_off_fail(self):
         for old, new in (("monthly", "yearly"), ('["*"]', '["boto3"]'), ("version: 2", "version: 1"),
