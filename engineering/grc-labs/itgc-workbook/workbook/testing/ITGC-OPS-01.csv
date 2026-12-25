@@ -1,6 +1,0 @@
-date,job,status,restore_test,population,seed,test_result,tester_note
-2026-08-30,nightly-backup,success,,ops-01-backup-log.csv,301,PASS,"nightly-backup = success"
-2026-10-11,nightly-backup,success,,ops-01-backup-log.csv,301,PASS,"nightly-backup = success"
-2026-10-26,nightly-backup,success,,ops-01-backup-log.csv,301,PASS,"nightly-backup = success"
-2026-11-04,nightly-backup,success,,ops-01-backup-log.csv,301,PASS,"nightly-backup = success"
-2026-11-16,nightly-backup,success,,ops-01-backup-log.csv,301,PASS,"nightly-backup = success"

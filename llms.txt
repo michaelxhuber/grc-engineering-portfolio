@@ -19,6 +19,7 @@ Risk → Requirement → Implementation → Test → Evidence → Assessment →
 
 ## Reproduction
 
+- [5-second offline demo](scripts/demo.sh) — Run the 93-control Annex A workflow (`export-checks`, `manual-tests`, `control-status`) on invented fixtures with Python 3 alone.
 - [Plan checks](engineering/compliance-pipeline/README.md#run-the-checks) — Run Conftest against committed configuration.
 - [Evidence collector](evidence-collector/README.md) — Review 24 Annex A checks, offline collector tests, NIST OSCAL 1.2.2 output and CycloneDX 1.6 SBOM output.
 - [Collector settings](evidence-collector/CONFIGURATION.md) — Every `ISMS_*` setting, its default and what each check needs.
@@ -38,7 +39,7 @@ Risk → Requirement → Implementation → Test → Evidence → Assessment →
 ## Reference material
 
 - [Offline NIST SP 800-53 lookup](engineering/oscal-control-lookup/README.md) — Reference mappings to six target frameworks.
-- [Engineering labs](engineering/grc-labs/README.md) — Ten projects including the agent policy reused by the proxy.
+- [Annex A tools and supporting labs](engineering/grc-labs/README.md) — Five projects: the three 93-control Annex A tools, IAM fixture audit, and the agent policy reused by the proxy.
 
 ## Optional
 

@@ -53,23 +53,11 @@ jobs:
           python3 -B -m unittest discover -s evidence-collector -p 'test_*.py' -v
           python3 -B -m unittest discover -s engineering/compliance-pipeline/tests -p 'test_*.py' -v
           python3 -B -m unittest discover -s engineering/oscal-control-lookup/tests -p 'test_*.py' -v
-          python3 -B -m unittest discover -s engineering/grc-labs/grc-automation/tests -p 'test_*.py' -v
           python3 -B -m unittest discover -s engineering/grc-labs/iam-audit/tests -p 'test_*.py' -v
           python3 -B -m unittest discover -s engineering/grc-labs/export-checks/tests -p 'test_*.py' -v
           python3 -B -m unittest discover -s engineering/grc-labs/manual-tests/tests -p 'test_*.py' -v
           python3 -B -m unittest discover -s engineering/grc-labs/control-status/tests -p 'test_*.py' -v
-          python3 -B -m unittest discover -s engineering/grc-labs/assurance-dashboard/tests -p 'test_*.py' -v
-          python3 -B -m unittest discover -s engineering/grc-labs/itgc-workbook/tests -p 'test_*.py' -v
           python3 -B -m unittest discover -s .agents/skills/adapt-isms-template/scripts -p 'test_*.py' -v
-
-      - name: Run compliance-reporter tests and GitLab CI fixture gate
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -m venv "$RUNNER_TEMP/labs-venv"
-          "$RUNNER_TEMP/labs-venv/bin/pip" install --quiet -r engineering/grc-labs/compliance-reporter/requirements.txt
-          "$RUNNER_TEMP/labs-venv/bin/python" -B -m unittest discover -s engineering/grc-labs/compliance-reporter/tests -p 'test_*.py' -v
-          (cd engineering/grc-labs && PYTHON="$RUNNER_TEMP/labs-venv/bin/python" gitlab-ci-gate/scripts/run-ci.sh --reports-only)
 
       - &install-opa
         name: Install pinned OPA (checksum-verified)
@@ -319,13 +307,12 @@ jobs:
             -r tools/requirements-audit.txt \
             -r tools/requirements-dev.txt \
             -r engineering/compliance-pipeline/oscal/requirements.txt \
-            -r engineering/grc-labs/iam-audit/requirements.txt \
-            -r engineering/grc-labs/compliance-reporter/requirements.txt
+            -r engineering/grc-labs/iam-audit/requirements.txt
 
       - name: Compare the licence of every package with the approved list
         run: |
           python3 -m venv "$RUNNER_TEMP/licences"
-          "$RUNNER_TEMP/licences/bin/pip" install --quiet -r engineering/compliance-pipeline/oscal/requirements.txt -r engineering/grc-labs/compliance-reporter/requirements.txt -r engineering/grc-labs/iam-audit/requirements.txt -r tools/requirements-audit.txt -r tools/requirements-dev.txt
+          "$RUNNER_TEMP/licences/bin/pip" install --quiet -r engineering/compliance-pipeline/oscal/requirements.txt -r engineering/grc-labs/iam-audit/requirements.txt -r tools/requirements-audit.txt -r tools/requirements-dev.txt
           "$RUNNER_TEMP/licences/bin/python" -B tools/licence_check.py
 
       - name: Check the locked policy lab dependencies
@@ -386,8 +373,6 @@ jobs:
               ".gitleaks.toml",
               ".github/workflows/checks.yml",
               "tools/check_repo.py",
-              "engineering/grc-labs/itgc-workbook/itgc/redact.py",
-              "engineering/grc-labs/itgc-workbook/tests/fixtures/lynis-report-synthetic.dat",
           }
           files = subprocess.check_output(["git", "ls-files"], text=True).splitlines()
           hits = []

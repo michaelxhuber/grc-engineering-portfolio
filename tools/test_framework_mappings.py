@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import contextlib
-import csv
 import io
 import json
 from pathlib import Path
@@ -127,14 +126,6 @@ class FrameworkIdTests(unittest.TestCase):
                 "ISO/IEC 42001:2023 A.2.2, A.4.2, A.6.2.8, A.2.9, A.6.2.9"
             ),
         )
-
-    def test_workbook_references_exist(self):
-        names = {"ISO/IEC 27002": "ISO 27002", "ISO 22301": "ISO 22301"}
-        path = ROOT / "engineering/grc-labs/itgc-workbook/workbook/framework-mappings.csv"
-        with path.open(encoding="utf-8", newline="") as handle:
-            rows = [row for row in csv.DictReader(handle) if row["framework"] in names]
-        self.assertGreater(len(rows), 10)
-        self.assertEqual([], [row for row in rows if not PATTERNS[names[row["framework"]]].match(row["code"])])
 
     def test_supplier_paragraph_of_nis2_is_cited_for_supplier_topics_only(self):
         """Article 21(3) is about the security practices of suppliers, not about a company's own development."""

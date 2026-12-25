@@ -70,14 +70,14 @@ flowchart LR
 - **Fail-closed invariants:** Missing, empty, truncated, stale, future-dated, or schema-invalid exports and logs must fail closed (never produce a clean pass). Population completeness checks against secondary sources must fail on missing rows. CSV outputs must neutralize spreadsheet formula prefixes, Markdown/HTML outputs must escape untrusted text, evidence checksums must fail on tamper or directory traversal, and expired or overly broad exceptions must not suppress findings.
 - **Scope paths:** `engineering/grc-labs/export-checks`, `engineering/grc-labs/manual-tests`, `engineering/grc-labs/control-status`
 
-### TM-05: Offline GRC Labs and Reference Lookups
+### TM-05: Offline IAM Audit and Reference Lookups
 
-- **Assets:** Accuracy of offline IAM/ITGC/compliance reports, XSS-free dashboard rendering, honest separation between reference crosswalks and preventive enforcement, and credential safety in optional live-mode connectors.
-- **Actors:** Local users and reviewers running lab CLI tools against fixtures or optional read-only API exports, and readers inspecting generated HTML/Markdown/CSV/JSON artifacts.
-- **Entry points:** Fixture and exported JSON/CSV files, CLI flags, NIST SP 800-53 OSCAL catalog lookups, optional HTTP API responses, and generated dashboard/report renderers.
-- **Trust boundary:** External API responses, fixture inputs, and rendered report fields are untrusted data. Optional live connectors must validate URLs/redirects and never leak credentials into logs, URLs, or committed files. Reference lookups carry no enforcement authority.
-- **Fail-closed invariants:** HTML and Markdown renderers must escape untrusted strings against script or markup injection. CSV writers must neutralize spreadsheet formulas. Stale, missing, or schema-broken input reports in CI gates must exit non-zero. Reference-only lookups must never claim control satisfaction.
-- **Scope paths:** `engineering/grc-labs/assurance-dashboard`, `engineering/grc-labs/compliance-reporter`, `engineering/grc-labs/gitlab-ci-gate`, `engineering/grc-labs/grc-automation`, `engineering/grc-labs/iam-audit`, `engineering/grc-labs/itgc-workbook`, `engineering/oscal-control-lookup`
+- **Assets:** Accuracy of offline IAM audit reports, honest separation between reference crosswalks and preventive enforcement, and credential safety in optional read-only AWS collection mode.
+- **Actors:** Local users and reviewers running CLI tools against fixtures or optional read-only AWS exports, and readers inspecting generated Markdown/CSV/JSON artifacts.
+- **Entry points:** Fixture and exported JSON/CSV files, CLI flags, NIST SP 800-53 OSCAL catalog lookups, optional read-only AWS API responses, and generated report writers.
+- **Trust boundary:** External API responses, fixture inputs, and rendered report fields are untrusted data. Optional live collection must never leak credentials into logs or committed files. Reference lookups carry no enforcement authority.
+- **Fail-closed invariants:** Markdown renderers must escape untrusted strings, CSV writers must neutralize spreadsheet formulas, schema-broken inputs must exit non-zero, and reference-only lookups must never claim control satisfaction.
+- **Scope paths:** `engineering/grc-labs/iam-audit`, `engineering/oscal-control-lookup`
 
 ### TM-06: CI/CD Pipeline, Frozen Governance, and Public Privacy Gate
 

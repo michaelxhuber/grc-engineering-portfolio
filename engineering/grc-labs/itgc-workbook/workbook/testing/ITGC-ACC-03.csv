@@ -1,6 +1,0 @@
-employee_id,last_working_day,account_disabled_on,population,seed,test_result,tester_note
-E0003,2026-10-23,2026-10-23,acc-03-leavers.csv,103,PASS,"account_disabled_on = last_working_day"
-E0004,2026-07-03,2026-07-03,acc-03-leavers.csv,103,PASS,"account_disabled_on = last_working_day" 
-E0007,2026-08-01,2026-08-01,acc-03-leavers.csv,103,PASS,"account_disabled_on = last_working_day"
-E0013,2026-07-31,2026-07-31,acc-03-leavers.csv,103,PASS,"account_disabled_on = last_working_day"
-E0015,2026-07-05,2026-07-05,acc-03-leavers.csv,103,PASS,"account_disabled_on = last_working_day"

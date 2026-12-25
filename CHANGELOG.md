@@ -31,12 +31,16 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 - The reports of `check_exports.py`, `manual_tests.py` and `control_status.py` name the files behind them with dates and SHA-256. A report on real data also says when and on which computer it was made.
 
 ### Changed
+- `README.md` now opens with a plain-English overview and choose-your-path guide (non-technical, CISO/hiring manager, and engineer/auditor) above the technical case studies and governance links.
 - A.5.7 displays the CVSS base score and version (CVSS 3.1, 3.0 or 2.0) from OSV next to each known exploited vulnerability hit, or `no CVSS score available` when unavailable. The score is informational for triage only and never turns a hit into a pass.
 - `manual_tests.py --csv` fills the `owner` column of due tests from the newest dated test record for the control or an optional `owner` field on the control record, and writes `unknown` when neither names one. `--owner` uses the same rule, and `--json` includes `owner` on each control.
 - `control_status.py` shows passed checks next to a finding, and names each rule or report that is missing. A control that doesn't apply no longer shows gaps.
 - `check_exports.py` names the line, the value or the double entries behind an error, and refuses a line with a total. It compares people in upper and lower case, and its page shows at most 50 findings of a rule.
 - The evidence collector stops with the name of the setting if a number or switch is wrong, such as `24h`. Before, it stopped with a Python error, and `nan` could turn a failed check into a passed one. It also names a setting that looks misspelled, a program that isn't installed, and the reason of a failed collection.
 - `check_exports.py` reads lists that Excel saved with semicolons, a byte order mark or empty rows. Its messages name the entry, the value and the accepted values, or the line of a mistake in the manifest.
+
+### Removed
+- Removed five superseded or zero-traceability standalone labs (`grc-automation`, `assurance-dashboard`, `compliance-reporter`, `gitlab-ci-gate`, and `itgc-workbook`), eliminating the `pandas` dependency chain while preserving full 93-control Annex A coverage (all five remain in Git history and `v1.13.0`).
 
 ### Fixed
 - The evidence collector's A.8.24 and A.8.21 TLS probes now explicitly require `TLSVersion.TLSv1_2` on normal client contexts, and the A.8.28 control record documents GitHub CodeQL alongside Ruff security scanning.

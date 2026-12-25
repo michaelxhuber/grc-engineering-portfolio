@@ -19,7 +19,7 @@ The worst bug in a compliance tool is a check that passes although the control h
 | Static checks | Does the code contain typical mistakes, including security mistakes? | [`scripts/lint.sh`](scripts/lint.sh): ruff, ShellCheck and actionlint |
 | Unit tests | Does each check pass and fail when it should? | `test_*.py` and `*_test.rego` next to the code |
 | Negative tests | Does a broken Terraform plan, an empty file or a missing tool lead to a failure? | Conftest steps in [`checks.yml`](.github/workflows/checks.yml), [`test_fail_closed.py`](evidence-collector/test_fail_closed.py), [`test_evidence_gaps.py`](evidence-collector/test_evidence_gaps.py) |
-| End-to-end tests | Do the parts work together? | [MCP demo](engineering/mcp-policy-gate/README.md#run-the-demo), [GitLab gate](engineering/grc-labs/gitlab-ci-gate/README.md), [policy lab](engineering/grc-labs/grc-policy-as-code/README.md#run-the-foundation) |
+| End-to-end tests | Do the parts work together? | [MCP demo](engineering/mcp-policy-gate/README.md#run-the-demo), [`scripts/demo.sh`](scripts/demo.sh), [policy lab](engineering/grc-labs/grc-policy-as-code/README.md#run-the-foundation) |
 | Tests on a real system | Do the reviews that need root understand the tools of a current Ubuntu version? | [`try_reviews.py`](tools/try_reviews.py) |
 | Format tests | Does the output match the published standard? | NIST OSCAL 1.2.2 JSON Schema |
 | Document tests | Are links, counts, clause IDs and settings in the documents true? | [`tools/`](tools/) |
@@ -52,7 +52,7 @@ Resolve merge conflicts before relying on a PR run. A fork may need a maintainer
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install -r tools/requirements-dev.txt -r engineering/grc-labs/compliance-reporter/requirements.txt
+.venv/bin/pip install -r tools/requirements-dev.txt
 PATH="$PWD/.venv/bin:$PATH" ./scripts/verify-all.sh
 ```
 
@@ -65,7 +65,7 @@ python3 -m venv tools/.venv
 tools/.venv/bin/pip install -r tools/requirements-audit.txt
 tools/.venv/bin/pip-audit --strict -r tools/requirements-audit.txt -r tools/requirements-dev.txt \
   -r engineering/compliance-pipeline/oscal/requirements.txt \
-  -r engineering/grc-labs/iam-audit/requirements.txt -r engineering/grc-labs/compliance-reporter/requirements.txt
+  -r engineering/grc-labs/iam-audit/requirements.txt
 (cd engineering/grc-labs/grc-policy-as-code && npm audit --ignore-scripts --audit-level=low)
 ```
 
@@ -122,5 +122,5 @@ Dependabot can't update the tools that CI downloads with a checksum: OPA, Confte
 - The tests use invented hosts and accounts. They show how a check decides, not that a real host is configured correctly.
 - The IAM audit doesn't judge `Allow` statements with `NotAction`, or `AdministratorAccess` on roles.
 - Terraform is checked up to the plan. Nothing is created in AWS.
-- Live modes that read AWS or send data to KaitoSec are tested against recorded or invented answers only.
+- Live modes that read AWS are tested against recorded or invented answers only.
 - One person maintains this repository, so there is no independent review of a change. The automatic checks reduce that risk but don't replace a second reviewer. Neither does an automatic code review by an AI model: it follows the [review rules](AGENTS.md#code-review-rules) and [threat model](THREAT-MODEL.md), only advises, and doesn't count as an approval. [`tools/check_threat_model.py`](tools/check_threat_model.py) fails CI if a new code or governance directory is left out of `THREAT-MODEL.md`.

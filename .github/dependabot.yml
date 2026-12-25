@@ -15,7 +15,6 @@ updates:
   - package-ecosystem: pip
     directories:
       - /engineering/compliance-pipeline/oscal
-      - /engineering/grc-labs/compliance-reporter
       - /engineering/grc-labs/iam-audit
       - /tools
     schedule:

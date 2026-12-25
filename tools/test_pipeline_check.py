@@ -68,7 +68,7 @@ class WeakenedPipelineTests(unittest.TestCase):
             (pc.CHECKS, "run: npm audit --ignore-scripts --audit-level=low", "run: npm audit || true", "npm lock file"),
             (pc.CHECKS, 'bin/pip-audit" --strict', 'bin/pip-audit" --strict --ignore-vuln X', f"{DEV}: CI doesn't"),
             (pc.CHECKS, '"$RUNNER_TEMP/audit/bin/pip-audit"', 'echo "$RUNNER_TEMP/audit/bin/pip-audit"', f"{DEV}: CI doesn't"),
-            (pc.CHECKS, "compliance-reporter/requirements.txt\n\n", "compliance-reporter/requirements.txt || echo\n\n", "CI doesn't"),
+            (pc.CHECKS, "iam-audit/requirements.txt\n\n", "iam-audit/requirements.txt || echo\n\n", "CI doesn't"),
             (pc.CHECKS, 'node-version: "22"', 'node-version: "latest"', "floating version"),
             (pc.CHECKS, "runs-on: ubuntu-24.04", "runs-on: ubuntu-latest", "floating version"),
             (pc.CHECKS, "opa/releases/download/v${OPA_VERSION}/", "opa/releases/latest/download/", "floating version"),
