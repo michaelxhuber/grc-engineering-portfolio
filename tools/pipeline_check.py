@@ -242,6 +242,9 @@ def dependency_updates(root: Path = ROOT) -> list[str]:
         listed = set(found.get(kind, []))
         problems += [f"{DEPENDABOT}: {kind} in {folder} is missing" for folder in sorted(wanted.get(kind, set()) - listed)]
         problems += [f"{DEPENDABOT}: no {kind} dependencies in {folder}" for folder in sorted(listed - wanted.get(kind, set()))]
+    # Dependabot finds a provider only if its source and its version have their own lines.
+    problems += [f"{name}: Dependabot can't update a provider on one line" for name in tracked(root, "*.tf")
+                 if re.search(r"^[^#\n]*\{[^#\n}]*\bsource\s*=", (root / name).read_text(encoding="utf-8"), flags=re.M)]
     return problems
 
 
