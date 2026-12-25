@@ -25,7 +25,7 @@ Run everything with one command before you open a pull request:
 It runs:
 - `tools/check_repo.py`: links, privacy and binary checks.
 - `tools/personal_data_check.py`: email addresses, phone numbers, IBANs and payment card numbers. Use invented values, such as addresses at `example.com`.
-- `tools/check_threat_model.py`: checks that [`THREAT-MODEL.md`](THREAT-MODEL.md) covers every code and governance directory, stays architecture-only, remains linked from `AGENTS.md` and the pull request template, and keeps advisory review workflows zero-permission and excluded from `QA gate`.
+- `tools/check_threat_model.py`: checks that [`THREAT-MODEL.md`](THREAT-MODEL.md) covers every code and governance directory, lists only existing paths, and stays linked from `AGENTS.md` and the pull request template.
 - `tools/validate_templates.py`: template structure, and that each framework ID exists.
 - `tools/pipeline_check.py`: pinned actions, tools and dependencies, that Dependabot covers every folder with dependencies, that CI requires every test suite, and that the security rules cover all Python code.
 - `tools/check_commits.py`: addresses, AI lines, session links and task IDs in commits you have not merged yet.
