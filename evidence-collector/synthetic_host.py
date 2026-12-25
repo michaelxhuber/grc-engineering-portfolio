@@ -101,6 +101,7 @@ class SyntheticHost:
             .getpeercert.return_value = {"notAfter": "Mar 16 12:00:00 2026 GMT"}
         tls.create_default_context.return_value.wrap_socket.return_value.__enter__.return_value.version.return_value = "TLSv1.3"
         tls.SSLError = ssl.SSLError
+        tls.TLSVersion = ssl.TLSVersion
         self.tls, self.old_tls = tls, None
         self.patches = [
             patch.multiple(
