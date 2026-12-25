@@ -45,6 +45,7 @@ jobs:
           python3 -B tools/validate_templates.py
           python3 -B tools/pipeline_check.py
           python3 -B tools/personal_data_check.py
+          python3 -B tools/check_threat_model.py
 
       - name: Run Python stdlib test suites
         run: |

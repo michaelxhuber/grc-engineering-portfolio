@@ -8,7 +8,7 @@ In this portfolio I test proposed changes to cloud infrastructure, collect evide
 
 **Michael Huber** · [CGRC, SSCP and Security+](portfolio/index.md#certifications)
 
-[Governance documents](portfolio/index.md) · [Engineering projects](engineering/README.md) · [Adapt the templates](#adapt-or-review-the-templates) · [Five-minute reviewer guide](REVIEWER-GUIDE.md) · [Verify the repository](#verify-the-repository)
+[Governance documents](portfolio/index.md) · [Engineering projects](engineering/README.md) · [Threat model](THREAT-MODEL.md) · [Adapt the templates](#adapt-or-review-the-templates) · [Five-minute reviewer guide](REVIEWER-GUIDE.md) · [Verify the repository](#verify-the-repository)
 
 ## Five-minute walkthrough
 

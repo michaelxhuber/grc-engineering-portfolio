@@ -5,6 +5,7 @@
 ## Verification
 
 <!-- List the checks you ran and their results. If you skipped a check, explain why. -->
+<!-- Confirm you updated THREAT-MODEL.md if this change alters an entry point, trust boundary, external input, or credential scope. -->
 
 ## Maintainer note
 
