@@ -212,6 +212,26 @@
       "data_source": "live"
     },
     {
+      "artefact_id": "ART-2C7A1559",
+      "control_id": "A.5.30",
+      "operation": "Compare the measured restore time of the last drill with the target that the owner set",
+      "implementation": "evidence-collector/collect.py:recovery_time",
+      "test": "evidence-collector/test_recovery_and_tls.py:test_the_restore_time_must_meet_the_target",
+      "evidence_id": "A.5.30.restore-time",
+      "coverage": "partial",
+      "data_source": "live"
+    },
+    {
+      "artefact_id": "ART-2E18B6BC",
+      "control_id": "A.8.21",
+      "operation": "Require TLS 1.2 or newer from each served endpoint, and a refusal of TLS 1.0 and 1.1",
+      "implementation": "evidence-collector/collect.py:network_services",
+      "test": "evidence-collector/test_recovery_and_tls.py:test_an_endpoint_that_accepts_an_old_version_fails_without_its_name",
+      "evidence_id": "A.8.21.tls-versions",
+      "coverage": "partial",
+      "data_source": "live"
+    },
+    {
       "artefact_id": "ART-E328C310",
       "control_id": "A.8.17",
       "operation": "Host NTP clock synchronization check",
@@ -458,6 +478,276 @@
       "implementation": "engineering/grc-labs/export-checks/check_exports.py:no_activity_after_leaving",
       "test": "engineering/grc-labs/export-checks/tests/test_check_exports.py:test_badge_used_after_the_last_day_is_found",
       "evidence_id": "A.7.2.badge-use-after-leaving",
+      "coverage": "partial",
+      "data_source": "synthetic"
+    },
+    {
+      "artefact_id": "ART-C1323F7A",
+      "control_id": "A.5.9",
+      "operation": "Compare two exported lists in both directions and flag each entry that is only in one of them (inventory and discovered)",
+      "implementation": "engineering/grc-labs/export-checks/check_exports.py:same_entries",
+      "test": "engineering/grc-labs/export-checks/tests/test_check_exports.py:test_every_requirement_of_every_row_rule_can_fail",
+      "evidence_id": "A.5.9.unknown-assets",
+      "coverage": "partial",
+      "data_source": "synthetic"
+    },
+    {
+      "artefact_id": "ART-B16550CE",
+      "control_id": "A.5.13",
+      "operation": "Flag each entry of an exported list that has no label",
+      "implementation": "engineering/grc-labs/export-checks/check_exports.py:row_values",
+      "test": "engineering/grc-labs/export-checks/tests/test_check_exports.py:test_every_requirement_of_every_row_rule_can_fail",
+      "evidence_id": "A.5.13.labels",
+      "coverage": "partial",
+      "data_source": "synthetic"
+    },
+    {
+      "artefact_id": "ART-AEE93EAA",
+      "control_id": "A.5.14",
+      "operation": "Flag each entry of an exported list that accepts connections without TLS 1.2, or allows sharing without a login",
+      "implementation": "engineering/grc-labs/export-checks/check_exports.py:row_values",
+      "test": "engineering/grc-labs/export-checks/tests/test_check_exports.py:test_every_requirement_of_every_row_rule_can_fail",
+      "evidence_id": "A.5.14.transfer-settings",
+      "coverage": "partial",
+      "data_source": "synthetic"
+    },
+    {
+      "artefact_id": "ART-486EC9EB",
+      "control_id": "A.5.25",
+      "operation": "Flag each entry of an exported list where the time from reported_at to assessed_at is over the limit, or the limit passed without an end",
+      "implementation": "engineering/grc-labs/export-checks/check_exports.py:done_in_time",
+      "test": "engineering/grc-labs/export-checks/tests/test_check_exports.py:test_every_requirement_of_every_row_rule_can_fail",
+      "evidence_id": "A.5.25.triage-time",
+      "coverage": "partial",
+      "data_source": "synthetic"
+    },
+    {
+      "artefact_id": "ART-486EC9EB",
+      "control_id": "A.5.26",
+      "operation": "Flag each entry of an exported list where the time from opened_at to contained_at is over the limit, or the limit passed without an end",
+      "implementation": "engineering/grc-labs/export-checks/check_exports.py:done_in_time",
+      "test": "engineering/grc-labs/export-checks/tests/test_check_exports.py:test_every_requirement_of_every_row_rule_can_fail",
+      "evidence_id": "A.5.26.response-time",
+      "coverage": "partial",
+      "data_source": "synthetic"
+    },
+    {
+      "artefact_id": "ART-486EC9EB",
+      "control_id": "A.5.27",
+      "operation": "Flag each entry of an exported list where the time from closed_at to reviewed_at is over the limit, or the limit passed without an end",
+      "implementation": "engineering/grc-labs/export-checks/check_exports.py:done_in_time",
+      "test": "engineering/grc-labs/export-checks/tests/test_check_exports.py:test_every_requirement_of_every_row_rule_can_fail",
+      "evidence_id": "A.5.27.incident-review",
+      "coverage": "partial",
+      "data_source": "synthetic"
+    },
+    {
+      "artefact_id": "ART-486EC9EB",
+      "control_id": "A.5.27",
+      "operation": "Flag each entry of an exported list that is overdue",
+      "implementation": "engineering/grc-labs/export-checks/check_exports.py:row_values",
+      "test": "engineering/grc-labs/export-checks/tests/test_check_exports.py:test_every_requirement_of_every_row_rule_can_fail",
+      "evidence_id": "A.5.27.incident-actions",
+      "coverage": "partial",
+      "data_source": "synthetic"
+    },
+    {
+      "artefact_id": "ART-703493C9",
+      "control_id": "A.6.3",
+      "operation": "Flag each entry of an exported list that has no training from the last 365 days, and each entry of the list people that is missing",
+      "implementation": "engineering/grc-labs/export-checks/check_exports.py:row_values",
+      "test": "engineering/grc-labs/export-checks/tests/test_check_exports.py:test_every_requirement_of_every_row_rule_can_fail",
+      "evidence_id": "A.6.3.training",
+      "coverage": "partial",
+      "data_source": "synthetic"
+    },
+    {
+      "artefact_id": "ART-41EBCE58",
+      "control_id": "A.6.7",
+      "operation": "Flag each entry of an exported list that can connect without MFA, or can connect from any device",
+      "implementation": "engineering/grc-labs/export-checks/check_exports.py:row_values",
+      "test": "engineering/grc-labs/export-checks/tests/test_check_exports.py:test_every_requirement_of_every_row_rule_can_fail",
+      "evidence_id": "A.6.7.remote-access",
+      "coverage": "partial",
+      "data_source": "synthetic"
+    },
+    {
+      "artefact_id": "ART-016E71B7",
+      "control_id": "A.7.4",
+      "operation": "Flag each entry of an exported list that is offline, or sent no data in the last day, and each entry of the list sensor_plan that is missing",
+      "implementation": "engineering/grc-labs/export-checks/check_exports.py:row_values",
+      "test": "engineering/grc-labs/export-checks/tests/test_check_exports.py:test_every_requirement_of_every_row_rule_can_fail",
+      "evidence_id": "A.7.4.cameras-and-doors",
+      "coverage": "partial",
+      "data_source": "synthetic"
+    },
+    {
+      "artefact_id": "ART-72E6DE47",
+      "control_id": "A.7.5",
+      "operation": "Flag each entry of an exported list that is offline, or sent no data in the last day, or had no alarm test in the last 365 days, and each entry of the list sensor_plan that is missing",
+      "implementation": "engineering/grc-labs/export-checks/check_exports.py:row_values",
+      "test": "engineering/grc-labs/export-checks/tests/test_check_exports.py:test_every_requirement_of_every_row_rule_can_fail",
+      "evidence_id": "A.7.5.environment-sensors",
+      "coverage": "partial",
+      "data_source": "synthetic"
+    },
+    {
+      "artefact_id": "ART-AB106716",
+      "control_id": "A.7.7",
+      "operation": "Flag each entry of an exported list that has no screen lock, or locks the screen after more than 10 minutes, and each entry of the list devices that is missing",
+      "implementation": "engineering/grc-labs/export-checks/check_exports.py:row_values",
+      "test": "engineering/grc-labs/export-checks/tests/test_check_exports.py:test_every_requirement_of_every_row_rule_can_fail",
+      "evidence_id": "A.7.7.screen-lock",
+      "coverage": "partial",
+      "data_source": "synthetic"
+    },
+    {
+      "artefact_id": "ART-AE10A034",
+      "control_id": "A.7.9",
+      "operation": "Flag each entry of an exported list that isn't encrypted, or hasn't reported in the last 14 days",
+      "implementation": "engineering/grc-labs/export-checks/check_exports.py:row_values",
+      "test": "engineering/grc-labs/export-checks/tests/test_check_exports.py:test_every_requirement_of_every_row_rule_can_fail",
+      "evidence_id": "A.7.9.portable-devices",
+      "coverage": "partial",
+      "data_source": "synthetic"
+    },
+    {
+      "artefact_id": "ART-9F472979",
+      "control_id": "A.7.10",
+      "operation": "Flag each entry of an exported list that allows removable media without encryption, and each entry of the list devices that is missing",
+      "implementation": "engineering/grc-labs/export-checks/check_exports.py:row_values",
+      "test": "engineering/grc-labs/export-checks/tests/test_check_exports.py:test_every_requirement_of_every_row_rule_can_fail",
+      "evidence_id": "A.7.10.removable-media",
+      "coverage": "partial",
+      "data_source": "synthetic"
+    },
+    {
+      "artefact_id": "ART-890772E4",
+      "control_id": "A.7.11",
+      "operation": "Flag each entry of an exported list that has less than 80% battery capacity, or had no test in the last 90 days, or failed its last test",
+      "implementation": "engineering/grc-labs/export-checks/check_exports.py:row_values",
+      "test": "engineering/grc-labs/export-checks/tests/test_check_exports.py:test_every_requirement_of_every_row_rule_can_fail",
+      "evidence_id": "A.7.11.power-supplies",
+      "coverage": "partial",
+      "data_source": "synthetic"
+    },
+    {
+      "artefact_id": "ART-77BBCE67",
+      "control_id": "A.7.13",
+      "operation": "Flag each entry of an exported list that has overdue maintenance or no date for it",
+      "implementation": "engineering/grc-labs/export-checks/check_exports.py:row_values",
+      "test": "engineering/grc-labs/export-checks/tests/test_check_exports.py:test_every_requirement_of_every_row_rule_can_fail",
+      "evidence_id": "A.7.13.maintenance",
+      "coverage": "partial",
+      "data_source": "synthetic"
+    },
+    {
+      "artefact_id": "ART-9389E39C",
+      "control_id": "A.7.14",
+      "operation": "Compare two exported lists in both directions and flag each entry that is only in one of them (disposals and erasure_certificates)",
+      "implementation": "engineering/grc-labs/export-checks/check_exports.py:same_entries",
+      "test": "engineering/grc-labs/export-checks/tests/test_check_exports.py:test_every_requirement_of_every_row_rule_can_fail",
+      "evidence_id": "A.7.14.erasure-certificates",
+      "coverage": "partial",
+      "data_source": "synthetic"
+    },
+    {
+      "artefact_id": "ART-B7499B4C",
+      "control_id": "A.8.1",
+      "operation": "Flag each entry of an exported list that runs a system that isn't on the list of supported ones, or hasn't reported in the last 14 days, and each entry of the list devices that is missing",
+      "implementation": "engineering/grc-labs/export-checks/check_exports.py:row_values",
+      "test": "engineering/grc-labs/export-checks/tests/test_check_exports.py:test_every_requirement_of_every_row_rule_can_fail",
+      "evidence_id": "A.8.1.managed-devices",
+      "coverage": "partial",
+      "data_source": "synthetic"
+    },
+    {
+      "artefact_id": "ART-8F332673",
+      "control_id": "A.8.14",
+      "operation": "Flag each entry of an exported list that has fewer than two healthy instances",
+      "implementation": "engineering/grc-labs/export-checks/check_exports.py:row_values",
+      "test": "engineering/grc-labs/export-checks/tests/test_check_exports.py:test_every_requirement_of_every_row_rule_can_fail",
+      "evidence_id": "A.8.14.second-instance",
+      "coverage": "partial",
+      "data_source": "synthetic"
+    },
+    {
+      "artefact_id": "ART-A840E797",
+      "control_id": "A.8.22",
+      "operation": "Compare two exported lists in both directions and flag each entry that is only in one of them (connection_tests and allowed_paths)",
+      "implementation": "engineering/grc-labs/export-checks/check_exports.py:same_entries",
+      "test": "engineering/grc-labs/export-checks/tests/test_check_exports.py:test_every_requirement_of_every_row_rule_can_fail",
+      "evidence_id": "A.8.22.network-paths",
+      "coverage": "partial",
+      "data_source": "synthetic"
+    },
+    {
+      "artefact_id": "ART-A320EF81",
+      "control_id": "A.8.23",
+      "operation": "Flag each entry of an exported list that opened the blocked test domain, or had no test in the last 31 days, and each entry of the list devices that is missing",
+      "implementation": "engineering/grc-labs/export-checks/check_exports.py:row_values",
+      "test": "engineering/grc-labs/export-checks/tests/test_check_exports.py:test_every_requirement_of_every_row_rule_can_fail",
+      "evidence_id": "A.8.23.web-filter",
+      "coverage": "partial",
+      "data_source": "synthetic"
+    },
+    {
+      "artefact_id": "ART-0DFB2A86",
+      "control_id": "A.8.30",
+      "operation": "Flag each entry of an exported list that had no review by our own staff, or was merged without passed tests",
+      "implementation": "engineering/grc-labs/export-checks/check_exports.py:row_values",
+      "test": "engineering/grc-labs/export-checks/tests/test_check_exports.py:test_every_requirement_of_every_row_rule_can_fail",
+      "evidence_id": "A.8.30.supplier-changes",
+      "coverage": "partial",
+      "data_source": "synthetic"
+    },
+    {
+      "artefact_id": "ART-A563739D",
+      "control_id": "A.8.34",
+      "operation": "Flag each entry of an exported list that can change data, or is still active after the audit or has no end date",
+      "implementation": "engineering/grc-labs/export-checks/check_exports.py:row_values",
+      "test": "engineering/grc-labs/export-checks/tests/test_check_exports.py:test_every_requirement_of_every_row_rule_can_fail",
+      "evidence_id": "A.8.34.audit-accounts",
+      "coverage": "partial",
+      "data_source": "synthetic"
+    },
+    {
+      "artefact_id": "ART-DF3CBC24",
+      "control_id": "A.8.10",
+      "operation": "Flag each record of a named store that is older than the retention limit of the store",
+      "implementation": "engineering/grc-labs/export-checks/check_exports.py:within_retention",
+      "test": "engineering/grc-labs/export-checks/tests/test_check_exports.py:test_record_older_than_its_store_allows_is_found",
+      "evidence_id": "A.8.10.retention",
+      "coverage": "partial",
+      "data_source": "synthetic"
+    },
+    {
+      "artefact_id": "ART-62F72A65",
+      "control_id": "A.8.11",
+      "operation": "Flag each record of a masked dataset that still has a contact detail from the production data",
+      "implementation": "engineering/grc-labs/export-checks/check_exports.py:no_shared_values",
+      "test": "engineering/grc-labs/export-checks/tests/test_check_exports.py:test_real_value_is_found_and_never_shown",
+      "evidence_id": "A.8.11.masked-values",
+      "coverage": "partial",
+      "data_source": "synthetic"
+    },
+    {
+      "artefact_id": "ART-EE035AE5",
+      "control_id": "A.8.31",
+      "operation": "Flag each account, network or credential that more than one environment uses",
+      "implementation": "engineering/grc-labs/export-checks/check_exports.py:one_group_only",
+      "test": "engineering/grc-labs/export-checks/tests/test_check_exports.py:test_resource_in_two_environments_is_found",
+      "evidence_id": "A.8.31.separate-environments",
+      "coverage": "partial",
+      "data_source": "synthetic"
+    },
+    {
+      "artefact_id": "ART-7F8CA165",
+      "control_id": "A.8.33",
+      "operation": "Flag each record of the test data that has a contact detail from the production data",
+      "implementation": "engineering/grc-labs/export-checks/check_exports.py:no_shared_values",
+      "test": "engineering/grc-labs/export-checks/tests/test_check_exports.py:test_real_value_is_found_and_never_shown",
+      "evidence_id": "A.8.33.test-data",
       "coverage": "partial",
       "data_source": "synthetic"
     }

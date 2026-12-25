@@ -5,6 +5,11 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 ## [Unreleased]
 
 ### Added
+- [`evidence_copy.py`](evidence-collector/evidence_copy.py) gets an outside timestamp (RFC 3161) for the stored registers and copies them to storage that refuses changes. [`evidence_proof.py`](evidence-collector/evidence_proof.py) lets an auditor check both on another machine. With `ISMS_COPY_STAMP` set, A.5.28 also fails if the copy differs, isn't locked or is missing.
+- The register and the OSCAL file name the version of the evidence collector that wrote them, and [`collector_version.py`](evidence-collector/collector_version.py) compares it with a fresh copy. Each result also says how many items the check looked at, where the list comes from and what it leaves out.
+- [`manual_tests.py`](engineering/grc-labs/manual-tests/README.md) runs the routine around the manual control tests. It lists the tests that are due, the test records with gaps, failed tests without a finding, and findings without a fix or a passed retest. A person still does each test and draws the conclusion.
+- [`check_exports.py`](engineering/grc-labs/export-checks/README.md) has 27 more rules, for parts of 26 more controls. They read lists such as managed devices, incidents, sensors and test data. Seven rules also find entries that a list leaves out, because they compare it with a second source. All data is invented.
+- The evidence collector checks parts of A.5.30 and A.8.21: whether the last restore drill met a target time, and whether the served endpoints refuse TLS 1.0 and 1.1. A.5.30 fails until `ISMS_RESTORE_TARGET_MINUTES` is set.
 - The evidence collector checks parts of A.5.7 and A.5.36: whether an installed Debian or Ubuntu package has a known exploited vulnerability, and whether a check of a policy has been open for more than 14 days. A.5.7 sends the names and versions of the installed packages to OSV.
 - The evidence collector stores one register per day with linked hashes. New checks for parts of A.5.28 and A.5.33 find changed, missing or unlisted records, recent gaps and missing write protection. They need no settings, but only the owner may be able to write to `ISMS_STATE`.
 - [`tools/personal_data_check.py`](tools/personal_data_check.py) looks for email addresses, phone numbers, IBANs and payment card numbers in every file of this repository, for a part of A.5.34. CI fails for a value that isn't on a [list with reasons](tools/allowed-personal-data.json) and for a file that it can't read. The output never shows the value.
@@ -12,7 +17,38 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 - The evidence collector checks part of A.8.6: space and inodes of every disk file system, the memory that programs can still get, and whether a disk would be full within 30 days at its average growth. It needs no settings.
 - CI searches all Python code for typical security mistakes, such as a command that is started through a shell with outside input. An accepted finding needs a reason in the code. [`tools/pipeline_check.py`](tools/pipeline_check.py) checks these rules for a part of A.8.28.
 - [`tools/licence_check.py`](tools/licence_check.py) compares the licence of every Python and npm package with an [approved list](tools/approved-licences.json), for a part of A.5.32. CI fails for a licence that isn't on the list, is missing or can't be read.
+- [`control_status.py`](engineering/grc-labs/control-status/README.md) joins the results of the evidence collector, the exported lists and the manual tests into one page for all 93 controls. It shows what to do first and never sets a conclusion.
+- [`draw_sample.py`](engineering/grc-labs/manual-tests/draw_sample.py) draws the sample for a manual test. The same list and seed always give the same sample, so another tester can repeat it.
+- `manual_tests.py` compares evidence files with their checksums (`--evidence`). A test record with missing or changed evidence doesn't count.
+- `manual_tests.py` lists old test records and findings that somebody changed or deleted (`--previous`). It also asks about the same evidence for several controls and about many tests on one day.
+- `manual_tests.py` can show the work of one person (`--owner`), write the open work as CSV (`--csv`) and spread the missing tests over the coming months (`--plan`).
+- `manual_tests.py` accepts a list of controls that don't apply, with a reason and an approver. It rejects placeholders such as `TBD` as evidence, tester or owner, and so does `control_records.py`.
+- `check_exports.py` can accept a finding for a limited time, with a reason, an approver and an end date. The report still shows it. With `--rule`, only the chosen rules run.
 - [Dependabot](.github/dependabot.yml) opens one pull request a month for each type of dependency: GitHub Actions, Python, npm and Terraform. [`tools/pipeline_check.py`](tools/pipeline_check.py) fails if a folder with dependencies is missing from its settings, for a part of A.8.8. Nothing merges by itself.
+- [`evidence_records.py`](evidence-collector/evidence_records.py) shows the stored results of a period: how often each check passed, which days have no record, and whether a limit, the program files or the computer changed. The register names the computer and every limit that applied.
+- The reports of `check_exports.py`, `manual_tests.py` and `control_status.py` name the files behind them with dates and SHA-256. A report on real data also says when and on which computer it was made.
+
+### Changed
+- `control_status.py` shows passed checks next to a finding, and names each rule or report that is missing. A control that doesn't apply no longer shows gaps.
+- `check_exports.py` names the line, the value or the double entries behind an error, and refuses a line with a total. It compares people in upper and lower case, and its page shows at most 50 findings of a rule.
+- The evidence collector stops with the name of the setting if a number or switch is wrong, such as `24h`. Before, it stopped with a Python error, and `nan` could turn a failed check into a passed one. It also names a setting that looks misspelled, a program that isn't installed, and the reason of a failed collection.
+- `check_exports.py` reads lists that Excel saved with semicolons, a byte order mark or empty rows. Its messages name the entry, the value and the accepted values, or the line of a mistake in the manifest.
+
+### Fixed
+- A.8.20 also finds a public Funnel that somebody started for a short time or for a named service. A.8.21 and A.8.24 also test those services and forwarded ports with TLS. A field in the settings of Tailscale Serve that the check doesn't know is an error.
+- A.8.33 and A.8.11 also find a real value in another column, such as a mail address in the phone column.
+- An exception in `check_exports.py` must name the problem with whole words of at least 5 letters together. A single letter would have accepted nearly every finding.
+- `evidence_records.py` refuses a second record for one day, and an invented record no longer changes the limits of a real period. The report names a limit that disappeared.
+- `evidence_copy.py` always tests the lock of the index and the timestamps. `evidence_proof.py` finds a record that is missing on the system or was changed before its first copy.
+- `collect.py` and `evidence_copy.py` ignore the compiled copies in `__pycache__`, which could differ from the source files that the version names.
+- `control_status.py` counts the age of a report from its oldest list. It refuses a register that doesn't say whether its data is real, a rule that is there twice, findings that don't fit the status, and evidence from after the run.
+- `check_exports.py` refuses test data without any value to compare, real data that is older than the test data, two exceptions for one finding, and a value that nobody can read in a row that doesn't count.
+- `manual_tests.py` takes the owner of a control only from a dated record, refuses a folder as evidence and checks the list of controls that don't apply when it reads the log.
+- `collector_version.py` also names a package folder or compiled module that Python would load instead of a file of the collector.
+- `evidence_records.py` compares the first day of a period with the last record before it, and lists the limits of the last day.
+- `control_status.py` still shows a finding that isn't closed when its control no longer applies, and refuses a register with an unknown kind of data.
+- A full disk or a power cut no longer leaves half an output file of the evidence collector, and half a line in `history.log` no longer swallows the next run.
+- A temporary file that disappears during the search for set-ID files no longer fails A.8.7.
 
 ## [1.13.0] - 2026-12-24
 

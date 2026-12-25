@@ -1,0 +1,5 @@
+event_id,priority,reported_at,assessed_at
+EV-1,high,2026-11-05T08:00Z,2026-11-05T10:30Z
+EV-2,normal,2026-11-10T14:00Z,2026-11-11T13:00Z
+EV-3,high,2026-11-20T09:00Z,2026-11-20T16:00Z
+EV-4,normal,2026-11-27T09:00Z,

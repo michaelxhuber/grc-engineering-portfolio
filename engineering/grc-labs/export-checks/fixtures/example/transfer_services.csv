@@ -1,0 +1,4 @@
+service_id,lowest_tls,anonymous_sharing
+mail-gateway,1.2,off
+file-share,1.2,on
+partner-sftp-web,1.0,off

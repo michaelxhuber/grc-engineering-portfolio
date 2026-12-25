@@ -1,6 +1,6 @@
 {
   "assessment-results": {
-    "uuid": "d645c610-3800-5032-a027-c5cd979aa63e",
+    "uuid": "2c72663a-1073-5f28-afa2-67227279c72c",
     "metadata": {
       "title": "Synthetic example host Automated Assessment Results (ISO/IEC 27001:2022)",
       "published": "2026-01-15T12:00:00Z",
@@ -40,9 +40,9 @@
     },
     "results": [
       {
-        "uuid": "f5be8114-963f-5a7a-b946-545c5046050a",
+        "uuid": "a286320c-b316-52fc-895c-bf467d37edde",
         "title": "ISO/IEC 27001:2022 Annex A Automated Checks",
-        "description": "Automated checks for parts of ISO/IEC 27001:2022 Annex A controls at 2026-01-15T12:00:00Z: 21 of 22 checks passed (1 fail, 0 stale). A passed check does not show that the whole control is effective.",
+        "description": "Automated checks for parts of ISO/IEC 27001:2022 Annex A controls at 2026-01-15T12:00:00Z: 23 of 24 checks passed (1 fail, 0 stale). A passed check does not show that the whole control is effective.",
         "start": "2026-01-15T12:00:00Z",
         "end": "2026-01-15T12:00:00Z",
         "props": [
@@ -52,11 +52,11 @@
           },
           {
             "name": "checks-total",
-            "value": "22"
+            "value": "24"
           },
           {
             "name": "checks-pass",
-            "value": "21"
+            "value": "23"
           },
           {
             "name": "checks-fail",
@@ -81,6 +81,18 @@
                   {
                     "name": "oscal-bridge",
                     "value": "oscal.py"
+                  },
+                  {
+                    "name": "collector-commit",
+                    "value": "1111111111111111111111111111111111111111"
+                  },
+                  {
+                    "name": "collector-sha256",
+                    "value": "2222222222222222222222222222222222222222222222222222222222222222"
+                  },
+                  {
+                    "name": "collector-changed-files",
+                    "value": "0"
                   }
                 ]
               }
@@ -156,6 +168,12 @@
                   "control-id": "A.5.7"
                 },
                 {
+                  "control-id": "A.5.30"
+                },
+                {
+                  "control-id": "A.8.21"
+                },
+                {
                   "control-id": "A.5.36"
                 }
               ]
@@ -183,6 +201,10 @@
               {
                 "name": "applies-template",
                 "value": "Change Control Procedure"
+              },
+              {
+                "name": "items-checked",
+                "value": "1"
               }
             ],
             "methods": [
@@ -208,6 +230,7 @@
               }
             ],
             "collected": "2026-01-15T07:00:00Z",
+            "remarks": "Looked at 1 changes to main in 30 days. Source of the list: every commit on the first-parent line of main, from GitHub. Not in the list: changes made directly on a system, and other repositories.",
             "expires": "2026-02-14T07:00:00Z"
           },
           {
@@ -230,6 +253,10 @@
               {
                 "name": "applies-template",
                 "value": "Secure Development and Testing Control"
+              },
+              {
+                "name": "items-checked",
+                "value": "1"
               }
             ],
             "methods": [
@@ -255,6 +282,7 @@
               }
             ],
             "collected": "2026-01-15T07:00:00Z",
+            "remarks": "Looked at 1 completed runs in 7 days. Source of the list: the runs of one workflow on main, from GitHub. Not in the list: other workflows, and tests that nobody wrote.",
             "expires": "2026-01-22T07:00:00Z"
           },
           {
@@ -277,6 +305,10 @@
               {
                 "name": "applies-template",
                 "value": "Source Code Access Management"
+              },
+              {
+                "name": "items-checked",
+                "value": "3"
               }
             ],
             "methods": [
@@ -302,6 +334,7 @@
               }
             ],
             "collected": "2026-01-15T12:00:00Z",
+            "remarks": "Looked at 3 entries of the review. Source of the list: the owner's access review of one repository. Not in the list: installed GitHub Apps and personal access tokens.",
             "expires": "2026-01-16T12:00:00Z"
           },
           {
@@ -324,6 +357,10 @@
               {
                 "name": "applies-template",
                 "value": "Data Leakage Prevention"
+              },
+              {
+                "name": "items-checked",
+                "value": "1"
               }
             ],
             "methods": [
@@ -350,12 +387,13 @@
               }
             ],
             "collected": "2026-01-15T07:00:00Z",
+            "remarks": "Looked at 1 repositories. Source of the list: the repositories in the settings. Not in the list: repositories and files that nobody added to the settings.",
             "expires": "2026-01-17T07:00:00Z"
           },
           {
-            "uuid": "d3051c2a-9348-5071-be74-1707bf6e4773",
+            "uuid": "deeab731-d7ff-5579-8655-5b6c2d9ae409",
             "title": "A.8.20 Networks security automated check",
-            "description": "host firewall on, default inbound DROP; TCP ports bound beyond the VPN: 22 (allowed: 22); 1 HTTPS services on the VPN only; public Funnel entries: 0",
+            "description": "host firewall on, default inbound DROP; TCP ports bound beyond the VPN: 22 (allowed: 22); 1 TLS services on the VPN only; public Funnel entries: 0",
             "props": [
               {
                 "name": "control-id",
@@ -372,6 +410,10 @@
               {
                 "name": "applies-template",
                 "value": "Network Security Control"
+              },
+              {
+                "name": "items-checked",
+                "value": "2"
               }
             ],
             "methods": [
@@ -398,12 +440,13 @@
               }
             ],
             "collected": "2026-01-15T12:00:00Z",
+            "remarks": "Looked at 2 listening TCP sockets. Source of the list: every listening TCP socket, from ss. Not in the list: UDP services, and firewalls outside this system.",
             "expires": "2026-01-16T12:00:00Z"
           },
           {
-            "uuid": "c321929f-8ef1-569e-a79f-d7e1856c9db9",
+            "uuid": "4afcb5d3-e068-50eb-adf3-33e8d13e2831",
             "title": "A.8.24 Use of cryptography automated check",
-            "description": "1 TLS endpoints verified against the system trust store; fewest days to expiry: 60",
+            "description": "1 TLS endpoints verified against the system trust store; fewest days to expiry: 60 (limit 14), on 2026-03-16",
             "props": [
               {
                 "name": "control-id",
@@ -420,6 +463,10 @@
               {
                 "name": "applies-template",
                 "value": "Cryptography Management and Key Control"
+              },
+              {
+                "name": "items-checked",
+                "value": "1"
               }
             ],
             "methods": [
@@ -445,6 +492,7 @@
               }
             ],
             "collected": "2026-01-15T12:00:00Z",
+            "remarks": "Looked at 1 TLS endpoints. Source of the list: every endpoint that Tailscale serves. Not in the list: TLS of other services, and encryption of stored data.",
             "expires": "2026-01-16T12:00:00Z"
           },
           {
@@ -467,6 +515,10 @@
               {
                 "name": "applies-template",
                 "value": "Configuration Management Control"
+              },
+              {
+                "name": "items-checked",
+                "value": "1"
               }
             ],
             "methods": [
@@ -492,6 +544,7 @@
               }
             ],
             "collected": "2026-01-15T07:00:00Z",
+            "remarks": "Looked at 1 locally added units. Source of the list: the systemd unit folder of this system. Not in the list: changed settings files, cron jobs and containers.",
             "expires": "2026-01-23T07:00:00Z"
           },
           {
@@ -514,6 +567,10 @@
               {
                 "name": "applies-template",
                 "value": "Anomalous Activity Monitoring Control"
+              },
+              {
+                "name": "items-checked",
+                "value": "1"
               }
             ],
             "methods": [
@@ -539,12 +596,13 @@
               }
             ],
             "collected": "2026-01-15T11:59:00Z",
+            "remarks": "Looked at 1 monitored service. Source of the list: the sync client in the settings. Not in the list: every other service.",
             "expires": "2026-01-15T12:59:00Z"
           },
           {
-            "uuid": "a74da9c4-17f7-582a-a100-3819e6373330",
+            "uuid": "5f3eaaea-bba9-5330-8c3e-e3aa6a18cea3",
             "title": "A.8.13 Information backup automated check",
-            "description": "off-site encrypted backup (restic): last success 8.0 h ago; unit result: success; timer: active; restore drill 30 days ago: 1840 files and 1 databases usable, data restored in 41 seconds",
+            "description": "off-site encrypted backup (restic): last success 8.0 h ago (limit 36 h); unit result: success; timer: active; restore drill 30 days ago: 1840 files and 1 databases usable, data restored in 41 seconds",
             "props": [
               {
                 "name": "control-id",
@@ -561,6 +619,10 @@
               {
                 "name": "applies-template",
                 "value": "Information Backup Verification"
+              },
+              {
+                "name": "items-checked",
+                "value": "1"
               }
             ],
             "methods": [
@@ -587,6 +649,7 @@
               }
             ],
             "collected": "2026-01-15T04:00:00Z",
+            "remarks": "Looked at 1 backup job. Source of the list: the backup job in the settings. Not in the list: data that the job leaves out.",
             "expires": "2026-01-22T04:00:00Z"
           },
           {
@@ -609,6 +672,10 @@
               {
                 "name": "applies-template",
                 "value": "Privileged Access Rights Management"
+              },
+              {
+                "name": "items-checked",
+                "value": "16"
               }
             ],
             "methods": [
@@ -635,6 +702,7 @@
               }
             ],
             "collected": "2026-01-15T12:00:00Z",
+            "remarks": "Looked at 16 entries of the review. Source of the list: the root access review of this system. Not in the list: what the approved scripts do, and other systems.",
             "expires": "2026-01-16T12:00:00Z"
           },
           {
@@ -657,6 +725,10 @@
               {
                 "name": "applies-template",
                 "value": "Privileged Utility Program Management"
+              },
+              {
+                "name": "items-checked",
+                "value": "3"
               }
             ],
             "methods": [
@@ -682,6 +754,7 @@
               }
             ],
             "collected": "2026-01-15T05:00:00Z",
+            "remarks": "Looked at 3 entries of the review. Source of the list: the sudo rights in the root access review. Not in the list: programs that need no sudo.",
             "expires": "2026-01-16T07:00:00Z"
           },
           {
@@ -704,6 +777,10 @@
               {
                 "name": "applies-template",
                 "value": "Software Installation Management"
+              },
+              {
+                "name": "items-checked",
+                "value": "36"
               }
             ],
             "methods": [
@@ -729,6 +806,7 @@
               }
             ],
             "collected": "2026-01-15T05:00:00Z",
+            "remarks": "Looked at 36 entries of the review. Source of the list: the software review of this system. Not in the list: software in containers and home folders.",
             "expires": "2026-01-16T07:00:00Z"
           },
           {
@@ -751,6 +829,10 @@
               {
                 "name": "applies-template",
                 "value": "Logging Management"
+              },
+              {
+                "name": "items-checked",
+                "value": "2"
               }
             ],
             "methods": [
@@ -776,6 +858,7 @@
               }
             ],
             "collected": "2026-01-15T11:59:00Z",
+            "remarks": "Looked at 2 logs. Source of the list: the system journal and the log in the settings. Not in the list: events that a program doesn't log.",
             "expires": "2026-01-15T12:59:00Z"
           },
           {
@@ -798,6 +881,10 @@
               {
                 "name": "applies-template",
                 "value": "Secure Authentication Control"
+              },
+              {
+                "name": "items-checked",
+                "value": "3"
               }
             ],
             "methods": [
@@ -823,6 +910,7 @@
               }
             ],
             "collected": "2026-01-15T11:30:00Z",
+            "remarks": "Looked at 3 login settings. Source of the list: the login settings of sshd. Not in the list: logins of web services and at the console.",
             "expires": "2026-01-16T11:30:00Z"
           },
           {
@@ -845,6 +933,10 @@
               {
                 "name": "applies-template",
                 "value": "Vulnerability Management Control"
+              },
+              {
+                "name": "items-checked",
+                "value": "1"
               }
             ],
             "methods": [
@@ -871,6 +963,7 @@
               }
             ],
             "collected": "2026-01-15T06:00:00Z",
+            "remarks": "Looked at 1 pending updates and global npm packages. Source of the list: pending updates from apt and global packages from npm. Not in the list: containers, and software installed by hand.",
             "expires": "2026-01-17T06:00:00Z"
           },
           {
@@ -893,6 +986,10 @@
               {
                 "name": "applies-template",
                 "value": "Clock Synchronization Control"
+              },
+              {
+                "name": "items-checked",
+                "value": "1"
               }
             ],
             "methods": [
@@ -918,6 +1015,7 @@
               }
             ],
             "collected": "2026-01-15T12:00:00Z",
+            "remarks": "Looked at 1 clock. Source of the list: the clock of this system, from timedatectl. Not in the list: every other system.",
             "expires": "2026-01-15T13:00:00Z"
           },
           {
@@ -940,6 +1038,10 @@
               {
                 "name": "applies-template",
                 "value": "Capacity Management Oversight"
+              },
+              {
+                "name": "items-checked",
+                "value": "2"
               }
             ],
             "methods": [
@@ -965,6 +1067,7 @@
               }
             ],
             "collected": "2026-01-15T12:00:00Z",
+            "remarks": "Looked at 2 disk file systems. Source of the list: every mounted disk file system, from the kernel. Not in the list: network drives and quotas.",
             "expires": "2026-01-16T12:00:00Z"
           },
           {
@@ -987,6 +1090,10 @@
               {
                 "name": "applies-template",
                 "value": "Malware Protection Control"
+              },
+              {
+                "name": "items-checked",
+                "value": "1"
               }
             ],
             "methods": [
@@ -1012,12 +1119,13 @@
               }
             ],
             "collected": "2026-01-15T12:00:00Z",
+            "remarks": "Looked at 1 SUID/SGID files, besides all packaged files. Source of the list: packaged files from dpkg and set-ID files from find. Not in the list: other files, and programs that run only in memory.",
             "expires": "2026-01-17T12:00:00Z"
           },
           {
-            "uuid": "4eb25139-9b2f-5a47-a5ae-5e12dff89a83",
+            "uuid": "1fbb12a5-50a6-58a0-b279-dfc9569cd58f",
             "title": "A.5.28 Collection of evidence automated check",
-            "description": "40 records since 2025-12-06, index without a break, newest link 7942b3a8cafb",
+            "description": "40 records since 2025-12-06, index without a break, newest link 7942b3a8cafb; no outside copy configured",
             "props": [
               {
                 "name": "control-id",
@@ -1034,6 +1142,10 @@
               {
                 "name": "applies-template",
                 "value": "Incident Management Control"
+              },
+              {
+                "name": "items-checked",
+                "value": "40"
               }
             ],
             "methods": [
@@ -1059,6 +1171,7 @@
               }
             ],
             "collected": "2026-01-14T12:00:00Z",
+            "remarks": "Looked at 40 stored registers. Source of the list: the index of the stored registers. Not in the list: a folder that somebody rebuilt together with its index.",
             "expires": "2026-01-16T12:00:00Z"
           },
           {
@@ -1081,6 +1194,10 @@
               {
                 "name": "applies-template",
                 "value": "Records Protection and Management Control"
+              },
+              {
+                "name": "items-checked",
+                "value": "40"
               }
             ],
             "methods": [
@@ -1106,6 +1223,7 @@
               }
             ],
             "collected": "2026-01-14T12:00:00Z",
+            "remarks": "Looked at 40 stored registers. Source of the list: the index of the stored registers. Not in the list: records from before the first line, and other records.",
             "expires": "2026-01-16T12:00:00Z"
           },
           {
@@ -1128,6 +1246,10 @@
               {
                 "name": "applies-template",
                 "value": "Threat Intelligence Management"
+              },
+              {
+                "name": "items-checked",
+                "value": "2"
               }
             ],
             "methods": [
@@ -1153,12 +1275,117 @@
               }
             ],
             "collected": "2026-01-15T12:00:00Z",
+            "remarks": "Looked at 2 source packages. Source of the list: every installed package, from dpkg. Not in the list: npm packages, containers, and software installed by hand.",
             "expires": "2026-01-17T12:00:00Z"
           },
           {
-            "uuid": "bdf3cfcc-2b96-59e2-8e67-a33e650c621a",
+            "uuid": "79598546-fb33-5f6e-9ebc-f8fbe5a2e827",
+            "title": "A.5.30 ICT readiness for business continuity automated check",
+            "description": "restore drill 30 days ago: 1840 files and 1 databases usable, data restored in 41 seconds; target 30 minutes met; rebuilding the system isn't included",
+            "props": [
+              {
+                "name": "control-id",
+                "value": "A.5.30"
+              },
+              {
+                "name": "collector-status",
+                "value": "pass"
+              },
+              {
+                "name": "freshness-window-hours",
+                "value": "2208.0"
+              },
+              {
+                "name": "applies-template",
+                "value": "ICT Continuity Readiness Control"
+              },
+              {
+                "name": "items-checked",
+                "value": "1"
+              }
+            ],
+            "methods": [
+              "EXAMINE"
+            ],
+            "types": [
+              "control-objective"
+            ],
+            "origins": [
+              {
+                "actors": [
+                  {
+                    "type": "assessment-platform",
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
+                  }
+                ]
+              }
+            ],
+            "relevant-evidence": [
+              {
+                "href": "#5612cab5-54f2-568d-876a-1a2260d1b97f",
+                "description": "Control A.5.30 (ICT readiness for business continuity) record in evidence-register.json; applies template ICT Continuity Readiness Control."
+              }
+            ],
+            "collected": "2025-12-16T12:00:00Z",
+            "remarks": "Looked at 1 restore drill. Source of the list: the stamp of the last restore drill. Not in the list: the recovery of a whole system.",
+            "expires": "2026-03-18T12:00:00Z"
+          },
+          {
+            "uuid": "61b659cb-629d-564b-8ff3-fcd4d9027f89",
+            "title": "A.8.21 Security of network services automated check",
+            "description": "1 TLS endpoints, normal connections use TLSv1.3; all refuse TLS 1.0 and 1.1",
+            "props": [
+              {
+                "name": "control-id",
+                "value": "A.8.21"
+              },
+              {
+                "name": "collector-status",
+                "value": "pass"
+              },
+              {
+                "name": "freshness-window-hours",
+                "value": "24"
+              },
+              {
+                "name": "applies-template",
+                "value": "Network Services Security"
+              },
+              {
+                "name": "items-checked",
+                "value": "1"
+              }
+            ],
+            "methods": [
+              "TEST"
+            ],
+            "types": [
+              "control-objective"
+            ],
+            "origins": [
+              {
+                "actors": [
+                  {
+                    "type": "assessment-platform",
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
+                  }
+                ]
+              }
+            ],
+            "relevant-evidence": [
+              {
+                "href": "#5612cab5-54f2-568d-876a-1a2260d1b97f",
+                "description": "Control A.8.21 (Security of network services) record in evidence-register.json; applies template Network Services Security."
+              }
+            ],
+            "collected": "2026-01-15T12:00:00Z",
+            "remarks": "Looked at 1 TLS endpoints. Source of the list: every endpoint that Tailscale serves. Not in the list: DNS, the VPN itself, and services that something else offers.",
+            "expires": "2026-01-16T12:00:00Z"
+          },
+          {
+            "uuid": "b136d9db-1d4a-54a3-8e2b-5b15141a3bdb",
             "title": "A.5.36 Compliance with policies, rules and standards for information security automated check",
-            "description": "20 of 21 checks for 10 policies pass; open: Access Management Policy: A.8.5 for 0 days; history since 2025-12-26",
+            "description": "22 of 23 checks for 11 policies pass; open: Access Management Policy: A.8.5 for 0 days; history since 2025-12-26",
             "props": [
               {
                 "name": "control-id",
@@ -1175,6 +1402,10 @@
               {
                 "name": "applies-template",
                 "value": "Compliance Review Control"
+              },
+              {
+                "name": "items-checked",
+                "value": "23"
               }
             ],
             "methods": [
@@ -1200,6 +1431,7 @@
               }
             ],
             "collected": "2026-01-15T12:00:00Z",
+            "remarks": "Looked at 23 checks. Source of the list: the other checks of this run. Not in the list: policies without a check.",
             "expires": "2026-01-16T12:00:00Z"
           }
         ],
@@ -1393,9 +1625,9 @@
             ]
           },
           {
-            "uuid": "6f8f9938-f89e-5026-8682-b4bc90f5dbc5",
+            "uuid": "3e58399a-0a95-519d-9b2d-34ceee7acb67",
             "title": "A.8.20 firewall configuration and public listeners: pass",
-            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.8.20 (Networks security): firewall configuration and public listeners. It does not show whether the whole control is effective. host firewall on, default inbound DROP; TCP ports bound beyond the VPN: 22 (allowed: 22); 1 HTTPS services on the VPN only; public Funnel entries: 0",
+            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.8.20 (Networks security): firewall configuration and public listeners. It does not show whether the whole control is effective. host firewall on, default inbound DROP; TCP ports bound beyond the VPN: 22 (allowed: 22); 1 TLS services on the VPN only; public Funnel entries: 0",
             "props": [
               {
                 "name": "control-id",
@@ -1435,14 +1667,14 @@
             },
             "related-observations": [
               {
-                "observation-uuid": "d3051c2a-9348-5071-be74-1707bf6e4773"
+                "observation-uuid": "deeab731-d7ff-5579-8655-5b6c2d9ae409"
               }
             ]
           },
           {
-            "uuid": "f742dc8a-be12-5907-9c75-f1d4ab1508f5",
+            "uuid": "ef104a96-f1c7-5a11-98f5-588a61bc0aa1",
             "title": "A.8.24 trust and expiry of served TLS certificates: pass",
-            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.8.24 (Use of cryptography): trust and expiry of served TLS certificates. It does not show whether the whole control is effective. 1 TLS endpoints verified against the system trust store; fewest days to expiry: 60",
+            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.8.24 (Use of cryptography): trust and expiry of served TLS certificates. It does not show whether the whole control is effective. 1 TLS endpoints verified against the system trust store; fewest days to expiry: 60 (limit 14), on 2026-03-16",
             "props": [
               {
                 "name": "control-id",
@@ -1482,7 +1714,7 @@
             },
             "related-observations": [
               {
-                "observation-uuid": "c321929f-8ef1-569e-a79f-d7e1856c9db9"
+                "observation-uuid": "4afcb5d3-e068-50eb-adf3-33e8d13e2831"
               }
             ]
           },
@@ -1581,9 +1813,9 @@
             ]
           },
           {
-            "uuid": "c711ea43-9c90-5d17-bfc4-782c2d991fa2",
+            "uuid": "4b60d08e-7ade-5896-b971-33bb0a199aca",
             "title": "A.8.13 result and age of the newest backup, and the last restore drill if one is configured: pass",
-            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.8.13 (Information backup): result and age of the newest backup, and the last restore drill if one is configured. It does not show whether the whole control is effective. off-site encrypted backup (restic): last success 8.0 h ago; unit result: success; timer: active; restore drill 30 days ago: 1840 files and 1 databases usable, data restored in 41 seconds",
+            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.8.13 (Information backup): result and age of the newest backup, and the last restore drill if one is configured. It does not show whether the whole control is effective. off-site encrypted backup (restic): last success 8.0 h ago (limit 36 h); unit result: success; timer: active; restore drill 30 days ago: 1840 files and 1 databases usable, data restored in 41 seconds",
             "props": [
               {
                 "name": "control-id",
@@ -1623,7 +1855,7 @@
             },
             "related-observations": [
               {
-                "observation-uuid": "a74da9c4-17f7-582a-a100-3819e6373330"
+                "observation-uuid": "5f3eaaea-bba9-5330-8c3e-e3aa6a18cea3"
               }
             ]
           },
@@ -2051,9 +2283,9 @@
             ]
           },
           {
-            "uuid": "f8804558-1192-5d12-aa71-46c10aa9fdfe",
+            "uuid": "de9737df-2882-5be8-b6f4-59db777e58a3",
             "title": "A.5.28 hashes and linked index of the collector's stored evidence: pass",
-            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.5.28 (Collection of evidence): hashes and linked index of the collector's stored evidence. It does not show whether the whole control is effective. 40 records since 2025-12-06, index without a break, newest link 7942b3a8cafb",
+            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.5.28 (Collection of evidence): hashes and linked index of the collector's stored evidence. It does not show whether the whole control is effective. 40 records since 2025-12-06, index without a break, newest link 7942b3a8cafb; no outside copy configured",
             "props": [
               {
                 "name": "control-id",
@@ -2093,7 +2325,7 @@
             },
             "related-observations": [
               {
-                "observation-uuid": "4eb25139-9b2f-5a47-a5ae-5e12dff89a83"
+                "observation-uuid": "1fbb12a5-50a6-58a0-b279-dfc9569cd58f"
               }
             ]
           },
@@ -2192,9 +2424,103 @@
             ]
           },
           {
-            "uuid": "b295e168-8e42-5eee-affe-aed669335997",
+            "uuid": "7da67150-ecb4-5e0a-b455-8ea3522d06d2",
+            "title": "A.5.30 measured restore time of the last drill against its target: pass",
+            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.5.30 (ICT readiness for business continuity): measured restore time of the last drill against its target. It does not show whether the whole control is effective. restore drill 30 days ago: 1840 files and 1 databases usable, data restored in 41 seconds; target 30 minutes met; rebuilding the system isn't included",
+            "props": [
+              {
+                "name": "control-id",
+                "value": "A.5.30"
+              },
+              {
+                "name": "collector-status",
+                "value": "pass"
+              },
+              {
+                "name": "coverage",
+                "value": "partial"
+              },
+              {
+                "name": "applies-template",
+                "value": "ICT Continuity Readiness Control"
+              }
+            ],
+            "origins": [
+              {
+                "actors": [
+                  {
+                    "type": "assessment-platform",
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
+                  }
+                ]
+              }
+            ],
+            "target": {
+              "type": "objective-id",
+              "target-id": "A.5.30.restore-time",
+              "title": "A.5.30 measured restore time of the last drill against its target",
+              "status": {
+                "state": "satisfied",
+                "reason": "pass"
+              }
+            },
+            "related-observations": [
+              {
+                "observation-uuid": "79598546-fb33-5f6e-9ebc-f8fbe5a2e827"
+              }
+            ]
+          },
+          {
+            "uuid": "4cfad11b-15cb-51eb-8b16-4252d7a1c510",
+            "title": "A.8.21 TLS versions that the served endpoints accept: pass",
+            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.8.21 (Security of network services): TLS versions that the served endpoints accept. It does not show whether the whole control is effective. 1 TLS endpoints, normal connections use TLSv1.3; all refuse TLS 1.0 and 1.1",
+            "props": [
+              {
+                "name": "control-id",
+                "value": "A.8.21"
+              },
+              {
+                "name": "collector-status",
+                "value": "pass"
+              },
+              {
+                "name": "coverage",
+                "value": "partial"
+              },
+              {
+                "name": "applies-template",
+                "value": "Network Services Security"
+              }
+            ],
+            "origins": [
+              {
+                "actors": [
+                  {
+                    "type": "assessment-platform",
+                    "actor-uuid": "0285842a-b7dd-52ed-a8b8-5ff041ce5a25"
+                  }
+                ]
+              }
+            ],
+            "target": {
+              "type": "objective-id",
+              "target-id": "A.8.21.tls-versions",
+              "title": "A.8.21 TLS versions that the served endpoints accept",
+              "status": {
+                "state": "satisfied",
+                "reason": "pass"
+              }
+            },
+            "related-observations": [
+              {
+                "observation-uuid": "61b659cb-629d-564b-8ff3-fcd4d9027f89"
+              }
+            ]
+          },
+          {
+            "uuid": "b2c2b3ad-2726-5f47-9614-3db9a8d4cb22",
             "title": "A.5.36 checks of each policy that have not passed, and for how long: pass",
-            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.5.36 (Compliance with policies, rules and standards for information security): checks of each policy that have not passed, and for how long. It does not show whether the whole control is effective. 20 of 21 checks for 10 policies pass; open: Access Management Policy: A.8.5 for 0 days; history since 2025-12-26",
+            "description": "Check result: pass. The check covers one part of ISO/IEC 27001:2022 A.5.36 (Compliance with policies, rules and standards for information security): checks of each policy that have not passed, and for how long. It does not show whether the whole control is effective. 22 of 23 checks for 11 policies pass; open: Access Management Policy: A.8.5 for 0 days; history since 2025-12-26",
             "props": [
               {
                 "name": "control-id",
@@ -2234,7 +2560,7 @@
             },
             "related-observations": [
               {
-                "observation-uuid": "bdf3cfcc-2b96-59e2-8e67-a33e650c621a"
+                "observation-uuid": "b136d9db-1d4a-54a3-8e2b-5b15141a3bdb"
               }
             ]
           }
@@ -2269,7 +2595,7 @@
               "hashes": [
                 {
                   "algorithm": "SHA-256",
-                  "value": "2dab12cc428e624ff8ec5f8cbf44a8e606d546320563b255677794dc4c4cbfd7"
+                  "value": "5a2f67364727109b4c4ff5bd9e1206176648a5cd1a362728e009fb2620f0b58c"
                 }
               ]
             }

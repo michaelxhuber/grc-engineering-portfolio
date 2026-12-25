@@ -1,0 +1,4 @@
+record_id,email,phone
+M-1,user1@masked.example,555-0191
+M-2,user2@masked.example,555 0102
+M-3,user3@masked.example,

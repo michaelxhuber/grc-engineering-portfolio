@@ -17,11 +17,14 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import collect
+import collector_version
 import evidence_records
+import old_tls
 
 REPO = "example-org/example-config"
 BLOCK = 2 ** 26  # invented block size: a disk has 1000 blocks
 NOW = dt.datetime(2026, 1, 15, 12, 0, tzinfo=dt.timezone.utc)
+VERSION = {"commit": "1" * 40, "changed_files": [], "sha256": "2" * 64}  # invented, or every edit would change the sample
 FILES = ("ufw.conf", "ufw-default", "20auto-upgrades", "apt-stamp", "sync.prom", "backup.json", "restore.json", "sshd.json",
          "access.json", "root-access.json", "software.json", "status", "mounts", "meminfo", "os-release")
 
@@ -95,10 +98,12 @@ class SyntheticHost:
         tls = MagicMock()
         tls.create_default_context.return_value.wrap_socket.return_value.__enter__.return_value \
             .getpeercert.return_value = {"notAfter": "Mar 16 12:00:00 2026 GMT"}
+        tls.create_default_context.return_value.wrap_socket.return_value.__enter__.return_value.version.return_value = "TLSv1.3"
         tls.SSLError = ssl.SSLError
+        self.tls, self.old_tls = tls, None
         self.patches = [
             patch.multiple(
-                collect, NOW=NOW, STATE=self.dir / "state", OUT=self.dir / "out", SAVE_STATE=True, run=self.run,
+                collect, DATA="invented", platform=SimpleNamespace(node=lambda: "example-host"), NOW=NOW, STATE=self.dir / "state", OUT=self.dir / "out", SAVE_STATE=True, run=self.run,
                 GIT_DIR="", WORK_TREE="", CHANGE_REPO=REPO,
                 ACCESS_REPO="", ACCESS_CHECKS={"tests"}, ACCESS_STAMP=str(self.dir / "access.json"),
                 ROOT_ACCESS_STAMP=str(self.dir / "root-access.json"),
@@ -107,7 +112,7 @@ class SyntheticHost:
                 SYNC_METRICS=str(self.dir / "sync.prom"), SYNC_METRIC_PREFIX="sync_client_",
                 SYNC_UNIT="sync-client.service", BACKUP_DIR="", BACKUP_UNIT="backup.service",
                 BACKUP_TIMER="backup.timer", BACKUP_STAMP=str(self.dir / "backup.json"),
-                RESTORE_STAMP=str(self.dir / "restore.json"),
+                RESTORE_STAMP=str(self.dir / "restore.json"), RESTORE_TARGET_MINUTES=30.0,
                 SSHD_STAMP=str(self.dir / "sshd.json"), PUBLIC_PORTS={"22"}, UNIT_DIR=self.dir / "units",
                 UFW_CONF=self.dir / "ufw.conf", UFW_DEFAULT=self.dir / "ufw-default",
                 APT_CONF_DIR=self.dir / "apt.conf.d", APT_STAMP=self.dir / "apt-stamp",
@@ -115,7 +120,10 @@ class SyntheticHost:
                 MOUNTS=self.dir / "mounts", MEMINFO=self.dir / "meminfo", statvfs=lambda mount: self.disks[str(mount)],
                 OS_RELEASE=self.dir / "os-release", KERNEL="6.8.0-1-generic",
                 NPM_GLOBAL=True, NPM_PREFIXES=(), VULN_IGNORE=(), SBOM=True, ssl=tls, socket=MagicMock()),
+            patch.dict(collect.LIMITS, ISMS_RESTORE_TARGET_MINUTES=30.0),  # the register names the limit that applied
             patch.object(urllib.request, "urlopen", self.urlopen),
+            patch.object(collector_version, "version", lambda: dict(VERSION)),
+            patch.multiple(old_tls, can_test=lambda: True, accepted=lambda host, port: self.old_tls),
         ]
         for p in self.patches:
             p.start()

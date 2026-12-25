@@ -14,25 +14,75 @@ Hostnames, IP addresses and secrets are never written: hosts are looked up at ru
 """
 import argparse
 import datetime as dt
+import difflib
 import fnmatch
 import grp
 import json
 import math
 import os
+import platform
 import re
 import shlex
-import shutil
 import ssl
 import socket
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
-import evidence_records
-import known_exploited
+# Python would run a compiled copy from __pycache__ without comparing its content with the source, and the version of
+# the collector names only the source. So neither read nor write such copies of the modules here.
+sys.pycache_prefix, sys.dont_write_bytecode = os.devnull, True
+
+import collector_version  # noqa: E402
+import evidence_records  # noqa: E402
+import known_exploited  # noqa: E402
+import old_tls  # noqa: E402
+from check_scope import SCOPE  # noqa: E402
+from evidence_records import write_whole  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-ENV = os.environ.get
+LIMITS = {}  # each number and switch in use, for the register. Settings with text can name paths or hosts, so they stay out
+SETTINGS = set()  # the name of every setting, to find misspelled ones
+
+
+def ENV(name, default):
+    SETTINGS.add(name)
+    return os.environ.get(name, default)
+
+
+def number(name, default, kind=float):
+    """A setting that is a number. Anything else stops the run, because a guess could turn a failed check into a passed one."""
+    text = ENV(name, default)
+    try:
+        value = kind(text)
+        if not 0 <= value < math.inf:
+            raise ValueError("no usable limit")
+    except (ValueError, OverflowError):
+        raise SystemExit(f"{name} must be a {'whole ' if kind is int else ''}number such as {default}, without a unit, not {text!r}") from None
+    LIMITS[name] = value
+    return value
+
+
+def switch(name, default):
+    """A setting that is on (1) or off (0)."""
+    text = ENV(name, default)
+    if text not in ("0", "1"):
+        raise SystemExit(f"{name} must be 1 (on) or 0 (off), not {text!r}")
+    LIMITS[name] = text == "1"
+    return LIMITS[name]
+
+
+def misspelled_settings():
+    """One line for each variable that looks like a setting but isn't one, so that a typing mistake isn't silently ignored."""
+    lines = []
+    for name in sorted(set(os.environ) - SETTINGS):
+        meant = difflib.get_close_matches(name, SETTINGS, 1, 0.85) if name.startswith("ISMS_") else []
+        if meant:
+            lines.append(f"{name} isn't a setting and is ignored. Did you mean {meant[0]}?")
+    return lines
+
+
 OUT = Path(ENV("ISMS_OUT", str(HERE)))
 # Authoritative state (history, register, caches). Keep it outside a synced folder:
 # a sync client with an old copy can overwrite files in OUT, but OUT is rewritten every run.
@@ -51,73 +101,77 @@ OWNER_MERGE = ENV("ISMS_CHANGE_OWNER_MERGE", "")
 ACCESS_REPO = ENV("ISMS_ACCESS_REPO", "")      # GitHub owner/name checked by A.8.4 (defaults to ISMS_CHANGE_REPO)
 ACCESS_CHECKS = {c.strip() for c in ENV("ISMS_ACCESS_REQUIRED_CHECKS", "").split(",") if c.strip()}  # checks main must require
 ACCESS_STAMP = ENV("ISMS_ACCESS_STAMP", "")    # JSON stamp of the owner's access review (access_review.py)
-ACCESS_STAMP_MAX_DAYS = float(ENV("ISMS_ACCESS_STAMP_MAX_DAYS", "92"))
+ACCESS_STAMP_MAX_DAYS = number("ISMS_ACCESS_STAMP_MAX_DAYS", "92")
 CONFIG_REPO = ENV("ISMS_CONFIG_REPO", "")       # GitHub owner/name of the server configuration repository
 BRIDGE_LOG = Path(ENV("ISMS_BRIDGE_LOG", str(Path.home() / ".sync-bridge.log")))
 BRIDGE_UNIT = ENV("ISMS_BRIDGE_UNIT", "sync-bridge.service")
 SYNC_METRICS = ENV("ISMS_SYNC_METRICS", "")  # Prometheus textfile for sync client metrics (A.8.15, A.8.16)
 SYNC_METRIC_PREFIX = ENV("ISMS_SYNC_METRIC_PREFIX", "sync_client_")  # metric name prefix in the textfile
 SYNC_UNIT = ENV("ISMS_SYNC_UNIT", "")        # systemd service unit of the Sync client (optional cross-check)
-SYNC_METRICS_MAX_MINUTES = float(ENV("ISMS_SYNC_METRICS_MAX_MINUTES", "10"))
-SYNC_MAX_STALE_MINUTES = float(ENV("ISMS_SYNC_MAX_STALE_MINUTES", "15"))
+SYNC_METRICS_MAX_MINUTES = number("ISMS_SYNC_METRICS_MAX_MINUTES", "10")
+SYNC_MAX_STALE_MINUTES = number("ISMS_SYNC_MAX_STALE_MINUTES", "15")
 JOURNAL_UNIT = ENV("ISMS_JOURNAL_UNIT", "systemd-journald.service")
 BACKUP_DIR = ENV("ISMS_BACKUP_DIR", "")      # directory containing encrypted backup archives (A.8.13)
 BACKUP_GLOB = ENV("ISMS_BACKUP_GLOB", "*.age")
-BACKUP_MAX_HOURS = float(ENV("ISMS_BACKUP_MAX_HOURS", "36"))
-BACKUP_MIN_BYTES = int(ENV("ISMS_BACKUP_MIN_BYTES", "1048576"))
+BACKUP_MAX_HOURS = number("ISMS_BACKUP_MAX_HOURS", "36")
+BACKUP_MIN_BYTES = number("ISMS_BACKUP_MIN_BYTES", "1048576", int)
 BACKUP_UNIT = ENV("ISMS_BACKUP_UNIT", "")    # optional systemd backup service unit (A.8.13)
 BACKUP_TIMER = ENV("ISMS_BACKUP_TIMER", "")  # optional systemd backup timer unit (A.8.13)
 BACKUP_STAMP = ENV("ISMS_BACKUP_STAMP", "")  # optional JSON status stamp written on backup success (A.8.13)
 RESTORE_STAMP = ENV("ISMS_RESTORE_STAMP", "")  # optional JSON stamp of restore_drill.py (A.8.13)
-RESTORE_STAMP_MAX_DAYS = float(ENV("ISMS_RESTORE_STAMP_MAX_DAYS", "92"))
+RESTORE_STAMP_MAX_DAYS = number("ISMS_RESTORE_STAMP_MAX_DAYS", "92")
+RESTORE_TARGET_MINUTES = number("ISMS_RESTORE_TARGET_MINUTES", "0")  # longest acceptable time to restore the data (A.5.30)
 DLP_REPOS = ENV("ISMS_DLP_REPOS", "")        # comma-separated owner/repo:workflow[:job] entries for CI secret scans (A.8.12)
-DLP_MAX_HOURS = float(ENV("ISMS_DLP_MAX_HOURS", "36"))
-HISTORY = ENV("ISMS_HISTORY", "1") == "1"  # append one line per real run to history.log
-OSCAL = ENV("ISMS_OSCAL", "1") == "1"      # emit NIST OSCAL 1.2.2 Assessment Results JSON
-SBOM = ENV("ISMS_SBOM", "1") == "1"        # emit CycloneDX 1.6 JSON SBOM (sbom.cdx.json)
+DLP_MAX_HOURS = number("ISMS_DLP_MAX_HOURS", "36")
+HISTORY = switch("ISMS_HISTORY", "1")  # append one line per real run to history.log
+OSCAL = switch("ISMS_OSCAL", "1")      # emit NIST OSCAL 1.2.2 Assessment Results JSON
+SBOM = switch("ISMS_SBOM", "1")        # emit CycloneDX 1.6 JSON SBOM (sbom.cdx.json)
 REGISTER_TOPICS = ENV("ISMS_REGISTER_TOPICS", "[]")  # YAML value for the register's topics field
 UNIT_DIR = Path(ENV("ISMS_UNIT_DIR", "/etc/systemd/system"))  # locally installed systemd units
 LEAK_GATE = ENV("ISMS_LEAK_GATE", "")        # path to a leak-gate script that accepts --full <dir>
 SSHD_CONFIG = Path(ENV("ISMS_SSHD_CONFIG", "/etc/ssh/sshd_config"))
 SSHD_STAMP = ENV("ISMS_SSHD_STAMP", "")    # optional JSON stamp of `sshd -T`, written by a root timer (A.8.5)
-SSHD_STAMP_MAX_HOURS = float(ENV("ISMS_SSHD_STAMP_MAX_HOURS", "2"))
+SSHD_STAMP_MAX_HOURS = number("ISMS_SSHD_STAMP_MAX_HOURS", "2")
 PUBLIC_PORTS = {p.strip() for p in ENV("ISMS_PUBLIC_PORTS", "22").split(",") if p.strip()}  # TCP ports allowed to bind beyond the VPN
 UFW_CONF = Path(ENV("ISMS_UFW_CONF", "/etc/ufw/ufw.conf"))
 UFW_DEFAULT = Path(ENV("ISMS_UFW_DEFAULT", "/etc/default/ufw"))
 APT_CONF_DIR = Path(ENV("ISMS_APT_CONF_DIR", "/etc/apt/apt.conf.d"))
 APT_STAMP = Path(ENV("ISMS_APT_STAMP", "/var/lib/apt/periodic/unattended-upgrades-stamp"))
 REBOOT_FLAG = Path(ENV("ISMS_REBOOT_FLAG", "/var/run/reboot-required"))
-APT_RUN_MAX_HOURS = float(ENV("ISMS_APT_RUN_MAX_HOURS", "26"))  # a daily update run older than this fails A.8.8
+APT_RUN_MAX_HOURS = number("ISMS_APT_RUN_MAX_HOURS", "26")  # a daily update run older than this fails A.8.8
 # Members of these groups can become root without sudo or a password, for example through a container.
 ADMIN_GROUPS = {"root", "sudo", "admin", "wheel", "docker", "lxd", "incus-admin", "disk", "libvirt", "staff"}
 PROC_STATUS = Path("/proc/self/status")  # privileges of the collector process (A.8.2)
 ROOT_ACCESS_STAMP = ENV("ISMS_ROOT_ACCESS_STAMP", "")  # JSON stamp of root_access_review.py (A.8.2, A.8.18)
-ROOT_ACCESS_STAMP_MAX_HOURS = float(ENV("ISMS_ROOT_ACCESS_STAMP_MAX_HOURS", "26"))
+ROOT_ACCESS_STAMP_MAX_HOURS = number("ISMS_ROOT_ACCESS_STAMP_MAX_HOURS", "26")
 ROOT_ACCESS_PARTS = {"root_accounts": "accounts with user ID 0", "admin_group_members": "members of administrator groups",
                      "root_ssh_keys": "SSH keys of root", "root_jobs": "scheduled root jobs", "sudo_rights": "sudo rights"}
 SOFTWARE_STAMP = ENV("ISMS_SOFTWARE_STAMP", "")  # JSON stamp of software_review.py (A.8.19)
-SOFTWARE_STAMP_MAX_HOURS = float(ENV("ISMS_SOFTWARE_STAMP_MAX_HOURS", "26"))
+SOFTWARE_STAMP_MAX_HOURS = number("ISMS_SOFTWARE_STAMP_MAX_HOURS", "26")
 SOFTWARE_PARTS = {"requested_packages": "requested packages", "package_sources": "package sources, keys and settings",
                   "other_packages": "npm, pip, snap and Flatpak packages", "unowned_programs": "programs without a package"}
 MOUNTS = Path("/proc/self/mountinfo")
 MEMINFO = Path("/proc/meminfo")
 statvfs = os.statvfs
-CAPACITY_MAX_USED = float(ENV("ISMS_CAPACITY_MAX_USED_PERCENT", "85"))  # used space and used inodes (A.8.6)
-CAPACITY_MIN_MEMORY = float(ENV("ISMS_CAPACITY_MIN_MEMORY_PERCENT", "10"))  # memory that programs can still get
-CAPACITY_MIN_DAYS = float(ENV("ISMS_CAPACITY_MIN_DAYS", "30"))  # a disk that will be full sooner fails
+CAPACITY_MAX_USED = number("ISMS_CAPACITY_MAX_USED_PERCENT", "85")  # used space and used inodes (A.8.6)
+CAPACITY_MIN_MEMORY = number("ISMS_CAPACITY_MIN_MEMORY_PERCENT", "10")  # memory that programs can still get
+CAPACITY_MIN_DAYS = number("ISMS_CAPACITY_MIN_DAYS", "30")  # a disk that will be full sooner fails
 CAPACITY_HISTORY_DAYS = 30  # days of use that the forecast looks at
 CAPACITY_FORECAST_DAYS, CAPACITY_FORECAST_VALUES = 14, 7  # a shorter or thinner history gives no forecast
-RECORDS_KEEP_DAYS = float(ENV("ISMS_RECORDS_KEEP_DAYS", "1095"))  # retention of the stored registers (A.5.28, A.5.33)
-RECORDS_MAX_GAP_HOURS = float(ENV("ISMS_RECORDS_MAX_GAP_HOURS", "48"))
+RECORDS_KEEP_DAYS = number("ISMS_RECORDS_KEEP_DAYS", "1095")  # retention of the stored registers (A.5.28, A.5.33)
+RECORDS_MAX_GAP_HOURS = number("ISMS_RECORDS_MAX_GAP_HOURS", "48")
+COPY_STAMP = ENV("ISMS_COPY_STAMP", "")  # optional JSON result of evidence_copy.py (A.5.28)
+COPY_MAX_HOURS = number("ISMS_COPY_MAX_HOURS", "48")
 RECORDS_GAP_DAYS = 30  # an older gap can't be repaired, so it doesn't fail the check for years
 KEV_URL = ENV("ISMS_KEV_URL", "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json")
-KEV_MAX_DAYS = float(ENV("ISMS_KEV_MAX_DAYS", "21"))  # age of the newest release of the catalogue (A.5.7)
+KEV_MAX_DAYS = number("ISMS_KEV_MAX_DAYS", "21")  # age of the newest release of the catalogue (A.5.7)
 OS_RELEASE = Path("/etc/os-release")
 KERNEL = os.uname().release
-OPEN_MAX_DAYS = float(ENV("ISMS_OPEN_MAX_DAYS", "14"))  # a check that hasn't passed for longer fails A.5.36
+OPEN_MAX_DAYS = number("ISMS_OPEN_MAX_DAYS", "14")  # a check that hasn't passed for longer fails A.5.36
+LOOKED_AT = None  # what the check that runs now looked at, see looked_at()
 SAVE_STATE = True  # False with --check: collect and print, write no state file
-DPKG_VERIFY_HOURS = float(ENV("ISMS_DPKG_VERIFY_HOURS", "24"))  # rerun dpkg --verify at most this often
-NPM_GLOBAL = ENV("ISMS_NPM_GLOBAL", "1") == "1"   # also check globally installed npm packages against OSV
+DPKG_VERIFY_HOURS = number("ISMS_DPKG_VERIFY_HOURS", "24")  # rerun dpkg --verify at most this often
+NPM_GLOBAL = switch("ISMS_NPM_GLOBAL", "1")   # also check globally installed npm packages against OSV
 NPM_PREFIXES = tuple(p.strip() for p in ENV("ISMS_NPM_PREFIXES", "").split(",") if p.strip())  # extra global npm prefixes
 OSV_URL = ENV("ISMS_OSV_URL", "https://api.osv.dev/v1/querybatch")
 VULN_IGNORE = tuple(v.strip() for v in ENV("ISMS_VULN_IGNORE", "").split(",") if v.strip())  # accepted IDs or ID@YYYY-MM-DD
@@ -126,6 +180,12 @@ FUTURE_TOLERANCE_HOURS = 0.25  # a collector run takes a few minutes, so a sourc
 # Every other conclusion (cancelled, skipped, neutral) says nothing about the tested content.
 DECIDED = ("success", "failure", "timed_out", "action_required", "startup_failure")
 RUN_LIMIT = 1000  # most CI runs that one check reads
+
+
+def looked_at(number, what):
+    """Each check calls this with the size of its list. A pass says little if nobody knows how many items it covers."""
+    global LOOKED_AT
+    LOOKED_AT = {"items": number, "what": what}
 
 
 def run(cmd, timeout=120, **kw):
@@ -441,6 +501,7 @@ def change_management():
     if not CHANGE_REPO:
         return False, "ISMS_CHANGE_REPO not configured", None
     rows = _first_parent_commits_api(30)
+    looked_at(len(rows), "changes to main in 30 days")
     unmatched = 0
     unapproved = []
     owner_merged = 0
@@ -507,6 +568,7 @@ def read_review(stamp, setting, label, parts, max_hours, shown=None, repo=None):
     if data.get("ok") is not (not any(differences.values())):
         return False, None, f"{label} stamp contradicts itself"
     shown = shown or tuple(parts)
+    looked_at(sum(counts[key] for key in shown), "entries of the review")
     current = when if fresh(when, max_hours) else None
     different = sum(differences[key] for key in shown)
     age = max(0.0, age_h(when))
@@ -580,6 +642,7 @@ def security_testing():
     week = main_runs(7, repo=repo, workflow=workflow)
     decided = [x for x in week if x["conclusion"] in DECIDED]
     superseded = len(week) - len(decided)
+    looked_at(len(decided), "completed runs in 7 days")
     if not decided:
         return True, f"no completed CI run on main in 7 days ({superseded} cancelled), so nothing to assess", None
     # Even a green run can have skipped or renamed the test job. Check every run in the window.
@@ -613,6 +676,7 @@ def _data_leakage_ci():
     specs = _parse_dlp_specs(DLP_REPOS)
     if not specs:
         return False, "ISMS_DLP_REPOS is empty", None
+    looked_at(len(specs), "repositories")
     all_ok = True
     times = []
     parts = []
@@ -665,6 +729,7 @@ def data_leakage():
         r = run([LEAK_GATE, "--full", str(tree)], timeout=900, stdin=subprocess.DEVNULL)
     m = re.search(r"scanned=(\d+) real=(\d+)", r.stdout + r.stderr)
     scanned, real = (int(m.group(1)), int(m.group(2))) if m else (0, -1)
+    looked_at(scanned, "tracked files")
     return (r.returncode == 0 and real == 0 and scanned > 0,
             f"full leak-gate scan of the tracked tree: {scanned} files, {real} real findings", NOW)
 
@@ -674,13 +739,49 @@ def serve_status():
     if result.returncode:
         raise RuntimeError("could not read service status")
     status = json.loads(result.stdout)
-    if not isinstance(status.get("Web", {}), dict):
-        raise ValueError("invalid service list")
-    for endpoint in status.get("Web", {}):
-        host, _, port = endpoint.rpartition(":")
-        if not host or not port.isdecimal() or not 1 <= int(port) <= 65535:
-            raise ValueError("invalid service endpoint")
+    list(serve_parts(status))
     return status
+
+
+SERVE_KEYS = {"TCP", "Web", "AllowFunnel", "Services", "Foreground", "Tun"}
+
+
+def serve_parts(status):
+    """Each part of the settings. A command without --bg writes to "Foreground" and a named service to "Services".
+
+    An unknown field is an error, because it could hold an endpoint that nobody looks at."""
+    if not isinstance(status, dict) or any(not isinstance(status.get(key), dict | None) for key in SERVE_KEYS - {"Tun"}):
+        raise ValueError("invalid service list")
+    if set(status) - SERVE_KEYS:
+        raise ValueError("the service list has an unknown field")
+    for port, handler in (status.get("TCP") or {}).items():
+        if not isinstance(handler, dict):
+            raise ValueError("invalid service list")
+        endpoint(f"port:{port}")
+    for name in status.get("Web") or {}:
+        endpoint(name)
+    yield status
+    for key in ("Services", "Foreground"):
+        for part in (status.get(key) or {}).values():
+            yield from serve_parts(part)
+
+
+def endpoint(name):
+    """Host and port of an endpoint such as "service.example.org:443"."""
+    host, _, port = name.rpartition(":")
+    if not host or not port.isdecimal() or not 1 <= int(port) <= 65535:
+        raise ValueError("invalid service endpoint")
+    return host, int(port)
+
+
+def tls_endpoints(status):
+    """Host and port of everything that Tailscale serves with TLS: web services and forwarded ports."""
+    found = set()
+    for part in serve_parts(status):
+        found |= {endpoint(name) for name in part.get("Web") or {}}
+        found |= {endpoint(f"{handler['TerminateTLS']}:{port}") for port, handler in (part.get("TCP") or {}).items()
+                  if handler.get("TerminateTLS")}
+    return sorted(found)
 
 
 def listener_class(addr):
@@ -707,6 +808,7 @@ def public_tcp_ports():
     if result.returncode != 0 or not result.stdout.strip():
         # No socket list (for example a sandbox without netlink) must not read as "no public ports".
         raise RuntimeError("could not list listening sockets")
+    looked_at(len(result.stdout.splitlines()), "listening TCP sockets")
     ports = set()
     for line in result.stdout.splitlines():
         fields = line.split()
@@ -725,17 +827,16 @@ def host_firewall():
     def value(path, key):
         try:
             m = re.search(rf'^{key}="?([^"\n]*)"?', path.read_text(errors="ignore"), re.M)
-        except OSError:
-            return None
+        except OSError as exc:  # "off" and "not allowed to look" are different answers
+            raise RuntimeError("could not read the firewall settings") from exc
         return m.group(1).strip() if m else None
     return value(UFW_CONF, "ENABLED") == "yes", (value(UFW_DEFAULT, "DEFAULT_INPUT_POLICY") or "unknown").upper()
 
 
 def network_security():
     status = serve_status()
-    served = sorted({hp.rsplit(":", 1)[-1] for hp in status.get("Web", {})})
-    funnel = status.get("AllowFunnel") or {}
-    funnels = [k for k, v in funnel.items() if v]
+    served = {port for _, port in tls_endpoints(status)}
+    funnels = {name for part in serve_parts(status) for name, on in (part.get("AllowFunnel") or {}).items() if on}
     public = public_tcp_ports()
     extra = sorted(public - PUBLIC_PORTS, key=lambda p: int(p) if p.isdigit() else 0)
     fw_on, fw_policy = host_firewall()
@@ -746,26 +847,31 @@ def network_security():
             f"host firewall {'on' if fw_on else 'OFF'}, default inbound {fw_policy}; "
             f"TCP ports bound beyond the VPN: {ports} (allowed: {', '.join(sorted(PUBLIC_PORTS)) or 'none'})"
             f"{'; NOT ALLOWED: ' + ', '.join(extra) if extra else ''}; "
-            f"{len(served)} HTTPS services on the VPN only; public Funnel entries: {len(funnels)}", NOW)
+            f"{len(served)} TLS services on the VPN only; public Funnel entries: {len(funnels)}", NOW)
+
+
+CERTIFICATE_MIN_DAYS = 14
 
 
 def cryptography():
-    status = serve_status()
-    days = []
-    for hostport in status.get("Web", {}):
-        host, port = hostport.rsplit(":", 1)
+    endpoints = tls_endpoints(serve_status())
+    looked_at(len(endpoints), "TLS endpoints")
+    days, first = [], None
+    for host, port in endpoints:
         try:
             ctx = ssl.create_default_context()
-            with socket.create_connection((host, int(port)), timeout=10) as sock:
+            with socket.create_connection((host, port), timeout=10) as sock:
                 with ctx.wrap_socket(sock, server_hostname=host) as tls:
                     cert = tls.getpeercert()
             exp = dt.datetime.strptime(cert["notAfter"], "%b %d %H:%M:%S %Y %Z").replace(tzinfo=dt.timezone.utc)
             days.append((exp - NOW).days)
+            first = min(filter(None, (first, exp)))
         except (OSError, ssl.SSLError, ValueError):
             days.append(-1)
-    bad = [d for d in days if d < 14]
+    bad = [d for d in days if d < CERTIFICATE_MIN_DAYS]
     return (bool(days) and not bad,
-            f"{len(days)} TLS endpoints verified against the system trust store; fewest days to expiry: {min(days) if days else 'n/a'}",
+            f"{len(days)} TLS endpoints verified against the system trust store; fewest days to expiry: {min(days) if days else 'n/a'} (limit {CERTIFICATE_MIN_DAYS})"
+            + (f", on {first:%Y-%m-%d}" if first else ""),
             NOW)
 
 
@@ -835,6 +941,7 @@ def configuration_management():
                     if x["status"] != "completed" or x["conclusion"] != "success")
     ci_ok = not failed
     local = local_units()
+    looked_at(len(local), "locally added units")
     managed = managed_unit_names(sha)
     untracked = [u for u in local if u not in managed]
     ok = ci_ok and not untracked
@@ -867,6 +974,7 @@ def _read_sync_metrics():
 
 
 def monitoring():
+    looked_at(1, "monitored service")
     if SYNC_METRICS:
         metrics, err = _read_sync_metrics()
         if err:
@@ -943,7 +1051,7 @@ AGE_HEADERS = (b"age-encryption.org/", b"-----BEGIN AGE ENCRYPTED FILE-----")
 def restore_drill():
     """The last restore on another machine: (ok, current, detail). It has its own time limit."""
     if not RESTORE_STAMP:
-        return True, True, "no restore drill configured"
+        return True, True, "no restore drill configured (ISMS_RESTORE_STAMP), so nobody knows whether the backup can be restored"
     path = Path(RESTORE_STAMP)
     if path.is_symlink() or not path.is_file():
         return False, False, "restore drill stamp missing or not a regular file"
@@ -971,6 +1079,7 @@ def restore_drill():
 
 def backup():
     """The newest backup and, if configured, the last restore drill (A.8.13)."""
+    looked_at(1, "backup job")
     ok, detail, when = newest_backup()
     drill_ok, current, drill = restore_drill()
     # A good drill that is only too old leaves no current evidence time, so collect() reports "stale".
@@ -1006,7 +1115,7 @@ def newest_backup():
         ok = fresh_ok and size_ok and unit_ok and timer_ok and encrypted
         size_str = (f"{st.st_size / (1024 * 1024):.1f} MiB" if st.st_size >= 1024 * 1024
                     else f"{st.st_size} B")
-        detail = (f"local backup folder: {len(archives)} archive(s), newest {max(0.0, age):.1f} h ago ({size_str})"
+        detail = (f"local backup folder: {len(archives)} archive(s), newest {max(0.0, age):.1f} h ago (limit {BACKUP_MAX_HOURS:g} h), {size_str}"
                   + ("" if fresh_ok else not_fresh(newest_dt))
                   + ("" if size_ok else ", TOO SMALL")
                   + (", age format" if is_age and encrypted else ", NOT AN AGE FILE" if is_age else ", encryption not checked")
@@ -1042,7 +1151,7 @@ def newest_backup():
             fresh_ok = fresh(stamp_dt, BACKUP_MAX_HOURS)
             backend = str(data.get("backend") or "restic")
             ok = fresh_ok and unit_ok and timer_ok
-            detail = (f"off-site encrypted backup ({backend}): last success {max(0.0, age):.1f} h ago"
+            detail = (f"off-site encrypted backup ({backend}): last success {max(0.0, age):.1f} h ago (limit {BACKUP_MAX_HOURS:g} h)"
                       + ("" if fresh_ok else not_fresh(stamp_dt))
                       + (f"; unit result: {unit_res or 'idle'}" if BACKUP_UNIT else "")
                       + (f" (exit {exec_status})" if BACKUP_UNIT and exec_status and exec_status != "0" else "")
@@ -1057,7 +1166,7 @@ def newest_backup():
         age = age_h(exit_dt)
         fresh_ok = fresh(exit_dt, BACKUP_MAX_HOURS)
         ok = fresh_ok and unit_ok and timer_ok
-        detail = (f"off-site encrypted backup ({BACKUP_UNIT}): last run {max(0.0, age):.1f} h ago"
+        detail = (f"off-site encrypted backup ({BACKUP_UNIT}): last run {max(0.0, age):.1f} h ago (limit {BACKUP_MAX_HOURS:g} h)"
                   + ("" if fresh_ok else not_fresh(exit_dt))
                   + f"; unit result: {unit_res or 'unknown'} (exit {exec_status or 'unknown'})"
                   + timer_detail)
@@ -1120,6 +1229,7 @@ def collector_privileges():
 
 
 def logging_control():
+    looked_at(2, "logs")
     if SYNC_METRICS:
         journal_state = unit_property(JOURNAL_UNIT, "ActiveState")
         journal_ok = journal_state == "active"
@@ -1262,6 +1372,7 @@ def secure_authentication_from_stamp():
 
 
 def secure_authentication():
+    looked_at(3, "login settings")
     if SSHD_STAMP:
         return secure_authentication_from_stamp()
     # sshd uses the first global value for each keyword. Even a later file can contain
@@ -1529,8 +1640,7 @@ def security_backlog(security, last):
     new = [n for n in names if n not in survived]
     if SAVE_STATE:
         STATE.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps({n: first[n].isoformat(timespec="seconds") for n in names}, indent=2) + "\n",
-                        encoding="utf-8")
+        write_whole(path, json.dumps({n: first[n].isoformat(timespec="seconds") for n in names}, indent=2) + "\n")
     return new, survived, readable
 
 
@@ -1546,6 +1656,7 @@ def vulnerabilities():
     if not listing:  # apt always prints a heading
         raise RuntimeError("apt list returned no output")
     pending = [l for l in listing if "/" in l]
+    looked_at(len(pending), "pending updates")
     security = [l for l in pending if "-security" in l.split()[0]]
     new, survived, readable = security_backlog(security, last)
     reboot = REBOOT_FLAG.exists()
@@ -1578,6 +1689,7 @@ def vulnerabilities():
         except (OSError, RuntimeError, ValueError, AttributeError, subprocess.SubprocessError) as exc:
             return False, detail + f"; npm tooling: package list failed ({type(exc).__name__})", last
         try:
+            looked_at(len(pending) + len(packages), "pending updates and global npm packages")
             hits = osv_vulnerable(packages, ignore=active_ignore)
         except (OSError, ValueError, KeyError) as exc:
             return False, detail + f"; npm tooling: OSV query failed ({type(exc).__name__})", last
@@ -1647,7 +1759,7 @@ def dpkg_verify_cached():
         raise RuntimeError("dpkg verification returned no usable evidence")
     if SAVE_STATE:
         STATE.mkdir(parents=True, exist_ok=True)
-        cache.write_text(json.dumps({"checked_at": NOW.isoformat(timespec="seconds"), "result": parsed}) + "\n")
+        write_whole(cache, json.dumps({"checked_at": NOW.isoformat(timespec="seconds"), "result": parsed}) + "\n")
     return parsed, NOW
 
 
@@ -1661,7 +1773,9 @@ def unowned_setid_files():
     found = result.stdout.splitlines()
     errors = result.stderr.splitlines()
     denied = [e for e in errors if re.fullmatch(r"find: .+: Permission denied", e)]
-    if len(denied) != len(errors) or result.returncode != (1 if denied else 0) or not found:
+    # Temporary files can disappear during the search. What no longer exists can't give anybody rights.
+    gone = [e for e in errors if re.fullmatch(r"find: .+: No such file or directory", e)]
+    if len(denied) + len(gone) != len(errors) or result.returncode != (1 if errors else 0) or not found:
         raise RuntimeError("incomplete SUID/SGID search")
     return found, [f for f in found if run(["dpkg", "-S", f]).returncode != 0], len(denied)
 
@@ -1670,6 +1784,7 @@ def malware_protection():
     """Integrity of packaged programs and set-id files (A.8.7 without a signature scanner)."""
     verify, verified_at = dpkg_verify_cached()
     setid, unowned, denied = unowned_setid_files()
+    looked_at(len(setid), "SUID/SGID files, besides all packaged files")
     changed = verify["changed_programs"]
     ok = not changed and not unowned and not verify["missing"] and not verify["unreadable"]
     detail = (f"dpkg verify {age_h(verified_at):.0f} h ago: {len(changed)} changed program files"
@@ -1681,6 +1796,7 @@ def malware_protection():
     return ok, detail, verified_at
 
 def clock_sync():
+    looked_at(1, "clock")
     result = run(["timedatectl", "show", "-p", "NTP", "-p", "NTPSynchronized"])
     if result.returncode:
         return False, "clock status unavailable", None
@@ -1749,10 +1865,8 @@ def capacity_history(used):
         history.setdefault(mount, {})[today] = value
     if SAVE_STATE:
         STATE.mkdir(parents=True, exist_ok=True)
-        new = path.with_name(path.name + ".new")
-        new.write_text(json.dumps({"used_bytes": {m: {d.isoformat(): v for d, v in sorted(days.items())}
-                                                  for m, days in sorted(history.items())}}, indent=1) + "\n", encoding="utf-8")
-        new.replace(path)
+        write_whole(path, json.dumps({"used_bytes": {m: {d.isoformat(): v for d, v in sorted(days.items())}
+                                                     for m, days in sorted(history.items())}}, indent=1) + "\n")
     return history
 
 
@@ -1782,6 +1896,7 @@ def capacity():
         # Like df: space that is reserved for root counts as neither used nor free. Some file systems have no inode limit.
         percent[mount] = (100 * taken / (taken + info.f_bavail),
                           100 * (info.f_files - info.f_ffree) / info.f_files if info.f_files else 0)
+    looked_at(len(used), "disk file systems")
     values = dict(line.split(":", 1) for line in MEMINFO.read_text(encoding="utf-8").splitlines())
     total, available = (int(values[name].split()[0]) for name in ("MemTotal", "MemAvailable"))
     memory = 100 * available / total
@@ -1809,11 +1924,39 @@ def stored_records():
     if not (0 < RECORDS_KEEP_DAYS < math.inf and 0 < RECORDS_MAX_GAP_HOURS < math.inf):
         raise ValueError("a limit for the records is out of range")
     folder = STATE / "records"
-    return evidence_records.inspect(folder, NOW, RECORDS_KEEP_DAYS) if folder.exists() else None
+    records = evidence_records.inspect(folder, NOW, RECORDS_KEEP_DAYS) if folder.exists() else None
+    looked_at(len(records[0]) if records else 0, "stored registers")
+    return records
 
 
 def shown(names, what):
     return f"; {len(names)} {what}: {', '.join(names[:3])}" if names else ""
+
+
+def outside_copy(entries, newest):
+    """The last run of evidence_copy.py: (ok, current, detail). It has its own time limit."""
+    if not COPY_STAMP:
+        return True, True, "no outside copy configured"
+    path = Path(COPY_STAMP)
+    if path.is_symlink() or not path.is_file():
+        return False, False, "result of the outside copy missing or not a regular file"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        when = _parse_systemd_ts(str(data.get("generated_at", "")))
+        known = type(data["schema"]) is int and data["schema"] == 1 and type(data["timestamps"]) is int
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return False, False, "result of the outside copy unreadable or malformed"
+    if not known or when is None or in_future(when):
+        return False, False, "result of the outside copy has an unknown format or an implausible time"
+    if data.get("ok") is not True or not (data["timestamps"] > 0 or data.get("copied") is True):
+        return False, False, "the last OUTSIDE COPY FAILED"
+    # Each line holds the link before it. A rebuilt index no longer holds the link that was copied.
+    if data.get("link") not in {newest, *(entry["previous"] for entry in entries[1:])}:
+        return False, False, "the OUTSIDE COPY HOLDS ANOTHER INDEX"
+    current = fresh(when, COPY_MAX_HOURS)
+    done = [f"timestamped by {data['timestamps']} outside services"] if data["timestamps"] > 0 else []
+    done += ["copied to locked storage"] if data.get("copied") is True else []
+    return True, current, f"{' and '.join(done)} {max(0.0, age_h(when)):.0f} hours ago" + ("" if current else not_fresh(when))
 
 
 def evidence_integrity():
@@ -1827,7 +1970,10 @@ def evidence_integrity():
     entries, link, found = records
     detail = (f"{len(entries)} records since {entries[0]['when']:%Y-%m-%d}, index without a break, newest link {link[:12]}"
               + shown(found["changed"], "CHANGED") + shown(found["unlisted"], "NOT IN THE INDEX"))
-    return not found["changed"] and not found["unlisted"], detail, entries[-1]["when"]
+    copy_ok, current, copy = outside_copy(entries, link)
+    # A good copy that is only too old leaves no current evidence time, so collect() reports "stale".
+    return (not found["changed"] and not found["unlisted"] and copy_ok, f"{detail}; {copy}",
+            entries[-1]["when"] if current or not copy_ok else None)
 
 
 def record_retention():
@@ -1858,6 +2004,7 @@ def known_exploited_packages():
         raise RuntimeError("dpkg-query failed")
     release = known_exploited.ecosystem(OS_RELEASE.read_text(encoding="utf-8"))
     packages, kernel = known_exploited.source_packages(listing.stdout, KERNEL)
+    looked_at(len(packages), "source packages")
     catalogue, published = known_exploited.read_catalogue(KEV_URL)
     found, nameless = known_exploited.findings(OSV_URL, release, packages)
     hits = {cve: names for cve, names in found.items() if cve in catalogue}
@@ -1883,6 +2030,7 @@ POLICIES = {
     "A.8.15": "Logging and Monitoring Policy", "A.8.5": "Access Management Policy", "A.8.8": "Hardening Policy",
     "A.8.17": "IT Security Policy", "A.8.6": "Cloud Services Policy", "A.8.7": "IT Security Policy",
     "A.5.28": "Incident Management Policy", "A.5.33": "Documents and Records Policy", "A.5.7": "Hardening Policy",
+    "A.5.30": "Business Continuity Policy", "A.8.21": "Hardening Policy",
 }
 
 
@@ -1897,6 +2045,7 @@ def policy_compliance(rows):
         return False, "ISMS_HISTORY is off, so nobody can tell how long a check has been open", None
     if not rows:
         return False, "no check ran", None
+    looked_at(len(rows), "checks")
     runs = sorted(((when, statuses) for when, statuses in read_history() if when <= NOW), key=lambda entry: entry[0])
     if not runs:
         return True, "no earlier run in history.log yet, so nobody can tell how long a check has been open", None
@@ -1923,6 +2072,45 @@ def policy_compliance(rows):
     return not late, detail, NOW
 
 
+def recovery_time():
+    """Whether the last restore drill brought the data back within the target that the owner set."""
+    if not RESTORE_STAMP:
+        return False, "no restore drill configured (ISMS_RESTORE_STAMP)", None
+    if not 0 < RESTORE_TARGET_MINUTES < math.inf:
+        return False, "no target for the restore time (ISMS_RESTORE_TARGET_MINUTES)", None
+    looked_at(1, "restore drill")
+    ok, current, detail = restore_drill()
+    if not ok:
+        return False, detail, None
+    data = json.loads(Path(RESTORE_STAMP).read_text(encoding="utf-8"))
+    met = data["restore_seconds"] <= RESTORE_TARGET_MINUTES * 60
+    detail += f"; target {RESTORE_TARGET_MINUTES:g} minutes {'met' if met else 'MISSED'}; rebuilding the system isn't included"
+    return met, detail, _parse_systemd_ts(data["generated_at"]) if current else None
+
+
+def network_services():
+    """Whether each served TLS endpoint uses TLS 1.2 or newer and refuses older versions."""
+    endpoints = tls_endpoints(serve_status())
+    looked_at(len(endpoints), "TLS endpoints")
+    if not endpoints:
+        return False, "no TLS endpoint found", None
+    if not old_tls.can_test():
+        return False, "this system can't speak TLS 1.0 or 1.1, so a refusal would prove nothing", None
+    versions, old = set(), []
+    for host, port in endpoints:
+        # First a normal connection. A service that doesn't answer at all would otherwise look like a refusal.
+        with socket.create_connection((host, port), timeout=10) as sock:
+            with ssl.create_default_context().wrap_socket(sock, server_hostname=host) as tls:
+                versions.add(tls.version())
+        if old_tls.accepted(host, port):
+            old.append((host, port))
+    current = versions <= {"TLSv1.2", "TLSv1.3"}
+    # The names of the endpoints stay out of the evidence.
+    detail = (f"{len(endpoints)} TLS endpoints, normal connections use {', '.join(sorted(map(str, versions)))}; "
+              + (f"{len(old)} ACCEPT TLS 1.0 or 1.1" if old else "all refuse TLS 1.0 and 1.1"))
+    return current and not old, detail, NOW
+
+
 CONTROLS = [
     ("A.8.32", "Change management", change_management, 24 * 30, "Change Control Procedure"),
     ("A.8.29", "Security testing in development and acceptance", security_testing, 24 * 7, "Secure Development and Testing Control"),
@@ -1945,31 +2133,59 @@ CONTROLS = [
     ("A.5.28", "Collection of evidence", evidence_integrity, RECORDS_MAX_GAP_HOURS, "Incident Management Control"),
     ("A.5.33", "Protection of records", record_retention, RECORDS_MAX_GAP_HOURS, "Records Protection and Management Control"),
     ("A.5.7", "Threat intelligence", known_exploited_packages, 48, "Threat Intelligence Management"),
+    ("A.5.30", "ICT readiness for business continuity", recovery_time, RESTORE_STAMP_MAX_DAYS * 24, "ICT Continuity Readiness Control"),
+    ("A.8.21", "Security of network services", network_services, 24, "Network Services Security"),
     # Last, because it judges the results of the other checks.
     ("A.5.36", "Compliance with policies, rules and standards for information security", policy_compliance, 24, "Compliance Review Control"),
 ]
 
 
+def reason(exc):
+    """Why a check couldn't collect its evidence. Text that could describe the system, such as a path, stays out."""
+    name = getattr(exc, "filename", None)
+    if isinstance(exc, FileNotFoundError) and isinstance(name, str) and "/" not in name:
+        return f", the program {name} isn't installed or not in PATH"
+    if isinstance(exc, subprocess.TimeoutExpired):
+        return f", {Path(exc.cmd[0]).name} took longer than {exc.timeout:g} seconds"
+    place = exc.__traceback__
+    while place and place.tb_next:
+        place = place.tb_next
+    # A message that stands word for word in the code of the collector holds no data of this system.
+    if place and Path(place.tb_frame.f_code.co_filename).parent == HERE and str(exc) and str(exc) in place.tb_frame.f_code.co_consts:
+        return f", {exc}"
+    return ""
+
+
+DATA = "real"  # the synthetic host of the tests and the sample says "invented"
+
+
 def collect():
+    global LOOKED_AT
     rows = []
     for cid, name, fn, window_h, template in CONTROLS:
+        LOOKED_AT = None
         try:
             ok, detail, when = fn(rows) if fn is policy_compliance else fn()
         except Exception as exc:  # evidence that cannot be collected is a failure, not an omission
-            ok, detail, when = False, f"collection failed: {type(exc).__name__}", None
+            ok, detail, when = False, f"collection failed: {type(exc).__name__}{reason(exc)}", None
         if ok and in_future(when):
             ok, detail = False, detail + "; the evidence time is in the future"
+        if not ok and when is None:  # it couldn't read its evidence, so it didn't look at the whole list
+            LOOKED_AT = None
         age = age_h(when)
         status = "fail" if not ok else ("stale" if age is None or age > window_h else "pass")
         rows.append({"control": cid, "name": name, "status": status, "detail": detail,
                      "evidence_time": when.isoformat(timespec="seconds") if when else None,
-                     "freshness_window_hours": window_h, "template": template})
-    return {"collected_at": NOW.isoformat(timespec="seconds"), "controls": rows}
+                     "freshness_window_hours": window_h, "template": template, "looked_at": LOOKED_AT})
+        if cid in SCOPE:
+            rows[-1]["list_from"], rows[-1]["not_in_list"] = SCOPE[cid]
+    return {"collected_at": NOW.isoformat(timespec="seconds"), "data": DATA, "ran_on": platform.node(),
+            "collector": collector_version.version(), "settings": dict(sorted(LIMITS.items())), "controls": rows}
 
 
 
-HISTORY_LINES = int(ENV("ISMS_REGISTER_HISTORY", "12"))  # runs shown in the Markdown history
-TREND_DAYS = int(ENV("ISMS_TREND_DAYS", "7"))  # days shown in the Markdown trend grid
+HISTORY_LINES = number("ISMS_REGISTER_HISTORY", "12", int)  # runs shown in the Markdown history
+TREND_DAYS = number("ISMS_TREND_DAYS", "7", int)  # days shown in the Markdown trend grid
 TREND_CELL = {"pass": "🟩", "fail": "🟥", "mixed": "🟨", None: "⬜"}
 
 
@@ -2040,8 +2256,8 @@ def trend(runs, controls, days=TREND_DAYS):
 
 
 def table_cell(text):
-    """Keep a detail line inside its table cell."""
-    return " ".join(text.split()).replace("|", "\\|")
+    """Keep a detail line inside its table cell, without HTML and without characters that control a terminal."""
+    return " ".join("".join(char if char.isprintable() else " " for char in text).split()).replace("|", "\\|").replace("<", "&lt;")
 
 
 def markdown(reg):
@@ -2059,7 +2275,8 @@ def markdown(reg):
              f"> [!{kind}] {title}",
              f"> Collected {when} by `collect.py`. "
              f"The checks test parts of {len(rows)} Annex A controls. A pass does not show that a whole control is effective. "
-             "If this time is more than a day old, treat every row as stale.", ""]
+             "If this time is more than a day old, treat every row as stale.",
+             f"> {collector_version.text(reg.get('collector'))}", ""]
     history = read_history()
     lines += trend(history, [r["control"] for r in rows])
     if bad:
@@ -2072,6 +2289,13 @@ def markdown(reg):
         window = f"{r['freshness_window_hours'] // 24} d" if r["freshness_window_hours"] >= 24 else f"{r['freshness_window_hours']} h"
         lines.append(f"| {r['control']} {r['name']} | {icon[r['status']]} {r['status']} | {table_cell(r['detail'])} | "
                      f"{r['evidence_time'] or '—'} | {window} | {r['template']} |")
+    counted = [r for r in rows if r.get("list_from")]
+    if counted:
+        lines += ["", "## What each check looked at", "", "| Control | Looked at | List comes from | Not in the list |", "|---|---|---|---|"]
+        for r in counted:
+            items = r.get("looked_at")
+            lines.append(f"| {r['control']} | {items['items']} {table_cell(items['what'])} | " if items else f"| {r['control']} | unknown | ")
+            lines[-1] += f"{r['list_from']} | {r['not_in_list']} |"
     runs = history[-HISTORY_LINES:]
     if runs:
         lines += ["", f"## Last {len(runs)} runs", "", "| Run (UTC) | Result |", "|---|---|"]
@@ -2090,6 +2314,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.oscal and args.sbom:
         parser.error("--oscal and --sbom cannot be combined")
+    for line in misspelled_settings():
+        print(line, file=sys.stderr)
     global SAVE_STATE
     SAVE_STATE = not args.check
     reg = collect()
@@ -2121,7 +2347,7 @@ def main(argv=None):
         return 0
     OUT.mkdir(parents=True, exist_ok=True)
     STATE.mkdir(parents=True, exist_ok=True)
-    (STATE / "evidence-register.json").write_text(reg_text, encoding="utf-8")
+    write_whole(STATE / "evidence-register.json", reg_text)
     if OSCAL:
         import oscal
         oscal.write_assessment_results(STATE, reg, register_bytes=reg_text.encode("utf-8"))
@@ -2141,8 +2367,10 @@ def main(argv=None):
     evidence_records.store(STATE / "records", reg_text.encode("utf-8"), NOW)
     if HISTORY:  # before the Markdown page and the dashboard, so both include this run
         line = NOW.isoformat(timespec="seconds") + " " + " ".join(f"{r['control']}={r['status']}" for r in reg["controls"])
-        with open(STATE / "history.log", "a", encoding="utf-8") as fh:
-            fh.write(line + "\n")
+        with open(STATE / "history.log", "a+b") as fh:
+            if fh.tell() and (fh.seek(-1, os.SEEK_END), fh.read(1))[1] != b"\n":
+                line = "\n" + line  # an interrupted run left half a line, which must not swallow this one
+            fh.write(line.encode("utf-8") + b"\n")
     if STATE.resolve() != OUT.resolve():  # publish copies of the authoritative files as views
         publish = ["evidence-register.json", "history.log"]
         if OSCAL:
@@ -2151,8 +2379,8 @@ def main(argv=None):
             publish.append("sbom.cdx.json")
         for name in publish:
             if (STATE / name).exists():
-                shutil.copyfile(STATE / name, OUT / name)
-    (OUT / "Evidence register.md").write_text(markdown(reg), encoding="utf-8")
+                write_whole(OUT / name, (STATE / name).read_bytes())
+    write_whole(OUT / "Evidence register.md", markdown(reg))
     import dashboard
     dashboard.build(OUT)
     print(f"Wrote {len(reg['controls'])} checks: " + ", ".join(f"{r['control']} {r['status']}" for r in reg["controls"]))

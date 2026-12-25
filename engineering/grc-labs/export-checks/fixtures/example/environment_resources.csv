@@ -1,0 +1,8 @@
+resource_id,kind,environment
+acct-prod,account,production
+acct-test,account,test
+acct-dev,account,development
+net-10,network,production
+net-10,network,test
+net-20,network,development
+key-deploy,credential,production

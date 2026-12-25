@@ -769,6 +769,10 @@ class HostControlTests(unittest.TestCase):
              "collection failed: RuntimeError"),
             ("denied path and other error", [done(), done(1, out, denied + "find: '/data': Input/output error\n")],
              "fail", "collection failed: RuntimeError"),
+            ("file that disappeared", [done(), done(1, out, denied + "find: '/tmp/x': No such file or directory\n"), done()], "pass",
+             "0 from no package; 2 paths not searched"),
+            ("disappeared with exit 0", [done(), done(0, out, "find: '/tmp/x': No such file or directory\n")], "fail",
+             "collection failed: RuntimeError, incomplete SUID/SGID search"),
             ("killed search", [done(), done(-9, out, denied)], "fail", "collection failed: RuntimeError"),
             ("error with exit 0", [done(), done(0, out, "find: warning\n")], "fail", "collection failed: RuntimeError"),
         ):

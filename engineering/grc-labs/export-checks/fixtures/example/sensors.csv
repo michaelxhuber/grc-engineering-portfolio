@@ -1,0 +1,6 @@
+sensor_id,kind,status,last_data_on,alarm_tested_on
+CAM-1,camera,online,2026-12-01,
+DOOR-1,door,offline,2026-11-12,
+TEMP-1,temperature,online,2026-12-01,2026-06-02
+WATER-1,water,online,2026-12-01,2025-09-01
+SMOKE-1,smoke,online,2026-11-30,2026-06-02
