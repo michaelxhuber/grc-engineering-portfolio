@@ -50,6 +50,11 @@ class HostTests(unittest.TestCase):
 
     def test_modern_endpoints_pass(self):
         self.assert_result("A.8.21", "pass", "1 TLS endpoints, normal connections use TLSv1.3; all refuse")
+        self.assertEqual(self.host.tls.create_default_context.return_value.minimum_version, ssl.TLSVersion.TLSv1_2)
+
+    def test_cryptography_probe_enforces_tls12_minimum(self):
+        self.assert_result("A.8.24", "pass")
+        self.assertEqual(self.host.tls.create_default_context.return_value.minimum_version, ssl.TLSVersion.TLSv1_2)
 
     def test_an_endpoint_that_accepts_an_old_version_fails_without_its_name(self):
         self.host.old_tls = "TLSv1.1"

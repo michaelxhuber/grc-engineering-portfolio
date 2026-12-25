@@ -61,4 +61,4 @@ This is a local lab workflow. It records escalation; it sends no notifications. 
 
 The CLI uses a sidecar file lock and atomically replaces the state file. This supports local processes on macOS and Linux. It is not a distributed ticket store. The actor name is a lab assertion, not authenticated identity. State and reports require trusted storage; the JSON history is not tamper-proof.
 
-The GitLab fixture pipeline demonstrates the lifecycle and publishes its records. Its success means the expected scenarios worked. The separate response CLI supplies the unresolved-case exit code for a future operational gate.
+`python3 -m iam_audit.response_demo` demonstrates the lifecycle and writes its fixture records. Its success means the expected scenarios worked. The separate response CLI supplies the unresolved-case exit code for a future operational gate.

@@ -1,4 +1,4 @@
-"""Keep compliance-pipeline counts, CI/local OPA flags and changelog headings in sync."""
+"""Keep CI/local OPA flags, Conftest namespace execution, and changelog headings in sync."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -11,13 +11,7 @@ ASSESS_IAM = ROOT / "engineering" / "compliance-pipeline" / "oscal" / "assess_ia
 CHECKS_YML = ROOT / ".github" / "workflows" / "checks.yml"
 VERIFY_ALL = ROOT / "scripts" / "verify-all.sh"
 PIPELINE_README = ROOT / "engineering" / "compliance-pipeline" / "README.md"
-ENGINEERING_README = ROOT / "engineering" / "README.md"
 CHANGELOG = ROOT / "CHANGELOG.md"
-
-NUMBER_WORDS = {
-    1: "one", 2: "two", 3: "three", 4: "four", 5: "five",
-    6: "six", 7: "seven", 8: "eight", 9: "nine", 10: "ten",
-}
 
 
 def opa_test_invocations(text: str) -> list[str]:
@@ -60,36 +54,7 @@ def unreleased_headings(markdown: str) -> list[str]:
     return headings
 
 
-def count_pattern(count: int, noun: str) -> str:
-    tokens = [str(count)]
-    if count in NUMBER_WORDS:
-        tokens.append(NUMBER_WORDS[count])
-    return rf"\b(?:{'|'.join(tokens)}) {re.escape(noun)}\b"
-
-
 class CiAndDocParityTests(unittest.TestCase):
-    def test_compliance_pipeline_opa_and_namespace_counts_match_readmes(self):
-        test_files = sorted(POLICIES.glob("*_test.rego"))
-        self.assertGreater(len(test_files), 0)
-        opa_tests = sum(
-            len(re.findall(r"^test_\w+\b", p.read_text(encoding="utf-8"), flags=re.M))
-            for p in test_files
-        )
-        policy_files = sorted(p for p in POLICIES.glob("*.rego") if not p.name.endswith("_test.rego"))
-        namespaces = sorted({
-            m[1]
-            for p in policy_files
-            for m in re.finditer(r"^package\s+([A-Za-z0-9_.]+)", p.read_text(encoding="utf-8"), flags=re.M)
-        })
-        self.assertGreater(opa_tests, 0)
-        self.assertGreater(len(namespaces), 0)
-
-        for path in (PIPELINE_README, ENGINEERING_README):
-            text = path.read_text(encoding="utf-8")
-            with self.subTest(path=path.relative_to(ROOT).as_posix()):
-                self.assertRegex(text, count_pattern(opa_tests, "OPA tests"))
-                self.assertRegex(text, count_pattern(len(namespaces), "Conftest namespaces"))
-
     def test_every_opa_test_command_uses_fail_on_empty(self):
         for path in (CHECKS_YML, VERIFY_ALL, PIPELINE_README):
             invocations = opa_test_invocations(path.read_text(encoding="utf-8"))

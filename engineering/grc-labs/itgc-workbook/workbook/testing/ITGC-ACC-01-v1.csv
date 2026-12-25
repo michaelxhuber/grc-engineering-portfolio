@@ -1,6 +1,0 @@
-account_id,system,granted_on,ticket,approved_by,approved_on,population,seed,test_result,tester_note
-U0007,Finance,2026-08-03,REQ-1007,owner-erp,2026-08-03,acc-01-new-accounts.csv,101,Incomplete,Approval on grant date (timing pass); cannot verify approver != requester (no requester column and generic role owner-erp)
-U0018,Finance,2026-08-31,REQ-1018,owner-crm,2026-09-03,acc-01-new-accounts.csv,101,Fail,Retroactive approval 3 days after grant date; cannot verify approver != requester (no requester column and generic role owner-crm)
-U0019,Finance,2026-11-11,REQ-1019,owner-crm,2026-11-10,acc-01-new-accounts.csv,101,Incomplete,Approval 1 day before grant date (timing pass); cannot verify approver != requester (no requester column and generic role owner-crm)
-U0028,Finance,2026-10-05,REQ-1028,owner-erp,2026-10-05,acc-01-new-accounts.csv,101,Incomplete,Approval on grant date (timing pass); cannot verify approver != requester (no requester column and generic role owner-erp)
-U0030,ERP,2026-08-15,REQ-1030,owner-erp,2026-08-15,acc-01-new-accounts.csv,101,Incomplete,Approval on grant date (timing pass); cannot verify approver != requester (no requester column and generic role owner-erp)

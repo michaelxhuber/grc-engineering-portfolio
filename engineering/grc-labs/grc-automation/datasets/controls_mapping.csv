@@ -1,6 +1,0 @@
-requirement_id,control_id,control_name,control_type,evidence,owner,status
-REQ-AC-01,AC-01,Access control policy,Administrative,Approved access control policy,Security Governance,Implemented
-REQ-AC-01,AC-02,Access provisioning workflow,Technical,Provisioning ticket sample,IAM Team,Needs Review
-REQ-AC-01,AC-03,Quarterly privileged access review,Detective,Q1 privileged access review,IAM Team,Implemented
-REQ-LOG-01,LOG-01,SIEM alert monitoring,Detective,SIEM alert export,Security Operations,Partially Implemented
-REQ-SUP-01,SUP-01,Supplier security review,Administrative,Supplier due diligence packet,Procurement,Needs Review

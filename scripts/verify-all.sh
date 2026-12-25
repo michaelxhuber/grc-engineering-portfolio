@@ -12,7 +12,7 @@ export PYTHONDONTWRITEBYTECODE=1
 passed=()
 skipped=()
 
-echo "==> 1/6 Repository, ISMS template/clause/traceability, freeze, privacy, and binary Wasm gates"
+echo "==> 1/5 Repository, ISMS template/clause/traceability, freeze, privacy, and binary Wasm gates"
 "$PYTHON" -B tools/check_repo.py
 "$PYTHON" -B tools/validate_templates.py
 "$PYTHON" -B tools/pipeline_check.py
@@ -22,7 +22,7 @@ echo "==> 1/6 Repository, ISMS template/clause/traceability, freeze, privacy, an
 "$PYTHON" -B tools/check_frozen.py
 passed+=("Repository, ISMS, pipeline, freeze and privacy checks")
 
-echo "==> 2/6 Python stdlib unit tests (tools, evidence collector, compliance-pipeline, OSCAL lookup, GRC labs, ITGC)"
+echo "==> 2/5 Python stdlib unit tests (tools, evidence collector, compliance-pipeline, OSCAL lookup, GRC tools)"
 "$PYTHON" -B -m unittest discover -s tools -p 'test_*.py'
 if "$PYTHON" -c "import coverage" 2>/dev/null; then
   (
@@ -40,13 +40,10 @@ else
 fi
 "$PYTHON" -B -m unittest discover -s engineering/compliance-pipeline/tests -p 'test_*.py'
 "$PYTHON" -B -m unittest discover -s engineering/oscal-control-lookup/tests -p 'test_*.py'
-"$PYTHON" -B -m unittest discover -s engineering/grc-labs/grc-automation/tests -p 'test_*.py'
 "$PYTHON" -B -m unittest discover -s engineering/grc-labs/iam-audit/tests -p 'test_*.py'
 "$PYTHON" -B -m unittest discover -s engineering/grc-labs/export-checks/tests -p 'test_*.py'
 "$PYTHON" -B -m unittest discover -s engineering/grc-labs/manual-tests/tests -p 'test_*.py'
 "$PYTHON" -B -m unittest discover -s engineering/grc-labs/control-status/tests -p 'test_*.py'
-"$PYTHON" -B -m unittest discover -s engineering/grc-labs/assurance-dashboard/tests -p 'test_*.py'
-"$PYTHON" -B -m unittest discover -s engineering/grc-labs/itgc-workbook/tests -p 'test_*.py'
 "$PYTHON" -B -m unittest discover -s .agents/skills/adapt-isms-template/scripts -p 'test_*.py'
 passed+=("Python stdlib suites")
 if [[ -n "${OSCAL_SCHEMA_PATH:-}" ]]; then
@@ -78,16 +75,7 @@ else
   skipped+=("Approved licences (LICENCE_PYTHON unset)")
 fi
 
-echo "==> 3/6 Compliance reporter & GitLab CI gate (optional pandas dependency)"
-if "$PYTHON" -c "import pandas" 2>/dev/null; then
-  "$PYTHON" -B -m unittest discover -s engineering/grc-labs/compliance-reporter/tests -p 'test_*.py'
-  (cd engineering/grc-labs && PYTHON="$PYTHON" gitlab-ci-gate/scripts/run-ci.sh --reports-only)
-  passed+=("Compliance reporter and GitLab CI gate")
-else
-  skipped+=("Compliance reporter and GitLab CI gate (pandas unavailable in $PYTHON)")
-fi
-
-echo "==> 4/6 OPA / Rego & Conftest policy-as-code proofs (positive + fail-closed negative)"
+echo "==> 3/5 OPA / Rego & Conftest policy-as-code proofs (positive + fail-closed negative)"
 if command -v opa >/dev/null 2>&1; then
   opa test engineering/compliance-pipeline/policies/ -v --fail-on-empty
   (cd engineering/grc-labs/grc-policy-as-code && opa test agent/policies agent/data/data.json agent/scenarios/scenarios.json --fail-on-empty)
@@ -128,7 +116,7 @@ else
   skipped+=("Policy lab Rego tests (opa unavailable)")
 fi
 
-echo "==> 5/6 Static checks (Python, shell scripts, workflows)"
+echo "==> 4/5 Static checks (Python, shell scripts, workflows)"
 if command -v ruff >/dev/null 2>&1 && command -v shellcheck >/dev/null 2>&1 && command -v actionlint >/dev/null 2>&1; then
   scripts/lint.sh
   passed+=("Static checks")
@@ -136,7 +124,7 @@ else
   skipped+=("Static checks (install tools/requirements-dev.txt)")
 fi
 
-echo "==> 6/6 Gitleaks working-tree secret & privacy scan"
+echo "==> 5/5 Gitleaks working-tree secret & privacy scan"
 if command -v gitleaks >/dev/null 2>&1; then
   gitleaks dir . --config .gitleaks.toml --ignore-gitleaks-allow --gitleaks-ignore-path /dev/null --no-banner --redact=100
   passed+=("Gitleaks working-tree scan")

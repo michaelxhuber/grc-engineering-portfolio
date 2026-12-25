@@ -5,7 +5,6 @@ import json
 import re
 import shutil
 import subprocess
-import sys
 import unittest
 from pathlib import Path
 
@@ -14,15 +13,6 @@ from pipeline_check import GATE_RULE
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOWS = ROOT / ".github" / "workflows"
 CHECKS = WORKFLOWS / "checks.yml"
-LABS = "engineering/grc-labs"
-# Documents that state how many tests a suite has.
-COUNTS = (
-    (f"{LABS}/itgc-workbook/tests", f"{LABS}/README.md", "{} unit tests |"),
-    (f"{LABS}/iam-audit/tests", f"{LABS}/README.md", "({} unit tests)"),
-    ("evidence-collector", "README.md", "{} collector tests"),
-    ("evidence-collector", "evidence-collector/README.md", "{} collector tests"),
-    ("evidence-collector", "llms.txt", "{} collector tests"),
-)
 
 
 class QaGateTests(unittest.TestCase):
@@ -58,22 +48,6 @@ class QaGateTests(unittest.TestCase):
         ]
         self.assertIn("QA gate", names)
         self.assertEqual(len(names), len(set(names)), f"Duplicate workflow check names: {names}")
-
-    def test_documented_test_counts_are_true(self):
-        for suite, document, phrase in COUNTS:
-            with self.subTest(suite=suite):
-                # Import each suite in isolation. Counting should not execute its test methods.
-                count = subprocess.check_output([
-                    sys.executable, "-B", "-c",
-                    "import sys, unittest\n"
-                    "sys.path.insert(0, sys.argv[1])\n"
-                    "loader = unittest.TestLoader()\n"
-                    "suite = loader.discover(sys.argv[1], pattern='test_*.py')\n"
-                    "if loader.errors: sys.exit(loader.errors)\n"
-                    "print(suite.countTestCases())", suite
-                ], cwd=ROOT, text=True)
-                self.assertGreater(int(count), 0)
-                self.assertIn(phrase.format(int(count)), (ROOT / document).read_text(encoding="utf-8"))
 
     def test_qa_plan_lists_every_ci_job(self):
         jobs = re.findall(r"^    name: (.+)$", CHECKS.read_text(encoding="utf-8"), flags=re.M)

@@ -1,6 +1,0 @@
-pr,author,approver,approved_on,merged_on,ci_status,population,seed,test_result,tester_note
-201,dev-b,dev-c,2026-10-01,2026-10-01,success,chg-01-merged-prs.csv,201,PASS,"dev-b wrote, dev-c approved, therefore it is four-eyes principle; approved_on is on merged_on; CI succeeded"
-205,dev-b,lead-x,2026-08-21,2026-08-21,success,chg-01-merged-prs.csv,201,PASS,"dev-b wrote, lead-x approved, therefore it is four-eyes principle; approved_on is on merged_on; CI succeeded"
-219,dev-a,dev-c,2026-11-06,2026-11-06,success,chg-01-merged-prs.csv,201,PASS,"dev-a wrote, dev-c approved, therefore it is four-eyes principle; approved_on is on merged_on; CI succeeded"
-221,dev-b,dev-a,2026-10-10,2026-10-10,success,chg-01-merged-prs.csv,201,PASS,"dev-b wrote, dev-a approved, therefore it is four-eyes principle; approved_on is on merged_on; CI succeeded"
-227,dev-a,dev-b,2026-07-27,2026-07-27,failure,chg-01-merged-prs.csv,201,FAIL,"dev-a wrote, dev-b approved, therefore it is four-eyes principle; approved_on is on merged_on; CI failed"

@@ -2135,10 +2135,10 @@
       "title": "Secure coding",
       "template": "isms-templates/secure-coding-control.md",
       "script": {
-        "checks_now": "Whether CI searches all Python code of this repository for security mistakes, stops at each finding and accepts an exception only with a reason",
+        "checks_now": "Whether CI runs Ruff security rules across all Python code (requiring a reason for every exception) and GitHub CodeQL default code scanning across Python, JavaScript, and GitHub Actions workflow files on pull requests and main",
         "planned": null,
         "waits_for_real_system": false,
-        "not_proven": "Logic errors, everything the scanner has no rule for, JavaScript, Rego and Terraform code, whether the reason for an exception is right, or whether developers are trained"
+        "not_proven": "Logic errors, vulnerabilities outside Ruff and CodeQL query suites, Rego and Terraform semantics, whether an exception or dismissed alert is justified, or whether developers are trained"
       },
       "manual": {
         "test": "isms-templates/secure-coding-control.md#test-procedure",

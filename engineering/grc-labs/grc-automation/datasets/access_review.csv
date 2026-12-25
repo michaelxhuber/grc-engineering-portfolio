@@ -1,7 +1,0 @@
-user_id,display_name,department,manager,account_status,last_login,privileged,review_decision,reviewer,reviewed_on,role
-u001,Avery Smith,Engineering,Jordan Lee,Enabled,2026-05-30,false,Approve,Jordan Lee,2026-06-01,Developer
-u002,Blake Chen,Finance,Morgan Patel,Enabled,2026-01-15,true,Approve,Morgan Patel,2026-06-01,Finance Admin
-u003,Casey Brown,Sales,,Enabled,2026-05-12,false,Approve,,2026-06-01,CRM User
-u004,Drew Evans,Engineering,Jordan Lee,Disabled,2025-11-20,false,Revoke,Jordan Lee,2026-06-01,Developer
-u005,Emery Garcia,IT,Alex Kim,Enabled,2025-12-01,true,Review,Alex Kim,,Domain Admin
-u006,Finley Davis,HR,Taylor Green,Enabled,2026-05-28,false,Approve,Taylor Green,2026-06-01,HR Analyst

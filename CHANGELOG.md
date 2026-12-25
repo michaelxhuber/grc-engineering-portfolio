@@ -5,6 +5,7 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 ## [Unreleased]
 
 ### Added
+- [`scripts/demo.sh`](scripts/demo.sh) runs the offline 93-control Annex A workflow (exported-list checks, due manual tests with owners, and the unified control-status queue) in a few seconds using Python 3 alone.
 - [`THREAT-MODEL.md`](THREAT-MODEL.md) defines six architecture-level trust boundaries (`TM-01` to `TM-06`) across every code, lab, workflow, skill, and governance surface in the repository, wired into `AGENTS.md` and the pull request template and checked for directory coverage by [`tools/check_threat_model.py`](tools/check_threat_model.py).
 - [`evidence_copy.py`](evidence-collector/evidence_copy.py) gets an outside timestamp (RFC 3161) for the stored registers and copies them to storage that refuses changes. [`evidence_proof.py`](evidence-collector/evidence_proof.py) lets an auditor check both on another machine. With `ISMS_COPY_STAMP` set, A.5.28 also fails if the copy differs, isn't locked or is missing.
 - The register and the OSCAL file name the version of the evidence collector that wrote them, and [`collector_version.py`](evidence-collector/collector_version.py) compares it with a fresh copy. Each result also says how many items the check looked at, where the list comes from and what it leaves out.
@@ -30,6 +31,7 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 - The reports of `check_exports.py`, `manual_tests.py` and `control_status.py` name the files behind them with dates and SHA-256. A report on real data also says when and on which computer it was made.
 
 ### Changed
+- `README.md` now opens with a plain-English overview and choose-your-path guide (non-technical, CISO/hiring manager, and engineer/auditor) above the technical case studies and governance links.
 - A.5.7 displays the CVSS base score and version (CVSS 3.1, 3.0 or 2.0) from OSV next to each known exploited vulnerability hit, or `no CVSS score available` when unavailable. The score is informational for triage only and never turns a hit into a pass.
 - `manual_tests.py --csv` fills the `owner` column of due tests from the newest dated test record for the control or an optional `owner` field on the control record, and writes `unknown` when neither names one. `--owner` uses the same rule, and `--json` includes `owner` on each control.
 - `control_status.py` shows passed checks next to a finding, and names each rule or report that is missing. A control that doesn't apply no longer shows gaps.
@@ -37,7 +39,11 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 - The evidence collector stops with the name of the setting if a number or switch is wrong, such as `24h`. Before, it stopped with a Python error, and `nan` could turn a failed check into a passed one. It also names a setting that looks misspelled, a program that isn't installed, and the reason of a failed collection.
 - `check_exports.py` reads lists that Excel saved with semicolons, a byte order mark or empty rows. Its messages name the entry, the value and the accepted values, or the line of a mistake in the manifest.
 
+### Removed
+- Removed five superseded or zero-traceability standalone labs (`grc-automation`, `assurance-dashboard`, `compliance-reporter`, `gitlab-ci-gate`, and `itgc-workbook`), eliminating the `pandas` dependency chain while preserving full 93-control Annex A coverage (all five remain in Git history and `v1.13.0`).
+
 ### Fixed
+- The evidence collector's A.8.24 and A.8.21 TLS probes now explicitly require `TLSVersion.TLSv1_2` on normal client contexts, and the A.8.28 control record documents GitHub CodeQL alongside Ruff security scanning.
 - The CycloneDX SBOM now includes held, half-configured and other Debian or Ubuntu packages that may still have files on disk, skipping only `not-installed` and `config-files` entries, and fails closed on an unrecognized `dpkg-query` status.
 - A.8.20 also finds a public Funnel that somebody started for a short time or for a named service. A.8.21 and A.8.24 also test those services and forwarded ports with TLS. A field in the settings of Tailscale Serve that the check doesn't know is an error.
 - A.8.33 and A.8.11 also find a real value in another column, such as a mail address in the phone column.

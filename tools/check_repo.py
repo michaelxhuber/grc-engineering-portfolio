@@ -25,12 +25,6 @@ import urllib.parse
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 IGNORED_DIRS = {".git", ".venv", "node_modules", "__pycache__", "adapted"}
 
-# Synthetic fixture paths intentionally kept to test ITGC redaction logic.
-ALLOWED_SYNTHETIC_HOME = {
-    "engineering/grc-labs/itgc-workbook/itgc/redact.py",
-    "engineering/grc-labs/itgc-workbook/tests/fixtures/lynis-report-synthetic.dat",
-}
-
 # Files that legitimately contain regex definitions for blocked patterns.
 PATTERN_DEFINITION_FILES = {
     ".gitleaks.toml",
@@ -85,7 +79,7 @@ def main() -> int:
         if not is_pattern_def:
             if re.search(r"/Users/[A-Za-z]", text):
                 problems.append(f"{rel}: macOS machine path")
-            if rel not in ALLOWED_SYNTHETIC_HOME and re.search(r"/home/[A-Za-z]", text):
+            if re.search(r"/home/[A-Za-z]", text):
                 problems.append(f"{rel}: Linux machine path")
             if TAILNET_RE.search(text):
                 problems.append(f"{rel}: tailnet hostname")
@@ -151,7 +145,7 @@ def main() -> int:
             "evidence-collector/collect.py",
             "evidence-collector/oscal.py",
             "engineering/compliance-pipeline/CASE-STUDY.md",
-            "engineering/grc-labs/itgc-workbook/README.md",
+            "engineering/grc-labs/control-status/README.md",
             "engineering/oscal-control-lookup/lookup_control.py",
             "tools/validate_templates.py",
             "scripts/verify-all.sh",

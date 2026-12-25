@@ -3,22 +3,6 @@
   "allowed": [
     {
       "kind": "email address",
-      "value": "*@openssh.com",
-      "files": [
-        "engineering/grc-labs/itgc-workbook/evidence/2026-12-13/sshd-T.txt"
-      ],
-      "reason": "Names of SSH algorithms, not mailboxes"
-    },
-    {
-      "kind": "email address",
-      "value": "curve25519-sha256@libssh.org",
-      "files": [
-        "engineering/grc-labs/itgc-workbook/evidence/2026-12-13/sshd-T.txt"
-      ],
-      "reason": "Name of an SSH algorithm, not a mailbox"
-    },
-    {
-      "kind": "email address",
       "value": "ncdsmo@nsa.gov",
       "files": [
         "engineering/oscal-control-lookup/data/nist-800-53-rev5-oscal.json.gz"
