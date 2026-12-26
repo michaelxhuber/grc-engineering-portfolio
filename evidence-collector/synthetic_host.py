@@ -4,6 +4,7 @@
 values. `break_command` and `remove_file` then take away one source of evidence at a time.
 """
 import datetime as dt
+import functools
 import io
 import json
 import os
@@ -38,6 +39,16 @@ def disk(used, inodes=9, total=1000):
     taken = total * used // 100
     return SimpleNamespace(f_frsize=BLOCK, f_blocks=total, f_bfree=total - taken, f_bavail=total - taken - total // 20,
                            f_files=1000, f_ffree=1000 - 10 * inodes)
+
+
+@functools.cache
+def example_records():
+    """{file: (content, mode)} of 40 daily records. Each new record reads all older ones, so hosts share one set."""
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp) / "records"
+        for days in range(40, 0, -1):
+            evidence_records.store(folder, b'{"example": %d}\n' % days, NOW - dt.timedelta(days=days))
+        return {path.name: (path.read_bytes(), path.stat().st_mode & 0o777) for path in folder.iterdir()}
 
 
 class SyntheticHost:
@@ -84,8 +95,11 @@ class SyntheticHost:
         self.write("meminfo", "MemTotal:        8000000 kB\nMemFree:          900000 kB\nMemAvailable:    5200000 kB\n")
         self.disks = {"/": disk(used=42), "/srv": disk(used=61, inodes=4)}
         self.usage({mount: [info.f_blocks - info.f_bfree - 30 + n for n in range(30)] for mount, info in self.disks.items()})
-        for days in range(40, 0, -1):
-            evidence_records.store(self.dir / "state/records", b'{"example": %d}\n' % days, NOW - dt.timedelta(days=days))
+        (self.dir / "state/records").mkdir(mode=0o750)
+        for name, (content, mode) in example_records().items():
+            path = self.dir / "state/records" / name
+            path.write_bytes(content)
+            path.chmod(mode)
         self.write("os-release", 'NAME="Ubuntu"\nID=ubuntu\nVERSION_ID="24.04"\nVERSION="24.04 LTS"\n')
         self.packages = ("example-pkg\texample-src\t1.0.0-1\t1.0.0-1\tinstall ok installed\n"
                          "linux-image-6.8.0-1-generic\tlinux-signed\t6.8.0-1.1\t6.8.0-1.1\tinstall ok installed\n")

@@ -147,7 +147,8 @@ class CopyTests(unittest.TestCase):
         for name, value in {"service": self.service, "service_status": 200, "fake_reply": None, "put_status": None,
                             "list_status": 200, "objects": {}, "unlocked": set()}.items():
             setattr(self.server, name, value)
-        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        # shutdown() waits for the next poll. The default of 0.5 seconds was most of the time of these tests.
+        threading.Thread(target=self.server.serve_forever, args=(0.01,), daemon=True).start()
         self.addCleanup(self.server.server_close)
         self.addCleanup(self.server.shutdown)
         self.url = f"http://127.0.0.1:{self.server.server_port}"
