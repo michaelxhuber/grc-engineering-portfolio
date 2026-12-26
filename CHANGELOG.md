@@ -49,6 +49,7 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 - Removed five superseded or zero-traceability standalone labs (`grc-automation`, `assurance-dashboard`, `compliance-reporter`, `gitlab-ci-gate`, and `itgc-workbook`), eliminating the `pandas` dependency chain while preserving full 93-control Annex A coverage (all five remain in Git history and `v1.13.0`).
 
 ### Fixed
+- 14 of 60 faults planted in the code went unnoticed by the tests ([work paper A.8.29](audit/2026-12/work-papers/A.8.29.md)). One was in a lab that is gone now. New tests notice 11 of the other 13: those that can change a result. `tools/check_repo.py` had no tests of its own before.
 - The evidence collector's A.8.24 and A.8.21 TLS probes now explicitly require `TLSVersion.TLSv1_2` on normal client contexts, and the A.8.28 control record documents GitHub CodeQL alongside Ruff security scanning.
 - The CycloneDX SBOM now includes held, half-configured and other Debian or Ubuntu packages that may still have files on disk, skipping only `not-installed` and `config-files` entries, and fails closed on an unrecognized `dpkg-query` status.
 - A.8.20 also finds a public Funnel that somebody started for a short time or for a named service. A.8.21 and A.8.24 also test those services and forwarded ports with TLS. A field in the settings of Tailscale Serve that the check doesn't know is an error.

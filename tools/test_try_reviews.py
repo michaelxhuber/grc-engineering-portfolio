@@ -1,8 +1,10 @@
 """The run on a real system covers every root review, and can fail."""
 import contextlib
 import io
+import json
 import os
 import re
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -47,6 +49,19 @@ class TryReviewsTests(unittest.TestCase):
         for label, case in cases.items():
             with self.subTest(case=label):
                 self.assertTrue(try_reviews.problems_in(*case))
+
+    def test_a_review_that_fails_before_the_change_stops_the_trial(self):
+        for code, ok, changed in ((0, True, True), (1, True, False), (0, False, False), (1, False, False)):
+            def fake(command, code=code, ok=ok, **_):
+                if "--stamp" in command:
+                    Path(command[-1]).write_text(json.dumps({"ok": ok, "differences": {}}), encoding="utf-8")
+                return subprocess.CompletedProcess(command, 0 if "--draft" in command else code, "{}" if "--draft" in command else "", "")
+            with self.subTest(code=code, ok=ok), tempfile.TemporaryDirectory() as folder, \
+                    mock.patch.object(try_reviews.subprocess, "run", fake), contextlib.redirect_stdout(io.StringIO()):
+                change = mock.Mock(return_value={})
+                problems = try_reviews.try_review("x.py", change, Path(folder))
+                self.assertEqual(changed, change.called)
+                self.assertEqual(not changed, problems == ["the review fails without a change"])
 
     def test_it_changes_only_a_machine_that_github_deletes(self):
         for value, tried in (("github-hosted", True), ("self-hosted", False), ("", False), (None, False)):

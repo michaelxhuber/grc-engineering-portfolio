@@ -181,6 +181,14 @@ class SecurityUpdateTests(unittest.TestCase):
         ok, detail, _ = collect.vulnerabilities()
         self.assertTrue(ok, detail)
 
+    def test_an_update_seen_in_the_same_moment_as_the_last_run_did_not_survive_it(self):
+        self.listing = SEC + "\n"
+        for hours, passes in ((6, True), (6.1, False)):
+            with self.subTest(hours=hours):
+                self.remember(**{SEC.split("/")[0]: hours})
+                ok, detail, _ = collect.vulnerabilities()
+                self.assertEqual(passes, ok, detail)
+
     def test_update_published_after_last_run_passes(self):
         self.listing = SEC + "\n" + OTHER + "\n"
         ok, detail, _ = collect.vulnerabilities()
@@ -374,6 +382,12 @@ class SyncMonitoringAndLoggingTests(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn("systemd-journald inactive", detail)
 
+    def test_logging_without_metrics_still_names_the_state_of_the_journal(self):
+        self.prom.unlink()
+        ok, detail, _ = collect.logging_control()
+        self.assertFalse(ok)
+        self.assertIn("journald active; ", detail)
+
     def test_logging_fails_when_heartbeat_missing_or_metrics_stale(self):
         self.write_metrics(synced_min_ago=None, run_min_ago=1)
         self.assertFalse(collect.logging_control()[0])
@@ -428,6 +442,19 @@ class EncryptedBackupTests(unittest.TestCase):
         self.assertIn("2 archive(s)", detail)
         self.assertIn("unit result: success", detail)
         self.assertEqual(when, self.now - collect.dt.timedelta(hours=4))
+
+    def test_the_text_says_whether_the_archive_is_encrypted(self):
+        self.make_archive("vault-2026-12-01.tar.zst.age", hours_ago=2)
+        self.assertIn(", age format", collect.backup()[1])
+        (self.dir / "vault-2026-12-01.tar.zst.age").write_bytes(b"x" * 2048)
+        ok, detail, _ = collect.backup()
+        self.assertFalse(ok)
+        self.assertIn(", NOT AN AGE FILE", detail)
+        self.make_archive("backup.tar.gz", hours_ago=2)
+        with patch.object(collect, "BACKUP_GLOB", "*.gz"):
+            detail = collect.backup()[1]
+        self.assertIn(", encryption not checked", detail)
+        self.assertNotIn("age format", detail)
 
     def test_stale_archive_fails(self):
         self.make_archive("vault-2026-11-29.tar.zst.age", hours_ago=40)

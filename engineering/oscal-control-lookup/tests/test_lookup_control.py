@@ -37,6 +37,15 @@ class TestLookupControlUnit(unittest.TestCase):
             with self.assertRaises(ValueError, msg=f"Should reject {bad!r}"):
                 lookup_control.normalize_control_id(bad)
 
+    def test_a_bridge_is_found_in_both_orders_of_a_pair(self) -> None:
+        nist = ["nist-800-53-r5", "nist-csf-v2", {"AC-2": ["PR.AA-01"]}, {"PR.AA-01": ["AC-2"]}]
+        for other in (["nist-csf-v2", "x", {"PR.AA-01": ["X1"]}, {"X1": ["PR.AA-01"]}], ["x", "nist-csf-v2", {"X1": ["PR.AA-01"]}, {"PR.AA-01": ["X1"]}]):
+            with self.subTest(pair=other[:2]), tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / "crosswalk.json"
+                path.write_text(json.dumps({"pairs": [nist, other]}), encoding="utf-8")
+                self.assertEqual({"direct": {"nist-csf-v2": ["PR.AA-01"]}, "via_nist_csf_v2": {"x": ["X1"]}},
+                                 lookup_control.lookup_crosswalks(path, "AC-2"))
+
     def test_live_ac2_lookup_and_crosswalk(self) -> None:
         t0 = time.perf_counter()
         proc = subprocess.run(

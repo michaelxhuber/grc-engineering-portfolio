@@ -11,7 +11,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from iam_audit import collect
-from iam_audit.collect import _enrich_users, _list_groups, _merge_credential_report
+from iam_audit.collect import _enrich_users, _list_groups, _list_roles, _list_users, _merge_credential_report
 
 
 class FakeIam:
@@ -133,6 +133,37 @@ class GroupTests(unittest.TestCase):
         groups = _list_groups(Iam(), errors)
         self.assertEqual([], errors)
         self.assertEqual({"wide": {"Statement": []}}, groups[0]["inline_policies"])
+
+
+class RoleAndUserTests(unittest.TestCase):
+    """A policy written directly into a role or user can give admin rights, so it may not be left out."""
+
+    class Iam:
+        def __init__(self, kind: str) -> None:
+            self.kind = kind
+
+        def get_paginator(self, _name: str) -> "RoleAndUserTests.Iam":
+            return self
+
+        def paginate(self) -> list:
+            return [{f"{self.kind}s": [{f"{self.kind}Name": "ops"}]}]
+
+        def __getattr__(self, name: str):
+            kind = self.kind.lower()
+            answers = {f"list_attached_{kind}_policies": {"AttachedPolicies": [{"PolicyArn": "arn:aws:iam::aws:policy/ReadOnlyAccess"}]},
+                       f"list_{kind}_policies": {"PolicyNames": ["wide"]}, f"get_{kind}_policy": {"PolicyDocument": {"Statement": ["all"]}},
+                       "list_groups_for_user": {"Groups": [{"GroupName": "team"}]}, "list_mfa_devices": {"MFADevices": []},
+                       "list_access_keys": {"AccessKeyMetadata": []}}
+            return lambda **_: answers[name]
+
+    def test_policies_of_roles_and_users_are_collected(self) -> None:
+        for kind, collected in (("Role", _list_roles), ("User", _list_users)):
+            with self.subTest(kind=kind):
+                errors: list[str] = []
+                (record,) = collected(self.Iam(kind), errors)
+                self.assertEqual([], errors)
+                self.assertEqual({"wide": {"Statement": ["all"]}}, record["inline_policies"])
+                self.assertEqual(["arn:aws:iam::aws:policy/ReadOnlyAccess"], record["attached_policies"])
 
 
 if __name__ == "__main__":

@@ -198,6 +198,12 @@ class MappingFileTests(unittest.TestCase):
         self.assertEqual(1, len(monitoring))
         self.assertEqual(("exact", ["DE.CM-01", "DE.CM"]), (monitoring[0]["match"], monitoring[0]["cited"]))
 
+        # Clause 8.1 of ISO 27001 is something else than control 8.1 of ISO 27002.
+        clause = {"templates": [{"artefact_id": "ART-00000002", "title": "Devices", "type": "control", "path": "isms-templates/devices.md",
+                                 "mappings": {"ISO 27002": ["8.1"]}}]}
+        self.assertEqual([], fm.find(clause, "ISO 27001", "8.1"))
+        self.assertEqual(1, len(fm.find(clause, "ISO 27001", "A.8.1")))
+
         # Direct ISO 27001 Annex A citations and NIST RMF task citations are matched too.
         synth = {"templates": [
             {"artefact_id": "ART-00000001", "title": "Direct", "type": "control", "path": "isms-templates/direct.md",
