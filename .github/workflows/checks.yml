@@ -255,7 +255,6 @@ jobs:
           asset="terraform_${TERRAFORM_VERSION}_linux_amd64.zip"
           curl -L --fail --silent --show-error \
             "https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/${asset}" -o "$asset"
-          printf '%s  %s\n' "$CONFTEST_SHA256" "$asset" | sha256sum --check --strict
           printf '%s  %s\n' "$TERRAFORM_SHA256" "$asset" | sha256sum --check --strict
           unzip -q "$asset" terraform
           sudo mv terraform /usr/local/bin/terraform
