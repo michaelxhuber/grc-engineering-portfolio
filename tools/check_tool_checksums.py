@@ -34,8 +34,6 @@ def shell_commands(block: str) -> list[str]:
             stripped = stripped[4:].strip()
         if stripped in {"", "|", ">-"}:
             continue
-            if stripped in {"", "|", ">-"}:
-                continue
         if not stripped or stripped.startswith("#"):
             continue
         if pending:
@@ -109,7 +107,7 @@ def check_workflow(text: str) -> list[str]:
                 )
 
     for line in text.splitlines():
-        if re.match(r"^      - (?:name:|&|run:|uses:|\\*)", line):
+        if re.match(r"^      - (?:name:|&|run:|uses:|\*)", line):
             inspect(step_lines, step_name)
             step_lines = [line]
             step_name = line.strip()[2:]
