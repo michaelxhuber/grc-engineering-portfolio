@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import pathlib
 import re
-import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / ".github" / "workflows" / "checks.yml"
@@ -29,6 +28,10 @@ def shell_commands(block: str) -> list[str]:
     pending = ""
     for line in block.splitlines():
         stripped = line.strip()
+        if stripped.startswith("run:"):
+            stripped = stripped[4:].strip()
+            if stripped in {"", "|", ">-"}:
+                continue
         if not stripped or stripped.startswith("#"):
             continue
         if pending:
