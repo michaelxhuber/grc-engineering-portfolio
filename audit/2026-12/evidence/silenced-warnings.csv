@@ -1,0 +1,16 @@
+place,rule,reason
+engineering/compliance-pipeline/oscal/validate_models.py:27,S310,fixed https address
+engineering/grc-labs/assurance-dashboard/tests/test_serve.py:25,S104,the test expects a refusal
+engineering/grc-labs/iam-audit/iam_audit/collect.py:536,S105,"a column of the report, no secret"
+engineering/grc-labs/itgc-workbook/integrations/kaitosec_push.py:83,S310,"https only, checked above"
+engineering/grc-labs/itgc-workbook/itgc/redact.py:50,S104,"compared with text, never opened"
+engineering/grc-labs/itgc-workbook/itgc/sampler.py:19,S311,a repeatable audit sample needs a fixed seed
+engineering/grc-labs/itgc-workbook/samples/generate_samples.py:15,S311,repeatable invented data
+evidence-collector/collect.py:690,S104,"compared with listeners, never opened"
+evidence-collector/collect.py:1489,S310,the operator sets this address
+evidence-collector/collect.py:1490,S310,the operator sets this address
+evidence-collector/known_exploited.py:22,S310,the operator sets this address
+evidence-collector/known_exploited.py:24,S310,the operator sets this address
+evidence-collector/restore_drill.py:152,S608,"quoted above, a table name can't be a parameter"
+evidence-collector/test_collect.py:33,S108,never opened
+evidence-collector/test_restore_drill.py:22,S108,invented path inside a snapshot

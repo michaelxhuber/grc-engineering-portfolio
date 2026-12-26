@@ -1,0 +1,15 @@
+place,rating_by_ai,consequence
+engineering/grc-labs/iam-audit/iam_audit/collect.py:369:95,serious,"policies written directly into an AWS role would be skipped, so an admin right there could be missed"
+tools/risk_register.py:197:22,serious,a remaining risk exactly at the limit could be accepted without treatment
+tools/check_repo.py:75:40,serious,the check would skip the text of every file and still say that everything passed
+engineering/grc-labs/iam-audit/iam_audit/report.py:25:80,medium,"wrong numbers in the summary of a report. For the demo account, 4 critical failed checks instead of 5"
+engineering/oscal-control-lookup/lookup_control.py:277:43,harmless,"some links between two frameworks would be missing, but only for a new list in a different order. Today nothing changes"
+engineering/grc-labs/itgc-workbook/integrations/kaitosec_push.py:194:14,minor,sending would stop with an error if the file of an exception is missing
+evidence-collector/collect.py:1528:82,minor,a false alarm about an update that is first seen at the exact moment of the last update run
+evidence-collector/collect.py:1012:45,medium,the evidence would say that a backup is encrypted although nobody checked it
+evidence-collector/collect.py:1128:51,minor,wrong text in an error message
+tools/framework_mappings.py:114:31,medium,"a search for clause 5.1 of ISO 27001 would also list the template for control A.5.1, which is a different requirement"
+tools/check_repo.py:123:19,minor,a link in the wrong format could stay in a document
+tools/try_reviews.py:138:24,minor,a trial run could go on although its start failed
+tools/validate_templates.py:395:76,harmless,differs only for a template of exactly 40 characters
+tools/private_mentions.py:83:77,harmless,the result is the same

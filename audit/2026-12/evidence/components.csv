@@ -1,0 +1,41 @@
+component_id,kind,name,version,where,fixed_by
+action actions/checkout in .github/workflows/checks.yml:151,action,actions/checkout,v7.0.1,.github/workflows/checks.yml:151,commit hash
+action actions/checkout in .github/workflows/checks.yml:179,action,actions/checkout,v7.0.1,.github/workflows/checks.yml:179,commit hash
+action actions/checkout in .github/workflows/checks.yml:200,action,actions/checkout,v7.0.1,.github/workflows/checks.yml:200,commit hash
+action actions/checkout in .github/workflows/checks.yml:213,action,actions/checkout,v7.0.1,.github/workflows/checks.yml:213,commit hash
+action actions/checkout in .github/workflows/checks.yml:250,action,actions/checkout,v7.0.1,.github/workflows/checks.yml:250,commit hash
+action actions/checkout in .github/workflows/checks.yml:302,action,actions/checkout,v7.0.1,.github/workflows/checks.yml:302,commit hash
+action actions/checkout in .github/workflows/checks.yml:339,action,actions/checkout,v7.0.1,.github/workflows/checks.yml:339,commit hash
+action actions/checkout in .github/workflows/checks.yml:38,action,actions/checkout,v7.0.1,.github/workflows/checks.yml:38,commit hash
+action actions/checkout in .github/workflows/pr-conventions.yml:23,action,actions/checkout,v7.0.1,.github/workflows/pr-conventions.yml:23,commit hash
+action actions/setup-node in .github/workflows/checks.yml:274,action,actions/setup-node,v7.2.0,.github/workflows/checks.yml:274,commit hash
+action actions/setup-node in .github/workflows/checks.yml:307,action,actions/setup-node,v7.2.0,.github/workflows/checks.yml:307,commit hash
+action actions/setup-python in .github/workflows/checks.yml:184,action,actions/setup-python,v6.3.0,.github/workflows/checks.yml:184,commit hash
+npm @open-policy-agent/opa-wasm in engineering/grc-labs/grc-policy-as-code/package-lock.json,npm,@open-policy-agent/opa-wasm,1.10.0,engineering/grc-labs/grc-policy-as-code/package-lock.json,checksum in the lock file
+npm sprintf-js in engineering/grc-labs/grc-policy-as-code/package-lock.json,npm,sprintf-js,1.1.3,engineering/grc-labs/grc-policy-as-code/package-lock.json,checksum in the lock file
+npm yaml in engineering/grc-labs/grc-policy-as-code/package-lock.json,npm,yaml,1.10.3,engineering/grc-labs/grc-policy-as-code/package-lock.json,checksum in the lock file
+python actionlint-py in tools/requirements-dev.txt:2,python,actionlint-py,1.7.12.25,tools/requirements-dev.txt:2,version only
+python boto3 in engineering/grc-labs/compliance-reporter/requirements.txt:2,python,boto3,1.45.6,engineering/grc-labs/compliance-reporter/requirements.txt:2,version only
+python boto3 in engineering/grc-labs/iam-audit/requirements.txt:1,python,boto3,1.45.6,engineering/grc-labs/iam-audit/requirements.txt:1,version only
+python coverage in tools/requirements-dev.txt:3,python,coverage,7.18.0,tools/requirements-dev.txt:3,version only
+python jsonschema in engineering/compliance-pipeline/oscal/requirements.txt:1,python,jsonschema,4.26.0,engineering/compliance-pipeline/oscal/requirements.txt:1,version only
+python jsonschema in tools/requirements-dev.txt:4,python,jsonschema,4.26.0,tools/requirements-dev.txt:4,version only
+python pandas in engineering/grc-labs/compliance-reporter/requirements.txt:1,python,pandas,2.3.3,engineering/grc-labs/compliance-reporter/requirements.txt:1,version only
+python pip-audit in tools/requirements-audit.txt:2,python,pip-audit,2.10.1,tools/requirements-audit.txt:2,version only
+python regex in engineering/compliance-pipeline/oscal/requirements.txt:2,python,regex,2026.12.19,engineering/compliance-pipeline/oscal/requirements.txt:2,version only
+python regex in tools/requirements-dev.txt:5,python,regex,2026.12.19,tools/requirements-dev.txt:5,version only
+python ruff in tools/requirements-dev.txt:6,python,ruff,0.17.8,tools/requirements-dev.txt:6,version only
+python shellcheck-py in tools/requirements-dev.txt:7,python,shellcheck-py,0.12.0.1,tools/requirements-dev.txt:7,version only
+schema cyclonedx bom in .github/workflows/checks.yml,schema,cyclonedx bom,1.6.2,.github/workflows/checks.yml,checksum in the workflow
+schema cyclonedx jsf in .github/workflows/checks.yml,schema,cyclonedx jsf,1.6.2,.github/workflows/checks.yml,checksum in the workflow
+schema cyclonedx spdx in .github/workflows/checks.yml,schema,cyclonedx spdx,1.6.2,.github/workflows/checks.yml,checksum in the workflow
+schema oscal_assessment-results in .github/workflows/checks.yml,schema,oscal_assessment-results,1.2.2,.github/workflows/checks.yml,checksum in the workflow
+terraform registry.terraform.io/hashicorp/aws in engineering/compliance-pipeline/monitoring/.terraform.lock.hcl,terraform,registry.terraform.io/hashicorp/aws,5.100.0,engineering/compliance-pipeline/monitoring/.terraform.lock.hcl,checksum in the lock file
+terraform registry.terraform.io/hashicorp/aws in engineering/compliance-pipeline/terraform/.terraform.lock.hcl,terraform,registry.terraform.io/hashicorp/aws,5.100.0,engineering/compliance-pipeline/terraform/.terraform.lock.hcl,checksum in the lock file
+terraform registry.terraform.io/hashicorp/aws in engineering/grc-labs/grc-policy-as-code/terraform/.terraform.lock.hcl,terraform,registry.terraform.io/hashicorp/aws,6.55.0,engineering/grc-labs/grc-policy-as-code/terraform/.terraform.lock.hcl,checksum in the lock file
+terraform registry.terraform.io/hashicorp/random in engineering/compliance-pipeline/monitoring/.terraform.lock.hcl,terraform,registry.terraform.io/hashicorp/random,3.9.0,engineering/compliance-pipeline/monitoring/.terraform.lock.hcl,checksum in the lock file
+terraform registry.terraform.io/hashicorp/random in engineering/compliance-pipeline/terraform/.terraform.lock.hcl,terraform,registry.terraform.io/hashicorp/random,3.9.0,engineering/compliance-pipeline/terraform/.terraform.lock.hcl,checksum in the lock file
+tool conftest in .github/workflows/checks.yml,tool,conftest,0.69.0,.github/workflows/checks.yml,checksum from the same place as the file
+tool gitleaks in .github/workflows/checks.yml,tool,gitleaks,8.30.1,.github/workflows/checks.yml,checksum from the same place as the file
+tool opa in .github/workflows/checks.yml,tool,opa,1.18.2,.github/workflows/checks.yml,checksum from the same place as the file
+tool terraform in .github/workflows/checks.yml,tool,terraform,1.15.8,.github/workflows/checks.yml,checksum in the workflow

@@ -5,6 +5,7 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 ## [Unreleased]
 
 ### Added
+- [`audit/`](audit/README.md) holds a self-assessment of this repository against eight ISO/IEC 27001 controls, with a [report](audit/2026-12/report.md), work papers and evidence. AI prepares the evidence and proposes a result, and a person decides on every item and signs. The complete list of changes can be collected again from the public GitHub API.
 - [`scripts/demo.sh`](scripts/demo.sh) runs the offline 93-control Annex A workflow (exported-list checks, due manual tests with owners, and the unified control-status queue) in a few seconds using Python 3.10+ (standard library only).
 - [`THREAT-MODEL.md`](THREAT-MODEL.md) defines six architecture-level trust boundaries (`TM-01` to `TM-06`) across every code, lab, workflow, skill, and governance surface in the repository, wired into `AGENTS.md` and the pull request template and checked for directory coverage by [`tools/check_threat_model.py`](tools/check_threat_model.py).
 - [`evidence_copy.py`](evidence-collector/evidence_copy.py) gets an outside timestamp (RFC 3161) for the stored registers and copies them to storage that refuses changes. [`evidence_proof.py`](evidence-collector/evidence_proof.py) lets an auditor check both on another machine. With `ISMS_COPY_STAMP` set, A.5.28 also fails if the copy differs, isn't locked or is missing.

@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "audit": {
+    "commit": "29c0c963dcb0d56694e061a17a12d9f646f18190",
+    "opinion": "Six of the eight controls are partly effective. One is not effective (A.5.21, supply chain), and one could not be concluded (A.8.8, technical vulnerabilities). No control is fully effective.\n\nAll 55 pull requests passed their automated checks before the merge, and since 22 December a branch rule stops direct changes. The main gaps are: no second person approves a change, some tools and packages could be swapped without being noticed, and the tests can miss serious mistakes.\n\nThe audit led to 13 findings. Each has an owner, a due date and a retest date.\n\nThis is a self-assessment by the owner over six days, prepared with AI. It does not confirm conformity with ISO/IEC 27001.",
+    "period_from": "2026-12-18T08:12:21Z",
+    "period_to": "2026-12-24T17:33:12Z",
+    "scope": "The repository, its GitHub settings and its automated checks. The owner chose the eight controls. The other 85 Annex A controls, the servers and laptops used, and the quality of the templates were not assessed. Data leakage prevention (A.8.12) was not tested, including the content of older commits.",
+    "signed_by": "Michael Huber",
+    "signed_on": "2026-12-25",
+    "title": "Self-assessment of eight ISO/IEC 27001 Annex A controls of this repository"
+  },
+  "ai_proposals": {
+    "decided": 61,
+    "changed_by_a_person": 6
+  },
+  "controls": [
+    {
+      "id": "A.5.3",
+      "title": "Segregation of duties",
+      "result": "partly effective",
+      "signed_by": "Michael Huber",
+      "signed_on": "2026-12-25",
+      "work_paper": "audit/2026-12/work-papers/A.5.3.md",
+      "findings": 1
+    },
+    {
+      "id": "A.5.21",
+      "title": "Managing information security in the ICT supply chain",
+      "result": "not effective",
+      "signed_by": "Michael Huber",
+      "signed_on": "2026-12-25",
+      "work_paper": "audit/2026-12/work-papers/A.5.21.md",
+      "findings": 3
+    },
+    {
+      "id": "A.8.4",
+      "title": "Access to source code",
+      "result": "partly effective",
+      "signed_by": "Michael Huber",
+      "signed_on": "2026-12-25",
+      "work_paper": "audit/2026-12/work-papers/A.8.4.md",
+      "findings": 1
+    },
+    {
+      "id": "A.8.8",
+      "title": "Management of technical vulnerabilities",
+      "result": "not concluded",
+      "signed_by": "Michael Huber",
+      "signed_on": "2026-12-25",
+      "work_paper": "audit/2026-12/work-papers/A.8.8.md",
+      "findings": 1
+    },
+    {
+      "id": "A.8.25",
+      "title": "Secure development life cycle",
+      "result": "partly effective",
+      "signed_by": "Michael Huber",
+      "signed_on": "2026-12-25",
+      "work_paper": "audit/2026-12/work-papers/A.8.25.md",
+      "findings": 1
+    },
+    {
+      "id": "A.8.28",
+      "title": "Secure coding",
+      "result": "partly effective",
+      "signed_by": "Michael Huber",
+      "signed_on": "2026-12-25",
+      "work_paper": "audit/2026-12/work-papers/A.8.28.md",
+      "findings": 2
+    },
+    {
+      "id": "A.8.29",
+      "title": "Security testing in development and acceptance",
+      "result": "partly effective",
+      "signed_by": "Michael Huber",
+      "signed_on": "2026-12-25",
+      "work_paper": "audit/2026-12/work-papers/A.8.29.md",
+      "findings": 2
+    },
+    {
+      "id": "A.8.32",
+      "title": "Change management",
+      "result": "partly effective",
+      "signed_by": "Michael Huber",
+      "signed_on": "2026-12-24",
+      "work_paper": "audit/2026-12/work-papers/A.8.32.md",
+      "findings": 2
+    }
+  ]
+}
