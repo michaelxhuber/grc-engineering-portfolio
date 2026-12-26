@@ -43,7 +43,7 @@ The [Change Control Procedure](../isms-templates/change-control-procedure.md) ra
 
 ## Terms and credits
 
-This personal project represents my own work and opinions. It carries no employer endorsement. The examples come without warranty or any claim of certification or regulatory compliance.
+This personal project represents my own work and opinions. It carries no employer endorsement. The examples come without warranty or any claim of certification or regulatory compliance. Get legal and compliance advice before you use them in production. Standards are referenced by ID and short title. Trademarks belong to their owners.
 
 The [GRC Engineering Club](https://www.grcengclub.com) provided the six-week AWS project structure. I developed the implementations, tests and extensions. The [NIST data sources](../engineering/oscal-control-lookup/README.md#data-provenance-and-licensing) include provenance, licences and SHA-256 digests.
 
