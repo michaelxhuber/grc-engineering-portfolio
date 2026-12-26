@@ -67,7 +67,7 @@ class ToolChecksumCheckTests(unittest.TestCase):
             asset.write_bytes(b"release contents")
             result = subprocess.run(
                 ["sha256sum", "--check", "--strict"],
-                input=f"{'0' * 64}  tool\\n",
+                input=f"{'0' * 64}  tool\n",
                 text=True,
                 cwd=temp_dir,
                 capture_output=True,
