@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hashlib
+import os
 import subprocess
 import tempfile
 import unittest
@@ -62,18 +64,35 @@ class ToolChecksumCheckTests(unittest.TestCase):
         self.assertTrue(any("needs its own stored checksum check" in error for error in errors))
 
     def test_wrong_expected_checksum_fails(self) -> None:
+        # Run the workflow's own OPA verification command, not sha256sum in
+        # isolation: if checks.yml ignored a mismatch (``|| true``, no
+        # ``--check``, a broken printf), the wrong digest would pass here.
+        workflow_path = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "checks.yml"
+        commands = [
+            line.strip()
+            for line in workflow_path.read_text(encoding="utf-8").splitlines()
+            if "$OPA_SHA256" in line and "sha256sum" in line
+        ]
+        self.assertEqual(len(commands), 1, commands)
+        command = commands[0]
+        self.assertNotIn("||", command)
         with tempfile.TemporaryDirectory() as temp_dir:
-            asset = Path(temp_dir) / "tool"
+            asset = Path(temp_dir) / "opa"
             asset.write_bytes(b"release contents")
-            result = subprocess.run(
-                ["sha256sum", "--check", "--strict"],
-                input=f"{'0' * 64}  tool\n",
-                text=True,
-                cwd=temp_dir,
-                capture_output=True,
-                check=False,
-            )
-        self.assertNotEqual(result.returncode, 0)
+            correct = hashlib.sha256(b"release contents").hexdigest()
+            for digest, should_pass in (("0" * 64, False), (correct, True)):
+                result = subprocess.run(
+                    ["bash", "-c", command],
+                    cwd=temp_dir,
+                    env={**os.environ, "OPA_SHA256": digest},
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                if should_pass:
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                else:
+                    self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_uppercase_url_with_query_passes(self) -> None:
         workflow = '''  TOOL_SHA256: "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
@@ -138,6 +157,98 @@ class ToolChecksumCheckTests(unittest.TestCase):
           printf '%s  %s\\n' "$TOOL_SHA256" tool | sha256sum --check
 '''
         self.assertEqual(check_workflow(workflow), [])
+
+    def test_quoted_inline_and_non_github_downloads_need_stored_checksum(self) -> None:
+        declared = '  TOOL_SHA256: "' + "a" * 64 + '"\n'
+        verify = "printf '%s  %s\\n' \"$TOOL_SHA256\" tool | sha256sum --check"
+        failing = {
+            "double-quoted inline": '      - run: "curl -L https://github.com/acme/tool/releases/download/v1/tool -o tool"\n',
+            "single-quoted key and value": "      - 'run': 'curl -L https://example.com/v1/tool -o tool'\n",
+            "non-GitHub host": (
+                "      - name: Install tool\n"
+                "        run: curl -L https://releases.hashicorp.com/tool/1.0/tool.zip -o tool.zip\n"
+            ),
+            "wget": "      - name: Install tool\n        run: wget https://example.com/v1/tool -O tool\n",
+            "variable URL": (
+                declared
+                + "      - name: Install tool\n        run: |\n"
+                + '          curl -L "$TOOL_URL" -o tool\n          ' + verify + "\n"
+            ),
+            "piped to shell": "      - name: Install tool\n        run: curl -L https://example.com/v1/install.sh | bash\n",
+            "bash -c": "      - name: Install tool\n        run: bash -c 'curl -L https://example.com/v1/tool -o tool'\n",
+        }
+        for label, workflow in failing.items():
+            with self.subTest(label=label):
+                self.assertNotEqual(check_workflow(workflow), [])
+        passing = {
+            "double-quoted inline with check": (
+                declared
+                + '      - run: "curl -L https://example.com/v1/tool -o tool && '
+                + 'printf \"%s  %s\\\\n\" \"$TOOL_SHA256\" tool | sha256sum --check"\n'
+            ),
+            "non-GitHub host with check": (
+                declared
+                + "      - name: Install tool\n        run: |\n"
+                + "          curl -L https://releases.hashicorp.com/tool/1.0/tool -o tool\n"
+                + "          " + verify + "\n"
+            ),
+            "braced digest variable": (
+                declared
+                + "      - name: Install tool\n        run: |\n"
+                + "          curl -L https://example.com/v1/tool -o tool\n"
+                + "          printf '%s  %s\\n' \"${TOOL_SHA256}\" tool | sha256sum --check\n"
+            ),
+        }
+        for label, workflow in passing.items():
+            with self.subTest(label=label):
+                self.assertEqual(check_workflow(workflow), [])
+
+    def test_comment_or_echo_cannot_satisfy_verification(self) -> None:
+        declared = '  TOOL_SHA256: "' + "a" * 64 + '"\n'
+        download = "          curl -L https://example.com/v1/tool -o tool\n"
+        check = "printf '%s  %s\\n' \"$TOOL_SHA256\" tool | sha256sum --check"
+        failing = {
+            "commented-out check": declared + "      - name: Install tool\n        run: |\n" + download + "          # " + check + "\n",
+            "trailing comment check": declared + "      - name: Install tool\n        run: |\n" + download + "          true # " + check + "\n",
+            "echoed check": declared + "      - name: Install tool\n        run: |\n" + download + '          echo "' + check + '"\n',
+            "check in step name": declared + "      - name: " + check + "\n        run: curl -L https://example.com/v1/tool -o tool\n",
+            "sidecar digest": (
+                "      - name: Install tool\n        run: |\n" + download
+                + "          curl -L https://example.com/v1/checksums.txt -o checksums.txt\n"
+                + '          grep " tool$" checksums.txt | sha256sum --check -\n'
+            ),
+            "digest overwritten from sidecar": (
+                declared + "      - name: Install tool\n        run: |\n" + download
+                + "          TOOL_SHA256=$(cat checksums.txt)\n          " + check + "\n"
+            ),
+            "check ignored with or-true": (
+                declared + "      - name: Install tool\n        run: |\n" + download
+                + "          " + check + " || true\n"
+            ),
+        }
+        for label, workflow in failing.items():
+            with self.subTest(label=label):
+                self.assertNotEqual(check_workflow(workflow), [])
+
+    def test_verification_must_come_after_download_and_before_use(self) -> None:
+        declared = '  TOOL_SHA256: "' + "a" * 64 + '"\n'
+        download = "          curl -L https://example.com/v1/tool -o tool\n"
+        check = "          printf '%s  %s\\n' \"$TOOL_SHA256\" tool | sha256sum --check\n"
+        failing = {
+            "check before download": declared + "      - name: Install tool\n        run: |\n" + check + download,
+            "chmod before check": declared + "      - name: Install tool\n        run: |\n" + download + "          chmod +x tool\n" + check,
+            "execute before check": declared + "      - name: Install tool\n        run: |\n" + download + "          ./tool --version\n" + check,
+            "check in a later step": (
+                declared + "      - name: Install tool\n        run: curl -L https://example.com/v1/tool -o tool\n"
+                + "      - name: Check tool\n        run: " + check.strip() + "\n"
+            ),
+        }
+        for label, workflow in failing.items():
+            with self.subTest(label=label):
+                errors = check_workflow(workflow)
+                self.assertTrue(any("stored checksum check" in error for error in errors), errors)
+        passing = declared + "      - name: Install tool\n        run: |\n" + download + check + "          chmod +x tool\n          ./tool --version\n"
+        self.assertEqual(check_workflow(passing), [])
 
 
 if __name__ == "__main__":

@@ -27,6 +27,48 @@ class RepositoryTests(unittest.TestCase):
         self.assertEqual([], pc.secure_coding())
 
 
+
+class DownloadChecksumTests(unittest.TestCase):
+    """unverified_downloads: stored digest, real check, download < check < use."""
+
+    DECLARED = '  TOOL_SHA256: "' + "a" * 64 + '"\n'
+    DOWNLOAD = "          curl -L https://example.com/v1/tool -o tool\n"
+    CHECK = "          printf '%s  %s\\n' \"$TOOL_SHA256\" tool | sha256sum --check\n"
+
+    def workflow(self, body: str, declared: bool = True) -> str:
+        return (self.DECLARED if declared else "") + "      - name: Install tool\n        run: |\n" + body
+
+    def test_stored_digest_check_before_use_passes_on_any_host(self):
+        self.assertEqual([], pc.unverified_downloads(self.workflow(self.DOWNLOAD + self.CHECK + "          chmod +x tool\n")))
+        quoted = self.DECLARED + '      - run: "curl -L https://example.com/v1/tool -o tool && printf \"%s  %s\\\\n\" \"$TOOL_SHA256\" tool | sha256sum --check"\n'
+        self.assertEqual([], pc.unverified_downloads(quoted))
+
+    def test_unverified_downloads_fail(self):
+        cases = {
+            "quoted inline, no check": '      - run: "curl -L https://example.com/v1/tool -o tool"\n',
+            "commented-out check": self.workflow(self.DOWNLOAD + "          # " + self.CHECK.strip() + "\n"),
+            "trailing comment check": self.workflow(self.DOWNLOAD + "          true # " + self.CHECK.strip() + "\n"),
+            "echoed check": self.workflow(self.DOWNLOAD + '          echo "' + self.CHECK.strip() + '"\n'),
+            "sidecar digest": self.workflow(
+                self.DOWNLOAD
+                + "          curl -L https://example.com/v1/checksums.txt -o checksums.txt\n"
+                + '          grep " tool$" checksums.txt | sha256sum --check -\n',
+                declared=False,
+            ),
+            "undeclared digest": self.workflow(self.DOWNLOAD + self.CHECK, declared=False),
+            "digest overwritten": self.workflow(
+                self.DOWNLOAD + "          TOOL_SHA256=$(cat checksums.txt)\n" + self.CHECK
+            ),
+            "check before download": self.workflow(self.CHECK + self.DOWNLOAD),
+            "execute before check": self.workflow(self.DOWNLOAD + "          ./tool --version\n" + self.CHECK),
+            "check ignored": self.workflow(self.DOWNLOAD + self.CHECK.rstrip() + " || true\n"),
+            "variable URL": self.workflow('          curl -L "$TOOL_URL" -o tool\n' + self.CHECK),
+        }
+        for label, text in cases.items():
+            with self.subTest(label=label):
+                self.assertNotEqual([], pc.unverified_downloads(text))
+
+
 class WeakenedPipelineTests(unittest.TestCase):
     """Work on a copy of the files that the check reads."""
 
@@ -62,6 +104,12 @@ class WeakenedPipelineTests(unittest.TestCase):
             (pc.CHECKS, "run: scripts/lint.sh", "run: pip install ruff", "fixed version"),
             ("scripts/lint.sh", "set -euo pipefail", "npx eslint", "scripts/lint.sh: install"),
             (pc.CHECKS, """printf '%s  %s\\n' "$OPA_SHA256" opa | sha256sum --check --strict""", """printf '%s  %s\\n' "$OPA_SHA256" opa | sha256sum --strict""", "without a checksum test"),
+            # A comment, a digest that is not stored in the repository, or
+            # use before the check must not count as verification.
+            (pc.CHECKS, """printf '%s  %s\\n' "$OPA_SHA256" opa | sha256sum --check --strict""", """# printf '%s  %s\\n' "$OPA_SHA256" opa | sha256sum --check --strict""", "without a checksum test"),
+            (pc.CHECKS, """printf '%s  %s\\n' "$OPA_SHA256" opa | sha256sum --check --strict""", """printf '%s  %s\\n' "$digest" opa | sha256sum --check --strict""", "without a checksum test"),
+            (pc.CHECKS, """printf '%s  %s\\n' "$OPA_SHA256" opa | sha256sum --check --strict""", """chmod +x opa\n          printf '%s  %s\\n' "$OPA_SHA256" opa | sha256sum --check --strict""", "without a checksum test"),
+            (pc.CHECKS, """printf '%s  %s\\n' "$OPA_SHA256" opa | sha256sum --check --strict""", """printf '%s  %s\\n' "$OPA_SHA256" opa | sha256sum --check --strict || true""", "without a checksum test"),
             (pc.CHECKS, "    runs-on: ubuntu-24.04\n", "    runs-on: ubuntu-24.04\n    container: python:3\n", "container"),
             (pc.CHECKS, f"            -r {DEV} \\\n            -r engineering", "            -r engineering", f"{DEV}: CI doesn't"),
             (pc.CHECKS, 'bin/pip-audit" --strict', 'bin/pip-audit"', f"{DEV}: CI doesn't"),
@@ -274,11 +322,16 @@ class SearchTests(unittest.TestCase):
         self.assertEqual(1, len(pc.floating_versions(env + "curl https://example.com/tool-v1.2.3 -o x")))
 
     def test_download_search_needs_a_checksum_test_of_the_same_file(self):
-        good = 'curl -L \\\n  "https://example.com/${a}" -o "$a"\nprintf \'%s  %s\\n\' "$SUM" "$a" | sha256sum --check\n'
+        # The digest must be stored in the repository, not just named.
+        good = ('SUM_SHA256="' + "a" * 64 + '"\n'
+                'curl -L \\\n  "https://example.com/${a}" -o "$a"\n'
+                'printf \'%s  %s\\n\' "$SUM_SHA256" "$a" | sha256sum --check\n')
         self.assertEqual([], pc.unverified_downloads(good))
         bad = {
             "no output file": "curl https://example.com/x | sh\n",
-            "another file": good.replace('"$SUM" "$a"', '"$SUM" "$ab"'),
+            "another file": good.replace('"$SUM_SHA256" "$a"', '"$SUM_SHA256" "$ab"'),
+            "digest not stored": good.replace("SUM_SHA256=", "OTHER_SHA256="),
+            "commented-out test": good.replace("printf", "# printf"),
             "ignored result": good.replace("--check", "--check || echo"),
             "test in another step": good.replace("printf", "- name: Next\n  run: printf"),
             "test before the download": "sha256sum --check x.sha256\ncurl https://example.com/x -o x\n",

@@ -21,6 +21,7 @@ env:
   OPA_VERSION: "1.18.2"
   CONFTEST_VERSION: "0.69.0"
   GITLEAKS_VERSION: "8.30.1"
+  # OPA_SHA256 source: upstream opa_linux_amd64_static.sha256 asset for v1.18.2, verified 2026-12-26.
   OPA_SHA256: "9903e5125ac281104f2c4b7371d10cc3b74a98933743fcbfc174f9bf0ab20de8"
   CONFTEST_SHA256: "96fc2fbf11f0afde51256647127e6f00a64ce839a4d9a0a1aef2426c0e6f4b3f"
   GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
@@ -118,17 +119,18 @@ jobs:
             --schema "$schema" --out "$RUNNER_TEMP/iam"
           cdx_dir="$RUNNER_TEMP/cyclonedx-1.6.2"
           mkdir -p "$cdx_dir"
-          for pair in \
-            "bom-1.6.schema.json:$CYCLONEDX_BOM_SCHEMA_SHA256" \
-            "spdx.schema.json:$CYCLONEDX_SPDX_SCHEMA_SHA256" \
-            "jsf-0.82.schema.json:$CYCLONEDX_JSF_SCHEMA_SHA256"; do
-            fname="${pair%%:*}"
-            digest="${pair#*:}"
-            curl --fail --silent --show-error --location \
-              "https://raw.githubusercontent.com/CycloneDX/specification/refs/tags/1.6.2/schema/${fname}" \
-              --output "$cdx_dir/$fname"
-            printf '%s  %s\n' "$digest" "$cdx_dir/$fname" | sha256sum --check --strict
-          done
+          curl --fail --silent --show-error --location \
+            "https://raw.githubusercontent.com/CycloneDX/specification/refs/tags/1.6.2/schema/bom-1.6.schema.json" \
+            --output "$cdx_dir/bom-1.6.schema.json"
+          printf '%s  %s\n' "$CYCLONEDX_BOM_SCHEMA_SHA256" "$cdx_dir/bom-1.6.schema.json" | sha256sum --check --strict
+          curl --fail --silent --show-error --location \
+            "https://raw.githubusercontent.com/CycloneDX/specification/refs/tags/1.6.2/schema/spdx.schema.json" \
+            --output "$cdx_dir/spdx.schema.json"
+          printf '%s  %s\n' "$CYCLONEDX_SPDX_SCHEMA_SHA256" "$cdx_dir/spdx.schema.json" | sha256sum --check --strict
+          curl --fail --silent --show-error --location \
+            "https://raw.githubusercontent.com/CycloneDX/specification/refs/tags/1.6.2/schema/jsf-0.82.schema.json" \
+            --output "$cdx_dir/jsf-0.82.schema.json"
+          printf '%s  %s\n' "$CYCLONEDX_JSF_SCHEMA_SHA256" "$cdx_dir/jsf-0.82.schema.json" | sha256sum --check --strict
           CYCLONEDX_SCHEMA_DIR="$cdx_dir" "$RUNNER_TEMP/oscal-schema-venv/bin/python" -B \
             -m unittest discover -s evidence-collector -p 'test_sbom.py' -v
 

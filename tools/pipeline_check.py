@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import re
+import shlex
 import subprocess
 import sys
 from collections.abc import Callable
@@ -114,27 +115,275 @@ def unpinned_installs(text: str) -> list[str]:
             ] + re.findall(OTHER_INSTALLERS + r"[^\n]*", text)
 
 
-def unverified_downloads(text: str) -> list[str]:
-    """Downloads that no later line of the same step compares with a checksum, or that are used before that."""
+# A digest stored in this repository: a workflow env entry or a shell
+# assignment with a full 64-hex value. A checksum file downloaded from the
+# same release, or a variable with no stored value, does not count.
+STORED_DIGEST = re.compile(
+    r"""^\s*["']?([A-Z][A-Z0-9_]*_SHA256)["']?\s*(?::|=)\s*["']?[0-9a-f]{64}["']?\s*(?:#.*)?$""",
+    re.MULTILINE,
+)
+DIGEST_REFERENCE = re.compile(r"\$\{?([A-Z][A-Z0-9_]*_SHA256)\b\}?")
+RUN_KEY = re.compile(r"""^(\s*)(?:-\s*)?["']?run["']?\s*:\s*(.*)$""")
+
+
+def stored_digests(text: str) -> set[str]:
+    return set(STORED_DIGEST.findall(text))
+
+
+def _without_comment(line: str) -> str:
+    """A shell line without its comment, respecting quotes.
+
+    Only a ``#`` at the start of a word outside quotes starts a comment,
+    so a commented-out check cannot count and URL fragments survive.
+    """
+    quote = ""
+    escaped = False
+    for index, char in enumerate(line):
+        if escaped:
+            escaped = False
+        elif char == "\\" and quote != "'":
+            escaped = True
+        elif quote:
+            if char == quote:
+                quote = ""
+        elif char in "\"'":
+            quote = char
+        elif char == "#" and (index == 0 or line[index - 1] in " \t;|&()"):
+            return line[:index].rstrip()
+    return line
+
+
+def _split(command: str, operators: bool) -> list[tuple[str, str]]:
+    """Quote-aware split into pipelines (operators) or pipe segments.
+
+    Quoted text stays together, so ``echo "x | sha256sum --check"`` is one
+    echo, not a verification. With operators, returns the operator before
+    each pipeline, which shows a check that ``||`` can ignore.
+    """
+    parts, operator, current, quote, escaped, index = [], "", [], "", False, 0
+    while index < len(command):
+        char = command[index]
+        if escaped:
+            current.append(char)
+            escaped = False
+        elif char == "\\" and quote != "'":
+            current.append(char)
+            escaped = True
+        elif quote:
+            current.append(char)
+            if char == quote:
+                quote = ""
+        elif char in "\"'":
+            quote = char
+            current.append(char)
+        elif operators and command[index:index + 2] in {"&&", "||"}:
+            parts.append((operator, "".join(current).strip()))
+            operator, current = command[index:index + 2], []
+            index += 1
+        elif operators and (char == ";" or (char == "&" and command[index + 1:index + 2] != ">"
+                                           and not "".join(current).rstrip().endswith(">"))):
+            parts.append((operator, "".join(current).strip()))
+            operator, current = char, []
+        elif not operators and char == "|":
+            parts.append(("", "".join(current).strip()))
+            current = []
+        else:
+            current.append(char)
+        index += 1
+    parts.append((operator, "".join(current).strip()))
+    return [(op, text) for op, text in parts if text]
+
+
+def _word(segment: str) -> str:
+    """The program a segment runs, past assignments and wrappers."""
+    try:
+        words = shlex.split(segment.lstrip(" ("))
+    except ValueError:
+        words = segment.replace('"', " ").replace("'", " ").split()
+    index = 0
+    while index < len(words):
+        word = words[index].rsplit("/", 1)[-1]
+        if re.fullmatch(r"[A-Za-z_]\w*=.*", words[index], flags=re.DOTALL) or word in {"sudo", "command", "env", "nohup", "nice"}:
+            index += 1
+        elif word == "timeout":
+            index += 1
+            while index < len(words) and re.fullmatch(r"-\S+|\d+(?:\.\d+)?[smhd]?", words[index]):
+                index += 1
+        else:
+            return word
+    return ""
+
+
+def _pipelines(text: str) -> list[tuple[str, str]]:
+    """Ordered shell pipelines of one step or script, comments removed.
+
+    In a workflow only ``run:`` content counts, inline quoted or block, so
+    a step name cannot pose as a download or a check. ``bash -c`` and
+    ``eval`` bodies are expanded where they run.
+    """
+    shell, lines, index = [], text.splitlines(), 0
+    workflow = any(RUN_KEY.match(line) for line in lines)
+    while index < len(lines):
+        match = RUN_KEY.match(lines[index]) if workflow else None
+        if workflow and not match:
+            index += 1
+            continue
+        if not workflow:
+            shell.append(lines[index])
+            index += 1
+            continue
+        indent, value = len(match[1]), match[2].strip()
+        index += 1
+        if value in {"|", ">", "|-", ">-", "|+", ">+"}:
+            while index < len(lines) and (not lines[index].strip()
+                                          or len(lines[index]) - len(lines[index].lstrip()) > indent):
+                shell.append(lines[index].strip())
+                index += 1
+        elif value:
+            if len(value) >= 2 and value[0] == value[-1] == '"':
+                try:
+                    value = str(json.loads(value))
+                except ValueError:
+                    value = value[1:-1].replace('\\"', '"')
+            elif len(value) >= 2 and value[0] == value[-1] == "'":
+                value = value[1:-1].replace("''", "'")
+            shell.append(value)
+    pipelines, pending = [], ""
+    for line in shell:
+        stripped = _without_comment(line.strip())
+        if not stripped:
+            continue
+        pending = f"{pending} {stripped.rstrip(chr(92)).strip()}".strip() if pending else stripped.rstrip("\\").strip()
+        if not stripped.endswith("\\"):
+            pipelines.extend(_split(pending, operators=True))
+            pending = ""
+    if pending:
+        pipelines.extend(_split(pending, operators=True))
+    expanded = []
+    for operator, pipeline in pipelines:
+        segments = [text for _op, text in _split(pipeline, operators=False)]
+        inner = ""
+        if len(segments) == 1 and _word(segments[0]) in {"bash", "sh", "eval"}:
+            try:
+                words = shlex.split(segments[0])
+            except ValueError:
+                words = []
+            if "-c" in words and words.index("-c") + 1 < len(words):
+                inner = words[words.index("-c") + 1]
+            elif _word(segments[0]) == "eval" and len(words) > 1:
+                inner = " ".join(words[1:])
+        if inner:
+            inside = _split(_without_comment(inner), operators=True)
+            if inside:
+                expanded.append((operator, inside[0][1]))
+                expanded.extend(inside[1:])
+        else:
+            expanded.append((operator, pipeline))
+    return expanded
+
+
+def _references(pipeline: str, target: str) -> bool:
+    target = re.sub(r"\$\{(\w+)\}", r"$\1", target.strip("\"'"))
+    prefix = r"(?:\./)?" if not target.startswith(("/", "$")) else ""
+    return re.search(rf"(?<![\w./$-]){prefix}{re.escape(target)}(?![\w./-])",
+                     re.sub(r"\$\{(\w+)\}", r"$\1", pipeline)) is not None
+
+
+def _download_target(segment: str, urls: list[str]) -> str | None:
+    try:
+        words = shlex.split(segment)
+    except ValueError:
+        words = segment.replace('"', " ").replace("'", " ").split()
+    program = _word(segment)
+    for index, word in enumerate(words):
+        value = None
+        if word in {"-o", "--output"} or (program == "wget" and word in {"-O", "--output-document"}):
+            value = words[index + 1] if index + 1 < len(words) else None
+        elif word.startswith(("--output=", "--output-document=")):
+            value = word.split("=", 1)[1]
+        elif program == "curl" and re.fullmatch(r"-[A-Za-z]*o", word):
+            value = words[index + 1] if index + 1 < len(words) else None
+        elif program == "curl" and re.fullmatch(r"-[A-Za-z]*o.+", word):
+            value = word[word.index("o") + 1:]
+        elif program == "wget" and re.fullmatch(r"-[A-Za-z]*O.+", word):
+            value = word[word.index("O") + 1:]
+        if value:
+            return value
+    if urls and (program == "wget" or any(re.fullmatch(r"-[A-Za-z]*O", word) for word in words)):
+        return urls[0].split("?", 1)[0].rstrip("/").rsplit("/", 1)[-1]
+    redirect = re.search(r">>?\s*([^\s|;&]+)", segment)
+    return redirect.group(1).strip("\"'") if redirect else None
+
+
+def unverified_downloads(text: str, declared: set[str] | None = None) -> list[str]:
+    """Downloads not verified against a stored digest before first use.
+
+    Any host counts, quoted inline ``run:`` values count, and the check
+    must be a real non-comment ``sha256sum --check`` pipeline after the
+    download and before the file is used, using a digest stored in this
+    repository. ``||`` after the check would ignore a mismatch.
+    """
+    stored = stored_digests(text) | (declared or set())
     problems = []
-    for step in re.split(r"^\s*- (?=name:|uses:|run:|&|\*)", joined(text), flags=re.M):
-        lines = [re.sub(r"\$\{(\w+)\}", r"$\1", line).replace('"', "") for line in step.splitlines()]
-        for number, line in enumerate(lines):
-            if re.search(r"\burllib|\burlretrieve\b|\brequests\.get\b", line):
-                problems.append(line.strip())
-            if not re.search(r"\b(?:curl|wget)\s", line):
-                continue
-            target = re.search(r"\s(?:-o|--output|-O)\s+([^\s|;&]+)\s*$", line)
-            verified = False
-            for later in lines[number + 1:] if target else []:
-                if not re.search(rf"(?<![\w$/.-]){re.escape(target[1])}(?![\w/-])", later):
+    steps = re.split(r"^\s*- (?=[\"']?(?:name|run|uses)[\"']?\s*:|&|\*)", text, flags=re.M)
+    for step in steps:
+        pipelines = _pipelines(step)
+        # Overwriting a stored digest from a downloaded file means the
+        # value checked against is no longer the stored one.
+        overwritten = {
+            name for _operator, pipeline in pipelines
+            for name in re.findall(
+                r"(?:^|\s)(?:export\s+)?([A-Z][A-Z0-9_]*_SHA256)="
+                r"(?![\"']?[0-9a-f]{64}[\"']?(?:\s|$))", pipeline)
+        } | {
+            name for _operator, pipeline in pipelines
+            if _word(_split(pipeline, operators=False)[0][1]) == "read"
+            for name in re.findall(r"\b([A-Z][A-Z0-9_]*_SHA256)\b", pipeline)
+        }
+        stored_step = stored - overwritten
+        for position, (_operator, pipeline) in enumerate(pipelines):
+            segments = [part for _op, part in _split(pipeline, operators=False)]
+            if any(re.search(r"\burllib|\burlretrieve\b|\brequests\.get\b", part)
+                   and _word(part) not in {"echo", "printf"} for part in segments):
+                problems.append(pipeline.strip())
+            for segment in segments:
+                if _word(segment) not in {"curl", "wget"}:
                     continue
-                # "||" would let the step continue after a wrong checksum.
-                verified = bool(re.search(r"\bsha256sum --check\b", later)) and "||" not in later
-                if verified or re.search(r"\b(?:chmod|mv|cp|install|tar|unzip|sudo|bash|sh|python3?)\s", later):
-                    break
-            if not verified:
-                problems.append(line.strip())
+                if re.search(r"(?:^|\s)(?:--version|--help|-V|-h)(?:\s|$)", segment):
+                    continue
+                urls = [url.rstrip(").,") for url in
+                        re.findall(r"https?://[^\s\"'\\|;&<>]+", segment, flags=re.I)]
+                downloads = [url for url in urls
+                             if not re.search(r"(?:checksums?\.txt|\.sha(?:256|512))(?:[?#\"'\\\s]|$)",
+                                              url, flags=re.I)]
+                if urls and not downloads:
+                    continue  # A checksum sidecar alone installs nothing.
+                target = _download_target(segment, downloads) if downloads else None
+                verified = False
+                if target is not None:
+                    for later in range(position + 1, len(pipelines)):
+                        later_operator, later_pipeline = pipelines[later]
+                        if not _references(later_pipeline, target):
+                            continue
+                        later_segments = [part for _op, part in _split(later_pipeline, operators=False)]
+                        attempted = any(_word(part) == "sha256sum"
+                                        and re.search(r"(?:^|\s)(?:--check|-c)(?:\s|$)", part)
+                                        for part in later_segments)
+                        if attempted:
+                            refs = set(DIGEST_REFERENCE.findall(later_pipeline))
+                            verified = bool(refs & stored_step) or bool(
+                                re.search(r"(?<![0-9a-fA-F])[0-9a-f]{64}(?![0-9a-fA-F])", later_pipeline))
+                            if later_operator == "||" or (later + 1 < len(pipelines)
+                                                          and pipelines[later + 1][0] == "||"):
+                                verified = False
+                            break
+                        if (len(later_segments) == 1
+                                and _word(later_segments[0]) in {"echo", "printf", "ls", "file", "stat", "test", "[", "true", ":"}
+                                and not re.search(r">>?\s*\S*" + re.escape(target.strip("\"'")), later_pipeline)):
+                            continue  # Printing or stat-ing the file is not using it.
+                        break  # Used, overwritten or executed before any check.
+                if not verified:
+                    problems.append(pipeline.strip())
     return problems
 
 
@@ -173,12 +422,15 @@ def pinned_supply_chain(root: Path = ROOT) -> list[str]:
     workflows = tracked(root, ".github/workflows/*.yml", ".github/workflows/*.yaml")
     if CHECKS not in workflows:
         return [f"{CHECKS} is missing"]
+    # Digests stored in the workflow env are available to its steps and
+    # to scripts those steps call; each file may also store its own.
+    declared = stored_digests((root / CHECKS).read_text(encoding="utf-8"))
     # Scripts and local actions can install tools too.
     for name in workflows + tracked(root, "*.sh", "*Makefile", ".github/actions/*"):
         text = (root / name).read_text(encoding="utf-8")
         problems += [f"{name}: action without a fixed commit: {use}" for use in unpinned_actions(text)]
         problems += [f"{name}: install without a fixed version: {line}" for line in unpinned_installs(text)]
-        problems += [f"{name}: download without a checksum test: {line}" for line in unverified_downloads(text)]
+        problems += [f"{name}: download without a checksum test: {line}" for line in unverified_downloads(text, declared)]
         if name in workflows:
             problems += [f"{name}: container image: {line.strip()}" for line in
                          re.findall(r"^\s*(?:image|container|services):.*", commands(text), flags=re.M)]
