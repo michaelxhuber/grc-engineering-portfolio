@@ -101,6 +101,30 @@ class ToolChecksumCheckTests(unittest.TestCase):
         errors = check_workflow(workflow)
         self.assertTrue(any("needs its own stored checksum check" in error for error in errors))
 
+    def test_checked_in_workflow_has_checksum_coverage(self) -> None:
+        workflow_path = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "checks.yml"
+        self.assertEqual(check_workflow(workflow_path.read_text(encoding="utf-8")), [])
+
+    def test_similar_filename_does_not_cover_download(self) -> None:
+        workflow = '''  TOOL_SHA256: "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      - name: Install tool
+        run: |
+          curl -L https://github.com/acme/tool/releases/download/v1/tool -o tool
+          printf '%s  %s\\n' "$TOOL_SHA256" other-tool | sha256sum --check
+'''
+        errors = check_workflow(workflow)
+        self.assertTrue(any("tool needs its own stored checksum check" in error for error in errors))
+
+    def test_comment_url_does_not_count_as_another_download(self) -> None:
+        workflow = '''  TOOL_SHA256: "abababababababababababababababababababababababababababababababab"
+      - name: Install tool
+        run: |
+          # Documentation: https://github.com/acme/docs/releases/download/v1/readme
+          curl -L https://github.com/acme/tool/releases/download/v1/tool -o tool
+          printf '%s  %s\\n' "$TOOL_SHA256" tool | sha256sum --check
+'''
+        self.assertEqual(check_workflow(workflow), [])
+
 
 if __name__ == "__main__":
     unittest.main()
