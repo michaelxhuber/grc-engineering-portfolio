@@ -40,7 +40,7 @@ class ToolChecksumCheckTests(unittest.TestCase):
         run: curl -L https://github.com/acme/tool/releases/download/v1/tool -o tool
 '''
         errors = check_workflow(workflow)
-        self.assertTrue(any("no stored *_SHA256" in error for error in errors))
+        self.assertTrue(any("needs its own stored checksum check" in error for error in errors))
 
     def test_undefined_checksum_reference_fails(self) -> None:
         workflow = '''      - name: Install tool
@@ -59,7 +59,7 @@ class ToolChecksumCheckTests(unittest.TestCase):
           printf '%s' "$TOOL_SHA256"
 '''
         errors = check_workflow(workflow)
-        self.assertTrue(any("not checked" in error for error in errors))
+        self.assertTrue(any("needs its own stored checksum check" in error for error in errors))
 
     def test_wrong_expected_checksum_fails(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -99,7 +99,7 @@ class ToolChecksumCheckTests(unittest.TestCase):
           printf '%s  %s\\n' "$TOOL_SHA256" one | sha256sum --check
 '''
         errors = check_workflow(workflow)
-        self.assertTrue(any("each release download needs its own" in error for error in errors))
+        self.assertTrue(any("needs its own stored checksum check" in error for error in errors))
 
 
 if __name__ == "__main__":
