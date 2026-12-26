@@ -30,9 +30,11 @@ def check_workflow(text: str) -> list[str]:
     def inspect(lines: list[str], name: str) -> None:
         block = "\n".join(lines)
         urls = [url for url in RELEASE_URL.findall(block) if not CHECKSUM_ASSET.search(url)]
-        if not urls:
+        if not urls or not re.search(r"(?m)^\\s*(?:curl|wget)\\b", block):
             return
-        refs = set(CHECKSUM_REFERENCE.findall(block))
+        refs = CHECKSUM_REFERENCE.findall(block)
+        if len(urls) != len(refs) or len(urls) != block.count("sha256sum --check"):
+            errors.append(f"{name}: each release download needs its own stored checksum check")
         missing = sorted(refs - declared)
         if not refs:
             errors.append(f"{name}: release tool download has no stored *_SHA256 checksum")
