@@ -114,6 +114,17 @@ Each bug goes through the same steps:
 - [ ] After publishing, `gh release verify vX.Y.Z` succeeds, and so does `gh release verify-asset vX.Y.Z FILE` for each attached file. If not, say so in the release notes.
 - [ ] After publishing, clone the tag into an empty folder and run `./scripts/verify-all.sh` there.
 
+## Verify a release
+
+For releases after v1.11.0, use the GitHub CLI to check the signed record for the tag and commit, then check each attached file. Replace the version and file path with the ones you want to verify.
+
+```bash
+gh release verify vX.Y.Z -R michaelxhuber/grc-engineering-portfolio
+gh release verify-asset vX.Y.Z path/to/file -R michaelxhuber/grc-engineering-portfolio
+```
+
+Clone the tag directly to inspect the source. GitHub's generated source archives are outside the signed record.
+
 ## Updates
 
 [Dependabot](.github/dependabot.yml) looks for new versions of the GitHub Actions, Python packages, npm packages and Terraform providers once a month. It opens one pull request for each of these four types. If security updates are on in the repository settings, a fix for a known vulnerability gets its own pull request as soon as GitHub reports it. Nothing merges by itself: every update needs a green QA gate and a merge by the owner. If an update breaks a check, fix the cause or leave the pull request open. Don't loosen the check.

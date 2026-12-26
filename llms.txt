@@ -6,7 +6,7 @@
 
 Risk → Requirement → Implementation → Test → Evidence → Assessment → Limitation
 
-- [Portfolio overview](README.md) — How Michael reviews a control and decides what the evidence supports.
+- [Portfolio overview](README.md) — Start with the self-assessment, evidence checks and template library.
 - [Five-minute reviewer guide](REVIEWER-GUIDE.md) — Run the 93-control demo, offline collector and OSCAL checks, and the runtime MCP proxy simulation (with the Terraform/Conftest check as a further example).
 - [Engineering projects](engineering/README.md) — Compare the seven stages across three independent systems.
 - [Control mappings](traceability.json) — Look up each implementation, test, evidence ID, coverage limit and data source (live, repository, synthetic or historical) by control ID.
@@ -33,7 +33,7 @@ Risk → Requirement → Implementation → Test → Evidence → Assessment →
 - [Statement of Applicability](portfolio/soa.md) — Target design for 93 Annex A controls.
 - [Example risk register](portfolio/risk-register.md) — 16 invented risks with scores, treatment decisions and chosen controls. Read one risk, or the reasons for one control, with `python3 tools/risk_register.py --id A.8.13` ([JSON](portfolio/risk-register.json)).
 - [Process for each control](portfolio/controls.md) — Script check, its limits, manual test and conclusion for 93 Annex A controls. Read one record with `python3 tools/control_records.py --id A.8.13` ([JSON](portfolio/control-records.json)).
-- [Self-assessment of this repository](audit/README.md) — Eight Annex A controls tested on the repository's own changes, with work papers, evidence and a signed [report](audit/2026-12/report.md). Not an independent audit.
+- [Self-assessment of this repository](audit/README.md) — Eight Annex A controls tested on the repository's own changes, with work papers, evidence and a signed [report](audit/2026-12/report.md). The repository owner signed the conclusions.
 - [ISMS processes](portfolio/processes.md) — Owners, inputs, steps and outputs for 18 processes.
 - [Template adaptation skill](.agents/skills/adapt-isms-template/SKILL.md) — Adapt ISMS templates to a real organization or review adapted documents against upstream templates, with `check_adapted.py`.
 
@@ -49,7 +49,7 @@ Risk → Requirement → Implementation → Test → Evidence → Assessment →
 - [Personal data check](tools/personal_data_check.py) — Looks for email addresses, phone numbers, IBANs and payment card numbers in the files of this repository, for a part of A.5.34.
 - [Build pipeline check](tools/pipeline_check.py) — Fixed versions, checksums, updates, required tests and security rules of this repository, for parts of A.5.21, A.8.8, A.8.25 and A.8.28.
 - [Licence check](tools/licence_check.py) — Compares the licence of every Python and npm package with an approved list, for a part of A.5.32.
-- [Verify a release](README.md#verify-a-release) — Check the record that GitHub signs for releases after v1.11.0.
+- [Verify a release](QA.md#verify-a-release) — Check the record that GitHub signs for releases after v1.11.0.
 - [Repository checks](.github/workflows/checks.yml) — Pull request and Monday QA gate for test suites, dependency advisories, OSCAL schema validation, policy and privacy checks.
 - [Changelog](CHANGELOG.md) — Version history.
 - [Content licence](LICENSE) — CC BY 4.0.
