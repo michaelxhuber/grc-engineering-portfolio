@@ -1615,7 +1615,7 @@
       "manual": {
         "test": "isms-templates/capacity-management-oversight.md#test-procedure",
         "steps": null,
-        "extra_step": null,
+        "extra_step": "For each service with a memory limit, see what happens before the limit is reached: which process ends first, and does the trigger measure memory or only time?",
         "max_age_days": 365
       },
       "conclusion": {

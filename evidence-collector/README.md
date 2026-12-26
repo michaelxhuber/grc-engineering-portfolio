@@ -136,6 +136,13 @@ The review doesn't see everything:
 
 Each run stores the used bytes of the day. From at least 7 values over 14 days, the check calculates the average growth of up to 30 days and fails if a disk would be full in less than 30 days. Before that, the detail line says that there is no forecast yet, and only the limits count. A large one-time copy can cause a warning, and growth that started yesterday hardly shows. The check doesn't see network drives, processor load or short peaks between two runs.
 
+The check only warns. If a script frees memory by itself, these rules keep it safe:
+
+- **Measure the memory, not only the time.** A rule that ends idle sessions after some hours doesn't help if many short sessions fill the memory on the same day.
+- **Act before the hard limit.** At a hard limit, the kernel may end active work together with idle work. A limit protects the host, not the service. An earlier step can end the longest idle process first.
+- **Identify a process by its number and its start time.** The system uses numbers again. Leave a process alone if you can't identify it.
+- **Without a measurement, keep the normal rule.** Log the error, and don't guess how much memory is free.
+
 **Stored evidence (A.5.28 and A.5.33).** The first real run of each day (UTC) stores its register in `ISMS_STATE/records`. A line in `index.jsonl` holds the SHA-256 of the file, the time and the SHA-256 of the line before. If somebody changes a file, or changes, removes or adds a line in the middle, A.5.28 fails. If the newest records disappear, both checks become `stale`.
 
 A.5.33 fails if a record from the retention period (3 years by default) is missing, if two records of the last 30 days are more than 48 hours apart, or if others can write to the files or their folders. An older gap can't be repaired and doesn't fail the check. The collector never deletes a record. After the retention period, you may delete the file, but not its line.
@@ -260,6 +267,13 @@ export ISMS_COPY_BUCKET=example-evidence   # and ISMS_COPY_KEY_ID and ISMS_COPY_
 python3 evidence_copy.py --stamp /var/lib/example/evidence-copy.json
 ```
 
+Set it up in this order:
+
+1. **Install the program where only an administrator can change it.** A user of its own isn't enough. If the collector's account can change `evidence_copy.py` or a file that it imports, it can read the storage key at the next run. Copy the reviewed files of this folder to a folder in which only root can write, and check every folder above it too, because Python loads modules from the script's own folder first. Start them with `python3 -E -s`. Python then ignores `PYTHONPATH` and packages in the user's home folder.
+2. **Compare the installed files with the reviewed version.** Store their checksums, and let a test fail if they differ. Otherwise the installed copy falls behind without a notice.
+3. **Test the access as the user of the copy.** Open a record to see that it can read, and try to create a file in `ISMS_STATE` to see that it can't write. Don't rely on `test -r`: some versions of uutils coreutils, such as 0.10.0, ignore additional groups and report a readable file as unreadable.
+4. **Make the first copy, then set `ISMS_COPY_STAMP`.** The other way round, A.5.28 fails until the first copy exists.
+
 With `ISMS_COPY_STAMP` set, A.5.28 fails if the last run found a difference, if there was no timestamp from any service, or if the copy holds another index. An auditor shouldn't rely on that, because it is again the system's own answer. Instead, download the bucket with a key that can only read, get the root certificates from the timestamp services, and check both on another machine:
 
 ```bash
@@ -277,7 +291,7 @@ What stays open:
 - **The storage account.** With [Cloudflare R2 bucket locks](https://developers.cloudflare.com/r2/buckets/bucket-locks/), an account administrator can remove the lock. Changing a stored record afterwards still breaks its timestamp, but deleting the whole copy leaves only the system's version. The key on the system can't remove the lock.
 - **The timestamp service.** You trust its clock and its key. Use two independent services if that matters to you. The check doesn't ask whether a certificate was revoked.
 
-The lock test needs the answer that R2 gives for a locked object. Storage that keeps old versions instead, such as S3 Object Lock, fails it.
+The lock test needs the answer that R2 gives for a locked object. A first run against a real R2 bucket on 26 December 2026 got that answer. Storage that keeps old versions instead, such as S3 Object Lock, fails it.
 
 ## Design choices
 
