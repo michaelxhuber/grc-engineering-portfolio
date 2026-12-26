@@ -17,11 +17,42 @@ RELEASE_URL = re.compile(
     r"https?://github\.com/[^\s\"'\\]+/releases/download/[^\s\"'\\]+",
     re.IGNORECASE,
 )
-CHECKSUM_ASSET = re.compile(r"(?:checksums?\.txt|\.sha(?:256|512))(?:[?#\"'\\\s]|$)", re.IGNORECASE)
+CHECKSUM_ASSET = re.compile(
+    r"(?:checksums?\.txt|\.sha(?:256|512))(?:[?#\"'\\\s]|$)", re.IGNORECASE
+)
+OUTPUT_ARGUMENT = re.compile(r'(?:^|\s)(?:-o|--output)\s+(?:"([^"]+)"|\'([^\']+)\'|(\S+))')
+
+
+def shell_commands(block: str) -> list[str]:
+    """Join backslash-wrapped shell lines so curl options can be inspected together."""
+    commands: list[str] = []
+    pending = ""
+    for line in block.splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        if pending:
+            pending += " " + stripped.rstrip("\\").strip()
+        else:
+            pending = stripped.rstrip("\\").strip()
+        if stripped.endswith("\\"):
+            continue
+        commands.append(pending)
+        pending = ""
+    if pending:
+        commands.append(pending)
+    return commands
+
+
+def output_path(command: str) -> str | None:
+    match = OUTPUT_ARGUMENT.search(command)
+    if not match:
+        return None
+    return next(value for value in match.groups() if value is not None)
 
 
 def check_workflow(text: str) -> list[str]:
-    """Return one error for each release download step without pinned verification."""
+    """Return errors for release downloads without a matching stored checksum."""
     declared = {name for name, value in CHECKSUM_DECLARATION.findall(text)}
     errors: list[str] = []
     step_name = "(workflow header)"
@@ -29,21 +60,39 @@ def check_workflow(text: str) -> list[str]:
 
     def inspect(lines: list[str], name: str) -> None:
         block = "\n".join(lines)
-        urls = [url for url in RELEASE_URL.findall(block) if not CHECKSUM_ASSET.search(url)]
-        if not urls or not re.search(r"(?m)^\s*curl\b", block):
-            return
-        refs = CHECKSUM_REFERENCE.findall(block)
-        if len(urls) != len(refs) or len(urls) != block.count("sha256sum --check"):
-            errors.append(f"{name}: each release download needs its own stored checksum check")
-        missing = sorted(set(refs) - declared)
-        if not refs:
-            errors.append(f"{name}: release tool download has no stored *_SHA256 checksum")
-        elif missing:
-            errors.append(f"{name}: checksum variable is not stored as a 64-character SHA-256: {', '.join(missing)}")
-        if "sha256sum" not in block or "--check" not in block:
-            errors.append(f"{name}: release tool download is not checked with sha256sum --check")
-        if not re.search(r"(?m)^\s*curl\b", block):
-            errors.append(f"{name}: release URL is not downloaded with curl")
+        checksum_lines = [
+            line for line in block.splitlines()
+            if "sha256sum" in line and "--check" in line
+        ]
+        for command in shell_commands(block):
+            if not re.match(r"^curl\b", command):
+                continue
+            urls = [
+                url for url in RELEASE_URL.findall(command)
+                if not CHECKSUM_ASSET.search(url)
+            ]
+            if not urls:
+                continue
+            target = output_path(command)
+            if target is None:
+                errors.append(f"{name}: release download has no -o or --output path")
+                continue
+            matching_checks = [
+                line for line in checksum_lines
+                if target in line and CHECKSUM_REFERENCE.search(line)
+            ]
+            if len(matching_checks) != 1:
+                errors.append(
+                    f"{name}: release download output {target} needs its own stored checksum check"
+                )
+                continue
+            refs = CHECKSUM_REFERENCE.findall(matching_checks[0])
+            missing = sorted(set(refs) - declared)
+            if missing:
+                errors.append(
+                    f"{name}: checksum variable is not stored as a 64-character SHA-256: "
+                    + ", ".join(missing)
+                )
 
     for line in text.splitlines():
         if re.match(r"^      - (?:name:|&)", line):
