@@ -53,7 +53,7 @@ def output_path(command: str) -> str | None:
 
 def references_output(line: str, target: str) -> bool:
     """Match the complete shell word, not a filename that only contains it."""
-    target = target.strip("\\"'")
+    target = target.strip("'").strip('"')
     pattern = rf"(?<![A-Za-z0-9_./-]){re.escape(target)}(?![A-Za-z0-9_./-])"
     return re.search(pattern, line) is not None
 
