@@ -75,6 +75,32 @@ class ToolChecksumCheckTests(unittest.TestCase):
             )
         self.assertNotEqual(result.returncode, 0)
 
+    def test_uppercase_url_with_query_passes(self) -> None:
+        workflow = '''  TOOL_SHA256: "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+      - name: Install tool
+        run: |
+          curl -L HTTPS://GITHUB.COM/acme/tool/releases/download/v1/tool?source=ci -o tool
+          printf '%s  %s\\n' "$TOOL_SHA256" tool | sha256sum --check
+'''
+        self.assertEqual(check_workflow(workflow), [])
+
+    def test_checksum_sidecar_download_is_not_a_binary_download(self) -> None:
+        workflow = '''      - name: Read release checksum list
+        run: curl -L https://github.com/acme/tool/releases/download/v1/checksums.txt -o checksums.txt
+'''
+        self.assertEqual(check_workflow(workflow), [])
+
+    def test_each_adjacent_release_download_needs_its_own_hash(self) -> None:
+        workflow = '''  TOOL_SHA256: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      - name: Install two tools
+        run: |
+          curl -L https://github.com/acme/one/releases/download/v1/one -o one
+          curl -L https://github.com/acme/two/releases/download/v1/two -o two
+          printf '%s  %s\\n' "$TOOL_SHA256" one | sha256sum --check
+'''
+        errors = check_workflow(workflow)
+        self.assertTrue(any("each release download needs its own" in error for error in errors))
+
 
 if __name__ == "__main__":
     unittest.main()
