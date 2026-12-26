@@ -4,8 +4,8 @@
     git worktree add /tmp/checkout COMMIT
     python3 audit/plant_faults.py /tmp/checkout --seed "A.8.29 COMMIT" --first 60 --out planted-faults.csv
 
-Each fault turns one comparison or one "and"/"or" around, for example < into <=. The list of possible places is complete for
-the tested folders. The seed decides the order, so the same seed gives the same faults. Exit code: 0, or 2.
+Each fault turns one comparison or one "and"/"or" around, for example < into <=. The list of places leaves
+out an operator that stands alone on a line, comparisons such as a < b < c, and every "and"/"or" after the first in one chain. The seed decides the order, so the same seed gives the same faults. Exit code: 0, or 2.
 """
 from __future__ import annotations
 

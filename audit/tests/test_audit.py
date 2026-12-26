@@ -189,10 +189,13 @@ class CollectTests(unittest.TestCase):
     def collect(self, **changes) -> list[dict]:
         merged = "2026-01-02T00:00:00Z"
         run = {"id": 1, "name": "gate", "app": {"slug": "ci"}, "conclusion": "success", "started_at": "2026-01-01T10:00:00Z", "completed_at": "2026-01-01T11:00:00Z"}
-        data = {"activity": [event("b", "c", "push", "2026-01-03T00:00:00Z"), event("a", "b", "pr_merge", merged)],
+        data = {"activity": [event("b", "c", "push", "2026-01-03T00:00:00Z"), event("a", "b", "pr_merge", merged),
+                             event("0", "a", "branch_creation", "2025-12-31T00:00:00Z")],
                 "pulls": [{"number": 1, "user": {"login": "owner"}, "head": {"sha": "f" * 40}, "merged_at": merged, "merge_commit_sha": "b" * 40}],
                 "reviews": [], "comments": [], "check-runs": [run], **changes}
-        with mock.patch.object(collect_changes, "pages", lambda path, key=None: data[path.split("?")[0].rsplit("/", 1)[1]]):
+        head = {"commit": {"sha": changes.get("head", "c" * 40)}}
+        with (mock.patch.object(collect_changes, "pages", lambda path, key=None: data[path.split("?")[0].rsplit("/", 1)[1]]),
+              mock.patch.object(collect_changes, "get", lambda address: (head, None))):
             return collect_changes.collect("o/r", self.start, self.end)
 
     def test_pushes_and_merges_are_both_listed(self) -> None:
@@ -200,10 +203,20 @@ class CollectTests(unittest.TestCase):
         self.assertEqual(["PR-1", "PUSH-ccccccc"], [row["change_id"] for row in rows])
         self.assertEqual(["yes", "no"], [row["checks_before_merge"] for row in rows])
 
-    def test_a_gap_in_the_log_is_refused(self) -> None:
-        for change in ({"activity": [event("a", "b", "pr_merge", "2026-01-02T00:00:00Z"), event("d", "e", "push", "2026-01-04T00:00:00Z")]},
-                       {"pulls": []}, {"activity": [event("b", "c", "push", "2026-01-03T00:00:00Z")]}):
-            with self.subTest(change=change), self.assertRaises(collect_changes.CannotCollect):
+    def test_a_gap_at_either_end_of_the_log_is_refused(self) -> None:
+        first, merge = event("0", "a", "branch_creation", "2025-12-31T00:00:00Z"), event("a", "b", "pr_merge", "2026-01-02T00:00:00Z")
+        push, later = event("b", "c", "push", "2026-01-03T00:00:00Z"), event("c", "d", "push", "2026-02-03T00:00:00Z")
+        self.assertEqual(2, len(self.collect(activity=[later, push, merge, first], head="d" * 40)))
+        self.assertEqual(2, len(self.collect(activity=[push, merge, {**first, "timestamp": "2026-01-01T09:00:00Z"}])[1:]))
+        for log, head, message in (([merge, first], "c", "current commit"), ([], "c", "current commit"), ([push, merge], "c", "begins after"),
+                                   ([later, merge, first], "d", "missing before"), ([push, merge, event("0", "9", "push", first["timestamp"])], "c", "missing before")):
+            with self.subTest(log=log), self.assertRaisesRegex(collect_changes.CannotCollect, message):
+                self.collect(activity=log, head=head * 40)
+
+    def test_a_log_that_differs_from_the_pull_requests_is_refused(self) -> None:
+        only_push = [event("b", "c", "push", "2026-01-03T00:00:00Z"), event("0", "b", "branch_creation", "2025-12-31T00:00:00Z")]
+        for change in ({"pulls": []}, {"activity": only_push}):
+            with self.subTest(change=change), self.assertRaisesRegex(collect_changes.CannotCollect, "don't match"):
                 self.collect(**change)
 
     def test_only_approvals_by_others_before_the_merge_count(self) -> None:

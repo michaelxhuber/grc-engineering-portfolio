@@ -4,7 +4,7 @@
     python3 audit/collect_changes.py OWNER/REPO --from 2026-12-18T08:12:21Z --to 2026-12-24T17:33:12Z --out changes.csv
 
 The list starts from GitHub's activity log of the branch, so a push without a pull request is on it too. The script stops
-if the log and the pull requests don't match. Set GITHUB_TOKEN to raise the request limit. Exit code: 0, or 2.
+if the log has a gap between the start and today, or if the log and the pull requests don't match. Set GITHUB_TOKEN to raise the request limit. Exit code: 0, or 2.
 """
 from __future__ import annotations
 
@@ -94,17 +94,29 @@ def push_row(repo: str, entry: dict) -> dict:
             "url": f"https://github.com/{repo}/compare/{entry['before'][:7]}...{entry['after'][:7]}"}
 
 
+def whole_log(repo: str, start: str) -> list[dict]:
+    """Every change from the last one before the start until now, oldest first. A gap at any point, also at both ends, is an error."""
+    log = sorted(pages(f"repos/{repo}/activity?ref=refs/heads/main"), key=lambda row: row["timestamp"])
+    if not log or log[-1]["after"] != get(f"{API}/repos/{repo}/branches/main")[0]["commit"]["sha"]:
+        raise CannotCollect("the activity log doesn't end with the current commit of main")
+    before = [row for row in log if row["timestamp"] <= start]
+    if not before and set(log[0]["before"]) != {"0"}:
+        raise CannotCollect("the activity log begins after the start of the period")
+    log = before[-1:] + log[len(before):]
+    if broken := [new["after"][:7] for old, new in itertools.pairwise(log) if new["before"] != old["after"]]:
+        raise CannotCollect(f"changes are missing before {', '.join(broken)}")
+    return log
+
+
 def collect(repo: str, start: str, end: str) -> list[dict]:
     """All changes after the start, up to and including the end, oldest first."""
-    log = [row for row in pages(f"repos/{repo}/activity?ref=refs/heads/main") if start < row["timestamp"] <= end]
+    log = whole_log(repo, start)
+    log = [row for row in log if start < row["timestamp"] <= end]
     merged = {pull["merge_commit_sha"]: pull for pull in pages(f"repos/{repo}/pulls?state=closed&base=main")
               if pull["merged_at"] and start < pull["merged_at"] <= end}
     merges = [row for row in log if row["activity_type"] == "pr_merge"]
     if {row["after"] for row in merges} != set(merged) or len(merges) != len(merged):
         raise CannotCollect("the activity log and the list of merged pull requests don't match")
-    log.sort(key=lambda row: row["timestamp"])
-    if broken := [new["after"][:7] for old, new in itertools.pairwise(log) if new["before"] != old["after"]]:
-        raise CannotCollect(f"changes are missing before {', '.join(broken)}")
     with concurrent.futures.ThreadPoolExecutor(6) as pool:
         return list(pool.map(lambda row: pull_row(repo, row, merged[row["after"]]) if row["activity_type"] == "pr_merge"
                              else push_row(repo, row), log))
