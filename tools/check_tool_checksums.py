@@ -51,6 +51,13 @@ def output_path(command: str) -> str | None:
     return next(value for value in match.groups() if value is not None)
 
 
+def references_output(line: str, target: str) -> bool:
+    """Match the complete shell word, not a filename that only contains it."""
+    target = target.strip("\\"'")
+    pattern = rf"(?<![A-Za-z0-9_./-]){re.escape(target)}(?![A-Za-z0-9_./-])"
+    return re.search(pattern, line) is not None
+
+
 def check_workflow(text: str) -> list[str]:
     """Return errors for release downloads without a matching stored checksum."""
     declared = {name for name, value in CHECKSUM_DECLARATION.findall(text)}
@@ -79,7 +86,7 @@ def check_workflow(text: str) -> list[str]:
                 continue
             matching_checks = [
                 line for line in checksum_lines
-                if target in line and CHECKSUM_REFERENCE.search(line)
+                if references_output(line, target) and CHECKSUM_REFERENCE.search(line)
             ]
             if len(matching_checks) != 1:
                 errors.append(
