@@ -84,8 +84,9 @@ While you work on a fix, run only the test folder you changed. Run everything on
 1. A new check has a test that passes and one that fails. A bug fix has a test that fails on the old code.
 2. If the same mistake could happen elsewhere, the test or a CI check covers all those places.
 3. Missing, old, damaged or future-dated input leads to `fail` or `error`.
-4. Documents, counts and the [changelog](CHANGELOG.md) match the change.
-5. All jobs are green, and the pull request says what was tested and what wasn't.
+4. A claim that something restarts or recovers by itself has a test that stops it. The test shows a new process with the earlier data, and the pull request names what the test leaves open.
+5. Documents, counts and the [changelog](CHANGELOG.md) match the change.
+6. All jobs are green, and the pull request says what was tested and what wasn't.
 
 Don't skip or loosen a test to get a green run. If a test is wrong, explain why in the pull request that changes it.
 
