@@ -1,0 +1,169 @@
+{
+  "control": "A.5.21",
+  "title": "Managing information security in the ICT supply chain",
+  "question": "Is every outside component fixed to one version, and would a swapped file be noticed?",
+  "criteria": [
+    {
+      "text": "Suppliers are known, rated by risk and checked before first use",
+      "source": "[Success criteria](../../../isms-templates/supplier-security-control.md#success-criteria)"
+    },
+    {
+      "text": "Actions, tools and dependencies are fixed",
+      "source": "[Repository layout](../../../AGENTS.md)"
+    }
+  ],
+  "population": {
+    "what": "entries for outside components, among them every action, package, provider, schema and downloaded tool",
+    "count": 40
+  },
+  "steps": [
+    "Listed every outside component from the workflow, requirements and lock files at the audited commit.",
+    "Sorted each one by what fixes it: a commit hash, a checksum stored in the repository, a checksum downloaded with the file, or only a version.",
+    "Asked for each kind: if somebody replaced the file at the source, would the build stop?",
+    "Looked for a list of suppliers with a rating."
+  ],
+  "against": [
+    "OPA, Conftest and gitleaks were compared with a checksum from the same place as the file. Whoever can replace the file can replace the checksum too.",
+    "The 12 Python entries name a version but no checksum. The packages behind them aren't fixed at all, so two runs can install different ones.",
+    "There is no list of suppliers with a rating by risk, and no record of a check before first use."
+  ],
+  "supporting": [
+    "All 12 uses of GitHub actions are fixed to a commit hash.",
+    "Terraform, its providers, the npm packages and the four schemas have a checksum in the repository.",
+    "The gate checks the licence of every package.",
+    "No component without a fixed version was found."
+  ],
+  "proposed": {
+    "result": "partly effective",
+    "reason": "Every direct component has a fixed version, and most have a stored checksum. For three tools and all Python packages, a swapped file could go unnoticed."
+  },
+  "items": [
+    {
+      "item": "conftest 0.69.0",
+      "url": "https://github.com/michaelxhuber/grc-engineering-portfolio/blob/29c0c963dcb0d56694e061a17a12d9f646f18190/.github/workflows/checks.yml#L101-L106",
+      "look_at": "Does the checksum come from the same address as the file?",
+      "proposed": "Yes. So it protects only against a broken download",
+      "evidence": "evidence/components.csv, row tool conftest in .github/workflows/checks.yml",
+      "decision": "agree",
+      "reason": null
+    },
+    {
+      "item": "gitleaks 8.30.1",
+      "url": "https://github.com/michaelxhuber/grc-engineering-portfolio/blob/29c0c963dcb0d56694e061a17a12d9f646f18190/.github/workflows/checks.yml#L354-L359",
+      "look_at": "Does the checksum come from the same address as the file?",
+      "proposed": "Yes. So it protects only against a broken download",
+      "evidence": "evidence/components.csv, row tool gitleaks in .github/workflows/checks.yml",
+      "decision": "agree",
+      "reason": null
+    },
+    {
+      "item": "opa 1.18.2",
+      "url": "https://github.com/michaelxhuber/grc-engineering-portfolio/blob/29c0c963dcb0d56694e061a17a12d9f646f18190/.github/workflows/checks.yml#L79-L84",
+      "look_at": "Does the checksum come from the same address as the file?",
+      "proposed": "Yes. So it protects only against a broken download",
+      "evidence": "evidence/components.csv, row tool opa in .github/workflows/checks.yml",
+      "decision": "agree",
+      "reason": null
+    },
+    {
+      "item": "action actions/checkout",
+      "url": "https://github.com/michaelxhuber/grc-engineering-portfolio/blob/29c0c963dcb0d56694e061a17a12d9f646f18190/.github/workflows/checks.yml#L339",
+      "look_at": "What fixes this component?",
+      "proposed": "A commit hash",
+      "evidence": "evidence/components.csv, row action actions/checkout in .github/workflows/checks.yml:339",
+      "decision": "agree",
+      "reason": null
+    },
+    {
+      "item": "python ruff",
+      "url": "https://github.com/michaelxhuber/grc-engineering-portfolio/blob/29c0c963dcb0d56694e061a17a12d9f646f18190/tools/requirements-dev.txt#L6",
+      "look_at": "What fixes this component?",
+      "proposed": "Only the version. There is no checksum",
+      "evidence": "evidence/components.csv, row python ruff in tools/requirements-dev.txt:6",
+      "decision": "agree",
+      "reason": null
+    },
+    {
+      "item": "schema oscal_assessment-results",
+      "url": "https://github.com/michaelxhuber/grc-engineering-portfolio/blob/29c0c963dcb0d56694e061a17a12d9f646f18190/.github/workflows/checks.yml#L118-L122",
+      "look_at": "What fixes this component?",
+      "proposed": "A checksum that is stored in the workflow",
+      "evidence": "evidence/components.csv, row schema oscal_assessment-results in .github/workflows/checks.yml",
+      "decision": "agree",
+      "reason": null
+    },
+    {
+      "item": "schema cyclonedx bom",
+      "url": "https://github.com/michaelxhuber/grc-engineering-portfolio/blob/29c0c963dcb0d56694e061a17a12d9f646f18190/.github/workflows/checks.yml#L132-L141",
+      "look_at": "What fixes this component?",
+      "proposed": "A checksum that is stored in the workflow",
+      "evidence": "evidence/components.csv, row schema cyclonedx bom in .github/workflows/checks.yml",
+      "decision": "agree",
+      "reason": null
+    },
+    {
+      "item": "action actions/setup-python",
+      "url": "https://github.com/michaelxhuber/grc-engineering-portfolio/blob/29c0c963dcb0d56694e061a17a12d9f646f18190/.github/workflows/checks.yml#L184",
+      "look_at": "What fixes this component?",
+      "proposed": "A commit hash",
+      "evidence": "evidence/components.csv, row action actions/setup-python in .github/workflows/checks.yml:184",
+      "decision": "agree",
+      "reason": null
+    }
+  ],
+  "findings": [
+    {
+      "id": "F-07",
+      "text": "The checksums of three tools come from the same place as the tools",
+      "action": "Store the checksums in the workflow, and let a test refuse downloaded ones",
+      "owner": "Michael Huber",
+      "due": "2027-01-31",
+      "retest_due": "2027-03-31"
+    },
+    {
+      "id": "F-08",
+      "text": "Python packages have no checksum, and the packages behind them aren't fixed",
+      "action": "Use lock files with checksums for all Python packages",
+      "owner": "Michael Huber",
+      "due": "2027-02-28",
+      "retest_due": "2027-03-31"
+    },
+    {
+      "id": "F-09",
+      "text": "No list of suppliers with a rating by risk",
+      "action": "Write a short list: supplier, what it could do to the repository, rating, date of the last look",
+      "owner": "Michael Huber",
+      "due": "2027-01-31",
+      "retest_due": "2027-03-31"
+    }
+  ],
+  "evidence": [
+    {
+      "file": "evidence/components.csv",
+      "sha256": "f8f6beee8137b52ed634aec9aa7615425b52d8e10c39d7eac3d4e5ee3e08a0cf",
+      "source": "Workflow files, requirements files and lock files at the audited commit"
+    }
+  ],
+  "sample": {
+    "seed": "A.5.21 29c0c963dcb0d56694e061a17a12d9f646f18190",
+    "drawn": [
+      "action actions/checkout in .github/workflows/checks.yml:339",
+      "python ruff in tools/requirements-dev.txt:6",
+      "schema oscal_assessment-results in .github/workflows/checks.yml",
+      "schema cyclonedx bom in .github/workflows/checks.yml",
+      "action actions/setup-python in .github/workflows/checks.yml:184"
+    ],
+    "method": "First five entries that `draw_sample.py` draws from `components.csv` with the key `component_id`."
+  },
+  "prepared_by_ai": {
+    "model": "Claude Opus 5.6",
+    "date": "2026-12-24",
+    "instructions": "instructions.md"
+  },
+  "conclusion": {
+    "result": "not effective",
+    "reason": "The gate decides about every change, and it runs three tools and all Python packages that could be swapped without being noticed. Fixed versions and the stored checksums of the other components don't make up for that.",
+    "signed_by": "Michael Huber",
+    "signed_on": "2026-12-25"
+  }
+}

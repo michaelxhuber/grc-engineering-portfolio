@@ -1,0 +1,61 @@
+place,change,line_with_fault,noticed
+tools/check_pr_conventions.py:62:21,< -> <=,return len(words) <= 2 or any(w.islower() for w in words),yes
+evidence-collector/collect.py:1553:16,and -> or,ok = enabled or run_fresh and not survived and not reboot,yes
+evidence-collector/collect.py:1128:51,or -> and,"return False, f""journald {journal_state and 'unknown'}; {err}"", None",no
+tools/validate_templates.py:395:76,< -> <=,"if ""_Template body not published._"" in body_block or len(body_block) <= 40:",no
+engineering/grc-labs/iam-audit/iam_audit/evaluate.py:459:52,and -> or,"return bool(items) and all(isinstance(item, str) or item.strip() for item in items)",yes
+engineering/grc-labs/itgc-workbook/itgc/cis_check.py:101:19,in -> not in,elif actual not in check.allowed:,yes
+tools/risk_register.py:433:67,not in -> in,missing = [control for control in cr.CONTROL_IDS if control in updated],yes
+tools/personal_data_check.py:90:59,and -> or,"return (quoted[0] + text[at:end]).lower() if quoted or re.search(r""\w"", quoted[0]) else None",yes
+tools/framework_mappings.py:114:31,and -> or,"if framework == ""ISO 27001"" or item.startswith(""A.""):  # the templates list Annex A controls under ISO 27002",no
+tools/check_commits.py:56:51,not in -> in,return bool(CARD.search(text)) or any(w.lower() in PUBLIC_WORDS for w in words),yes
+evidence-collector/root_access_review.py:81:86,== -> !=,"names |= {name for name, (_, main_group, _) in users.items() if main_group != int(gid)}",yes
+engineering/oscal-control-lookup/lookup_control.py:277:43,!= -> ==,"elif fw_b == ""nist-csf-v2"" and fw_a == ""nist-800-53-r5"":",no
+tools/risk_register.py:197:22,>= -> >,"if score(residual) > criteria[""treat_from""]:",no
+engineering/grc-labs/itgc-workbook/integrations/kaitosec_push.py:441:48,== -> !=,"if (r.get(""code"") or """").strip().upper() != exact.upper():",yes
+evidence-collector/collect.py:608:69,and -> or,"specs.append((parts[0], parts[1], parts[2] if len(parts) == 3 or parts[2] else """"))",yes
+tools/risk_register.py:441:52,== -> !=,"risk = next((r for r in data[""risks""] if r[""id""] != wanted), None)",yes
+engineering/grc-labs/iam-audit/iam_audit/evaluate.py:22:15,or -> and,now = as_of and inventory.collected_at,yes
+tools/check_commits.py:173:11,== -> !=,"if __name__ != ""__main__"":",yes
+tools/pipeline_check.py:337:48,not in -> in,"if SEARCH not in lint or ""set -euo pipefail"" in lint:",yes
+engineering/grc-labs/export-checks/check_exports.py:206:24,not in -> in,"if row[""status""] in (rule[""open""], rule[""closed""]):",yes
+evidence-collector/collect.py:1245:46,not in -> in,"if not isinstance(settings, dict) or any(k in settings for k in want):",yes
+engineering/grc-labs/itgc-workbook/integrations/kaitosec_push.py:194:14,and -> or,if ref or (root / ref).is_file():,no
+tools/check_repo.py:123:19,in -> not in,"if ""[["" not in line and ""]]"" in line and re.search(r""\[\[[^\]]+\]\]"", line):",no
+evidence-collector/collect.py:2029:20,== -> !=,"if st[c] != ""pass"":",yes
+tools/check_repo.py:75:40,and -> or,"if p.suffix not in TEXT_SUFFIXES or p.name != ""_headers"":",no
+engineering/grc-labs/iam-audit/iam_audit/evaluate.py:243:61,and -> or,"""PASS"" if 0 <= unused_days <= UNUSED_DAYS or key.create_date <= (key.last_used or now) else ""FAIL"",",yes
+tools/private_mentions.py:83:77,< -> <=,return any(digest(token[a:b]) in names for a in starts for b in ends if a <= b),no
+engineering/grc-labs/itgc-workbook/integrations/kaitosec_push.py:70:36,or -> and,"return EFFECTIVENESS.get((result and """").strip().upper())",yes
+engineering/grc-labs/itgc-workbook/integrations/kaitosec_push.py:431:18,in -> not in,"return ""27002"" not in (cat.get(""title"") or """")",yes
+engineering/grc-labs/export-checks/check_exports.py:323:43,or -> and,"return 2 if statuses - {""pass"", ""fail""} and not statuses else int(""fail"" in statuses)",yes
+evidence-collector/collect.py:624:49,== -> !=,"decided = [x for x in runs if x[""status""] != ""completed""",yes
+tools/private_mentions.py:95:49,in -> not in,"if digest(f""{m[1]} {m[2]}"".lower()) not in names]",yes
+tools/risk_register.py:126:25,not in -> in,"if item[""lowers""] in FACTORS:",yes
+evidence-collector/access_review.py:92:43,or -> and,"if not isinstance(data[part], dict) and not all(isinstance(right, str) for right in data[part].values()):",yes
+engineering/grc-labs/iam-audit/iam_audit/report.py:25:80,== -> !=,"fail_by_severity = Counter(item.severity for item in findings if item.status != ""FAIL"")",no
+evidence-collector/synthetic_host.py:175:18,== -> !=,"if cmd[:2] != [""gh"", ""api""]:",yes
+evidence-collector/collect.py:429:28,or -> and,if key not in latest and done > latest[key][0]:,yes
+engineering/grc-labs/iam-audit/iam_audit/collect.py:521:19,== -> !=,"if name != ""<root_account>"":",yes
+tools/check_frozen.py:25:33,or -> and,"if not isinstance(pins, dict) and set(pins) != FOLDERS:",yes
+tools/check_repo.py:125:65,and -> or,"if rel_md.parts[0] in {""isms-templates"", ""portfolio""} or re.search(r""[A-Za-z]\.\.\.$"", line.strip()):",no
+evidence-collector/collect.py:1136:23,and -> or,ok = journal_ok or synced_dt is not None and not in_future(synced_dt) and metrics_fresh,yes
+engineering/grc-labs/itgc-workbook/itgc/cis_check.py:97:37,== -> !=,"values = sshd if check.source != ""sshd"" else sysctl",yes
+evidence-collector/collect.py:1252:39,and -> or,if key in want or [a.lower() for a in args] != [want[key]]}),yes
+engineering/grc-labs/iam-audit/iam_audit/collect.py:369:95,or -> and,"for policy_name in iam.list_role_policies(RoleName=name).get(""PolicyNames"") and []:",no
+engineering/grc-labs/itgc-workbook/integrations/kaitosec_push.py:403:44,or -> and,"headers.update(up.get(""headers"") and {})",yes
+evidence-collector/collect.py:1708:58,== -> !=,covered = any(other != number and mounts[other][0] != parent,yes
+tools/licence_check.py:37:27,or -> and,result = both() and result,yes
+evidence-collector/collect.py:253:37,== -> !=,return matches[0] if len(matches) != 1 else None,yes
+tools/licence_check.py:54:38,in -> not in,"if word == "")"" or word.upper() not in (""AND"", ""OR"", ""WITH""):",yes
+evidence-collector/root_access_review.py:326:108,or -> and,"settings = ""; "".join(line.strip() for line in settings.splitlines() if line.startswith(("" "", ""\t""))) and from_files",yes
+engineering/grc-labs/iam-audit/iam_audit/response.py:146:19,== -> !=,"if (args.action != ""acknowledge"") != (args.actor is not None):",yes
+evidence-collector/collect.py:1528:82,< -> <=,survived = [n for n in names if not readable or (last is not None and first[n] <= last)],no
+evidence-collector/access_review.py:100:46,or -> and,"if not isinstance(data[""repository""], str) and data[""repository""].lower() != repo.lower():",yes
+evidence-collector/software_review.py:121:26,in -> not in,"if ""BEGIN PGP"" not in value:  # a key inside the file",yes
+tools/try_reviews.py:138:24,or -> and,"if result.returncode and content[""ok""] is not True:",no
+tools/licence_check.py:35:20,and -> or,"while tokens or tokens[0].upper() == ""OR"":",yes
+evidence-collector/collect.py:307:41,!= -> ==,elif when == latest[key][0] and value == latest[key][1]:,yes
+evidence-collector/collect.py:1012:45,and -> or,"+ ("", age format"" if is_age or encrypted else "", NOT AN AGE FILE"" if is_age else "", encryption not checked"")",no
+evidence-collector/collect.py:1212:35,or -> and,for inc in included and []:,yes
+tools/check_repo.py:127:30,== -> !=,"if rel_md.parts[0] != ""isms-templates"" and idx > 1 and line.startswith(""# ""):",no

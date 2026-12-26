@@ -50,6 +50,7 @@ jobs:
       - name: Run Python stdlib test suites
         run: |
           python3 -B -m unittest discover -s tools -p 'test_*.py' -v
+          python3 -B -m unittest discover -s audit/tests -p 'test_*.py' -v
           python3 -B -m unittest discover -s evidence-collector -p 'test_*.py' -v
           python3 -B -m unittest discover -s engineering/compliance-pipeline/tests -p 'test_*.py' -v
           python3 -B -m unittest discover -s engineering/oscal-control-lookup/tests -p 'test_*.py' -v
