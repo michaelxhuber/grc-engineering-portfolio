@@ -250,6 +250,57 @@ class ToolChecksumCheckTests(unittest.TestCase):
         passing = declared + "      - name: Install tool\n        run: |\n" + download + check + "          chmod +x tool\n          ./tool --version\n"
         self.assertEqual(check_workflow(passing), [])
 
+    def test_block_scalar_indentation_indicators_are_parsed(self) -> None:
+        declared = '  TOOL_SHA256: "' + "a" * 64 + '"\n'
+        download = "          curl -L https://example.com/v1/tool -o tool\n"
+        check = "          printf '%s  %s\\n' \"$TOOL_SHA256\" tool | sha256sum --check\n"
+        for header in ("|2", ">-2", "|+2", "|2-", ">2+", "|-", ">", "| # comment"):
+            with self.subTest(header=header):
+                unverified = declared + f"      - name: Install tool\n        run: {header}\n" + download
+                self.assertNotEqual(check_workflow(unverified), [])
+                verified = unverified + check
+                self.assertEqual(check_workflow(verified), [])
+
+    def test_step_env_override_of_stored_digest_fails(self) -> None:
+        declared = '  TOOL_SHA256: "' + "a" * 64 + '"\n'
+        download = "          curl -L https://example.com/v1/tool -o tool\n"
+        check = "          printf '%s  %s\\n' \"$TOOL_SHA256\" tool | sha256sum --check\n"
+        failing = {
+            "step env from vars": (
+                declared + "      - name: Install tool\n        env:\n"
+                + "          TOOL_SHA256: ${{ vars.TOOL_SHA256 }}\n        run: |\n" + download + check
+            ),
+            "step env flow mapping": (
+                declared + "      - name: Install tool\n"
+                + "        env: {TOOL_SHA256: '${{ secrets.TOOL_SHA256 }}'}\n        run: |\n" + download + check
+            ),
+            "job env from vars": (
+                declared + "    env:\n      TOOL_SHA256: ${{ vars.TOOL_SHA256 }}\n"
+                + "      - name: Install tool\n        run: |\n" + download + check
+            ),
+            "unnamed step env after run": (
+                declared + "      - run: |\n" + download + check
+                + "        env:\n          TOOL_SHA256: ${{ vars.TOOL_SHA256 }}\n"
+            ),
+        }
+        for label, workflow in failing.items():
+            with self.subTest(label=label):
+                self.assertNotEqual(check_workflow(workflow), [])
+        passing = {
+            "step env restates a stored digest": (
+                declared + "      - name: Install tool\n        env:\n"
+                + '          TOOL_SHA256: "' + "b" * 64 + '"\n        run: |\n' + download + check
+            ),
+            "override in another step does not taint this one": (
+                declared + "      - name: Other\n        env:\n"
+                + "          TOOL_SHA256: ${{ vars.TOOL_SHA256 }}\n        run: echo hi\n"
+                + "      - name: Install tool\n        run: |\n" + download + check
+            ),
+        }
+        for label, workflow in passing.items():
+            with self.subTest(label=label):
+                self.assertEqual(check_workflow(workflow), [])
+
 
 if __name__ == "__main__":
     unittest.main()

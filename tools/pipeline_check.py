@@ -124,6 +124,13 @@ STORED_DIGEST = re.compile(
 )
 DIGEST_REFERENCE = re.compile(r"\$\{?([A-Z][A-Z0-9_]*_SHA256)\b\}?")
 RUN_KEY = re.compile(r"""^(\s*)(?:-\s*)?["']?run["']?\s*:\s*(.*)$""")
+# Block scalar header: | or >, chomping (+/-) and an explicit indentation
+# indicator (1-9) in either order, then an optional comment: |2, >-2, |+2.
+BLOCK_SCALAR = re.compile(r"[|>](?:[+-][1-9]?|[1-9][+-]?)?(?:\s+#.*)?")
+ENV_ENTRY = re.compile(r"""^(\s*)["']?([A-Z][A-Z0-9_]*_SHA256)["']?\s*:\s*(.*?)\s*$""")
+ENV_FLOW_ENTRY = re.compile(
+    r"""["']?([A-Z][A-Z0-9_]*_SHA256)["']?\s*:\s*("[^"]*"|'[^']*'|[^,}\s]+)"""
+)
 
 
 def stored_digests(text: str) -> set[str]:
@@ -214,6 +221,65 @@ def _word(segment: str) -> str:
     return ""
 
 
+def _is_stored_value(value: str) -> bool:
+    """A literal 64-hex digest, quoted or not, with an optional comment."""
+    value = value.strip()
+    if value[:1] in {"\'", '"'}:
+        end = value.find(value[0], 1)
+        if end < 0:
+            return False
+        rest = value[end + 1:].strip()
+        return re.fullmatch(r"[0-9a-f]{64}", value[1:end]) is not None and (
+            not rest or rest.startswith("#")
+        )
+    return re.fullmatch(r"[0-9a-f]{64}(?:\s+#.*)?", value) is not None
+
+
+def _env_overrides(lines: list[str], max_indent: int | None = None) -> set[str]:
+    """``*_SHA256`` names an ``env:`` entry sets to a non-stored value.
+
+    A step-level ``env:`` entry such as ``${{ vars.TOOL_SHA256 }}``
+    shadows the digest stored at workflow level. Lines inside a ``run:``
+    block are shell, not env entries, and are skipped. With
+    ``max_indent``, only workflow/job-level entries count.
+    """
+    overridden: set[str] = set()
+    index = 0
+    while index < len(lines):
+        line = lines[index]
+        match = RUN_KEY.match(line)
+        index += 1
+        if match:
+            if BLOCK_SCALAR.fullmatch(match[2].strip()):
+                # Skip the block by its content indentation: the first
+                # non-blank line sets it, so an env: key after an unnamed
+                # "- run: |" step (whose key sits at the step indent) is
+                # still seen once the block dedents below the content.
+                content_indent = None
+                while index < len(lines):
+                    following = lines[index]
+                    if following.strip():
+                        indent = len(following) - len(following.lstrip())
+                        if content_indent is None:
+                            content_indent = indent
+                        elif indent < content_indent:
+                            break
+                    index += 1
+            continue
+        entry = ENV_ENTRY.match(line)
+        if entry and (max_indent is None or len(entry[1]) <= max_indent):
+            if not _is_stored_value(entry[3]):
+                overridden.add(entry[2])
+        elif re.match(r"\s*[\"']?env[\"']?\s*:\s*\{", line):
+            indent = len(line) - len(line.lstrip())
+            if max_indent is None or indent <= max_indent:
+                overridden |= {
+                    name for name, value in ENV_FLOW_ENTRY.findall(line)
+                    if not _is_stored_value(value)
+                }
+    return overridden
+
+
 def _pipelines(text: str) -> list[tuple[str, str]]:
     """Ordered shell pipelines of one step or script, comments removed.
 
@@ -232,9 +298,9 @@ def _pipelines(text: str) -> list[tuple[str, str]]:
             shell.append(lines[index])
             index += 1
             continue
-        indent, value = len(match[1]), match[2].strip()
+        indent, value = lines[index].index("run", len(match[1])), match[2].strip()
         index += 1
-        if value in {"|", ">", "|-", ">-", "|+", ">+"}:
+        if BLOCK_SCALAR.fullmatch(value):
             while index < len(lines) and (not lines[index].strip()
                                           or len(lines[index]) - len(lines[index].lstrip()) > indent):
                 shell.append(lines[index].strip())
@@ -324,6 +390,10 @@ def unverified_downloads(text: str, declared: set[str] | None = None) -> list[st
     repository. ``||`` after the check would ignore a mismatch.
     """
     stored = stored_digests(text) | (declared or set())
+    if any(RUN_KEY.match(line) for line in text.splitlines()):
+        # A workflow- or job-level env entry (indented at most 6) that
+        # sets a digest to a non-stored value shadows the stored one.
+        stored -= _env_overrides(text.splitlines(), max_indent=6)
     problems = []
     steps = re.split(r"^\s*- (?=[\"']?(?:name|run|uses)[\"']?\s*:|&|\*)", text, flags=re.M)
     for step in steps:
@@ -340,7 +410,7 @@ def unverified_downloads(text: str, declared: set[str] | None = None) -> list[st
             if _word(_split(pipeline, operators=False)[0][1]) == "read"
             for name in re.findall(r"\b([A-Z][A-Z0-9_]*_SHA256)\b", pipeline)
         }
-        stored_step = stored - overwritten
+        stored_step = stored - overwritten - _env_overrides(step.splitlines())
         for position, (_operator, pipeline) in enumerate(pipelines):
             segments = [part for _op, part in _split(pipeline, operators=False)]
             if any(re.search(r"\burllib|\burlretrieve\b|\brequests\.get\b", part)

@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Fail when a tool download in checks.yml lacks a repository-pinned checksum.
 
-Every curl/wget download in a ``run:`` step, on any host and in any YAML
-quoting, must be verified by a real (non-comment) ``sha256sum --check``
-pipeline that uses a digest stored in this repository, after the download
-and before the downloaded file is first used. A checksum file downloaded
-from the same release does not count: the digest must be stored here,
-either as a declared ``*_SHA256`` variable or as a literal 64-hex digest
-in the verification command itself.
+A curl/wget download in a ``run:`` step, on any host and in any YAML
+quoting this parser recognises, must be verified by a real (non-comment)
+``sha256sum --check`` pipeline that uses a digest stored in this
+repository, after the download and before the downloaded file is first
+used. A checksum file downloaded from the same release does not count:
+the digest must be stored here, either as a declared ``*_SHA256``
+variable or as a literal 64-hex digest in the verification command
+itself. This is a heuristic line parser, not a full YAML or shell
+parser, so it cannot recognise every deliberate trick.
 """
 
 from __future__ import annotations
@@ -30,6 +32,13 @@ CHECKSUM_ASSET = re.compile(
     r"(?:checksums?\.txt|\.sha(?:256|512))(?:[?#\"'\\\s]|$)", re.IGNORECASE
 )
 RUN_KEY = re.compile(r"""^(\s*)(?:-\s*)?["']?run["']?\s*:\s*(.*)$""")
+# Block scalar header: | or >, chomping (+/-) and an explicit indentation
+# indicator (1-9) in either order, then an optional comment: |2, >-2, |+2.
+BLOCK_SCALAR = re.compile(r"[|>](?:[+-][1-9]?|[1-9][+-]?)?(?:\s+#.*)?")
+ENV_ENTRY = re.compile(r"""^(\s*)["']?([A-Z][A-Z0-9_]*_SHA256)["']?\s*:\s*(.*?)\s*$""")
+ENV_FLOW_ENTRY = re.compile(
+    r"""["']?([A-Z][A-Z0-9_]*_SHA256)["']?\s*:\s*("[^"]*"|'[^']*'|[^,}\s]+)"""
+)
 STEP_START = re.compile(r"""^      - (?:["']?(?:name|run|uses)["']?\s*:|&|\*)""")
 INFORMATIONAL = {"echo", "printf", "ls", "file", "stat", "test", "[", "true", ":"}
 WRAPPERS = {"sudo", "command", "env", "nohup", "nice"}
@@ -195,6 +204,66 @@ def unquote_yaml_scalar(value: str) -> str:
     return value
 
 
+def _is_stored_value(value: str) -> bool:
+    """A literal 64-hex digest, quoted or not, with an optional comment."""
+    value = value.strip()
+    if value[:1] in {"\'", '"'}:
+        end = value.find(value[0], 1)
+        if end < 0:
+            return False
+        rest = value[end + 1:].strip()
+        return re.fullmatch(r"[0-9a-f]{64}", value[1:end]) is not None and (
+            not rest or rest.startswith("#")
+        )
+    return re.fullmatch(r"[0-9a-f]{64}(?:\s+#.*)?", value) is not None
+
+
+def env_overrides(lines: list[str], max_indent: int | None = None) -> set[str]:
+    """``*_SHA256`` names an ``env:`` entry sets to a non-stored value.
+
+    A step-level ``env:`` entry such as ``${{ vars.TOOL_SHA256 }}``
+    shadows the digest stored at workflow level, so the value checked
+    against is no longer the stored one. Lines inside a ``run:`` block
+    are shell, not env entries, and are skipped. With ``max_indent``,
+    only entries at or above that indentation count (workflow/job env).
+    """
+    overridden: set[str] = set()
+    index = 0
+    while index < len(lines):
+        line = lines[index]
+        match = RUN_KEY.match(line)
+        index += 1
+        if match:
+            if BLOCK_SCALAR.fullmatch(match[2].strip()):
+                # Skip the block by its content indentation: the first
+                # non-blank line sets it, so an env: key after an unnamed
+                # "- run: |" step (whose key sits at the step indent) is
+                # still seen once the block dedents below the content.
+                content_indent = None
+                while index < len(lines):
+                    following = lines[index]
+                    if following.strip():
+                        indent = len(following) - len(following.lstrip())
+                        if content_indent is None:
+                            content_indent = indent
+                        elif indent < content_indent:
+                            break
+                    index += 1
+            continue
+        entry = ENV_ENTRY.match(line)
+        if entry and (max_indent is None or len(entry[1]) <= max_indent):
+            if not _is_stored_value(entry[3]):
+                overridden.add(entry[2])
+        elif re.match(r"\s*[\"']?env[\"']?\s*:\s*\{", line):
+            indent = len(line) - len(line.lstrip())
+            if max_indent is None or indent <= max_indent:
+                overridden |= {
+                    name for name, value in ENV_FLOW_ENTRY.findall(line)
+                    if not _is_stored_value(value)
+                }
+    return overridden
+
+
 def run_pipelines(block: str) -> list[tuple[str, str]]:
     """Ordered shell pipelines from the ``run:`` content of one step.
 
@@ -210,10 +279,10 @@ def run_pipelines(block: str) -> list[tuple[str, str]]:
         if not match:
             index += 1
             continue
-        indent = len(match[1])
+        indent = lines[index].index("run", len(match[1]))
         value = match[2].strip()
         index += 1
-        if value in {"|", ">", "|-", ">-", "|+", ">+"}:
+        if BLOCK_SCALAR.fullmatch(value):
             while index < len(lines):
                 line = lines[index]
                 if line.strip() and len(line) - len(line.lstrip()) <= indent:
@@ -322,7 +391,11 @@ def is_verification(pipeline: str, target: str, declared: set[str]) -> tuple[boo
 
 def check_workflow(text: str) -> list[str]:
     """Return errors for downloads without a stored checksum check before use."""
-    declared = {name for name, _value in CHECKSUM_DECLARATION.findall(text)}
+    # A workflow- or job-level env entry (indented at most 6) that sets a
+    # digest to a non-stored value shadows the stored one for its steps.
+    declared = {name for name, _value in CHECKSUM_DECLARATION.findall(text)} - env_overrides(
+        text.splitlines(), max_indent=6
+    )
     errors: list[str] = []
     step_name = "(workflow header)"
     step_lines: list[str] = []
@@ -345,7 +418,7 @@ def check_workflow(text: str) -> list[str]:
             if command_word(split_pipe(pipeline)[0]) == "read"
             for name in re.findall(r"\b([A-Z][A-Z0-9_]*_SHA256)\b", pipeline)
         }
-        stored = declared - overwritten
+        stored = declared - overwritten - env_overrides(lines)
         for position, (_operator, pipeline) in enumerate(pipelines):
             for segment in split_pipe(pipeline):
                 if command_word(segment) not in {"curl", "wget"}:
@@ -432,7 +505,7 @@ def main() -> int:
     if errors:
         print("\n".join(errors))
         return 1
-    print("Every curl/wget download in checks.yml uses a stored SHA-256 checksum before use.")
+    print("No curl/wget download in checks.yml without a stored SHA-256 checksum check before use was found.")
     return 0
 
 

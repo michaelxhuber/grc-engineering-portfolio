@@ -69,6 +69,42 @@ class DownloadChecksumTests(unittest.TestCase):
                 self.assertNotEqual([], pc.unverified_downloads(text))
 
 
+    def test_block_scalar_indentation_indicators_are_parsed(self):
+        for header in ("|2", ">-2", "|+2", "|2-", ">2+", "|-", ">", "| # comment"):
+            with self.subTest(header=header):
+                unverified = self.DECLARED + f"      - name: Install tool\n        run: {header}\n" + self.DOWNLOAD
+                self.assertNotEqual([], pc.unverified_downloads(unverified))
+                self.assertEqual([], pc.unverified_downloads(unverified + self.CHECK))
+
+    def test_step_env_override_of_stored_digest_fails(self):
+        failing = {
+            "step env from vars": (
+                self.DECLARED + "      - name: Install tool\n        env:\n"
+                + "          TOOL_SHA256: ${{ vars.TOOL_SHA256 }}\n        run: |\n" + self.DOWNLOAD + self.CHECK
+            ),
+            "step env flow mapping": (
+                self.DECLARED + "      - name: Install tool\n"
+                + "        env: {TOOL_SHA256: '${{ secrets.TOOL_SHA256 }}'}\n        run: |\n" + self.DOWNLOAD + self.CHECK
+            ),
+            "job env from vars": (
+                self.DECLARED + "    env:\n      TOOL_SHA256: ${{ vars.TOOL_SHA256 }}\n"
+                + "      - name: Install tool\n        run: |\n" + self.DOWNLOAD + self.CHECK
+            ),
+            "unnamed step env after run": (
+                self.DECLARED + "      - run: |\n" + self.DOWNLOAD + self.CHECK
+                + "        env:\n          TOOL_SHA256: ${{ vars.TOOL_SHA256 }}\n"
+            ),
+        }
+        for label, text in failing.items():
+            with self.subTest(label=label):
+                self.assertNotEqual([], pc.unverified_downloads(text))
+        restated = (
+            self.DECLARED + "      - name: Install tool\n        env:\n"
+            + '          TOOL_SHA256: "' + "b" * 64 + '"\n        run: |\n' + self.DOWNLOAD + self.CHECK
+        )
+        self.assertEqual([], pc.unverified_downloads(restated))
+
+
 class WeakenedPipelineTests(unittest.TestCase):
     """Work on a copy of the files that the check reads."""
 
