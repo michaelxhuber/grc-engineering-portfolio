@@ -1,0 +1,140 @@
+{
+  "control": "A.5.3",
+  "title": "Segregation of duties",
+  "question": "Did a second person approve what one person wrote, or does something else make up for it?",
+  "criteria": [
+    {
+      "text": "Nobody can start, approve, carry out and hide an important change alone",
+      "source": "[Success criteria](../../../isms-templates/segregation-of-duties-control.md#success-criteria)"
+    },
+    {
+      "text": "An accepted conflict has an independent approval, an end date and a control that makes up for it",
+      "source": "[Test procedure, step 4](../../../isms-templates/segregation-of-duties-control.md#test-procedure)"
+    }
+  ],
+  "population": {
+    "what": "changes to main in the period: 55 merged pull requests and 2 direct pushes",
+    "count": 57
+  },
+  "sample": {
+    "seed": "A.5.3 29c0c963dcb0d56694e061a17a12d9f646f18190",
+    "drawn": [
+      "PR-22",
+      "PR-49",
+      "PR-15",
+      "PR-56",
+      "PR-7"
+    ],
+    "method": "First five entries that `draw_sample.py` draws from `changes.csv` with the key `change_id`."
+  },
+  "steps": [
+    "Took the same complete list of changes as work paper A.8.32.",
+    "Compared the author, the person who merged, and every approval of each change.",
+    "Read how many approvals the branch rule requires, and who may bypass it.",
+    "Listed which commits Codex reviewed for each pull request, and compared them with the final commit.",
+    "Looked for a written acceptance of this conflict with an end date in the repository."
+  ],
+  "against": [
+    "The same account wrote and merged all 57 changes. None has an approval by another person.",
+    "The branch rule requires 0 approvals.",
+    "The owner can change or remove the branch rule alone.",
+    "The repository says that one person maintains it, but it holds no acceptance of this risk with an end date and an independent approval.",
+    "The code review by another AI agent (Codex) started on 23 December. It read 15 of the 55 pull requests, and the final version of only 4. The other 40 have no code review in GitHub. Codex is not a person, and the author decides about its findings."
+  ],
+  "supporting": [
+    "Automated checks ran on all 55 pull requests, and since 22 December nobody can merge without the two required ones.",
+    "Since 23 December, Codex reviewed every pull request: 15 in a row, with 34 findings on 11 of them. A later commit followed each finding before the merge.",
+    "Everything is public: each change, its checks and the activity log can be read by anyone, so hiding a change is hard.",
+    "Pull request 24 says openly that a merge by the owner proves less than a second reviewer.",
+    "`QA.md` states openly that there is no independent review of a change."
+  ],
+  "proposed": {
+    "result": "not effective",
+    "reason": "One person did everything, and nobody independent approved a change or accepted this risk. Automated checks and public records lower the risk, but they don't replace a second person."
+  },
+  "items": [
+    {
+      "item": "PR-22",
+      "url": "https://github.com/michaelxhuber/grc-engineering-portfolio/pull/22",
+      "look_at": "Did anyone but you approve it?",
+      "proposed": "No. The same account wrote and merged it",
+      "evidence": "evidence/changes.csv, row PR-22",
+      "decision": "agree",
+      "reason": null
+    },
+    {
+      "item": "PR-49",
+      "url": "https://github.com/michaelxhuber/grc-engineering-portfolio/pull/49",
+      "look_at": "Did anyone but you approve it?",
+      "proposed": "No. The same account wrote and merged it",
+      "evidence": "evidence/changes.csv, row PR-49",
+      "decision": "agree",
+      "reason": null
+    },
+    {
+      "item": "PR-15",
+      "url": "https://github.com/michaelxhuber/grc-engineering-portfolio/pull/15",
+      "look_at": "Did anyone but you approve it?",
+      "proposed": "No. The same account wrote and merged it",
+      "evidence": "evidence/changes.csv, row PR-15",
+      "decision": "agree",
+      "reason": null
+    },
+    {
+      "item": "PR-56",
+      "url": "https://github.com/michaelxhuber/grc-engineering-portfolio/pull/56",
+      "look_at": "Did anyone but you approve it?",
+      "proposed": "No. The same account wrote and merged it",
+      "evidence": "evidence/changes.csv, row PR-56",
+      "decision": "agree",
+      "reason": null
+    },
+    {
+      "item": "PR-7",
+      "url": "https://github.com/michaelxhuber/grc-engineering-portfolio/pull/7",
+      "look_at": "Did anyone but you approve it?",
+      "proposed": "No. The same account wrote and merged it",
+      "evidence": "evidence/changes.csv, row PR-7",
+      "decision": "agree",
+      "reason": null
+    }
+  ],
+  "findings": [
+    {
+      "id": "F-03",
+      "text": "No second person approves changes, and the risk has no written acceptance with an end date",
+      "action": "Write down the acceptance with an end date, and have an outside person review a drawn sample of changes every quarter",
+      "owner": "Michael Huber",
+      "due": "2027-01-31",
+      "retest_due": "2027-03-31"
+    }
+  ],
+  "evidence": [
+    {
+      "file": "evidence/changes.csv",
+      "sha256": "0f0c0bb35b15d9d473f3542e8841940e9da8a760d89819ac8c881f4128a3e783",
+      "source": "`python3 audit/collect_changes.py michaelxhuber/grc-engineering-portfolio --from 2026-12-18T08:12:21Z --to 2026-12-24T17:33:12Z --out changes.csv`"
+    },
+    {
+      "file": "evidence/branch-rule.json",
+      "sha256": "1e29962a9e93395db9e6fa8b02a1a46cee54b5a2252bcbbd1907c789331180bd",
+      "source": "[Rule \"Protect main\"](https://github.com/michaelxhuber/grc-engineering-portfolio/rules/30204622), read through the GitHub API on 2026-12-24. The list of accounts that may bypass it is visible only to the owner"
+    },
+    {
+      "file": "evidence/code-reviews.csv",
+      "sha256": "b18c4698a21c4b9ef2533eb4e227450d442d8ce87cb2623939de5d997c98b43e",
+      "source": "Comments and reviews by the account `chatgpt-codex-connector[bot]`, read through the GitHub API on 2026-12-25 and compared with the final commit of each pull request"
+    }
+  ],
+  "prepared_by_ai": {
+    "model": "Claude Opus 5.6",
+    "date": "2026-12-24",
+    "instructions": "instructions.md"
+  },
+  "conclusion": {
+    "result": "partly effective",
+    "reason": "No second person approved a change. Since 23 December, code reviews by another AI agent partly make up for this: it reviewed all 15 pull requests since then and reported 34 findings. The 40 pull requests before that had no such review in GitHub. An independent person is still missing (F-03).",
+    "signed_by": "Michael Huber",
+    "signed_on": "2026-12-25"
+  }
+}

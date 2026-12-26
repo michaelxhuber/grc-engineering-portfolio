@@ -1,0 +1,146 @@
+{
+  "control": "A.8.25",
+  "title": "Secure development life cycle",
+  "question": "Are there fixed security steps for a change, and can nobody skip them?",
+  "criteria": [
+    {
+      "text": "Security activities and gates are defined for every phase",
+      "source": "[Success criteria](../../../isms-templates/secure-development-lifecycle-control.md#success-criteria)"
+    },
+    {
+      "text": "Each change went through the required activities and gates",
+      "source": "[Test procedure, step 2](../../../isms-templates/secure-development-lifecycle-control.md#test-procedure)"
+    },
+    {
+      "text": "The QA gate requires every job to succeed",
+      "source": "[Quality plan](../../../QA.md)"
+    }
+  ],
+  "population": {
+    "what": "changes to main in the period: 55 merged pull requests and 2 direct pushes",
+    "count": 57
+  },
+  "steps": [
+    "Read the written process: the quality plan (`QA.md`), the rules for contributors (`AGENTS.md`) and both workflow files.",
+    "Read the branch rule and compared its start with each change.",
+    "Counted for each pull request whether the QA gate existed and passed.",
+    "Read the result of all runs of the main workflow for pull requests in the period: 131 runs, 129 passed, 2 cancelled, 0 failed.",
+    "Looked for ways around the gate that don't need a change of the branch rule."
+  ],
+  "against": [
+    "The gate has been required only since 22 December, 09:36 UTC. 24 of the 55 merges are older. The QA gate itself first ran for pull request 28.",
+    "No run for a pull request failed in the period. So nothing shows that the gate stopped a real problem on GitHub. Work papers A.8.28 and A.8.29 test this with planted mistakes.",
+    "A pull request can change the workflow that checks it. A test compares the workflow with the expected steps, but the same pull request could change that test too.",
+    "The written process covers building, testing and release. It names no security step for the design, such as a short threat analysis for new tools.",
+    "Open review comments don't block a merge."
+  ],
+  "supporting": [
+    "All 31 merges since the rule passed the QA gate, which requires eight jobs, among them tests, a search for security mistakes, a scan for known vulnerabilities and a scan for secrets.",
+    "The rule has no exceptions, also not for the owner.",
+    "`QA.md` defines how serious a mistake is, and what must be true before a release."
+  ],
+  "proposed": {
+    "result": "partly effective",
+    "reason": "The steps are defined and enforced since 22 December, but not for the first four days. A security step for the design is missing."
+  },
+  "items": [
+    {
+      "item": "Branch rule",
+      "url": "https://github.com/michaelxhuber/grc-engineering-portfolio/rules/30204622",
+      "look_at": "Does the rule require a pull request, 'QA gate' and 'Check pull request conventions'?",
+      "proposed": "Yes. It is active since 22 December, without exceptions",
+      "evidence": "evidence/branch-rule.json",
+      "decision": "agree",
+      "reason": null
+    },
+    {
+      "item": "PR-39",
+      "url": "https://github.com/michaelxhuber/grc-engineering-portfolio/pull/39/checks",
+      "look_at": "Is there a green check named 'QA gate'?",
+      "proposed": "Yes. It passed before the merge",
+      "evidence": "evidence/changes.csv, row PR-39",
+      "decision": "agree",
+      "reason": null
+    },
+    {
+      "item": "PR-22",
+      "url": "https://github.com/michaelxhuber/grc-engineering-portfolio/pull/22/checks",
+      "look_at": "Is there a green check named 'QA gate'?",
+      "proposed": "No. The gate didn't exist yet. Other checks passed",
+      "evidence": "evidence/changes.csv, row PR-22",
+      "decision": "agree",
+      "reason": null
+    },
+    {
+      "item": "PR-51",
+      "url": "https://github.com/michaelxhuber/grc-engineering-portfolio/pull/51/checks",
+      "look_at": "Is there a green check named 'QA gate'?",
+      "proposed": "Yes. It passed before the merge",
+      "evidence": "evidence/changes.csv, row PR-51",
+      "decision": "agree",
+      "reason": null
+    },
+    {
+      "item": "PR-54",
+      "url": "https://github.com/michaelxhuber/grc-engineering-portfolio/pull/54/checks",
+      "look_at": "Is there a green check named 'QA gate'?",
+      "proposed": "Yes. It passed before the merge",
+      "evidence": "evidence/changes.csv, row PR-54",
+      "decision": "agree",
+      "reason": null
+    },
+    {
+      "item": "PUSH-e484ccc",
+      "url": "https://github.com/michaelxhuber/grc-engineering-portfolio/commit/e484ccc",
+      "look_at": "Is there a green check named 'QA gate'?",
+      "proposed": "No. It was a direct push",
+      "evidence": "evidence/changes.csv, row PUSH-e484ccc",
+      "decision": "agree",
+      "reason": null
+    }
+  ],
+  "findings": [
+    {
+      "id": "F-04",
+      "text": "The process has no security step for the design of a new tool",
+      "action": "Add a short threat question to the pull request template: what could go wrong or be misused?",
+      "owner": "Michael Huber",
+      "due": "2027-01-31",
+      "retest_due": "2027-03-31"
+    }
+  ],
+  "evidence": [
+    {
+      "file": "evidence/changes.csv",
+      "sha256": "0f0c0bb35b15d9d473f3542e8841940e9da8a760d89819ac8c881f4128a3e783",
+      "source": "`audit/collect_changes.py`, see work paper A.8.32"
+    },
+    {
+      "file": "evidence/branch-rule.json",
+      "sha256": "1e29962a9e93395db9e6fa8b02a1a46cee54b5a2252bcbbd1907c789331180bd",
+      "source": "[Rule \"Protect main\"](https://github.com/michaelxhuber/grc-engineering-portfolio/rules/30204622), read through the GitHub API on 2026-12-24"
+    }
+  ],
+  "sample": {
+    "seed": "A.8.25 29c0c963dcb0d56694e061a17a12d9f646f18190",
+    "drawn": [
+      "PR-39",
+      "PR-22",
+      "PR-51",
+      "PR-54",
+      "PUSH-e484ccc"
+    ],
+    "method": "First five entries that `draw_sample.py` draws from `changes.csv` with the key `change_id`."
+  },
+  "prepared_by_ai": {
+    "model": "Claude Opus 5.6",
+    "date": "2026-12-24",
+    "instructions": "instructions.md"
+  },
+  "conclusion": {
+    "result": "partly effective",
+    "reason": null,
+    "signed_by": "Michael Huber",
+    "signed_on": "2026-12-25"
+  }
+}

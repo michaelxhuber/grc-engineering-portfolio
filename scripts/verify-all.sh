@@ -24,6 +24,7 @@ passed+=("Repository, ISMS, pipeline, freeze and privacy checks")
 
 echo "==> 2/5 Python stdlib unit tests (tools, evidence collector, compliance-pipeline, OSCAL lookup, GRC tools)"
 "$PYTHON" -B -m unittest discover -s tools -p 'test_*.py'
+"$PYTHON" -B -m unittest discover -s audit/tests -p 'test_*.py'
 if "$PYTHON" -c "import coverage" 2>/dev/null; then
   (
     export COVERAGE_FILE

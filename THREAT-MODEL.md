@@ -61,14 +61,14 @@ flowchart LR
 - **Fail-closed invariants:** Unregistered humans, out-of-scope permissions outside human-and-agent intersection, replayed or expired approvals, argument mismatches after signing (TOCTOU), OPA timeouts/errors, or audit-log write failures must block downstream dispatch (zero tool calls reaching upstream).
 - **Scope paths:** `engineering/mcp-policy-gate`
 
-### TM-04: Exported-List, Manual-Test, and Control-Status Assurance Tools
+### TM-04: Exported-List, Manual-Test, Control-Status, and Self-Assessment Tools
 
-- **Assets:** Audit integrity of list-comparison findings, manual control test schedules and sign-off records, evidence file checksum verification, exception/acceptance expirations, and the unified 93-control status overview.
+- **Assets:** Audit integrity of list-comparison findings, manual control test schedules and sign-off records, evidence file checksum verification, exception/acceptance expirations, the unified 93-control status overview, and the signed work papers and report of the repository self-assessment.
 - **Actors:** GRC practitioners supplying exported system lists and manual test logs, control owners and independent testers, and auditors reading generated Markdown, JSON, and CSV outputs.
-- **Entry points:** External CSV/JSON exports (`export-checks`), manual test logs and evidence directories (`manual-tests`), combined status inputs (`control-status`), CLI arguments (`--as-of`, `--evidence`, `--previous`, `--owner`, `--csv`), and exception/exclusion records.
+- **Entry points:** External CSV/JSON exports (`export-checks`), manual test logs and evidence directories (`manual-tests`), combined status inputs (`control-status`), work paper files and GitHub API responses (`audit`), CLI arguments (`--as-of`, `--evidence`, `--previous`, `--owner`, `--csv`), and exception/exclusion records.
 - **Trust boundary:** All imported CSVs, JSON logs, filenames, and exception definitions are untrusted data. Evidence file paths must stay strictly inside the declared evidence root, and script outputs must never masquerade as human control-effectiveness conclusions.
-- **Fail-closed invariants:** Missing, empty, truncated, stale, future-dated, or schema-invalid exports and logs must fail closed (never produce a clean pass). Population completeness checks against secondary sources must fail on missing rows. CSV outputs must neutralize spreadsheet formula prefixes, Markdown/HTML outputs must escape untrusted text, evidence checksums must fail on tamper or directory traversal, and expired or overly broad exceptions must not suppress findings.
-- **Scope paths:** `engineering/grc-labs/export-checks`, `engineering/grc-labs/manual-tests`, `engineering/grc-labs/control-status`
+- **Fail-closed invariants:** Missing, empty, truncated, stale, future-dated, or schema-invalid exports and logs must fail closed (never produce a clean pass). Population completeness checks against secondary sources must fail on missing rows. CSV outputs must neutralize spreadsheet formula prefixes, Markdown/HTML outputs must escape untrusted text, evidence checksums must fail on tamper or directory traversal, expired or overly broad exceptions must not suppress findings, and a work paper without a named person, a date and a decision on every item must stay unsigned.
+- **Scope paths:** `engineering/grc-labs/export-checks`, `engineering/grc-labs/manual-tests`, `engineering/grc-labs/control-status`, `audit`
 
 ### TM-05: Offline IAM Audit and Reference Lookups
 

@@ -1,0 +1,162 @@
+{
+  "control": "A.8.32",
+  "title": "Change management",
+  "question": "Did every change to main go through a pull request with a description and passed checks, and was it authorised?",
+  "criteria": [
+    {
+      "text": "Each change has a record with its security impact, authorisation, test and a way back",
+      "source": "[Test procedure, step 1](../../../isms-templates/change-management-oversight.md#test-procedure)"
+    },
+    {
+      "text": "Tests finished before the change took effect",
+      "source": "[Test procedure, step 3](../../../isms-templates/change-management-oversight.md#test-procedure)"
+    },
+    {
+      "text": "Two or more deviations are a failure of the control",
+      "source": "[Test specification, tolerance](../../../isms-templates/change-management-oversight.md#test-specification)"
+    }
+  ],
+  "population": {
+    "what": "changes to main in the period: 55 merged pull requests and 2 direct pushes",
+    "count": 57
+  },
+  "sample": {
+    "seed": "A.8.32 29c0c963dcb0d56694e061a17a12d9f646f18190",
+    "drawn": [
+      "PR-4",
+      "PR-55",
+      "PR-9",
+      "PR-24",
+      "PR-57"
+    ],
+    "method": "First five entries that `draw_sample.py` draws from `changes.csv` with the key `change_id`."
+  },
+  "steps": [
+    "Took every entry of GitHub's activity log for main in the period. Each entry starts at the commit where the one before ended, so none is missing.",
+    "Compared the log with the list of merged pull requests. Both name the same 55 merges.",
+    "Read the last run of every check on the final commit of each pull request, and compared its end with the time of the merge.",
+    "Read the branch rule and compared its start with the time of each change.",
+    "Looked in the descriptions of the five drawn pull requests for the change, the test, the security impact and a way back."
+  ],
+  "against": [
+    "Two changes on 18 December reached main without a pull request and without a check before: `e484ccc` (release text) and `f6495d3` (video in the README). By the template's own tolerance, two deviations are a failure.",
+    "Until 22 December, 09:36 UTC, no rule stopped a direct push. 24 of the 55 merges are older than the rule.",
+    "The pull request template doesn't ask for the security impact or a way back. None of the five drawn descriptions says how to undo the change.",
+    "Nobody but the author authorised any change. Work paper A.5.3 covers this."
+  ],
+  "supporting": [
+    "55 of 57 changes came through a pull request.",
+    "In all 55 merges, the last run of every check had passed and had finished before the merge. None was skipped.",
+    "Since 22 December, the rule requires a pull request and two checks for everyone, with no exceptions. All 31 changes after it followed it."
+  ],
+  "proposed": {
+    "result": "partly effective",
+    "reason": "Changes were recorded and tested, and since 22 December GitHub enforces this. But two changes went around the process, and the records lack the security impact and a way back."
+  },
+  "items": [
+    {
+      "item": "PUSH-e484ccc",
+      "url": "https://github.com/michaelxhuber/grc-engineering-portfolio/compare/59a1ec2...e484ccc",
+      "look_at": "Was this harmless? It changed the release date in the changelog",
+      "proposed": "Exception: no pull request, no check before",
+      "evidence": "evidence/changes.csv, row PUSH-e484ccc",
+      "decision": "agree",
+      "reason": "It was harmless because it only set the release date in the changelog on main."
+    },
+    {
+      "item": "PUSH-f6495d3",
+      "url": "https://github.com/michaelxhuber/grc-engineering-portfolio/compare/e484ccc...f6495d3",
+      "look_at": "Was this harmless? It added a video to the README",
+      "proposed": "Exception: no pull request, no check before",
+      "evidence": "evidence/changes.csv, row PUSH-f6495d3",
+      "decision": "agree",
+      "reason": "It was harmless because it only added the MP4 walkthrough video."
+    },
+    {
+      "item": "PR-4",
+      "url": "https://github.com/michaelxhuber/grc-engineering-portfolio/pull/4",
+      "look_at": "Does it say what changed and how it was tested?",
+      "proposed": "Yes. No way back named",
+      "evidence": "evidence/changes.csv, row PR-4",
+      "decision": "agree",
+      "reason": null
+    },
+    {
+      "item": "PR-55",
+      "url": "https://github.com/michaelxhuber/grc-engineering-portfolio/pull/55",
+      "look_at": "Does it say what merging approves?",
+      "proposed": "Yes. No way back named",
+      "evidence": "evidence/changes.csv, row PR-55",
+      "decision": "agree",
+      "reason": null
+    },
+    {
+      "item": "PR-9",
+      "url": "https://github.com/michaelxhuber/grc-engineering-portfolio/pull/9",
+      "look_at": "Is this short record enough for a change to the changelog only?",
+      "proposed": "Yes. No way back named",
+      "evidence": "evidence/changes.csv, row PR-9",
+      "decision": "agree",
+      "reason": null
+    },
+    {
+      "item": "PR-24",
+      "url": "https://github.com/michaelxhuber/grc-engineering-portfolio/pull/24",
+      "look_at": "It says itself that a merge by the owner proves less. Is that honest enough?",
+      "proposed": "Yes. No way back named",
+      "evidence": "evidence/changes.csv, row PR-24",
+      "decision": "disagree",
+      "reason": "It is not enough. That is why a compensating control was implemented."
+    },
+    {
+      "item": "PR-57",
+      "url": "https://github.com/michaelxhuber/grc-engineering-portfolio/pull/57",
+      "look_at": "Does it explain the effect on security?",
+      "proposed": "Yes. No way back named",
+      "evidence": "evidence/changes.csv, row PR-57",
+      "decision": "disagree",
+      "reason": "It only stated the reason but not how this affects security. “Until now, the collector wrote its register over the old one, so nobody could show later what it had found on a certain day.”"
+    }
+  ],
+  "findings": [
+    {
+      "id": "F-01",
+      "text": "Two changes reached main without a pull request on 18 December",
+      "action": "Done on 22 December: a branch rule without exceptions. Check in the next round that no direct push exists",
+      "owner": "Michael Huber",
+      "due": "2026-12-22",
+      "retest_due": "2027-03-31"
+    },
+    {
+      "id": "F-02",
+      "text": "Change records don't name the security impact and a way back",
+      "action": "Ask for both in the pull request template",
+      "owner": "Michael Huber",
+      "due": "2027-01-31",
+      "retest_due": "2027-03-31"
+    }
+  ],
+  "evidence": [
+    {
+      "file": "evidence/changes.csv",
+      "sha256": "0f0c0bb35b15d9d473f3542e8841940e9da8a760d89819ac8c881f4128a3e783",
+      "source": "`python3 audit/collect_changes.py michaelxhuber/grc-engineering-portfolio --from 2026-12-18T08:12:21Z --to 2026-12-24T17:33:12Z --out changes.csv`"
+    },
+    {
+      "file": "evidence/branch-rule.json",
+      "sha256": "1e29962a9e93395db9e6fa8b02a1a46cee54b5a2252bcbbd1907c789331180bd",
+      "source": "[Rule \"Protect main\"](https://github.com/michaelxhuber/grc-engineering-portfolio/rules/30204622), read through the GitHub API on 2026-12-24. The list of accounts that may bypass it is visible only to the owner"
+    }
+  ],
+  "prepared_by_ai": {
+    "model": "Claude Opus 5.6",
+    "date": "2026-12-24",
+    "instructions": "instructions.md"
+  },
+  "conclusion": {
+    "result": "partly effective",
+    "reason": "Two changes bypassed the pull request process, but both were harmless. The root cause has been fixed: since 22 December, a branch rule stops direct pushes, without exceptions. The missing security impact and way back in the change records remain open (F-02).",
+    "signed_by": "Michael Huber",
+    "signed_on": "2026-12-24"
+  }
+}

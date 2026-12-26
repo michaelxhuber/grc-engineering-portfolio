@@ -1,0 +1,142 @@
+{
+  "control": "A.8.8",
+  "title": "Management of technical vulnerabilities",
+  "question": "Are known weaknesses in the used components found and fixed?",
+  "criteria": [
+    {
+      "text": "Scans cover everything that is used, at a fixed interval",
+      "source": "[Test procedure, step 1](../../../isms-templates/vulnerability-management-control.md#test-procedure)"
+    },
+    {
+      "text": "Weaknesses are fixed in time, and a second scan confirms it",
+      "source": "[Test procedure, steps 3 and 5](../../../isms-templates/vulnerability-management-control.md#test-procedure)"
+    }
+  ],
+  "population": {
+    "what": "entries for outside components, among them every action, package and downloaded tool",
+    "count": 40
+  },
+  "steps": [
+    "Listed every outside component from the workflow, requirements and lock files at the audited commit.",
+    "Compared the list with the folders that Dependabot watches and with the packages that the QA gate scans.",
+    "Asked the OSV database about all 16 Python packages, npm packages and downloaded tools. This is a second source besides the repository's own scan.",
+    "Read the open and closed Dependabot alerts: the list was empty on 24 December.",
+    "Looked for runs of the weekly schedule."
+  ],
+  "against": [
+    "Dependabot was added with the last change of the period. Its first run was after the period.",
+    "The scan for known vulnerabilities in packages has been in the gate only since pull request 28 on 22 December.",
+    "The weekly run without a change is set up since 22 December for Mondays. It hasn't happened yet, so a new weakness would show only at the next change.",
+    "No scan covers the four downloaded tools (OPA, Conftest, gitleaks, Terraform). `QA.md` asks for a look every three months, but no record of one exists.",
+    "The period had no weakness to fix, so nothing shows how fast a fix would come."
+  ],
+  "supporting": [
+    "All 32 pull requests since number 28 passed the scan of Python and npm packages, including the packages behind them.",
+    "OSV knows no vulnerability for the 16 components that it was asked about.",
+    "Dependabot watches every folder with dependencies, and a test in the gate fails if one is missing."
+  ],
+  "proposed": {
+    "result": "partly effective",
+    "reason": "Packages are scanned and nothing known is open. But the control is only two days old, and the downloaded tools are not scanned."
+  },
+  "items": [
+    {
+      "item": "action actions/checkout",
+      "url": "https://github.com/michaelxhuber/grc-engineering-portfolio/blob/29c0c963dcb0d56694e061a17a12d9f646f18190/.github/workflows/checks.yml#L302",
+      "look_at": "Which version is fixed in this line?",
+      "proposed": "Version 7.0.1, as in the evidence",
+      "evidence": "evidence/components.csv, row action actions/checkout in .github/workflows/checks.yml:302",
+      "decision": "agree",
+      "reason": null
+    },
+    {
+      "item": "terraform registry.terraform.io/hashicorp/random",
+      "url": "https://github.com/michaelxhuber/grc-engineering-portfolio/blob/29c0c963dcb0d56694e061a17a12d9f646f18190/engineering/compliance-pipeline/monitoring/.terraform.lock.hcl#L30",
+      "look_at": "Which version is fixed in this line?",
+      "proposed": "Version 3.9.0, as in the evidence",
+      "evidence": "evidence/components.csv, row terraform registry.terraform.io/hashicorp/random in engineering/compliance-pipeline/monitoring/.terraform.lock.hcl",
+      "decision": "agree",
+      "reason": null
+    },
+    {
+      "item": "action actions/setup-node",
+      "url": "https://github.com/michaelxhuber/grc-engineering-portfolio/blob/29c0c963dcb0d56694e061a17a12d9f646f18190/.github/workflows/checks.yml#L307",
+      "look_at": "Which version is fixed in this line?",
+      "proposed": "Version 7.2.0, as in the evidence",
+      "evidence": "evidence/components.csv, row action actions/setup-node in .github/workflows/checks.yml:307",
+      "decision": "agree",
+      "reason": null
+    },
+    {
+      "item": "npm yaml",
+      "url": "https://github.com/michaelxhuber/grc-engineering-portfolio/blob/29c0c963dcb0d56694e061a17a12d9f646f18190/engineering/grc-labs/grc-policy-as-code/package-lock.json#L31",
+      "look_at": "Which version is fixed in this line?",
+      "proposed": "Version 1.10.3, as in the evidence",
+      "evidence": "evidence/components.csv, row npm yaml in engineering/grc-labs/grc-policy-as-code/package-lock.json",
+      "decision": "agree",
+      "reason": null
+    },
+    {
+      "item": "schema oscal_assessment-results",
+      "url": "https://github.com/michaelxhuber/grc-engineering-portfolio/blob/29c0c963dcb0d56694e061a17a12d9f646f18190/.github/workflows/checks.yml#L120",
+      "look_at": "Which version is fixed in this line?",
+      "proposed": "Version 1.2.2, as in the evidence",
+      "evidence": "evidence/components.csv, row schema oscal_assessment-results in .github/workflows/checks.yml",
+      "decision": "agree",
+      "reason": null
+    },
+    {
+      "item": "Dependabot alerts",
+      "url": "https://github.com/michaelxhuber/grc-engineering-portfolio/security/dependabot",
+      "look_at": "Is the list of open alerts empty? Only you can see this page",
+      "proposed": "Yes. There are 0 open alerts",
+      "evidence": "Read through the GitHub API on 2026-12-24, visible only to the owner",
+      "decision": "agree",
+      "reason": null
+    }
+  ],
+  "findings": [
+    {
+      "id": "F-06",
+      "text": "The four downloaded tools are in no scan for known vulnerabilities",
+      "action": "Ask OSV about them in the gate, and let the gate fail on a hit",
+      "owner": "Michael Huber",
+      "due": "2027-01-31",
+      "retest_due": "2027-03-31"
+    }
+  ],
+  "evidence": [
+    {
+      "file": "evidence/components.csv",
+      "sha256": "f8f6beee8137b52ed634aec9aa7615425b52d8e10c39d7eac3d4e5ee3e08a0cf",
+      "source": "Workflow files, requirements files and lock files at the audited commit"
+    },
+    {
+      "file": "evidence/known-vulnerabilities.csv",
+      "sha256": "af1af296bb77d743da78750ddacb4bc141330e956062fcbdb5bb450a99982ea2",
+      "source": "[OSV database](https://osv.dev), asked for each component and version on 2026-12-24"
+    }
+  ],
+  "sample": {
+    "seed": "A.8.8 29c0c963dcb0d56694e061a17a12d9f646f18190",
+    "drawn": [
+      "action actions/checkout in .github/workflows/checks.yml:302",
+      "terraform registry.terraform.io/hashicorp/random in engineering/compliance-pipeline/monitoring/.terraform.lock.hcl",
+      "action actions/setup-node in .github/workflows/checks.yml:307",
+      "npm yaml in engineering/grc-labs/grc-policy-as-code/package-lock.json",
+      "schema oscal_assessment-results in .github/workflows/checks.yml"
+    ],
+    "method": "First five entries that `draw_sample.py` draws from `components.csv` with the key `component_id`."
+  },
+  "prepared_by_ai": {
+    "model": "Claude Opus 5.6",
+    "date": "2026-12-24",
+    "instructions": "instructions.md"
+  },
+  "conclusion": {
+    "result": "not concluded",
+    "reason": "The scan ran for only two of the six days, and no weakness came up in that time. That is too little evidence to judge this control. It will be tested again by 31 March 2027.",
+    "signed_by": "Michael Huber",
+    "signed_on": "2026-12-25"
+  }
+}
