@@ -61,7 +61,7 @@ class WeakenedPipelineTests(unittest.TestCase):
             (pc.CHECKS, "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1", "actions/checkout@v7", "fixed commit"),
             (pc.CHECKS, "run: scripts/lint.sh", "run: pip install ruff", "fixed version"),
             ("scripts/lint.sh", "set -euo pipefail", "npx eslint", "scripts/lint.sh: install"),
-            (pc.CHECKS, "sha256sum --check opa.sha256", "sha256sum opa.sha256", "without a checksum test"),
+            (pc.CHECKS, """printf '%s  %s\\n' "$OPA_SHA256" opa | sha256sum --check --strict""", """printf '%s  %s\\n' "$OPA_SHA256" opa | sha256sum --strict""", "without a checksum test"),
             (pc.CHECKS, "    runs-on: ubuntu-24.04\n", "    runs-on: ubuntu-24.04\n    container: python:3\n", "container"),
             (pc.CHECKS, f"            -r {DEV} \\\n            -r engineering", "            -r engineering", f"{DEV}: CI doesn't"),
             (pc.CHECKS, 'bin/pip-audit" --strict', 'bin/pip-audit"', f"{DEV}: CI doesn't"),
