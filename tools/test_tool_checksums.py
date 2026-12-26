@@ -125,6 +125,20 @@ class ToolChecksumCheckTests(unittest.TestCase):
 '''
         self.assertEqual(check_workflow(workflow), [])
 
+    def test_unnamed_inline_download_without_checksum_fails(self) -> None:
+        workflow = '''      - run: curl -L https://github.com/acme/tool/releases/download/v1/tool -o tool
+'''
+        errors = check_workflow(workflow)
+        self.assertTrue(any("needs its own stored checksum check" in error for error in errors))
+
+    def test_unnamed_block_run_with_checksum_passes(self) -> None:
+        workflow = '''  TOOL_SHA256: "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+      - run: |
+          curl -L https://github.com/acme/tool/releases/download/v1/tool -o tool
+          printf '%s  %s\\n' "$TOOL_SHA256" tool | sha256sum --check
+'''
+        self.assertEqual(check_workflow(workflow), [])
+
 
 if __name__ == "__main__":
     unittest.main()
