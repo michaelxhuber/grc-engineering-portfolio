@@ -8,6 +8,7 @@ with Python standard library only. Exits non-zero on any structural, clause, or 
 from __future__ import annotations
 
 import ast
+import functools
 import json
 import pathlib
 import re
@@ -145,16 +146,19 @@ FRAMEWORK_PATTERNS: dict[str, re.Pattern[str]] = {
 }
 
 
+@functools.cache
+def _defined_names(text: str, filename: str) -> frozenset[str]:
+    """Names of all functions and classes. Many rows point to one file, and changed text is parsed again."""
+    return frozenset(node.name for node in ast.walk(ast.parse(text, filename=filename))
+                     if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)))
+
+
 def _symbol_exists(path: pathlib.Path, symbol: str) -> bool:
     if not path.is_file():
         return False
     text = path.read_text(encoding="utf-8")
     if path.suffix == ".py":
-        tree = ast.parse(text, filename=str(path))
-        for node in ast.walk(tree):
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and node.name == symbol:
-                return True
-        return False
+        return symbol in _defined_names(text, str(path))
     if path.suffix == ".rego":
         return bool(re.search(rf"(?m)^{re.escape(symbol)}\b", text))
     return False
