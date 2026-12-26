@@ -8,6 +8,40 @@ The [stdio proxy](proxy/server.py) takes the human and agent identities from a t
 
 For a release, a separate signer authorizes one tool and one set of arguments in one session. Changing the target changes the argument digest. Replaying a consumed approval also fails. The proxy waits at most one second for OPA and syncs its decision to disk before forwarding. Either failure blocks the call.
 
+```mermaid
+sequenceDiagram
+  participant Client as Client (Human + Agent)
+  participant Proxy as MCP Proxy (server.py)
+  participant OPA as OPA Policy (mcp_gate.rego)
+  participant Audit as Audit Log (audit.jsonl)
+  participant Mock as Mock Server (dispatch.jsonl)
+
+  Note over Client,Mock: 1. Analyst calls deploy_release with a signed approval
+  Client->>Proxy: tools/call deploy_release (staging, signed token)
+  Proxy->>Proxy: consume() verifies signature, TTL, session, digest, independence, single-use
+  Proxy->>OPA: Evaluate human ∩ agent scope and exposed tools
+  OPA-->>Proxy: deny (AGENT_HUMAN_SCOPE_EXCEEDED, MCP_TOOL_NOT_EXPOSED)
+  Proxy->>Audit: Append and fsync decision
+  Proxy-->>Client: RPC error (-32000, deny) — never forwarded
+
+  Note over Client,Mock: 2. Release engineer submits approved staging release
+  Client->>Proxy: tools/call deploy_release (staging, signed token)
+  Proxy->>Proxy: consume() verifies token and marks ID used
+  Proxy->>OPA: Evaluate human ∩ agent scope + approval
+  OPA-->>Proxy: allow
+  Proxy->>Audit: Append and fsync decision
+  Proxy->>Proxy: Re-check approval expiry before forward
+  Proxy->>Mock: Forward deploy_release (staging)
+  Mock-->>Proxy: Tool result (recorded in dispatch.jsonl)
+  Proxy-->>Client: Validated JSON-RPC result
+
+  Note over Client,Mock: 3. Engineer swaps target to production or replays token
+  Client->>Proxy: tools/call deploy_release (swapped args or reused token)
+  Proxy->>Proxy: consume() rejects digest mismatch or reused ID
+  Proxy->>Audit: Append and fsync deny (INVALID_APPROVAL)
+  Proxy-->>Client: RPC error (-32000, deny) — never forwarded
+```
+
 ## Reproduce the result
 
 Run `make demo` in this directory with Python 3, OPA 1.x and Make. The demo supplies synthetic identities and generates temporary signing keys locally.

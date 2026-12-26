@@ -7,15 +7,15 @@
 Risk → Requirement → Implementation → Test → Evidence → Assessment → Limitation
 
 - [Portfolio overview](README.md) — How Michael reviews a control and decides what the evidence supports.
-- [Five-minute reviewer guide](REVIEWER-GUIDE.md) — Work through A.8.24 using two Terraform plans and a synthetic TLS observation in an OSCAL report.
+- [Five-minute reviewer guide](REVIEWER-GUIDE.md) — Run the 93-control demo, offline collector and OSCAL checks, and the runtime MCP proxy simulation (with the Terraform/Conftest check as a further example).
 - [Engineering projects](engineering/README.md) — Compare the seven stages across three independent systems.
 - [Control mappings](traceability.json) — Look up each implementation, test, evidence ID, coverage limit and data source (live, repository, synthetic or historical) by control ID.
 
 ## Case studies
 
-- [Cloud infrastructure](engineering/compliance-pipeline/CASE-STUDY.md) — Compare passing and deliberately broken Terraform fixtures. The historical AWS environment was torn down.
 - [Evidence collection](evidence-collector/CASE-STUDY.md) — Inspect certificate validity, observation freshness and independent PR approval evidence using offline tests.
 - [AI agent authorization](engineering/mcp-policy-gate/CASE-STUDY.md) — Compare eight decisions with two authorized mock tool calls. The simulation covers part of ART-AF60662E.
+- [Cloud infrastructure](engineering/compliance-pipeline/CASE-STUDY.md) — Compare passing and deliberately broken Terraform fixtures. The historical AWS environment was torn down.
 
 ## Reproduction
 
