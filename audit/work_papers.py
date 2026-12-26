@@ -26,6 +26,7 @@ SHAPES = {"population": {"what", "count"}, "sample": {"seed", "drawn", "method"}
           "prepared_by_ai": {"model", "date", "instructions"}, "conclusion": {"result", "reason", "signed_by", "signed_on"}}
 ROWS = {"criteria": {"text", "source"}, "items": {"item", "url", "look_at", "proposed", "evidence", "decision", "reason"},
         "findings": {"id", "text", "action", "owner", "due", "retest_due"}, "evidence": {"file", "sha256", "source"}}
+LINK = re.compile(r"https://[^\s()\[\]<>|\\`\"]+")  # nothing that could end a Markdown link
 AI_NAMES = re.compile(r"\b(ai|claude|codex|gemini|chatgpt|gpt|copilot|bot)\b", re.I)
 
 
@@ -35,6 +36,17 @@ class NotValid(ValueError):
 
 def text(value: object) -> bool:
     return isinstance(value, str) and bool(value.strip())
+
+
+def strings(value: object) -> list[str]:
+    if isinstance(value, dict):
+        value = list(value.values())
+    return [value] if isinstance(value, str) else [found for entry in value for found in strings(entry)] if isinstance(value, list) else []
+
+
+def breaks_the_page(value: object) -> bool:
+    """Line breaks, control characters and HTML could add or hide a part of the page, such as a result that nobody signed."""
+    return any("<" in entry or not entry.isprintable() for entry in strings(value))
 
 
 def day(value: object) -> dt.date | None:
@@ -89,13 +101,17 @@ def paper_problems(name: str, paper: dict, folder: Path, today: dt.date) -> list
     """Why this work paper can't be used. An empty list means that it is in order, signed or not."""
     if found := shape_problems(name, paper):
         return found
+    if breaks_the_page(paper):
+        found.append(f"{name}: a text has a line break, a control character or a <")
     if paper["control"] != name:
         found.append(f"{name}: the file name and the control {paper['control']!r} differ")
     if paper["proposed"]["result"] not in RESULTS or not text(paper["proposed"]["reason"]):
         found.append(f"{name}: the proposal needs a known result and a reason")
     for row in paper["evidence"]:
         path = folder / str(row["file"])
-        if not path.resolve().is_relative_to(folder.resolve()) or not path.is_file():
+        if not path.resolve().is_relative_to(folder.resolve()) or not re.fullmatch(r"[\w./-]+", str(row["file"])):
+            found.append(f"{name}: the evidence {row['file']} is outside the folder of the audit or has an unusual name")
+        elif not path.is_file():
             found.append(f"{name}: the evidence {row['file']} is missing")
         elif hashlib.sha256(path.read_bytes()).hexdigest() != row["sha256"]:
             found.append(f"{name}: the evidence {row['file']} was changed after the test")
@@ -103,8 +119,10 @@ def paper_problems(name: str, paper: dict, folder: Path, today: dt.date) -> list
         found.append(f"{name}: the instructions of the AI are missing")
     for row in paper["items"]:
         where = f"{name}, {row['item']}"
-        if not all(map(text, (row["item"], row["look_at"], row["proposed"], row["evidence"]))) or not str(row["url"]).startswith("https://"):
+        if not all(map(text, (row["item"], row["look_at"], row["proposed"], row["evidence"]))) or not LINK.fullmatch(str(row["url"])):
             found.append(f"{where}: an item needs evidence, a link, and what to look at")
+        if set("[]") & set(str(row["item"])):
+            found.append(f"{where}: the name of an item can't have square brackets")
         if row["decision"] is not None and row["decision"] not in DECISIONS:
             found.append(f"{where}: the decision must be agree or disagree")
         if row["decision"] == "disagree" and not text(row["reason"]):
@@ -133,6 +151,9 @@ def audit_problems(audit: dict, papers: dict[str, dict], today: dt.date) -> list
     if set(audit) != AUDIT:
         return [f"audit.json: missing or unknown fields: {', '.join(sorted(set(audit) ^ AUDIT))}"]
     found = [f"audit.json: {key} is empty" for key in ("title", "commit", "scope", "owner") if not text(audit[key])]
+    lines = audit["opinion"].split("\n") if isinstance(audit["opinion"], str) else []  # the only text with paragraphs
+    if breaks_the_page([{**audit, "opinion": None}, lines]) or any(line.lstrip().startswith(("#", "|")) for line in lines):
+        found.append("audit.json: a text has a heading, a table, a control character or a <")
     if audit["opinion"] is None:
         return found + (["audit.json: a signature without an overall conclusion"] if audit["signed_by"] or audit["signed_on"] else [])
     if not text(audit["opinion"]):

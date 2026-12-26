@@ -56,6 +56,8 @@ def population(checkout: Path, seed: str) -> list[dict]:
     for name in filter(None, listed):
         suite = next((suite for suite in SUITES if name.startswith(f"{suite}/")), None)
         parts = Path(name).parts
+        if (checkout / name).is_symlink():  # a fault in a link would change the file behind it, perhaps outside the copy
+            continue
         if suite is None or {"tests", "fixtures", "samples"} & set(parts) or parts[-1].startswith("test_"):
             continue
         rows += [{"place": f"{name}:{number}:{column}", "file": name, "number": number, "suite": suite, "change": change, "line": line}

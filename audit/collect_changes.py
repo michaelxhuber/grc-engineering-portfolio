@@ -60,6 +60,15 @@ def latest_checks(runs: list[dict], merged: str) -> list[dict]:
     return list(newest.values())
 
 
+def approvers(reviews: list[dict], author: str, merged: str) -> set[str]:
+    """Everybody else whose last verdict before the merge was an approval. A comment doesn't change a verdict."""
+    verdicts = {}
+    for row in sorted((row for row in reviews if row["submitted_at"] <= merged), key=lambda row: row["submitted_at"]):
+        if row["state"] in ("APPROVED", "CHANGES_REQUESTED", "DISMISSED"):
+            verdicts[row["user"]["login"]] = row["state"]
+    return {login for login, state in verdicts.items() if state == "APPROVED" and login != author}
+
+
 def pull_row(repo: str, entry: dict, pull: dict) -> dict:
     number, head = pull["number"], pull["head"]["sha"]
     author, merged = pull["user"]["login"], pull["merged_at"]
@@ -69,8 +78,7 @@ def pull_row(repo: str, entry: dict, pull: dict) -> dict:
     ends = [run["completed_at"] or "never" for run in checks]
     return {"change_id": f"PR-{number}", "kind": "pull request", "at": merged, "commit": pull["merge_commit_sha"],
             "author": author, "merged_by": entry["actor"]["login"],
-            "approvals_by_others": len({row["user"]["login"] for row in reviews if row["state"] == "APPROVED"
-                                        and row["user"]["login"] != author and row["submitted_at"] <= merged}),
+            "approvals_by_others": len(approvers(reviews, author, merged)),
             "review_comments": sum(row.get("in_reply_to_id") is None for row in comments), "checks": len(checks),
             "checks_not_passed": sum(run["conclusion"] not in PASSED for run in checks),
             "last_check_finished": max(ends, default=""),

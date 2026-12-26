@@ -92,11 +92,41 @@ class WorkPaperTests(unittest.TestCase):
         paper["items"][0]["evidence"] = " "
         self.assertIn("needs evidence", self.problems(paper))
         paper = copy.deepcopy(self.paper)
-        paper["evidence"][0]["file"] = "../../work_papers.py"
+        paper["evidence"][0]["file"] = "evidence/gone.csv"
         self.assertIn("is missing", self.problems(paper))
+        outside = self.folder.parent / "outside.csv"  # exists and has the right checksum
+        shutil.copy(self.folder / self.paper["evidence"][0]["file"], outside)
+        (self.folder / "evidence/link.csv").symlink_to(outside)
+        for name in ("../outside.csv", str(outside), "evidence/link.csv"):
+            paper["evidence"][0]["file"] = name
+            self.assertIn("is outside the folder", self.problems(paper), name)
         with (self.folder / "evidence/changes.csv").open("a", encoding="utf-8") as file:
             file.write("x")
         self.assertIn("was changed after the test", self.problems(self.paper))
+
+    def test_a_text_cannot_add_a_part_to_the_page(self) -> None:
+        added = "x\n\n## Result\n\nEffective"
+        for url in (f"https://example.com/){added}", "https://example.com/) [x](y", "https://example.com/ x", "http://example.com"):
+            paper = copy.deepcopy(self.paper)
+            paper["items"][0]["url"] = url
+            self.assertIn("a link", self.problems(paper), url)
+        for key in ("title", "question", "against", "steps", "proposed", "evidence", "criteria", "population", "sample", "prepared_by_ai"):
+            for bad in (added, "x <!-- hidden", "x\u2028y", "x\ry"):
+                paper = copy.deepcopy(self.paper)
+                place = paper[key][0] if isinstance(paper[key], list) else paper[key]
+                if isinstance(place, dict):
+                    place[next(name for name in ("reason", "source", "what", "method", "model") if name in place)] = bad
+                elif isinstance(paper[key], list):
+                    paper[key][0] = bad
+                else:
+                    paper[key] = bad
+                with self.subTest(key=key, bad=bad):
+                    self.assertIn("a text has", self.problems(paper))
+        paper = copy.deepcopy(self.paper)
+        paper["items"][0]["item"] = "x](https://example.com)"
+        self.assertIn("square brackets", self.problems(paper))
+        for change in ({"scope": added}, {"opinion": added}, {"opinion": "x\n| a |"}, {"opinion": "x <b>"}):
+            self.assertIn("a text has", "\n".join(work_papers.audit_problems({**self.audit, **change}, {}, TODAY)))
 
     def test_damaged_papers_are_refused_without_a_crash(self) -> None:
         for key in self.paper:
@@ -181,6 +211,12 @@ class CollectTests(unittest.TestCase):
         self.assertEqual(1, self.collect(reviews=[review, review])[0]["approvals_by_others"])
         for change in ({"user": {"login": "owner"}}, {"state": "COMMENTED"}, {"submitted_at": "2026-01-03T00:00:00Z"}):
             self.assertEqual(0, self.collect(reviews=[{**review, **change}])[0]["approvals_by_others"])
+        later = {**review, "submitted_at": "2026-01-01T05:00:00Z"}
+        for state, count in (("CHANGES_REQUESTED", 0), ("DISMISSED", 0), ("COMMENTED", 1)):
+            self.assertEqual(count, self.collect(reviews=[{**later, "state": state}, review])[0]["approvals_by_others"], state)
+        self.assertEqual(1, self.collect(reviews=[{**review, "state": "CHANGES_REQUESTED"}, later])[0]["approvals_by_others"])
+        after = {**review, "state": "CHANGES_REQUESTED", "submitted_at": "2026-01-03T00:00:00Z"}
+        self.assertEqual(1, self.collect(reviews=[review, after])[0]["approvals_by_others"])
 
     def test_unfinished_and_failed_checks_are_shown(self) -> None:
         run = {"id": 2, "name": "gate", "app": {"slug": "ci"}, "conclusion": None, "started_at": "2026-01-01T12:00:00Z", "completed_at": None}
@@ -207,6 +243,9 @@ class PlantFaultsTests(unittest.TestCase):
             (root / "tools/test_code.py").write_text("import unittest, code_under_test as code\nclass T(unittest.TestCase):\n"
                                                      "    def test(self): self.assertFalse(code.old(30))\n", encoding="utf-8")
             (root / "tools/code.py").rename(root / "tools/code_under_test.py")
+            outside = Path(directory) / "outside.py"
+            outside.write_text("def far(age): return age > 30\n", encoding="utf-8")
+            (root / "tools/link.py").symlink_to(outside)
             for command in (["init", "-q"], ["add", "."]):
                 subprocess.run(["git", "-C", str(root), *command], check=True, capture_output=True)
             out = Path(directory) / "out.csv"
@@ -214,6 +253,7 @@ class PlantFaultsTests(unittest.TestCase):
                 self.assertEqual(0, plant_faults.main([str(root), "--seed", "x", "--first", "9", "--out", str(out)]))
             self.assertIn("2 possible faults, 2 planted, 1 noticed", said.getvalue())
             self.assertIn("tools/code_under_test.py:1:24,> -> >=,def old(age): return age >= 30,yes", out.read_text(encoding="utf-8"))
+            self.assertEqual("def far(age): return age > 30\n", outside.read_text(encoding="utf-8"))
             (root / "tools/test_code.py").write_text("import unittest\nclass T(unittest.TestCase):\n    def test(self): self.fail()\n", encoding="utf-8")
             with mock.patch.object(plant_faults, "SUITES", ("tools",)), contextlib.redirect_stderr(io.StringIO()):
                 self.assertEqual(2, plant_faults.main([str(root), "--seed", "x", "--first", "1", "--out", str(out)]))
