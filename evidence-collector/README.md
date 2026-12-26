@@ -223,6 +223,32 @@ The numbers come from the system itself, so an item that the source doesn't know
 
 **Was a result changed later?** On the system itself, nobody can rule that out, because root can rewrite every file and every hash. [`evidence_copy.py`](evidence_copy.py) therefore runs after the collector and leaves proof in two places outside:
 
+```mermaid
+flowchart LR
+  subgraph Host["Host (untrusted against root)"]
+    C["collect.py (collector user)"] -->|"daily register + hash-chained index"| S["ISMS_STATE/records/"]
+    S -->|"read-only"| CP["evidence_copy.py (separate copy user)"]
+    CP -->|"status stamp + local timestamps/"| ST["ISMS_COPY_STAMP + timestamps/ (copy user; stamp read by A.5.28)"]
+  end
+
+  subgraph External["Independent off-host proofs"]
+    TSA["RFC 3161 TSA (sees only index-line SHA-256)"]
+    BUCKET["Locked storage bucket (records, index, timestamps)"]
+  end
+
+  CP -->|"index-line SHA-256 query"| TSA
+  TSA -->|"signed .tsr"| CP
+  CP -->|"compare existing, put new + test lock"| BUCKET
+
+  subgraph Auditor["Auditor machine (offline, no network calls)"]
+    V["evidence_proof.py"]
+  end
+
+  BUCKET -->|"out-of-band read-only download (--copy)"| V
+  TSA -->|"independently fetched root certs (--roots)"| V
+  S -.->|"optional host ISMS_STATE (--state)"| V
+```
+
 - **Timestamp:** an outside service signs the newest link of the index together with the date and time (RFC 3161). The link depends on all earlier records, so one timestamp covers them all. The service sees only this hash. Nobody can backdate a record afterwards, not even the owner of the system.
 - **Locked copy:** each record, its index line and its timestamps go to storage that refuses to change or delete them for the retention period. Every run compares the whole copy with the system, and tests the lock by sending the oldest and the newest object of each kind again. A record that is missing before its retention period ends fails the run. The script never overwrites, repairs or deletes anything. Run it as a user of its own that can only read `ISMS_STATE`. Then the collector can neither read the storage key nor change the result. Set the lock of the folders `index` and `timestamps` without an end. Only `records` may have the retention period as its limit.
 

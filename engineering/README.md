@@ -2,29 +2,23 @@
 
 [Five-minute reviewer guide](../REVIEWER-GUIDE.md) · [Governance documents](../portfolio/index.md) · [Repository overview](../README.md)
 
-The Terraform check runs before deployment. The collector examines a running system at a point in time. The MCP proxy makes a decision each time an agent requests a tool. The [traceability records](../traceability.json) link each check to its requirement, test and evidence.
+The collector examines a running system at a point in time. The MCP proxy makes a decision each time an agent requests a tool. The Terraform check runs before deployment. The [traceability records](../traceability.json) link each check to its requirement, test and evidence.
 
 ## How the three reviews work
 
 Read down a column to follow one review, or across a row to compare the evidence behind each decision.
 
-| Stage | [Cloud infrastructure](compliance-pipeline/CASE-STUDY.md) · A.8.24 | [Evidence collection](../evidence-collector/CASE-STUDY.md) · A.8.24 | [AI agent authorization](mcp-policy-gate/CASE-STUDY.md) · A.8.2 |
+| Stage | [Evidence collection](../evidence-collector/CASE-STUDY.md) · A.8.24 | [AI agent authorization](mcp-policy-gate/CASE-STUDY.md) · A.8.2 | [Cloud infrastructure](compliance-pipeline/CASE-STUDY.md) · A.8.24 |
 |---|---|---|---|
-| **Risk** | Reviewers overlook the log bucket. | A certificate approaches expiry unnoticed. | An analyst borrows an agent's deployment rights. |
-| **Requirement** | Require an explicit encryption configuration for each bucket in the root module. | Verify trust and require 14 full days of validity. | Limit the agent to the human's authority and require independent release approval. |
-| **Implementation** | [Terraform](compliance-pipeline/terraform/main.tf) and [Rego](compliance-pipeline/policies/sc28_encryption_aws.rego) | [Python TLS probe](../evidence-collector/collect.py) | [MCP proxy](mcp-policy-gate/proxy/server.py) and [agent policy](grc-labs/grc-policy-as-code/agent/policies/agent_authorization.rego) |
-| **Test** | [Omit both encryption resources](compliance-pipeline/evidence/plan-broken-sc28.json). | [Shorten validity by one second](../evidence-collector/test_collect.py). | [Try an out-of-scope release, change the target and replay an approval](mcp-policy-gate/demo/run.py). |
-| **Evidence** | Conftest names both buckets. | The register records the shortest remaining lifetime. | The proxy records eight decisions. The mock records two tool calls. |
-| **Assessment** | Reject the broken plan. | Flag the certificate for renewal below 14 days. | Only the ticket read and the authorized release reached the tool. |
-| **Limitation** | These fixtures show proposed settings. | A new check can fail while the earlier observation is still within its 24-hour window. | The simulation trusts identities from the launcher and uses a mock server. |
+| **Risk** | A certificate approaches expiry unnoticed. | An analyst borrows an agent's deployment rights. | Reviewers overlook the log bucket. |
+| **Requirement** | Verify trust and require 14 full days of validity. | Limit the agent to the human's authority and require independent release approval. | Require an explicit encryption configuration for each bucket in the root module. |
+| **Implementation** | [Python TLS probe](../evidence-collector/collect.py) | [MCP proxy](mcp-policy-gate/proxy/server.py) and [agent policy](grc-labs/grc-policy-as-code/agent/policies/agent_authorization.rego) | [Terraform](compliance-pipeline/terraform/main.tf) and [Rego](compliance-pipeline/policies/sc28_encryption_aws.rego) |
+| **Test** | [Shorten validity by one second](../evidence-collector/test_collect.py). | [Try an out-of-scope release, change the target and replay an approval](mcp-policy-gate/demo/run.py). | [Omit both encryption resources](compliance-pipeline/evidence/plan-broken-sc28.json). |
+| **Evidence** | The register records the shortest remaining lifetime. | The proxy records eight decisions. The mock records two tool calls. | Conftest names both buckets. |
+| **Assessment** | Flag the certificate for renewal below 14 days. | Only the ticket read and the authorized release reached the tool. | Reject the broken plan. |
+| **Limitation** | A new check can fail while the earlier observation is still within its 24-hour window. | The simulation trusts identities from the launcher and uses a mock server. | These fixtures show proposed settings. |
 
 ## Inspect the three implementations
-
-### Cloud infrastructure
-
-CI runs OPA policy tests across all four Conftest namespaces: three S3 checks (encryption, public access blocking, and required tags) and an IAM check that limits the [report reader’s grant](compliance-pipeline/CASE-STUDY.md#can-the-report-reader-read-more-than-one-file) to one object.
-
-The [historical AWS project](compliance-pipeline/README.md#run-the-checks) implemented four controls in Terraform. Access logging has no separate gate. The original signed evidence bundle was an external artifact. The resources were torn down the same day.
 
 ### Evidence collection
 
@@ -33,6 +27,12 @@ The [collector](../evidence-collector/README.md) checks Linux and GitHub evidenc
 ### AI agent authorization
 
 The [Model Context Protocol simulation](mcp-policy-gate/README.md#run-the-demo) binds a signed approval to one tool, set of arguments and session. The [runtime tests](mcp-policy-gate/tests/test_demo.py) verify that a changed audit verdict or duplicate dispatch invalidates the finding. Coverage of [AI Agent Governance](../isms-templates/ai-agent-governance-control.md) is partial.
+
+### Cloud infrastructure
+
+CI runs OPA policy tests across all four Conftest namespaces: three S3 checks (encryption, public access blocking, and required tags) and an IAM check that limits the [report reader’s grant](compliance-pipeline/CASE-STUDY.md#can-the-report-reader-read-more-than-one-file) to one object.
+
+The [historical AWS project](compliance-pipeline/README.md#run-the-checks) implemented four controls in Terraform. Access logging has no separate gate. The original signed evidence bundle was an external artifact. The resources were torn down the same day.
 
 ## Supporting projects
 

@@ -57,7 +57,7 @@ I start with what could go wrong and write down what the control needs to do. On
 
 I keep the evidence with the decision and spell out what I couldn't verify. For example, a script can check that someone other than the author approved the final revision of a change — judging whether that review actually addressed the risk still takes a person.
 
-Compare all three pillars side by side in [engineering projects](engineering/README.md#how-the-three-reviews-work), or walk through one control end to end in the [reviewer guide](REVIEWER-GUIDE.md).
+Compare all three pillars side by side in [engineering projects](engineering/README.md#how-the-three-reviews-work), or walk through the portfolio hands-on in five minutes in the [reviewer guide](REVIEWER-GUIDE.md).
 
 ## Three case studies
 
@@ -77,7 +77,7 @@ An analyst asks a release agent to deploy a change. The agent has deployment rig
 
 An S3 storage bucket sends its access logs to a second bucket that's easy to overlook. To test my [Rego rule](engineering/compliance-pipeline/policies/sc28_encryption_aws.rego), I removed the encryption settings for both buckets from a copy of the Terraform plan. Conftest flagged each by name, giving a clear reason to reject the plan. Verifying how AWS stored the files afterward would require a separate check.
 
-[Run the plan checks](REVIEWER-GUIDE.md#4-test) locally with Conftest (the original AWS environment was torn down after the exercise). In the companion [IAM access review](engineering/compliance-pipeline/CASE-STUDY.md#can-the-report-reader-read-more-than-one-file), widening a report reader's object ARN to `*` causes Conftest to reject the plan and record the denial in OSCAL.
+[Run the plan checks](REVIEWER-GUIDE.md#further-example-cloud-infrastructure-a824) locally with Conftest (the original AWS environment was torn down after the exercise). In the companion [IAM access review](engineering/compliance-pipeline/CASE-STUDY.md#can-the-report-reader-read-more-than-one-file), widening a report reader's object ARN to `*` causes Conftest to reject the plan and record the denial in OSCAL.
 
 ## How the governance documents connect to the tests
 
