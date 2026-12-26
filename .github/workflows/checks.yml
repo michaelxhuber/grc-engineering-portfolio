@@ -19,8 +19,11 @@ concurrency:
 
 env:
   OPA_VERSION: "1.18.2"
+  OPA_SHA256: "9903e5125ac281104f2c4b7371d10cc3b74a98933743fcbfc174f9bf0ab20de8"
   CONFTEST_VERSION: "0.69.0"
+  CONFTEST_SHA256: "96fc2fbf11f0afde51256647127e6f00a64ce839a4d9a0a1aef2426c0e6f4b3f"
   GITLEAKS_VERSION: "8.30.1"
+  GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
   TERRAFORM_VERSION: "1.15.8"
   TERRAFORM_SHA256: "d25ce7b6902013ad905db3d2eab0be4cd905887fe88b81a6171b8d5503c31f3d"
   OSCAL_SCHEMA_SHA256: "d4e1e7e17c6662814882810ad64075266964ee1a575759ce3955302fd74edcd9"
@@ -47,18 +50,8 @@ jobs:
           python3 -B tools/personal_data_check.py
           python3 -B tools/check_threat_model.py
 
-      - name: Run Python stdlib test suites
-        run: |
-          python3 -B -m unittest discover -s tools -p 'test_*.py' -v
-          python3 -B -m unittest discover -s audit/tests -p 'test_*.py' -v
-          python3 -B -m unittest discover -s evidence-collector -p 'test_*.py' -v
-          python3 -B -m unittest discover -s engineering/compliance-pipeline/tests -p 'test_*.py' -v
-          python3 -B -m unittest discover -s engineering/oscal-control-lookup/tests -p 'test_*.py' -v
-          python3 -B -m unittest discover -s engineering/grc-labs/iam-audit/tests -p 'test_*.py' -v
-          python3 -B -m unittest discover -s engineering/grc-labs/export-checks/tests -p 'test_*.py' -v
-          python3 -B -m unittest discover -s engineering/grc-labs/manual-tests/tests -p 'test_*.py' -v
-          python3 -B -m unittest discover -s engineering/grc-labs/control-status/tests -p 'test_*.py' -v
-          python3 -B -m unittest discover -s .agents/skills/adapt-isms-template/scripts -p 'test_*.py' -v
+      - name: Run the Python test suites
+        run: scripts/test-python.sh
 
       - &install-opa
         name: Install pinned OPA (checksum-verified)
@@ -70,10 +63,7 @@ jobs:
           cd "$dl"
           curl -L --fail --silent --show-error \
             "https://github.com/open-policy-agent/opa/releases/download/v${OPA_VERSION}/opa_linux_amd64_static" -o opa
-          curl -L --fail --silent --show-error \
-            "https://github.com/open-policy-agent/opa/releases/download/v${OPA_VERSION}/opa_linux_amd64_static.sha256" -o opa.sha256
-          sed -i 's/opa_linux_amd64_static/opa/' opa.sha256
-          sha256sum --check opa.sha256
+          printf '%s  %s\n' "$OPA_SHA256" opa | sha256sum --check --strict
           chmod +x opa
           sudo mv opa /usr/local/bin/opa
           opa version
@@ -93,9 +83,7 @@ jobs:
           asset="conftest_${CONFTEST_VERSION}_Linux_x86_64.tar.gz"
           curl -L --fail --silent --show-error \
             "https://github.com/open-policy-agent/conftest/releases/download/v${CONFTEST_VERSION}/${asset}" -o "$asset"
-          curl -L --fail --silent --show-error \
-            "https://github.com/open-policy-agent/conftest/releases/download/v${CONFTEST_VERSION}/checksums.txt" -o checksums.txt
-          grep " ${asset}\$" checksums.txt | sha256sum --check -
+          printf '%s  %s\n' "$CONFTEST_SHA256" "$asset" | sha256sum --check --strict
           tar -xzf "$asset" conftest
           sudo mv conftest /usr/local/bin/conftest
 
@@ -345,9 +333,7 @@ jobs:
           asset="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
           curl -L --fail --silent --show-error \
             "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${asset}" -o "$asset"
-          curl -L --fail --silent --show-error \
-            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_checksums.txt" -o checksums.txt
-          grep " ${asset}\$" checksums.txt | sha256sum --check -
+          printf '%s  %s\n' "$GITLEAKS_SHA256" "$asset" | sha256sum --check --strict
           tar -xzf "$asset" gitleaks
           sudo mv gitleaks /usr/local/bin/gitleaks
           gitleaks version
