@@ -20,12 +20,16 @@ flowchart TD
 
 ## What this does, in plain English
 
+The governance library is written for a fictional German GmbH: **205 templates** (**22** policies, **31** procedures, **90** control templates, and **62** records), each citing related clause IDs from up to **11 frameworks** in [framework mappings](portfolio/framework-mappings.md), paired with an [example risk register](portfolio/risk-register.md) for a 250-person B2B software firm, a [Statement of Applicability](portfolio/soa.md), and [18 processes](portfolio/processes.md). The engineering projects demonstrate **three ways** to verify those same ISO/IEC 27001:2022 Annex A controls in practice: **ongoing and detective** (live Linux servers, GitHub, exported company lists, and manual audits), **preventive at runtime** (blocking unauthorized AI tool calls before execution), and **preventive before deployment** (blocking misconfigured cloud plans).
+
 | What it solves | Plain-English idea | Technical implementation |
 |---|---|---|
 | **Track all 93 security rules honestly** | Combine server checks, company lists (like former staff still holding accounts or laptops), and human audits into one priority list — never faking a "100% green" score | Annex A Control Process ([all 93 controls](portfolio/controls.md) · `./scripts/demo.sh`) |
 | **Check live servers every day** | Verify real server settings automatically and store timestamped, locked receipts off-site so silent edits get caught | Evidence Collector ([case study](evidence-collector/CASE-STUDY.md) · parts of 24 Annex A controls, OSCAL 1.2.2, CycloneDX 1.6) |
 | **Put a guard in front of AI** | Stop an AI assistant from exceeding a person's permissions and require independent approval for risky actions | Runtime AI Proxy ([case study](engineering/mcp-policy-gate/CASE-STUDY.md) · MCP stdio proxy, OPA) |
 | **Check cloud blueprints before building** | Catch missing locks in cloud plans before anything goes live | Cloud Policy-as-Code ([case study](engineering/compliance-pipeline/CASE-STUDY.md) · Terraform, OPA, Conftest) |
+
+*What is real vs. invented:* The governance templates, [risk register](portfolio/risk-register.md), demo exports, MCP simulation, and IAM Terraform fixtures use invented or synthetic data; the evidence collector runs on real Linux hosts and GitHub (with a synthetic sample in Git); six CI checks verify this repository itself (`repository`); and the AWS S3 Terraform fixtures are historical (the AWS resources were torn down). [`traceability.json`](traceability.json) records each check's exact data source.
 
 **Choose how to explore:**
 - **2 minutes (non-technical overview):** Look at the diagram above, watch the [walkthrough video](#five-minute-walkthrough), or read [what the demo catches](#what-the-demo-catches).
