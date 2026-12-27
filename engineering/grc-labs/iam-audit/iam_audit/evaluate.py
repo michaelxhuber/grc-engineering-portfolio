@@ -270,7 +270,7 @@ def _users(inventory: Inventory, now: datetime) -> list[Finding]:
             )
         )
         for name, document in user.inline_policies.items():
-            if _allow_star_star(document):
+            if scope := _allow_star_star(document):
                 findings.append(
                     _finding(
                         "IAM-005",
@@ -278,7 +278,7 @@ def _users(inventory: Inventory, now: datetime) -> list[Finding]:
                         "critical",
                         "FAIL",
                         f"{resource}/inline/{name}",
-                        f"Inline policy {name} has Allow Action=* Resource=*.",
+                        f"Inline policy {name} has Allow Action=* {scope}.",
                         "Replace the wildcard with the least set of actions and resources.",
                         ("AC-6",),
                         ("A.8.2", "A.8.3"),
@@ -315,7 +315,7 @@ def _groups(inventory: Inventory) -> list[Finding]:
     findings: list[Finding] = []
     for group in inventory.groups:
         for name, document in group.inline_policies.items():
-            if _allow_star_star(document):
+            if scope := _allow_star_star(document):
                 findings.append(
                     _finding(
                         "IAM-005",
@@ -323,7 +323,7 @@ def _groups(inventory: Inventory) -> list[Finding]:
                         "critical",
                         "FAIL",
                         f"arn:aws:iam::{inventory.account_id}:group/{group.group_name}/inline/{name}",
-                        f"Inline policy {name} has Allow Action=* Resource=*.",
+                        f"Inline policy {name} has Allow Action=* {scope}.",
                         "Replace the wildcard with the least set of actions and resources.",
                         ("AC-6",),
                         ("A.8.2", "A.8.3"),
@@ -336,7 +336,7 @@ def _groups(inventory: Inventory) -> list[Finding]:
 def _roles(inventory: Inventory) -> list[Finding]:
     findings: list[Finding] = []
     for role in inventory.roles:
-        open_trust = _principal_is_star(role.assume_role_policy)
+        open_trust = _open_trust(role.assume_role_policy)
         if open_trust or _has_statements(role.assume_role_policy, "Principal"):
             findings.append(_finding(
                 "IAM-009",
@@ -344,14 +344,16 @@ def _roles(inventory: Inventory) -> list[Finding]:
                 "critical",
                 "FAIL" if open_trust else "PASS",
                 role.arn,
-                "assume_role_policy Principal includes *." if open_trust else "Trust policy does not allow Principal=*.",
+                {"Principal=*": "assume_role_policy Principal includes *.",
+                 "NotPrincipal": "assume_role_policy allows everyone except the NotPrincipal list."}.get(
+                    open_trust, "Trust policy does not allow Principal=*."),
                 "Set the trust Principal to a named account, service, or role. Add an external ID or condition if cross-account.",
                 ("AC-3", "AC-6"),
                 ("A.5.15", "A.8.3"),
                 None,
             ))
         for name, document in role.inline_policies.items():
-            if _allow_star_star(document):
+            if scope := _allow_star_star(document):
                 findings.append(
                     _finding(
                         "IAM-005",
@@ -359,7 +361,7 @@ def _roles(inventory: Inventory) -> list[Finding]:
                         "critical",
                         "FAIL",
                         f"{role.arn}/inline/{name}",
-                        f"Inline policy {name} has Allow Action=* Resource=*.",
+                        f"Inline policy {name} has Allow Action=* {scope}.",
                         "Replace the wildcard with the least set of actions and resources.",
                         ("AC-6",),
                         ("A.8.2", "A.8.3"),
@@ -372,7 +374,7 @@ def _roles(inventory: Inventory) -> list[Finding]:
 def _customer_policies(inventory: Inventory) -> list[Finding]:
     findings: list[Finding] = []
     for policy in inventory.customer_policies:
-        if _allow_star_star(policy.document):
+        if scope := _allow_star_star(policy.document):
             findings.append(
                 _finding(
                     "IAM-005",
@@ -380,14 +382,14 @@ def _customer_policies(inventory: Inventory) -> list[Finding]:
                     "critical",
                     "FAIL",
                     policy.arn,
-                    f"Customer policy {policy.policy_name} has Allow Action=* Resource=*.",
+                    f"Customer policy {policy.policy_name} has Allow Action=* {scope}.",
                     "Replace the wildcard with the least set of actions and resources.",
                     ("AC-6",),
                     ("A.8.2", "A.8.3"),
                     None,
                 )
             )
-        elif _allow_service_star(policy.document):
+        elif scope := _allow_service_star(policy.document):
             findings.append(
                 _finding(
                     "IAM-012",
@@ -395,7 +397,7 @@ def _customer_policies(inventory: Inventory) -> list[Finding]:
                     "medium",
                     "FAIL",
                     policy.arn,
-                    f"Customer policy {policy.policy_name} allows a service:* action on Resource=*.",
+                    f"Customer policy {policy.policy_name} allows a service:* action on {scope}.",
                     "Limit the action list and the resource ARNs.",
                     ("AC-6",),
                     ("A.8.2",),
@@ -467,42 +469,49 @@ def _as_list(value: Any) -> list[str]:
     return [str(item) for item in value] if isinstance(value, list) else []
 
 
-def _allow_star_star(document: dict[str, Any]) -> bool:
+def _wide_scope(statement: dict[str, Any]) -> str | None:
+    """Name the element that opens (nearly) all resources. NotResource means all resources except the listed ones."""
+    if "NotResource" in statement:
+        return "NotResource"
+    return "Resource=*" if "*" in _as_list(statement.get("Resource")) else None
+
+
+def _allow_star_star(document: dict[str, Any]) -> str | None:
     for statement in _statements(document):
         if str(statement.get("Effect", "Allow")) != "Allow":
             continue
-        actions = _as_list(statement.get("Action"))
-        resources = _as_list(statement.get("Resource"))
-        if ALL_ACTIONS & set(actions) and "*" in resources:
-            return True
-    return False
+        scope = _wide_scope(statement)
+        if scope and ALL_ACTIONS & set(_as_list(statement.get("Action"))):
+            return scope
+    return None
 
 
-def _allow_service_star(document: dict[str, Any]) -> bool:
+def _allow_service_star(document: dict[str, Any]) -> str | None:
     for statement in _statements(document):
         if str(statement.get("Effect", "Allow")) != "Allow":
             continue
-        resources = _as_list(statement.get("Resource"))
-        if "*" not in resources:
-            continue
+        scope = _wide_scope(statement)
         for action in _as_list(statement.get("Action")):
-            if action not in ALL_ACTIONS and action.endswith(":*"):
-                return True
-    return False
+            if scope and action not in ALL_ACTIONS and action.endswith(":*"):
+                return scope
+    return None
 
 
-def _principal_is_star(document: dict[str, Any]) -> bool:
+def _open_trust(document: dict[str, Any]) -> str | None:
+    """Name the element that lets (nearly) anyone assume the role. NotPrincipal means everyone except the listed ones."""
     for statement in _statements(document):
         if str(statement.get("Effect", "Allow")) != "Allow":
             continue
+        if "NotPrincipal" in statement:
+            return "NotPrincipal"
         principal = statement.get("Principal")
         if principal == "*":
-            return True
+            return "Principal=*"
         if isinstance(principal, dict):
             for value in principal.values():
                 if "*" in _as_list(value):
-                    return True
-    return False
+                    return "Principal=*"
+    return None
 
 
 def _unused_days(last_used: datetime | None, now: datetime, created: datetime) -> int:

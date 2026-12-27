@@ -76,3 +76,32 @@ test_malformed_resources_denied if {
 	some violation in deny with input as {"configuration": {"root_module": {"resources": []}}, "planned_values": {"root_module": {"resources": [{}]}}}
 	violation.code == "PLAN_INPUT_MALFORMED"
 }
+
+# Root and nested module use the same names, as real plans do: relative in the configuration, full in the plan.
+nested_input(module_resources, planned_resources) := {
+	"configuration": {"root_module": {
+		"resources": [bucket, pab],
+		"module_calls": {"a": {"module": {"module_calls": {"b": {"module": {"resources": module_resources}}}}}},
+	}},
+	"planned_values": {"root_module": {
+		"resources": [planned_bucket, planned_pab],
+		"child_modules": [{"address": "module.a", "child_modules": [{
+			"address": "module.a.module.b",
+			"resources": [object.union(resource, {"address": concat("", ["module.a.module.b.", resource.address])}) |
+				some resource in planned_resources
+			],
+		}]}],
+	}},
+}
+
+test_module_bucket_is_not_covered_by_root_controls if {
+	denied := {violation.resource |
+		some violation in deny with input as nested_input([bucket], [planned_bucket])
+		violation.code == "AC3_PUBLIC_ACCESS_BLOCK_REQUIRED"
+	}
+	denied == {"module.a.module.b.aws_s3_bucket.primary"}
+}
+
+test_module_bucket_with_its_own_controls_passes if {
+	count(deny) == 0 with input as nested_input([bucket, pab], [planned_bucket, planned_pab])
+}

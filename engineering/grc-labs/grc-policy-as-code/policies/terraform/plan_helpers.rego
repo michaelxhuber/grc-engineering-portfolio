@@ -52,9 +52,24 @@ valid_input if {
 	module_tree_valid(planned_root)
 }
 
-configuration_resources := [resource |
-	some resource in resource_nodes(configuration_root)
+# The configuration names a resource relative to its module, but the plan uses the full address.
+# Without the module path, a bucket in a module would be judged by a bucket of the same name in the root module.
+module_prefix(path) := concat("", [sprintf("module.%s.", [path[i + 1]]) |
+	some i in numbers.range(0, count(path) - 3)
+	i % 3 == 0
+	path[i] == "module_calls"
+])
+
+configuration_resources := [object.union(resource, {
+	"address": concat("", [prefix, resource.address]),
+	"module_prefix": prefix,
+}) |
+	[path, resource] := walk(configuration_root)
+	count(path) >= 2
+	path[count(path) - 2] == "resources"
+	is_number(path[count(path) - 1])
 	resource.mode == "managed"
+	prefix := module_prefix(path)
 ]
 
 planned_resources := [resource |
@@ -71,7 +86,7 @@ references_resource(resource, address) if {
 		[],
 	)
 	some reference in references
-	reference == address
+	concat("", [resource.module_prefix, reference]) == address
 }
 
 references_resource(resource, address) if {
@@ -81,7 +96,7 @@ references_resource(resource, address) if {
 		[],
 	)
 	some reference in references
-	startswith(reference, sprintf("%s.", [address]))
+	startswith(concat("", [resource.module_prefix, reference]), sprintf("%s.", [address]))
 }
 
 planned_resource(address) := resource if {
