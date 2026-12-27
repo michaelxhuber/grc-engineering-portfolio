@@ -169,7 +169,7 @@ export RESTIC_PASSWORD_COMMAND="your-password-manager read example-backups"
 python3 restore_drill.py --plan restore-plan.json --stamp restore-drill.json
 ```
 
-The plan says what a good restore must contain. A `*` in a path matches any text:
+The plan says what a good restore must contain. A `*` in a path matches any text. A table name may contain only ASCII letters, digits and underscores:
 
 ```json
 {

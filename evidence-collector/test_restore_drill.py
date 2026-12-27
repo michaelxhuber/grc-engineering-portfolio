@@ -33,6 +33,9 @@ def example_data(folder):
     with contextlib.closing(sqlite3.connect(path)) as connection:
         connection.execute("CREATE TABLE orders (id INTEGER UNIQUE)")
         connection.executemany("INSERT INTO orders VALUES (?)", [(1,), (2,)])
+        connection.execute("CREATE VIEW \"2Orders\" AS SELECT id FROM orders")
+        connection.execute("CREATE VIEW \"_orders_2026\" AS SELECT id FROM orders")
+        connection.execute("CREATE VIEW \"select\" AS SELECT id FROM orders")
         connection.commit()
 
 
@@ -160,6 +163,20 @@ class DrillTests(unittest.TestCase):
                 ("4 files match", {"databases": [{**database, "path": "*"}]})):
             with self.subTest(reason=reason, **plan):
                 self.check_failed(reason, {**PLAN, **plan})
+
+    def test_invalid_table_names_are_rejected_before_restic_runs(self):
+        database = PLAN["databases"][0]
+        for table in ('orders"', "orders;", "order items", "main.orders", "orders\n", "", "ordérs"):
+            with self.subTest(table=table):
+                plan = {**PLAN, "databases": [database, {**database, "table": table}]}
+                self.check_failed("invalid SQLite table name", plan)
+                self.assertEqual([], self.restic.commands)
+
+    def test_simple_table_names_are_accepted(self):
+        database = PLAN["databases"][0]
+        plan = {**PLAN, "databases": [{**database, "table": table} for table in ("2Orders", "_orders_2026", "select")]}
+        code, stamp, printed = self.drill(plan)
+        self.assertEqual((0, True, 3), (code, stamp["ok"], stamp.get("databases")), printed)
 
     def test_too_little_disk_space_stops_before_the_restore(self):
         with patch.object(restore_drill.shutil, "disk_usage", return_value=shutil._ntuple_diskusage(9, 9, 100)):

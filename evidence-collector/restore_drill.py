@@ -41,6 +41,12 @@ def positive(value):
     return type(value) is int and value > 0
 
 
+def checked_table_name(table):
+    if not isinstance(table, str) or not re.fullmatch(r"[A-Za-z0-9_]+", table):
+        raise ValueError("invalid SQLite table name: use only ASCII letters, digits and underscores")
+    return table
+
+
 def read_plan(path):
     """What the drill expects. A plan that checks nothing would always pass, so it must name files or databases."""
     plan = json.loads(Path(path).read_text(encoding="utf-8"), object_pairs_hook=access_review.unique)
@@ -53,8 +59,10 @@ def read_plan(path):
         raise ValueError("files must be a list of paths")
     if not isinstance(plan["databases"], list) or not all(
             isinstance(row, dict) and set(row) == {"path", "table", "min_rows"} and positive(row["min_rows"])
-            and all(isinstance(row[key], str) and row[key] for key in ("path", "table")) for row in plan["databases"]):
+            and isinstance(row["path"], str) and row["path"] for row in plan["databases"]):
         raise ValueError("each database needs a path, a table and min_rows")
+    for database in plan["databases"]:
+        checked_table_name(database["table"])
     if not plan["files"] and not plan["databases"]:
         raise ValueError("the plan names no file and no database")
     return plan
@@ -140,6 +148,7 @@ def check_content(expected, plan, target):
         if not found or not all(expected[path] for path in found):
             raise ValueError(f"missing or empty: {pattern}")
     for database in plan["databases"]:
+        table = checked_table_name(database["table"])
         found = matching(expected, database["path"])
         if len(found) != 1:
             raise ValueError(f"{len(found)} files match {database['path']}, expected one")
@@ -148,8 +157,8 @@ def check_content(expected, plan, target):
             connection.execute("PRAGMA temp_store = MEMORY")  # no copies of the data outside the folder
             if connection.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
                 raise ValueError(f"{database['path']} is damaged")
-            table = database["table"].replace('"', '""')
-            rows = connection.execute(f'SELECT count(*) FROM "{table}"').fetchone()[0]  # noqa: S608 - quoted above, a table name can't be a parameter
+            query = f'SELECT count(*) FROM "{table}"'  # noqa: S608 - checked_table_name allows only ASCII letters, digits and underscores
+            rows = connection.execute(query).fetchone()[0]
             if rows < database["min_rows"]:
                 raise ValueError(f"{database['path']} has only {rows} rows in {database['table']}")
 
