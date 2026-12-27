@@ -371,12 +371,11 @@ def closed_after_leaving(rule: dict, exports: Exports) -> tuple[int, list[tuple[
         left = people[person]
         if left is None:
             continue
-        due = left + grace
-        if is_open and today > due:
+        if is_open and today - left > grace:
             findings.append((item, f"still {rule['open']} {(today - left).days} days after the last day of {person}"))
-        elif closed and closed > due and (today - closed).days <= rule["late_within_days"]:
+        elif closed and closed - left > grace and (today - closed).days <= rule["late_within_days"]:
             findings.append((item, f"{rule['closed']} {(closed - left).days} days after the last day of {person}"))
-    return sum(left is not None and today > left + grace for left in people.values()), findings
+    return sum(left is not None and today - left > grace for left in people.values()), findings
 
 
 def no_activity_after_leaving(rule: dict, exports: Exports) -> tuple[int, list[tuple[str, str]]]:
@@ -515,6 +514,7 @@ def done_in_time(rule: dict, exports: Exports) -> tuple[int, list[tuple[str, str
     """The time between two steps must stay within the limit. An open entry counts once its limit passed before the export."""
     name = rule["list"]
     first, last = exports.starts_on(name), exports.exported_on(name)
+    export_midnight = dt.datetime.combine(last, dt.time(), dt.timezone.utc)
     rows, _ = selected(exports, name, rule["key"], rule["only"], rule["known"], (rule["start"], rule["end"]))
     findings = []
     for row in rows:
@@ -523,10 +523,10 @@ def done_in_time(rule: dict, exports: Exports) -> tuple[int, list[tuple[str, str
         end = time(f"{name}: {rule['end']} of {item}", row[rule["end"]]) if row[rule["end"]] else None
         if not first <= start.date() <= last or end and not start <= end or end and end.date() > last:
             raise CannotTest(f"{name}: {item} has times in the wrong order or outside the period of the list")
-        due = start + dt.timedelta(hours=limit)
-        if end is None and due.date() < last:
+        allowed = dt.timedelta(hours=limit)
+        if end is None and export_midnight - start > allowed:
             findings.append((item, f"{rule['end']} is still empty after the limit of {limit} hours"))
-        elif end and end > due:
+        elif end and end - start > allowed:
             hours = -((start - end) // dt.timedelta(hours=1))
             findings.append((item, f"{rule['end']} came after {hours} hours, and the limit is {limit}"))
     return len(rows), findings

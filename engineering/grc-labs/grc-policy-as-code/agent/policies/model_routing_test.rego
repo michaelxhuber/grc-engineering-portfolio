@@ -86,3 +86,42 @@ test_sensitive_private_route_requires_zero_retention if {
 	some reason in deny with input as private with data.nsl.agent.registry.models["nsl-private"].retention_posture as "provider-managed-30-day"
 	reason.code == "MODEL_RETENTION_POSTURE_NOT_PERMITTED"
 }
+
+test_missing_provider_approval_denied if {
+	incomplete := object.remove(registry.models["shared-frontier"], {"approved"})
+	some reason in deny with input as base_input with model as incomplete
+	reason.code == "MODEL_PROVIDER_NOT_APPROVED"
+}
+
+test_sensitive_data_denied_when_route_type_is_missing if {
+	request := object.union(base_input.request, {"model_route": "nsl-private", "data_classification": "confidential"})
+	incomplete := object.remove(registry.models["nsl-private"], {"route_type"})
+	some reason in deny with input as object.union(base_input, {"request": request}) with model as incomplete
+	reason.code == "MODEL_SENSITIVE_DATA_PRIVATE_ROUTE_REQUIRED"
+}
+
+test_institutional_judgment_denied_when_route_type_is_missing if {
+	sensitive := data.nsl.agent.scenarios[3].input
+	request := object.union(sensitive.request, {"model_route": "nsl-private"})
+	incomplete := object.remove(registry.models["nsl-private"], {"route_type"})
+	some reason in deny with input as object.union(sensitive, {"request": request}) with model as incomplete
+	reason.code == "MODEL_INSTITUTIONAL_JUDGMENT_PRIVATE_ROUTE_REQUIRED"
+}
+
+test_missing_retention_posture_denied if {
+	incomplete := object.remove(registry.models["shared-frontier"], {"retention_posture"})
+	some reason in deny with input as base_input with model as incomplete
+	reason.code == "MODEL_RETENTION_POSTURE_UNKNOWN"
+}
+
+test_missing_model_catalogue_denied if {
+	incomplete := object.remove(registry, {"models"})
+	some reason in deny with input as base_input with registry as incomplete
+	reason.code == "MODEL_ROUTE_UNKNOWN"
+}
+
+test_missing_retention_posture_cannot_match_null_allowlist_entry if {
+	incomplete := object.remove(registry.models["shared-frontier"], {"retention_posture"})
+	some reason in deny with input as base_input with model as incomplete with data.nsl.agent.registry.approved_retention_postures as [null]
+	reason.code == "MODEL_RETENTION_POSTURE_UNKNOWN"
+}

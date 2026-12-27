@@ -185,6 +185,18 @@ class ExportChecksTests(unittest.TestCase):
         self.assertEqual(1, code)
         self.assertEqual((LAB / "reports" / "example.md").read_text(encoding="utf-8"), out.getvalue())
 
+    def test_last_day_at_date_max_is_never_due(self) -> None:
+        self.change("people", "P-05", last_day="9999-12-31")
+        self.assertEqual({}, self.found("A.6.5.leaver-accounts"))
+
+    def test_timing_deadline_beyond_date_max_is_never_due(self) -> None:
+        self.manifest(events={"from": "9999-12-30", "exported_on": "9999-12-31"})
+        for key in ("EV-1", "EV-2", "EV-3", "EV-4"):
+            self.change("events", key, reported_at="9999-12-31T23:00Z", assessed_at="")
+        report = tool.evaluate(self.folder, RULES, dt.date.max, ["triage-time"])
+        self.assertEqual(0, tool.exit_code(report), report)
+        self.assertEqual("pass", report["results"][0]["status"])
+
     def test_account_of_a_leaver_is_found(self) -> None:
         for evidence_id in ("A.6.5.leaver-accounts", "A.5.18.leaver-accounts"):
             self.assertEqual({}, self.found(evidence_id))
