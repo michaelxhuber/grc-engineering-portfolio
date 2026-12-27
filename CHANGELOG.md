@@ -4,6 +4,9 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 
 ## [Unreleased]
 
+### Added
+- [Supplier list](audit/suppliers.md) with ratings, and a record of the first [access review](audit/access-reviews.md), for findings F-09 and F-10 of the self-assessment. Both are due again by 27 March 2027.
+
 ### Changed
 - Pull requests must describe the security impact, how to undo the change or recover, and what could go wrong or be misused.
 - The restore drill accepts only SQLite table names made of ASCII letters, digits and underscores, and stops before the restore if a plan names anything else.
