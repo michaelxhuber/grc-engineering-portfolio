@@ -2,7 +2,7 @@
 
 205 ISO/IEC 27001:2022 templates: policies, procedures, controls and records, mapped across 11 frameworks. Each links to its full Markdown template.
 
-To tailor these templates to your own organization or review adapted documents against the originals, see [Adapt or review the templates](../README.md#adapt-or-review-the-templates) and the [`adapt-isms-template` skill](../.agents/skills/adapt-isms-template/SKILL.md).
+The templates describe a fictional German GmbH. To tailor them to your organization or review adapted documents against the originals, follow the [adaptation guide](../.agents/skills/adapt-isms-template/SKILL.md). It includes a [standalone Python checker](../.agents/skills/adapt-isms-template/SKILL.md#4-check-the-result).
 
 ## Control (90)
 

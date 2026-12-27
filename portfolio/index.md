@@ -41,4 +41,10 @@ The [Change Control Procedure](../isms-templates/change-control-procedure.md) ra
 - [Systems Security Certified Practitioner (SSCP)](https://www.credly.com/badges/cfa865a3-2b2d-4155-931f-9557fd150265) · ISC2 · June 2025 to June 2028
 - [CompTIA Security+](https://www.credly.com/badges/49fbce64-be52-4342-b7bf-069401063876/public_url) · CompTIA · May 2025 to May 2028
 
+## Terms and credits
+
+This personal project represents my own work and opinions. It carries no employer endorsement. The examples come without warranty or any claim of certification or regulatory compliance. Get legal and compliance advice before you use them in production. Standards are referenced by ID and short title. Trademarks belong to their owners.
+
+The [GRC Engineering Club](https://www.grcengclub.com) provided the six-week AWS project structure. I developed the implementations, tests and extensions. The [NIST data sources](../engineering/oscal-control-lookup/README.md#data-provenance-and-licensing) include provenance, licences and SHA-256 digests.
+
 [CC BY 4.0](../LICENSE) · Code under [MIT](../LICENSE-CODE) · Michael Huber
