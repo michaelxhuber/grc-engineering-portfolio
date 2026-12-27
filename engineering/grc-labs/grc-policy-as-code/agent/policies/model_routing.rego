@@ -17,9 +17,10 @@ valid_input if {
 	model_route != ""
 }
 
-model := registry.models[input.request.model_route] if {
+model := route if {
 	valid_input
-	object.get(registry.models, input.request.model_route, null) != null
+	route := registry.models[input.request.model_route]
+	is_object(route)
 }
 
 data_classification_permitted if {
@@ -32,9 +33,12 @@ task_sensitivity_permitted if {
 	sensitivity == input.request.task_sensitivity
 }
 
+retention_posture := object.get(model, "retention_posture", null)
+
 retention_posture_approved if {
+	is_string(retention_posture)
 	some posture in registry.approved_retention_postures
-	posture == model.retention_posture
+	posture == retention_posture
 }
 
 private_route_required if {
@@ -83,7 +87,7 @@ deny contains {
 	"remediation": "Use a registered route with approved provenance, retention, and residency posture.",
 } if {
 	valid_input
-	object.get(registry.models, input.request.model_route, null) == null
+	not model
 }
 
 deny contains {
@@ -96,14 +100,14 @@ deny contains {
 	"remediation": "Complete provider approval or select an approved route.",
 } if {
 	valid_input
-	model.approved != true
+	object.get(model, "approved", false) != true
 }
 
 deny contains {
 	"code": "MODEL_RETENTION_POSTURE_UNKNOWN",
 	"category": "routing",
 	"stage": "routing",
-	"message": sprintf("Retention posture '%s' is not in the approved routing contract.", [model.retention_posture]),
+	"message": sprintf("Retention posture '%v' is not in the approved routing contract.", [retention_posture]),
 	"controls": ["AISC-01", "AISC-04"],
 	"risks": ["R-AI-DATA-EGRESS", "R-AI-PROVENANCE"],
 	"remediation": "Register an approved retention posture for the route before use.",
@@ -145,7 +149,7 @@ deny contains {
 	"code": "MODEL_RETENTION_POSTURE_NOT_PERMITTED",
 	"category": "routing",
 	"stage": "routing",
-	"message": sprintf("Retention posture '%s' is not permitted for data or task sensitivity requiring a zero-retention route.", [model.retention_posture]),
+	"message": sprintf("Retention posture '%v' is not permitted for data or task sensitivity requiring a zero-retention route.", [retention_posture]),
 	"controls": ["AISC-01"],
 	"risks": ["R-AI-DATA-EGRESS", "R-AI-INSTITUTIONAL-JUDGMENT"],
 	"remediation": "Use an approved private route with a zero-retention posture; approval cannot waive this prohibition.",
@@ -153,7 +157,7 @@ deny contains {
 	valid_input
 	model.approved == true
 	private_route_required
-	model.retention_posture != "zero-retention"
+	retention_posture != "zero-retention"
 }
 
 deny contains {
@@ -167,19 +171,19 @@ deny contains {
 } if {
 	valid_input
 	input.request.data_classification in {"confidential", "restricted"}
-	model.route_type != "private"
+	object.get(model, "route_type", null) != "private"
 }
 
 deny contains {
 	"code": "MODEL_INSTITUTIONAL_JUDGMENT_PRIVATE_ROUTE_REQUIRED",
 	"category": "routing",
 	"stage": "routing",
-	"message": "Sensitive institutional judgment may not be routed to a shared model, even when its source data is only internal.",
+	"message": "Sensitive institutional judgment requires a private route, even when its source data is only internal.",
 	"controls": ["AISC-01"],
 	"risks": ["R-AI-INSTITUTIONAL-JUDGMENT"],
 	"remediation": "Route the task to nsl-private or another approved private, zero-retention route; approval cannot waive this prohibition.",
 } if {
 	valid_input
 	input.request.task_sensitivity == "institutional-judgment"
-	model.route_type == "shared"
+	object.get(model, "route_type", null) != "private"
 }

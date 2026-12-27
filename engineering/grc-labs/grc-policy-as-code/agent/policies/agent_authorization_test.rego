@@ -182,3 +182,10 @@ test_originating_human_cannot_self_approve if {
 	some reason in require_approval with input as self_approved
 	reason.code == "AGENT_APPROVAL_REQUIRED"
 }
+
+test_high_impact_action_denied_when_kill_switch_is_missing if {
+	production := data.nsl.agent.scenarios[1].input
+	incomplete := object.remove(registry.agents[production.agent_id], {"kill_switch"})
+	some reason in deny with input as production with agent as incomplete
+	reason.code == "AGENT_KILL_SWITCH_REQUIRED"
+}

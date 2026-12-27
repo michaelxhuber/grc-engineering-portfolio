@@ -383,6 +383,27 @@ class CheckAdaptedTests(unittest.TestCase):
         iss_empty = check_adapted.check_file(empty_fw, self.root, {})
         self.assertTrue(any("empty Framework mapping section" in i for i in iss_empty), iss_empty)
 
+    def test_every_framework_mapping_section_is_checked(self) -> None:
+        for heading, newline, first in (
+            ("## Framework mapping", "\n", "- ISO 27001: 5.3"),
+            ("### FRAMEWORK Mapping ###", "\r\n", "* ISO 27002: 8.13, 8.14"),
+            ("## Framework\tmapping", "\n", "- ISO 42001: A.2"),
+        ):
+            with self.subTest(heading=heading, newline=newline, first=first):
+                for ident in ("A.8.13", "A.99.99"):
+                    doc = newline.join((
+                        "# Policy", "", "Adapted from Michael Huber (CC BY 4.0)", "",
+                        "## Framework mapping", "", first, "",
+                        heading, "", f"* ISO 27001: {ident}", "",
+                        "## Scope", "", "Example.", "",
+                    ))
+                    path = self._write("two-mappings.md", doc)
+                    issues = check_adapted.check_file(path, self.root, {})
+                    if ident == "A.8.13":
+                        self.assertEqual([], issues)
+                    else:
+                        self.assertTrue(any("A.99.99" in issue for issue in issues), issues)
+
     def test_known_framework_in_other_case_and_untidy_id_lists_are_reported(self) -> None:
         def issues(mapping: str) -> list[str]:
             path = self._write(

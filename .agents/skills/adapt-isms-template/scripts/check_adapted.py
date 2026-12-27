@@ -659,8 +659,8 @@ def _check_file_detailed(
 
     # 7. Framework mapping validation ([ERROR]) on prose (case-insensitive heading, - or * bullets).
     allowed_extra = {fw.strip().lower() for fw in (allow_frameworks or set()) if fw.strip()}
-    mapping = re.search(r"^#{2,3}[ \t]+Framework[ \t]+mapping[ \t]*#*[ \t]*\r?\n(.*?)(?=^#{1,3}[ \t]+|\Z)", prose, re.S | re.M | re.I)
-    if mapping:
+    mappings = re.finditer(r"^#{2,3}[ \t]+Framework[ \t]+mapping[ \t]*#*[ \t]*\r?\n(.*?)(?=^#{1,3}[ \t]+|\Z)", prose, re.S | re.M | re.I)
+    for mapping in mappings:
         valid_entries = 0
         known = {fw.lower(): fw for fw in FRAMEWORK_PATTERNS}
         mapped: set[str] = set()

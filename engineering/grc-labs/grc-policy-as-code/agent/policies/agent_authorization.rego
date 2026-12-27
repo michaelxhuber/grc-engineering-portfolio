@@ -288,7 +288,7 @@ deny contains {
 } if {
 	registered_agent
 	high_impact_action
-	agent.kill_switch != true
+	object.get(agent, "kill_switch", false) != true
 }
 
 deny contains {

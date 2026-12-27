@@ -51,6 +51,9 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 - Removed five superseded or zero-traceability standalone labs (`grc-automation`, `assurance-dashboard`, `compliance-reporter`, `gitlab-ci-gate`, and `itgc-workbook`), eliminating the `pandas` dependency chain while preserving full 93-control Annex A coverage (all five remain in Git history and `v1.13.0`).
 
 ### Fixed
+- The [policies for AI agents](engineering/grc-labs/grc-policy-as-code/README.md) deny a request when the register doesn't say that a model is approved, whether its route is private, or whether an agent has a kill switch. Before, a missing entry could let a sensitive request or a high-impact action through.
+- [`check_adapted.py`](.agents/skills/adapt-isms-template/scripts/check_adapted.py) checks every "Framework mapping" section of a document. Before, it read only the first one.
+- [`check_exports.py`](engineering/grc-labs/export-checks/README.md) no longer stops with a Python error when a deadline falls after the year 9999.
 - The [IAM audit](engineering/grc-labs/iam-audit/README.md) no longer passes a role that trusts everyone except a `NotPrincipal` list, or a policy that allows all actions, or all actions of a service, except on a `NotResource` list.
 - The [Terraform policies](engineering/grc-labs/grc-policy-as-code/README.md) check a bucket in a module against the controls of that module. Before, a bucket with the same name in the root module could make it pass, and a module bucket with its own controls failed.
 - 14 of 60 faults planted in the code went unnoticed by the tests ([work paper A.8.29](audit/2026-12/work-papers/A.8.29.md)). One was in a lab that is gone now. New tests notice 11 of the other 13: those that can change a result. `tools/check_repo.py` had no tests of its own before.
