@@ -12,6 +12,63 @@ The worst bug in a compliance tool is a check that passes although the control h
 | S2 | A crash, or another wrong result | Fix it before the next release, or list it under [known limits](#known-limits). |
 | S3 | Wrong or unclear text | Fix it with the next change to that file. |
 
+## Threat-to-test coverage
+
+Use one row per invariant in [the threat model](THREAT-MODEL.md). Link the test by name or enter `No test` and describe the gap.
+
+| Threat | Test | Known gap |
+| --- | --- | --- |
+| `TM-01.1` Missing collector settings | [`test_missing_settings_fail`](evidence-collector/test_source_code_access.py) | Covers source access settings. |
+| `TM-01.2` Unreadable evidence file | [`test_unreadable_memory_fails_closed`](evidence-collector/test_collect.py) | Covers unreadable update state. |
+| `TM-01.3` Truncated command output | [`test_owner_merge_with_truncated_check_runs_fails_closed`](evidence-collector/test_collect.py) | Covers change-review check runs. |
+| `TM-01.4` Unsupported operating system | [`test_other_systems_fail`](evidence-collector/test_known_exploited.py) | Covers the check for exploited vulnerabilities. Other checks fail only if a command they need is missing. |
+| `TM-01.5` Unknown evidence format | [`test_missing_malformed_unknown_and_incomplete_stamps_fail_closed`](evidence-collector/test_collect.py) | Covers SSH stamps. |
+| `TM-01.6` Stale evidence timestamp | [`test_stale_update_run_fails`](evidence-collector/test_collect.py) | Covers update runs. |
+| `TM-01.7` Future evidence timestamp | [`test_every_time_that_a_check_reads_may_not_be_in_the_future`](evidence-collector/test_evidence_gaps.py) | Covers the listed host and CI sources. |
+| `TM-01.8` Unknown network exposure field | [`test_settings_that_nobody_can_read_completely_fail`](evidence-collector/test_recovery_and_tls.py) | Covers Serve configuration. |
+| `TM-01.9` Incomplete population check | [`test_first_parent_merges_pass_ignoring_branch_commits`](evidence-collector/test_collect.py) | Covers incomplete change history. |
+| `TM-01.10` Secrets or tokens in collector outputs | [`test_the_reason_holds_only_text_from_the_code`](evidence-collector/test_settings_and_files.py) | Covers error messages. No test plants a secret and searches every output for it. |
+| `TM-01.11` Temporary files left behind | [`test_a_failed_write_leaves_the_old_file_and_nothing_else`](evidence-collector/test_settings_and_files.py) | Covers atomic-write errors. |
+| `TM-01.12` Temporary mounts left behind | No test | The collector creates no mounts today. |
+| `TM-01.13` Private account names in collector outputs | [`test_each_new_way_to_become_root_fails_and_no_name_reaches_the_stamp`](evidence-collector/test_root_access.py) | Covers the stamp of the root review. |
+| `TM-01.14` Temporary files left after interruption | [`test_a_stopped_drill_deletes_the_data_and_leaves_no_old_pass`](evidence-collector/test_restore_drill.py) | Covers the restore drill. |
+| `TM-02.1` Empty or incomplete plan | [`test_empty_plan_fails_closed`](engineering/compliance-pipeline/policies/iam_aws_test.rego) | Covers the IAM gate. |
+| `TM-02.2` Wildcard action grant | [`test_wildcard_action`](engineering/compliance-pipeline/policies/iam_aws_test.rego) | None known |
+| `TM-02.3` Wildcard resource grant | [`test_wildcard_resource`](engineering/compliance-pipeline/policies/iam_aws_test.rego) | None known |
+| `TM-02.4` Unencrypted storage | [`test_unencrypted_bucket_denied`](engineering/compliance-pipeline/policies/sc28_encryption_aws_test.rego) | Covers S3 buckets. |
+| `TM-02.5` OPA and Wasm disagree | No test | The [parity check](engineering/grc-labs/grc-policy-as-code/scripts/check-agent-parity.mjs) compares fixtures. No test forces a mismatch. |
+| `TM-03.1` Unregistered human | [`test_unknown_human`](engineering/mcp-policy-gate/tests/test_proxy.py) | None known |
+| `TM-03.2` Permission outside shared scope | [`test_scope_intersection`](engineering/mcp-policy-gate/tests/test_proxy.py) | None known |
+| `TM-03.3` Replayed approval | [`test_approved_deploy_once_even_after_replay`](engineering/mcp-policy-gate/tests/test_proxy.py) | None known |
+| `TM-03.4` Expired approval | [`test_invalid_approvals`](engineering/mcp-policy-gate/tests/test_proxy.py) | None known |
+| `TM-03.5` Changed signed arguments | [`test_invalid_approvals`](engineering/mcp-policy-gate/tests/test_proxy.py) | None known |
+| `TM-03.6` OPA timeout or error | [`test_opa_failures`](engineering/mcp-policy-gate/tests/test_proxy.py) | None known |
+| `TM-03.7` Audit log write failure | [`test_unwritable_audit`](engineering/mcp-policy-gate/tests/test_proxy.py) | None known |
+| `TM-04.1` Missing export or log | [`test_untrusted_list_is_refused`](engineering/grc-labs/export-checks/tests/test_check_exports.py), [`test_a_log_that_cannot_be_read_gives_no_report`](engineering/grc-labs/manual-tests/tests/test_manual_tests.py) | None known |
+| `TM-04.2` Empty export or log | [`test_untrusted_list_is_refused`](engineering/grc-labs/export-checks/tests/test_check_exports.py), [`test_a_log_that_cannot_be_read_gives_no_report`](engineering/grc-labs/manual-tests/tests/test_manual_tests.py) | None known |
+| `TM-04.3` Truncated export or log | [`test_untrusted_list_is_refused`](engineering/grc-labs/export-checks/tests/test_check_exports.py), [`test_a_log_that_cannot_be_read_gives_no_report`](engineering/grc-labs/manual-tests/tests/test_manual_tests.py) | None known |
+| `TM-04.4` Export or log with a wrong structure | [`test_untrusted_list_is_refused`](engineering/grc-labs/export-checks/tests/test_check_exports.py), [`test_a_log_that_cannot_be_read_gives_no_report`](engineering/grc-labs/manual-tests/tests/test_manual_tests.py) | None known |
+| `TM-04.5` Stale export or log | [`test_untrusted_manifest_entry_is_refused`](engineering/grc-labs/export-checks/tests/test_check_exports.py), [`test_the_time_limit_of_the_control_decides`](engineering/grc-labs/manual-tests/tests/test_manual_tests.py) | None known |
+| `TM-04.6` Future-dated export or log | [`test_untrusted_manifest_entry_is_refused`](engineering/grc-labs/export-checks/tests/test_check_exports.py), [`test_incomplete_records_do_not_count`](engineering/grc-labs/manual-tests/tests/test_manual_tests.py) | None known |
+| `TM-04.7` Missing population rows | [`test_entry_that_a_list_leaves_out_is_found`](engineering/grc-labs/export-checks/tests/test_check_exports.py) | None known |
+| `TM-04.8` Spreadsheet formulas in CSV | [`test_csv_has_every_open_item_and_no_formula`](engineering/grc-labs/manual-tests/tests/test_manual_tests.py) | Covers manual-test CSV. |
+| `TM-04.9` Markup in reports | [`test_free_text_of_an_exception_cannot_change_the_report`](engineering/grc-labs/export-checks/tests/test_check_exports.py), [`test_text_from_an_input_cannot_change_the_page`](engineering/grc-labs/control-status/tests/test_control_status.py) | The report of the manual tests has no such test. |
+| `TM-04.10` Changed or out-of-root evidence | [`test_missing_or_changed_evidence_does_not_count`](engineering/grc-labs/manual-tests/tests/test_manual_tests.py) | None known |
+| `TM-04.11` Expired exception hides a finding | [`test_exception_ends`](engineering/grc-labs/export-checks/tests/test_check_exports.py) | None known |
+| `TM-04.12` Broad exception hides a finding | [`test_exception_must_name_the_problem`](engineering/grc-labs/export-checks/tests/test_check_exports.py) | Covers imprecise problem matches. |
+| `TM-04.13` Incomplete work-paper signature | [`test_a_signature_needs_a_person_a_date_and_every_decision`](audit/tests/test_audit.py) | None known |
+| `TM-05.1` Markup in IAM reports | [`test_markdown_escapes_pipes_in_cells`](engineering/grc-labs/iam-audit/tests/test_cli.py) | Covers table pipes. |
+| `TM-05.2` Spreadsheet formulas in IAM CSV | [`test_write_reports_neutralizes_csv_formula_injection`](engineering/grc-labs/iam-audit/tests/test_cli.py) | None known |
+| `TM-05.3` Invalid input structure | [`test_damaged_data_files_give_an_error_message`](engineering/oscal-control-lookup/tests/test_lookup_control.py), [`test_boolean_fields_cannot_be_strings_or_numbers`](engineering/grc-labs/iam-audit/tests/test_cli.py) | The IAM test covers one field. |
+| `TM-05.4` Lookup claims control satisfaction | No test | No test reads the output for such a claim. |
+| `TM-06.1` Floating GitHub Action | [`test_pin_search_finds_a_floating_version`](tools/test_pipeline_check.py) | None known |
+| `TM-06.2` Unverified CI download | [`test_download_search_needs_a_checksum_test_of_the_same_file`](tools/test_pipeline_check.py) | Covers download and verification wiring. |
+| `TM-06.3` Missing or unsuccessful QA job | [`test_gate_requires_positive_results`](tools/test_qa_gates.py) | Covers gate results. Suite wiring is checked separately. |
+| `TM-06.4` Frozen template changes | [`test_changed_added_and_removed_files_fail`](tools/test_check_frozen.py) | None known |
+| `TM-06.5` Working-tree scan skips files | [`test_a_file_that_cannot_be_read_fails`](tools/test_personal_data_check.py) | Covers unreadable files in the personal-data scan. |
+| `TM-06.6` History scan skips commits | [`test_unreadable_or_empty_history_fails`](tools/test_check_commits.py) | Covers commit texts and authors. No test proves that the Gitleaks step in CI reads the whole history. |
+| `TM-06.7` Unexplained security lint suppression | [`test_a_weaker_search_for_security_mistakes_fails`](tools/test_pipeline_check.py) | None known |
+
 ## Test levels
 
 | Level | Question | Where |
