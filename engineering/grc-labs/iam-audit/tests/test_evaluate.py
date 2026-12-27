@@ -313,6 +313,33 @@ class EvaluateFixtureTests(unittest.TestCase):
                 findings = self.check(users=[user])
                 self.assertEqual(expected, {c for c in ("IAM-002", "IAM-003", "IAM-010") if fails(findings, c)})
 
+    def test_everything_except_a_list_counts_as_everything(self) -> None:
+        trust = {"Statement": {"Effect": "Allow", "Action": "sts:AssumeRole", "NotPrincipal": {"AWS": "account"}}}
+        role = {"role_name": "r", "assume_role_policy": trust}
+        result = self.check(roles=[role])
+        self.assertEqual(1, len(fails(result, "IAM-009")))
+        self.assertFalse([f for f in result if f.check_id == "IAM-009" and f.status == "PASS"])
+        for action, check_id in (("*", "IAM-005"), (["s3:GetObject", "s3:*"], "IAM-012")):
+            document = {"Statement": [{"Effect": "Allow", "Action": action, "NotResource": "arn:aws:s3:::x"}]}
+            with self.subTest(action=action):
+                result = self.check(customer_policies=[{"policy_name": "p", "document": document}])
+                self.assertEqual(1, len(fails(result, check_id)))
+                self.assertFalse([f for f in result if f.check_id == "IAM-012" and f.status == "PASS"])
+        inline = {"p": {"Statement": {"Effect": "Allow", "Action": "*:*", "NotResource": "arn:aws:s3:::x"}}}
+        for parts in ({"users": [{"user_name": "u", "create_date": "2026-07-01", "inline_policies": inline}]},
+                      {"groups": [{"group_name": "g", "inline_policies": inline}]},
+                      {"roles": [{**role, "inline_policies": inline}]}):
+            with self.subTest(parts=list(parts)):
+                self.assertEqual(1, len(fails(self.check(**parts), "IAM-005")))
+
+    def test_not_resource_and_not_principal_in_a_deny_or_narrow_statement_pass(self) -> None:
+        deny = {"Effect": "Deny", "Action": "*", "NotResource": "arn:aws:s3:::x", "NotPrincipal": {"AWS": "account"}}
+        narrow = {"Effect": "Allow", "Action": "s3:GetObject", "NotResource": "arn:aws:s3:::x",
+                  "Principal": {"AWS": "account"}}
+        result = self.check(roles=[{"role_name": "r", "assume_role_policy": {"Statement": [deny, narrow]}}],
+                            customer_policies=[{"policy_name": "p", "document": {"Statement": [deny, narrow]}}])
+        self.assertEqual({"IAM-009", "IAM-012"}, {f.check_id for f in result if f.status == "PASS"})
+
     def test_unreadable_policies_produce_audit_failure_without_a_pass(self) -> None:
         def check(trust, permissions):
             return self.check(

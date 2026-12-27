@@ -108,3 +108,32 @@ test_planned_tags_require_a_bucket_with_readable_values if {
 		violation.resource == bucket.address
 	}
 }
+
+# Root and nested module use the same names, as real plans do: relative in the configuration, full in the plan.
+nested_input(module_resources, planned_resources) := {
+	"configuration": {"root_module": {
+		"resources": [bucket, versioning],
+		"module_calls": {"a": {"module": {"module_calls": {"b": {"module": {"resources": module_resources}}}}}},
+	}},
+	"planned_values": {"root_module": {
+		"resources": [planned_bucket, planned_versioning],
+		"child_modules": [{"address": "module.a", "child_modules": [{
+			"address": "module.a.module.b",
+			"resources": [object.union(resource, {"address": concat("", ["module.a.module.b.", resource.address])}) |
+				some resource in planned_resources
+			],
+		}]}],
+	}},
+}
+
+test_module_bucket_is_not_covered_by_root_controls if {
+	denied := {violation.resource |
+		some violation in deny with input as nested_input([bucket], [planned_bucket])
+		violation.code == "CM6_VERSIONING_REQUIRED"
+	}
+	denied == {"module.a.module.b.aws_s3_bucket.primary"}
+}
+
+test_module_bucket_with_its_own_controls_passes if {
+	count(deny) == 0 with input as nested_input([bucket, versioning], [planned_bucket, planned_versioning])
+}
