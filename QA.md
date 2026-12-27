@@ -44,7 +44,9 @@ The functional tests use synthetic data and need no cloud account. CI downloads 
 
 GitHub CodeQL default code scanning also runs separately on pull requests and `main` across Python, JavaScript, and GitHub Actions workflow files (part of A.8.28).
 
-**Merge enforcement.** In a branch protection rule or ruleset for `main`, require the `QA gate` status check from GitHub Actions once the workflow has run, with administrator bypass disabled. Only the branch rule makes this check mandatory for merging. Require `Check pull request conventions` separately if the branch also needs the title, label and commit rules. That workflow runs on non-draft pull requests.
+**Merge enforcement.** In a branch protection rule or ruleset for `main`, require the `QA gate` status check from GitHub Actions once the workflow has run, with administrator bypass disabled. Only the branch rule makes this check mandatory for merging. Require `Check pull request conventions` separately to enforce the pull request rules. That workflow runs on non-draft pull requests.
+
+The [pull request template](.github/pull_request_template.md) asks for the security impact, the way back and what could go wrong or be misused. Consider that last question during the design of a new tool. A line or two is enough for a small change, and “None, because ...” is a valid answer. The conventions check requires all three answers. Reviewers assess the answers. Dependabot pull requests still follow the commit rules and skip the template requirements.
 
 Resolve merge conflicts before relying on a PR run. A fork may need a maintainer to authorize its first run. Never switch to a privileged trigger to execute proposed code.
 

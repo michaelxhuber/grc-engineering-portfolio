@@ -1,6 +1,7 @@
 """Exercise the pull request check with synthetic GitHub events."""
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -12,10 +13,16 @@ from tools import check_pr_conventions as check
 
 ROOT = Path(__file__).resolve().parents[1]
 CHANGELOG = "## [1.2.3] - Unreleased\n"
+SECURITY = (
+    "## Security questions\n\n"
+    "- Security impact: None, because only links changed.\n"
+    "- Way back: Revert the commit.\n"
+    "- What could go wrong or be misused: A link could point to the wrong page.\n"
+)
 PR = {
     "head": {"ref": "fix/report-links"},
     "title": "Fix links in the report",
-    "body": "Correct the index.\n\n## Verification\n\nAll links resolved.",
+    "body": "Correct the index.\n\n" + SECURITY + "\n## Verification\n\nAll links resolved.",
     "labels": [{"name": "bug"}],
 }
 
@@ -91,9 +98,60 @@ class ConventionTests(unittest.TestCase):
                      "~~~\n## Verification\nOK\n~~~", "    ## Verification\n    OK"):
             with self.subTest(body=body):
                 self.assertTrue(check.problems(dict(PR, body=body), ""))
-        filled = "Repair broken links.\n" + template.replace("## Verification", "## Verification\n\nChecked all links.")
-        self.assertEqual([], check.problems(dict(PR, body=filled), ""))
         self.assertTrue(check.has_verification("## Verification\r\n```\r\n10 passed\r\n```"))
+
+    def test_fill_the_pull_request_template(self):
+        template = (ROOT / ".github" / "pull_request_template.md").read_text(encoding="utf-8")
+        body = template.replace("## Verification", "## Verification\n\nChecked all links.")
+        expected = [
+            "Answer 'Security impact' under ## Security questions.",
+            "Answer 'Way back' under ## Security questions.",
+            "Answer 'What could go wrong or be misused' under ## Security questions.",
+        ]
+        self.assertEqual(expected, check.problems(dict(PR, body=body), ""))
+        for line in SECURITY.splitlines()[2:]:
+            label, _, answer = line.partition(":")
+            body = body.replace(label + ":", label + ":" + answer)
+        self.assertEqual([], check.problems(dict(PR, body=body), ""))
+
+    def test_security_questions_accept_line_endings_case_and_comments(self):
+        for security in (
+            SECURITY.replace("\n", "\r\n"),
+            SECURITY.replace("## Security questions", "## SECURITY QUESTIONS"),
+            SECURITY.replace("Revert the commit.", "<!-- guidance --> Revert the commit."),
+            SECURITY.replace("- ", "* "),
+            re.sub(r"- (.*?):", r"- **\1:**", SECURITY),
+            SECURITY.replace(": Revert the commit.", ":\n  Revert the commit."),
+            re.sub(r": (.*)", r":\n    \1", SECURITY),  # four spaces inside a list item are text, not code
+            re.sub(r": (.*)", r":\n\n    \1", SECURITY),
+            SECURITY.replace(": Revert the commit.", ":\n  - Revert the commit: one click.\n  - Tell the users."),
+        ):
+            with self.subTest(security=security):
+                self.assertEqual([], check.problems(dict(PR, body=PR["body"].replace(SECURITY, security)), ""))
+
+    def test_security_questions_require_the_section(self):
+        for security in ("", "<!--\n" + SECURITY + "-->\n", "```md\n" + SECURITY + "```\n",
+                         re.sub(r"(?m)^(?=.)", "    ", SECURITY)):
+            with self.subTest(security=security):
+                body = PR["body"].replace(SECURITY, security)
+                self.assertEqual(["Add a ## Security questions section with all three answers."],
+                                 check.problems(dict(PR, body=body), ""))
+
+    def test_security_questions_require_each_answer(self):
+        for line in SECURITY.splitlines()[2:]:
+            label, _, _ = line.partition(":")
+            for replacement in ("", label + ":   ", label + ": <!-- answer here -->", label + ": **TODO**",
+                                label + ":\n\n---", label + ":\n***", label + ": ...", label + ":\n  -", label + ": <br>",
+                                label + ":\n\n---\nA note for all questions.",
+                                label + ":\n    ```text\n    ```", label + ":\n      ~~~text\n      code\n      ~~~",
+                                label + ":\n  - ```text\n    code\n    ```"):
+                with self.subTest(label=label, replacement=replacement):
+                    body = PR["body"].replace(line, replacement)
+                    self.assertEqual([f"Answer '{label[2:]}' under ## Security questions."],
+                                     check.problems(dict(PR, body=body), ""))
+            body = PR["body"].replace(line, "") + "\n" + line
+            self.assertEqual([f"Answer '{label[2:]}' under ## Security questions."],
+                             check.problems(dict(PR, body=body), ""))
 
     def test_label_addition_and_removal(self):
         other = {"name": "question"}
@@ -106,7 +164,7 @@ class ConventionTests(unittest.TestCase):
         invalid = dict(PR, head={"ref": marker}, title=marker, body=marker, labels=[{"name": marker}])
         with tempfile.TemporaryDirectory() as tmp:
             event = Path(tmp) / "event.json"
-            for payload, errors in (({"pull_request": PR}, 1), ({"pull_request": invalid}, 5), ({}, 1)):
+            for payload, errors in (({"pull_request": PR}, 1), ({"pull_request": invalid}, 6), ({}, 1)):
                 event.write_text(json.dumps(payload), encoding="utf-8")
                 result = subprocess.run(
                     [sys.executable, "-I", "-B", str(ROOT / "tools" / "check_pr_conventions.py")],
