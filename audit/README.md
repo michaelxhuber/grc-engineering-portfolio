@@ -21,6 +21,8 @@ The results describe the repository at commit [`29c0c96`](https://github.com/mic
 
 **Risk acceptance, 27 December.** No second person approves changes here. The owner [accepts this risk](risk-acceptance-f-03.md) until 31 March 2027. The outside review that finding F-03 also asks for stays open.
 
+**Suppliers and access, 27 December.** There is now a [list of suppliers with ratings](suppliers.md) for finding F-09, and a first [access review](access-reviews.md) for finding F-10. Both name what wasn't checked.
+
 **Correction, 26 December.** Work paper A.8.29 says that the planted faults were drawn from all 1,604 places in the tested tools. There are 1,817. The script left out 213, for example the second `and` in `a and b and c`. So the estimated share of unnoticed faults holds only for the 1,604 places. The result doesn't depend on that estimate: it rests on three serious faults that went unnoticed and on the missing list of threats.
 
 ## Method
