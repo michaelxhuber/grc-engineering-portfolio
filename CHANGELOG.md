@@ -32,6 +32,7 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 - The reports of `check_exports.py`, `manual_tests.py` and `control_status.py` name the files behind them with dates and SHA-256. A report on real data also says when and on which computer it was made.
 
 ### Changed
+- The [README](README.md) now leads with the self-assessment, evidence checks and template library. The [reviewer guide](REVIEWER-GUIDE.md#five-minute-walkthrough) holds the video walkthrough and the [QA guide](QA.md#verify-a-release) covers release verification.
 - The guide for the [outside copy of the evidence](evidence-collector/README.md#how-an-auditor-can-check-the-result) names four setup steps, and the notes on capacity (A.8.6) name rules for scripts that free memory. [QA.md](QA.md#when-a-change-is-done) asks for a test behind every claim that something recovers by itself.
 - CI compares OPA, Conftest and gitleaks with checksums from this repository. Before, the checksums came from the same place as the files, so a replaced release would have passed. [`tools/pipeline_check.py`](tools/pipeline_check.py) rejects such a download.
 - One list, [`scripts/test-python.sh`](scripts/test-python.sh), names the Python test suites. CI and `verify-all.sh` both run it.
@@ -85,7 +86,7 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 - A restore drill for A.8.13. [`restore_drill.py`](evidence-collector/restore_drill.py) restores the newest `restic` snapshot on another machine, checks files and databases, and deletes the data again. If you set `ISMS_RESTORE_STAMP`, A.8.13 also needs a drill from the last 92 days.
 - The evidence collector checks part of A.8.19. [`software_review.py`](evidence-collector/software_review.py) compares requested packages, package sources, npm, pip, snap and Flatpak packages, and programs without a package with an approved list. The check fails until you set `ISMS_SOFTWARE_STAMP`. It works with `apt` 2 and 3.
 - [`tools/pipeline_check.py`](tools/pipeline_check.py) checks the build pipeline of this repository for a part of A.5.21 and A.8.25: fixed versions, checksums, dependency audits and a gate that requires every test. Its traceability entries have the new `data_source` value `repository`.
-- Releases after v1.11.0 get a signed record from GitHub. The [README](README.md#verify-a-release) shows how to verify a release and its files.
+- Releases after v1.11.0 get a signed record from GitHub. The [QA guide](QA.md#verify-a-release) shows how to verify a release and its files.
 - CI runs the two reviews that need root on Ubuntu 26.04 with its real tools. [`tools/try_reviews.py`](tools/try_reviews.py) changes every part that they compare and expects them to name each change. The unit tests use prepared answers, so they can't notice a new version of `apt` or `sudo` that answers differently.
 
 ### Changed
