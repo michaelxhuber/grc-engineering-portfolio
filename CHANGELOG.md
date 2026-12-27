@@ -5,6 +5,7 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 ## [Unreleased]
 
 ### Added
+- [Risk acceptance for finding F-03](audit/risk-acceptance-f-03.md): no second person approves changes. It ends on 31 March 2027 and names the controls that lower the risk, the known gaps and the part of the finding that stays open.
 - [`audit/`](audit/README.md) holds a self-assessment of this repository against eight ISO/IEC 27001 controls, with a [report](audit/2026-12/report.md), work papers and evidence. AI prepares the evidence and proposes a result, and a person decides on every item and signs. The complete list of changes can be collected again from the public GitHub API.
 - [`scripts/demo.sh`](scripts/demo.sh) runs the offline 93-control Annex A workflow (exported-list checks, due manual tests with owners, and the unified control-status queue) in a few seconds using Python 3.10+ (standard library only).
 - [`THREAT-MODEL.md`](THREAT-MODEL.md) defines six architecture-level trust boundaries (`TM-01` to `TM-06`) across every code, lab, workflow, skill, and governance surface in the repository, wired into `AGENTS.md` and the pull request template and checked for directory coverage by [`tools/check_threat_model.py`](tools/check_threat_model.py).

@@ -19,6 +19,8 @@ This folder holds a self-assessment of this repository against eight controls of
 
 The results describe the repository at commit [`29c0c96`](https://github.com/michaelxhuber/grc-engineering-portfolio/commit/29c0c963dcb0d56694e061a17a12d9f646f18190) and stay as they were signed. Five small labs were removed on 25 December, so some files in the evidence exist only in that commit. A fixed finding counts as closed only after its retest.
 
+**Risk acceptance, 27 December.** No second person approves changes here. The owner [accepts this risk](risk-acceptance-f-03.md) until 31 March 2027. The outside review that finding F-03 also asks for stays open.
+
 **Correction, 26 December.** Work paper A.8.29 says that the planted faults were drawn from all 1,604 places in the tested tools. There are 1,817. The script left out 213, for example the second `and` in `a and b and c`. So the estimated share of unnoticed faults holds only for the 1,604 places. The result doesn't depend on that estimate: it rests on three serious faults that went unnoticed and on the missing list of threats.
 
 ## Method
