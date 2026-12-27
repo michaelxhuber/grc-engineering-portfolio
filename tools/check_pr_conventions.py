@@ -18,9 +18,10 @@ TOOL = r"\b(?:Conftest|Docker|GitHub Actions|Linux|OPA|Open Policy Agent|Python|
 # GitHub sets the account of a pull request, and no person can register a name with brackets.
 DEPENDABOT = {"login": "dependabot[bot]", "id": 49699333, "type": "Bot"}
 CHANGELOG = Path(__file__).resolve().parents[1] / "CHANGELOG.md"
+SECURITY_QUESTIONS = ("Security impact", "Way back", "What could go wrong or be misused")
 
 
-def markdown_lines(text: str):
+def markdown_lines(text: str, *, include_code: bool = True):
     """Yield visible lines and ATX heading levels. Fenced examples are never headings."""
     fence = ""
     for line in re.sub(r"<!--.*?(?:-->|\Z)", "", text, flags=re.S).splitlines():
@@ -28,8 +29,10 @@ def markdown_lines(text: str):
             marker = line.strip()
             if marker.startswith(fence) and not marker.strip(fence[0]):
                 fence = ""
-            else:
+            elif include_code:
                 yield 0, line.strip()
+            continue
+        if not include_code and line.expandtabs(4).startswith("    "):
             continue
         opening = re.match(r" {0,3}(`{3,}|~{3,})", line)
         if opening:
@@ -49,6 +52,30 @@ def has_verification(body: str) -> bool:
             if re.search(r"\w", content) and content.lower() not in {"todo", "tbd", "pending"}:
                 return True
     return False
+
+
+def security_problems(body: str) -> list[str]:
+    """Questions without an answer. An answer may follow its label or stand on the next lines."""
+    known = {question.casefold() for question in SECURITY_QUESTIONS}
+    in_section, question, answered = False, "", set()
+    for level, line in markdown_lines(body, include_code=False):
+        if level in (1, 2):
+            if in_section:
+                break
+            in_section = level == 2 and line[2:].strip().casefold() == "security questions"
+        elif in_section:
+            answer = re.sub(r"^[-*+]\s+", "", line.strip())
+            label, colon, rest = answer.partition(":")
+            label = label.strip(" *_").casefold()
+            if level or colon and label in known:
+                question, answer = "" if level else label, rest
+            answer = answer.strip(" \t*_`.").casefold()
+            if question and answer and answer not in {"todo", "tbd", "pending"}:
+                answered.add(question)
+    if not in_section:
+        return ["Add a ## Security questions section with all three answers."]
+    return [f"Answer '{item}' under ## Security questions."
+            for item in SECURITY_QUESTIONS if item.casefold() not in answered]
 
 
 def sentence_case(title: str) -> bool:
@@ -99,10 +126,12 @@ def problems(pr: dict, changelog: str) -> list[str]:
                    for level, line in markdown_lines(changelog)):
             errors.append("Add a matching version heading to CHANGELOG.md, such as ## [1.2.3] - Unreleased.")
 
-    if not has_verification(pr["body"] or ""):
+    body = pr["body"] or ""
+    errors.extend(security_problems(body))
+    if not has_verification(body):
         errors.append("Add a ## Verification section with the checks you ran and their results.")
     errors += (check_commits.branch_problems(pr["head"]["ref"]) + check_commits.title_problems(title)
-               + check_commits.body_problems(pr["body"] or ""))
+               + check_commits.body_problems(body))
     if LABELS.isdisjoint(label["name"] for label in pr["labels"]):
         errors.append("Add at least one supported label (" + ", ".join(sorted(LABELS)) + ").")
     return errors

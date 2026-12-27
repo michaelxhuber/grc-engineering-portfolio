@@ -4,6 +4,9 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 
 ## [Unreleased]
 
+### Changed
+- Pull requests must describe the security impact, how to undo the change or recover, and what could go wrong or be misused.
+
 ## [1.14.0] - 2026-12-27
 
 ### Added

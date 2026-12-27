@@ -194,9 +194,15 @@ class RepositoryTests(unittest.TestCase):
         self.assertEqual(0, self.git("push", "origin", "fix/links").returncode)
         self.assertEqual(0, self.git("push", "origin", "--delete", "fix/links").returncode)
 
-    def event(self, base, head, **pull_request):
+    def event(self, base, head, *, extra_body="", **pull_request):
         pr = {"head": {"ref": "fix/links", "sha": head}, "base": {"sha": base}, "title": "Fix links in the report",
-              "body": "Correct the index.\n\n## Verification\n\nAll links resolved.", "labels": [{"name": "bug"}]}
+              "body": ("Correct the index.\n\n"
+                       "## Security questions\n\n"
+                       "- Security impact: None, because only links changed.\n"
+                       "- Way back: Revert the commit.\n"
+                       "- What could go wrong or be misused: A link could point to the wrong page.\n\n"
+                       "## Verification\n\nAll links resolved. " + extra_body),
+              "labels": [{"name": "bug"}]}
         path = Path(self.tmp.name) / "event.json"
         path.write_text(json.dumps({"pull_request": {**pr, **pull_request}}), encoding="utf-8")
         output = io.StringIO()
@@ -214,7 +220,7 @@ class RepositoryTests(unittest.TestCase):
         good = self.commit("Fix links")
         self.assertEqual(0, self.event(self.first, good)[0])
         self.assertEqual(1, self.event(self.first, good, title="Fix links in the report (Board 57)")[0])
-        self.assertEqual(1, self.event(self.first, good, body="## Verification\n\nDone. " + SESSION)[0])
+        self.assertEqual(1, self.event(self.first, good, extra_body=SESSION)[0])
         self.assertEqual(1, self.event(self.first, "--output=x")[0])
         bad = self.commit("Fix more", PRIVATE)
         code, output = self.event(self.first, bad)
