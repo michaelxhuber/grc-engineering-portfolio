@@ -24,7 +24,7 @@ The worst bug in a compliance tool is a check that passes although the control h
 | Format tests | Does the output match the published standard? | NIST OSCAL 1.2.2 JSON Schema |
 | Document tests | Are links, counts, clause IDs and settings in the documents true? | [`tools/`](tools/) |
 
-The functional tests use synthetic data and need no cloud account. CI downloads tools, providers and reference schemas. The dependency audits query the Python and npm advisory services.
+The functional tests use synthetic data and need no cloud account. CI downloads tools, providers and reference schemas. The advisory checks query the Python and npm advisory services and OSV.
 
 ## Automatic checks
 
@@ -38,7 +38,7 @@ The functional tests use synthetic data and need no cloud account. CI downloads 
 | Root reviews with the real tools of Ubuntu 26.04 | A new version of `apt`, `sudo`, `sshd` or `systemctl` that answers differently from the prepared examples in the unit tests |
 | OPA / Rego and Conftest fail-closed checks | Policies that let a broken configuration pass |
 | Terraform, Rego and Wasm parity | Terraform code that no longer validates, a browser policy that decides differently from OPA |
-| Python and npm dependency advisories | Known vulnerabilities in the resolved Python requirements and the policy lab lockfile, and a licence from the [approved list](tools/approved-licences.json) for every package |
+| Python and npm dependency advisories | Known vulnerabilities in the resolved Python requirements, the policy lab lockfile and the pinned OPA, Conftest, Gitleaks and Terraform releases, and a licence from the [approved list](tools/approved-licences.json) for every package |
 | Gitleaks 8.30.1 and byte-level privacy scan | Secrets and private data, also in old commits, and changes to frozen files |
 | QA gate | A missing, failed, cancelled or skipped job being mistaken for a successful review |
 
@@ -71,6 +71,7 @@ tools/.venv/bin/pip-audit --strict -r tools/requirements-audit.txt -r tools/requ
   -r engineering/compliance-pipeline/oscal/requirements.txt \
   -r engineering/grc-labs/iam-audit/requirements.txt
 (cd engineering/grc-labs/grc-policy-as-code && npm audit --ignore-scripts --audit-level=low)
+python3 tools/tool_advisories.py
 ```
 
 [`try_reviews.py`](tools/try_reviews.py) adds a root account and other risky changes. It runs only on a runner that GitHub hosts and deletes after the job.
@@ -78,6 +79,8 @@ tools/.venv/bin/pip-audit --strict -r tools/requirements-audit.txt -r tools/requ
 For the licences, follow the steps at the top of [`licence_check.py`](tools/licence_check.py). If a package isn't approved, replace it, or add its licence to the list in a pull request that says why. If the licence can't be read, read the package's licence file and add the result with the SHA-256 of the file under `reviewed`.
 
 If an audit fails, check the advisory and its dependency chain. Upgrade or remove the affected dependency, then run that audit again. A failed download leaves the result unknown and blocks the gate.
+
+The OSV check reads the tool versions from [the CI workflow](.github/workflows/checks.yml), queries both Gitleaks module paths and requires a known advisory for an older OPA release as a control. It covers advisories for the tools’ own releases. Libraries built into the tools are outside its scope. A hit prints the affected tool, version and advisory IDs. Review the advisory, update the version and the pinned SHA-256 to a fixed release, and rerun the check. If no fixed release exists, the gate stays blocked while the affected tool is in use.
 
 While you work on a fix, run only the test folder you changed. Run everything once before you open the pull request.
 

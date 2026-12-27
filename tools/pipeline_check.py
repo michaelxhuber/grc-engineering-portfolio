@@ -20,8 +20,9 @@ from collections.abc import Callable
 from functools import partial
 from pathlib import Path
 
+from tool_advisories import CHECKS, TOOLS, pinned_versions
+
 ROOT = Path(__file__).resolve().parents[1]
-CHECKS = ".github/workflows/checks.yml"
 VERIFY_ALL = "scripts/verify-all.sh"
 SUITES = "scripts/test-python.sh"
 # The only lines that the list of suites may contain besides the suites. Anything else could hide a failure.
@@ -189,6 +190,37 @@ def lock_problems(name: str, text: str) -> list[str]:
             or not str(value.get("resolved", "")).startswith("https://registry.npmjs.org/")]
 
 
+TOOL_AUDIT_STEP = ("      - name: Check pinned tool releases with OSV\n"
+                   "        run: python3 tools/tool_advisories.py")
+SCHEMA_URL = re.compile(
+    r"https://(?:github\.com/usnistgov/OSCAL/releases/download/v[\d.]+/oscal_assessment-results_schema\.json"
+    r"|raw\.githubusercontent\.com/CycloneDX/specification/refs/tags/[\d.]+/schema/\$\{fname\})"
+)
+
+
+def unaudited_downloads(name: str, text: str) -> list[str]:
+    covered = {url for url, _ in TOOLS.values()} if name == CHECKS else set()
+    problems = []
+    for line in joined(text).splitlines():
+        if not re.search(r"""\b(?:curl|wget)["']?\s""", line):
+            continue
+        urls = re.findall(r"""https?://[^\s"']+""", line)
+        if not urls or any(url not in covered and not (name == CHECKS and SCHEMA_URL.fullmatch(url)) for url in urls):
+            problems.append(f"{name}: download is outside the pinned tool advisory check: {line.strip()}")
+    return problems
+
+
+def tool_audit_problems(text: str) -> list[str]:
+    job = re.search(r"^  dependency-audit:\n((?: +[^\n]*\n|\n)*)", commands(text) + "\n", re.M)
+    if job:
+        header, _, steps = job[1].partition("    steps:\n")
+        blocks = re.split(r"^      (?=- )", steps, flags=re.M)
+        if (not re.search(r"^    (?:if|continue-on-error)\s*:", header, re.M)
+                and sum("      " + block.rstrip() == TOOL_AUDIT_STEP for block in blocks) == 1):
+            return []
+    return [f"{CHECKS}: dependency-audit must run the pinned tool advisory check without conditions"]
+
+
 def pinned_supply_chain(root: Path = ROOT) -> list[str]:
     """A.5.21: what the pipeline downloads has a fixed version, and CI audits the dependencies."""
     problems = []
@@ -200,13 +232,22 @@ def pinned_supply_chain(root: Path = ROOT) -> list[str]:
         text = (root / name).read_text(encoding="utf-8")
         problems += [f"{name}: action without a fixed commit: {use}" for use in unpinned_actions(text)]
         problems += [f"{name}: install without a fixed version: {line}" for line in unpinned_installs(text)]
+        problems += unaudited_downloads(name, text)
         problems += [f"{name}: download without a checksum test, or a checksum from the same place as the file: {line}"
                      for line in unverified_downloads(text)]
         if name in workflows:
             problems += [f"{name}: container image: {line.strip()}" for line in
                          re.findall(r"^\s*(?:image|container|services):.*", commands(text), flags=re.M)]
             problems += [f"{name}: floating version: {line}" for line in floating_versions(text)]
-    checks = joined((root / CHECKS).read_text(encoding="utf-8"))
+    workflow = (root / CHECKS).read_text(encoding="utf-8")
+    problems += tool_audit_problems(workflow)
+    try:
+        pinned_versions(workflow)
+    except ValueError as error:
+        problems.append(str(error))
+    if not (root / "tools/tool_advisories.py").is_file():
+        problems.append("tools/tool_advisories.py is missing")
+    checks = joined(workflow)
     audited = " ".join(re.findall(r'^\s*"\$RUNNER_TEMP/audit/bin/pip-audit" --strict((?: -r \S+)+)$',
                                   checks, flags=re.M)).split()
     requirements = tracked(root, "*requirements*.txt")

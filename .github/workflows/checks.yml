@@ -288,6 +288,9 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Check pinned tool releases with OSV
+        run: python3 tools/tool_advisories.py
+
       - name: Check Python requirements and their dependencies
         run: |
           python3 -m venv "$RUNNER_TEMP/audit"

@@ -7,6 +7,7 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 ### Changed
 - Pull requests must describe the security impact, how to undo the change or recover, and what could go wrong or be misused.
 - The restore drill accepts only SQLite table names made of ASCII letters, digits and underscores, and stops before the restore if a plan names anything else.
+- CI checks the pinned OPA, Conftest, Gitleaks and Terraform releases for known advisories using OSV.
 
 ## [1.14.0] - 2026-12-27
 

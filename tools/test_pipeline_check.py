@@ -90,6 +90,30 @@ class WeakenedPipelineTests(unittest.TestCase):
             with self.subTest(file=name, new=new):
                 self.assert_found(pc.pinned_supply_chain, name, old, new, problem)
 
+    def test_tool_advisory_step_must_run_unconditionally(self):
+        step = pc.TOOL_AUDIT_STEP
+        for changed in ("", step.replace("run: python3", "run: echo python3"),
+                        step + "\n        continue-on-error: true",
+                        step.replace("        run:", "        if: ${{ !cancelled() }}\n        run:"),
+                        step + "\n        'if': false", step + "\n        if: >-\n          false",
+                        step.replace("run: python3", "run: |\n          echo python3")):
+            with self.subTest(changed=changed):
+                self.assert_found(pc.pinned_supply_chain, pc.CHECKS, step, changed,
+                                  "must run the pinned tool advisory check")
+
+    def test_downloads_must_be_covered_by_the_tool_audit(self):
+        for command in ('curl -L "https://example.com/tool/1.2.3/tool" -o tool',
+                        "command 'wget' https://example.com/tool/1.2.3/tool -O tool",
+                        'curl -L \\\n            "https://example.com/tool/1.2.3/tool" -o tool',
+                        'curl "$url" -o tool'):
+            with self.subTest(command=command):
+                self.assert_found(pc.pinned_supply_chain, pc.CHECKS, "          opa version",
+                                  f"          {command}\n          opa version", "outside the pinned tool advisory check")
+        for url in (pc.TOOLS["OPA"][0], pc.TOOLS["TERRAFORM"][0],
+                    "https://github.com/usnistgov/OSCAL/releases/download/v1.3.0/oscal_assessment-results_schema.json"):
+            with self.subTest(url=url):
+                self.assertEqual([], pc.unaudited_downloads(pc.CHECKS, f'curl "{url}" -o artifact'))
+
     def test_a_weaker_test_run_fails(self):
         suite = "\"$PYTHON\" -B -m unittest discover -s engineering/oscal-control-lookup/tests -p 'test_*.py'"
         step = "        run: scripts/test-python.sh"
