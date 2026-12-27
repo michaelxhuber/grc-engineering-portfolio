@@ -18,7 +18,7 @@ This list answers finding F-09 in work paper [A.5.21](2026-12/work-papers/A.5.21
 | Anthropic: Claude | Write a faulty or harmful change | Required checks, review by another AI agent, the owner merges | High |
 | OpenAI: Codex | Write a faulty or harmful change, or miss a mistake in a review | Required checks, the owner merges | High |
 | Other AI agents that can push code | Push a faulty or harmful change to a branch | The branch rule asks for a pull request and passed checks | High |
-| Authors of the Python packages, and PyPI | Run harmful code in the checks and make them pass | Fixed versions for direct packages, but no checksums yet (F-08). The workflow token can only read | Medium |
+| Authors of the Python packages, and PyPI | Run harmful code in the checks and make them pass | Lock files with checksums. The workflow token can only read | Low |
 | Open Policy Agent (OPA, Conftest), Gitleaks, HashiCorp (Terraform and its providers) | Make a check pass although something is wrong | Stored checksums | Low |
 | Authors of the npm packages, and npm | The same, in one example | Lock file with checksums, no install scripts | Low |
 | NIST (OSCAL schema) and CycloneDX (schemas) | Let a wrong file format pass | Stored checksums | Low |

@@ -4,7 +4,8 @@
 Install all requirements files of this repository in one environment and run the script with its Python:
 
   python3 -m venv /tmp/licences
-  /tmp/licences/bin/pip install $(git ls-files '*requirements*.txt' | sed 's/^/-r /')
+  /tmp/licences/bin/pip install --require-hashes $(git ls-files '*requirements*.txt' ':!*requirements-dev.txt' | sed 's/^/-r /')
+  /tmp/licences/bin/pip install --require-hashes --no-build-isolation -r tools/requirements-dev.txt
   /tmp/licences/bin/python tools/licence_check.py
 
 It reads what the packages say about themselves. A package without a licence, a licence that isn't approved and
@@ -104,11 +105,17 @@ def tracked(root: Path, pattern: str) -> list[str]:
     return sorted(name for name in out.split("\0") if name)
 
 
+def locked(text: str) -> list[str]:
+    """The lines of a requirements file without comments, checksums and the settings for ready-made packages."""
+    text = re.sub(r"\\\n\s*", "", "\n".join(line.split("#")[0].rstrip() for line in text.splitlines()))
+    lines = [re.sub(r"\s*--hash=sha256:[0-9a-f]{64}(?!\S)", "", line).strip() for line in text.splitlines()]
+    return [line for line in lines if line and not re.fullmatch(r"--(?:only|no)-binary \S+", line)]
+
+
 def python_problems(root: Path, rules: dict, packages: list[importlib.metadata.Distribution]) -> tuple[int, list[str]]:
     problems, versions = [], {normal(package.metadata["Name"]): package.version for package in packages}
-    wanted = [line.split("#")[0].strip() for name in tracked(root, "*requirements*.txt")
-              for line in (root / name).read_text(encoding="utf-8").splitlines()]
-    wanted = [line for line in wanted if line]
+    wanted = [line for name in tracked(root, "*requirements*.txt")
+              for line in locked((root / name).read_text(encoding="utf-8"))]
     if not wanted:
         problems.append("no Python requirements found")
     for line in wanted:
