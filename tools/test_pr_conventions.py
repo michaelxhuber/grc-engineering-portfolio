@@ -142,7 +142,9 @@ class ConventionTests(unittest.TestCase):
             label, _, _ = line.partition(":")
             for replacement in ("", label + ":   ", label + ": <!-- answer here -->", label + ": **TODO**",
                                 label + ":\n\n---", label + ":\n***", label + ": ...", label + ":\n  -", label + ": <br>",
-                                label + ":\n\n---\nA note for all questions."):
+                                label + ":\n\n---\nA note for all questions.",
+                                label + ":\n    ```text\n    ```", label + ":\n      ~~~text\n      code\n      ~~~",
+                                label + ":\n  - ```text\n    code\n    ```"):
                 with self.subTest(label=label, replacement=replacement):
                     body = PR["body"].replace(line, replacement)
                     self.assertEqual([f"Answer '{label[2:]}' under ## Security questions."],

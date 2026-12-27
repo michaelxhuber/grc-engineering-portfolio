@@ -38,7 +38,8 @@ def markdown_lines(text: str, *, include_code: bool = True):
                 continue
         elif line.strip():
             in_list = bool(re.match(r" {0,3}[-*+][ \t]", line)) or in_list and line.startswith(" ")
-        opening = re.match(r" {0,3}(`{3,}|~{3,})", line)
+        # A list item can hold a fenced block at any depth, also right after its bullet.
+        opening = re.match((r"\s*(?:[-*+]\s+)*" if in_list else r" {0,3}") + r"(`{3,}(?=[^`]*$)|~{3,})", line)
         if opening:
             fence = opening[1]
             continue
