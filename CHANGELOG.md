@@ -4,6 +4,8 @@ All notable changes to this portfolio are listed here. Versions follow [Semantic
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-27
+
 ### Added
 - [Risk acceptance for finding F-03](audit/risk-acceptance-f-03.md): no second person approves changes. It ends on 31 March 2027 and names the controls that lower the risk, the known gaps and the part of the finding that stays open.
 - [`audit/`](audit/README.md) holds a self-assessment of this repository against eight ISO/IEC 27001 controls, with a [report](audit/2026-12/report.md), work papers and evidence. AI prepares the evidence and proposes a result, and a person decides on every item and signs. The complete list of changes can be collected again from the public GitHub API.
