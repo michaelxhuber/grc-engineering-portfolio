@@ -68,13 +68,16 @@ def security_problems(body: str) -> list[str]:
                 break
             in_section = level == 2 and line[2:].strip().casefold() == "security questions"
         elif in_section:
+            if re.fullmatch(r"([-*_])( *\1){2,}", line):  # a divider ends the answer above it
+                question = ""
             answer = re.sub(r"^[-*+]\s+", "", line.strip())
             label, colon, rest = answer.partition(":")
             label = label.strip(" *_").casefold()
             if level or colon and label in known:
                 question, answer = "" if level else label, rest
-            answer = answer.strip(" \t*_`.").casefold()
-            if question and answer and answer not in {"todo", "tbd", "pending"}:
+            answer = re.sub(r"<[^>]*>", "", answer).strip(" \t*_`.").casefold()
+            # Dots, dashes and other text without a letter or digit are no answer.
+            if question and re.search(r"[^\W_]", answer) and answer not in {"todo", "tbd", "pending"}:
                 answered.add(question)
     if not in_section:
         return ["Add a ## Security questions section with all three answers."]

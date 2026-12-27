@@ -140,7 +140,9 @@ class ConventionTests(unittest.TestCase):
     def test_security_questions_require_each_answer(self):
         for line in SECURITY.splitlines()[2:]:
             label, _, _ = line.partition(":")
-            for replacement in ("", label + ":   ", label + ": <!-- answer here -->", label + ": **TODO**"):
+            for replacement in ("", label + ":   ", label + ": <!-- answer here -->", label + ": **TODO**",
+                                label + ":\n\n---", label + ":\n***", label + ": ...", label + ":\n  -", label + ": <br>",
+                                label + ":\n\n---\nA note for all questions."):
                 with self.subTest(label=label, replacement=replacement):
                     body = PR["body"].replace(line, replacement)
                     self.assertEqual([f"Answer '{label[2:]}' under ## Security questions."],
