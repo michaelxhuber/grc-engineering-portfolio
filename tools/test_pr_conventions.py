@@ -122,13 +122,16 @@ class ConventionTests(unittest.TestCase):
             SECURITY.replace("- ", "* "),
             re.sub(r"- (.*?):", r"- **\1:**", SECURITY),
             SECURITY.replace(": Revert the commit.", ":\n  Revert the commit."),
+            re.sub(r": (.*)", r":\n    \1", SECURITY),  # four spaces inside a list item are text, not code
+            re.sub(r": (.*)", r":\n\n    \1", SECURITY),
             SECURITY.replace(": Revert the commit.", ":\n  - Revert the commit: one click.\n  - Tell the users."),
         ):
             with self.subTest(security=security):
                 self.assertEqual([], check.problems(dict(PR, body=PR["body"].replace(SECURITY, security)), ""))
 
     def test_security_questions_require_the_section(self):
-        for security in ("", "<!--\n" + SECURITY + "-->\n", "```md\n" + SECURITY + "```\n"):
+        for security in ("", "<!--\n" + SECURITY + "-->\n", "```md\n" + SECURITY + "```\n",
+                         re.sub(r"(?m)^(?=.)", "    ", SECURITY)):
             with self.subTest(security=security):
                 body = PR["body"].replace(SECURITY, security)
                 self.assertEqual(["Add a ## Security questions section with all three answers."],

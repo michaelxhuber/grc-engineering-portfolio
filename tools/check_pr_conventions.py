@@ -23,7 +23,7 @@ SECURITY_QUESTIONS = ("Security impact", "Way back", "What could go wrong or be 
 
 def markdown_lines(text: str, *, include_code: bool = True):
     """Yield visible lines and ATX heading levels. Fenced examples are never headings."""
-    fence = ""
+    fence, in_list = "", False
     for line in re.sub(r"<!--.*?(?:-->|\Z)", "", text, flags=re.S).splitlines():
         if fence:
             marker = line.strip()
@@ -32,8 +32,12 @@ def markdown_lines(text: str, *, include_code: bool = True):
             elif include_code:
                 yield 0, line.strip()
             continue
-        if not include_code and line.expandtabs(4).startswith("    "):
-            continue
+        if line.expandtabs(4).startswith("    "):
+            # Below a list item, an indented line is part of the item and not a code block.
+            if not include_code and not in_list:
+                continue
+        elif line.strip():
+            in_list = bool(re.match(r" {0,3}[-*+][ \t]", line)) or in_list and line.startswith(" ")
         opening = re.match(r" {0,3}(`{3,}|~{3,})", line)
         if opening:
             fence = opening[1]
