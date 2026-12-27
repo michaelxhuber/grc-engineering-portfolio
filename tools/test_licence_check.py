@@ -130,6 +130,17 @@ class PackageTests(unittest.TestCase):
         self.package("other", OK)  # 1.0, not 2.0
         self.assert_found("other==2.0: not installed")
 
+    def test_a_lock_file_with_checksums_is_read_in_full(self):
+        sums = " \\\n    --hash=sha256:".join(["", "a" * 64, "b" * 64])
+        self.write("requirements.txt", f"--only-binary :all:\n--no-binary x\n\nexample-tool==1.0{sums}\n    # via x\nother==2.0{sums}\n")
+        self.assert_found("other==2.0: not installed")
+        self.package("other", OK, version="2.0")
+        self.assertEqual([], self.check()[1])
+        for line in ("example-tool==1.0 --hash=md5:aa", 'example-tool==1.0; python_version < "3"', "-r other.txt"):
+            with self.subTest(line=line):
+                self.write("requirements.txt", line + "\n")
+                self.assert_found(f"{line}: not installed")
+
     def test_a_dependency_that_applies_here_must_be_installed(self):
         if importlib.util.find_spec("pip") is None:
             self.skipTest("this Python has no pip")
@@ -183,9 +194,12 @@ class RepositoryTests(unittest.TestCase):
     def test_ci_checks_every_requirements_file(self):
         # The dependency audit has the same rule for its own command.
         text = (lc.ROOT / ".github/workflows/checks.yml").read_text(encoding="utf-8")
-        install, run = text.split('          "$RUNNER_TEMP/licences/bin/pip" install --quiet')[1].split("\n", 1)
-        self.assertEqual("".join(f" -r {name}" for name in lc.tracked(lc.ROOT, "*requirements*.txt")), install)
-        self.assertEqual('          "$RUNNER_TEMP/licences/bin/python" -B tools/licence_check.py', run.split("\n")[0])
+        pip = '          "$RUNNER_TEMP/licences/bin/pip" install --quiet --require-hashes'
+        step = text.split(pip, 1)[1].split("\n")
+        # The last file has the package that pip builds, so its setting must not be replaced by another file.
+        *others, last = lc.tracked(lc.ROOT, "*requirements*.txt")
+        self.assertEqual(["".join(f" -r {name}" for name in others), f"{pip} --no-build-isolation -r {last}",
+                          '          "$RUNNER_TEMP/licences/bin/python" -B tools/licence_check.py'], step[:3])
 
     def test_npm_licences_are_approved(self):
         rules = json.loads((lc.ROOT / lc.APPROVED).read_text(encoding="utf-8"))

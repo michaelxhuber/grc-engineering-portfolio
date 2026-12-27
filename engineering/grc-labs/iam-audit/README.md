@@ -41,7 +41,7 @@ Default path: fixture `fixtures/demo-account.json` → `reports/demo/`.
 Live collection (needs IAM read on the caller):
 
 ```bash
-python3 -m pip install -r requirements.txt
+python3 -m pip install --require-hashes -r requirements.txt
 python3 -m iam_audit --live --out reports/live
 ```
 

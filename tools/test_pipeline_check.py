@@ -13,6 +13,7 @@ import pipeline_check as pc
 
 LOCK = f"{pc.POLICY_LAB}/package-lock.json"
 DEV = "tools/requirements-dev.txt"
+DEV_IN = "tools/requirements-dev.in"
 SHA = "a" * 40
 
 
@@ -35,7 +36,7 @@ class WeakenedPipelineTests(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
         subprocess.run(["git", "init", "-q", str(self.root)], check=True)
-        for name in pc.tracked(pc.ROOT, ".github/*", "*.sh", "*Makefile", "*requirements*.txt", "*package-lock.json",
+        for name in pc.tracked(pc.ROOT, ".github/*", "*.sh", "*Makefile", "*requirements*.txt", "*requirements*.in", "*package-lock.json",
                                "*package.json", "*.tf", "*.py", "*_test.rego", "ruff.toml"):
             (self.root / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(pc.ROOT / name, self.root / name)
@@ -59,7 +60,7 @@ class WeakenedPipelineTests(unittest.TestCase):
     def test_a_weaker_supply_chain_fails(self):
         cases = [
             (pc.CHECKS, "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1", "actions/checkout@v7", "fixed commit"),
-            (pc.CHECKS, "run: scripts/lint.sh", "run: pip install ruff", "fixed version"),
+            (pc.CHECKS, "run: scripts/lint.sh", "run: pip install ruff", "fixed versions and checksums"),
             ("scripts/lint.sh", "set -euo pipefail", "npx eslint", "scripts/lint.sh: install"),
             (pc.CHECKS, '"$OPA_SHA256" opa | sha256sum --check --strict', '"$OPA_SHA256" opa', "without a checksum test"),
             *((pc.CHECKS, "          printf '%s  %s\\n' \"$OPA_SHA256\" opa | sha256sum",
@@ -80,7 +81,16 @@ class WeakenedPipelineTests(unittest.TestCase):
             (pc.CHECKS, 'OPA_VERSION: "1.18.2"', 'OTHER: "1.18.2"', "floating version"),
             (pc.CHECKS, "          opa version", "          OPA_VERSION=edge", "floating version"),
             (pc.CHECKS, "refs/tags/1.6.2/", "refs/heads/master/", "floating version"),
-            (DEV, "==", ">=", "no fixed version"),
+            (DEV, "ruff==", "ruff>=", "no version with a checksum"),
+            (DEV, "    --hash=sha256:", "    --hash=sha1:", "no version with a checksum"),
+            (DEV, "--no-binary actionlint-py", "--no-binary :all:", "both files must start with"),
+            (DEV_IN, "--only-binary=:all:\n", "", "both files must start with"),
+            (DEV_IN, "ruff==", "new-package==", "differs from the .in file"),
+            (DEV_IN, "ruff==0", "ruff==1", "differs from the .in file"),
+            (DEV_IN, "ruff==", "ruff>=", "differs from the .in file"),
+            (pc.CHECKS, "--quiet --require-hashes -r", "--quiet -r", "fixed versions and checksums"),
+            (pc.CHECKS, "--require-hashes --no-build-isolation", "--require-hashes", "build tools without checksums"),
+            (pc.CHECKS, "--strict --require-hashes", "--strict", f"{DEV}: CI doesn't"),
             (LOCK, '"integrity": "sha512-', '"integrity": "', "no checksum"),
             (LOCK, "https://registry.npmjs.org/", "https://example.com/", "npm registry"),
             (LOCK, '"packages"', '"other"', "no locked packages"),
@@ -273,7 +283,15 @@ class WeakenedPipelineTests(unittest.TestCase):
 
     def test_an_empty_requirements_file_fails(self):
         (self.root / DEV).write_text("# nothing\n", encoding="utf-8")
+        self.assertTrue(any(line.startswith(f"{DEV}: differs from the .in file") for line in pc.pinned_supply_chain(self.root)))
+        (self.root / DEV_IN).write_text("# nothing\n", encoding="utf-8")
         self.assertIn(f"{DEV}: no requirements found", pc.pinned_supply_chain(self.root))
+
+    def test_each_requirements_file_needs_its_partner(self):
+        (self.root / DEV_IN).unlink()
+        self.assertIn(f"{DEV}: the .in file with the direct packages is missing", pc.pinned_supply_chain(self.root))
+        (self.root / "tools/requirements-new.in").write_text("--only-binary=:all:\nx==1.0\n", encoding="utf-8")
+        self.assertIn("tools/requirements-new.in: no lock file with checksums", pc.pinned_supply_chain(self.root))
 
     def test_the_exit_code_shows_the_result(self):
         output = io.StringIO()
@@ -297,10 +315,10 @@ class SearchTests(unittest.TestCase):
         for use in ("uses: actions/checkout@v7", f"uses: actions/checkout@{SHA}", "uses: docker://alpine", "'uses' : a/b@main"):
             with self.subTest(use=use):
                 self.assertEqual(1, len(pc.unpinned_actions(use)))
-        self.assertEqual([], pc.unpinned_installs('"$V/bin/pip" install --quiet -r requirements.txt\nnpm ci --ignore-scripts\n# npx x'))
+        self.assertEqual([], pc.unpinned_installs('"$V/bin/pip" install --quiet --require-hashes -r requirements.txt\nnpm ci --ignore-scripts\n# npx x'))
         self.assertEqual([], pc.unpinned_installs("name: Install pip and npm packages\nnpm audit --ignore-scripts"))
         for line in ("pip install ruff", '"$V/bin/pip" install --quiet regex', "pip3 install \\\n  ruff", "npm install x", "npm add x", "npm --global install x", "npm ci", "yarn add x", "pip --quiet install ruff",
-                     "pip install -r a.txt ruff", "npx x", "sudo apt-get install -y jq", "docker run alpine", "go install x@latest"):
+                     "pip install --require-hashes -r a.txt ruff", "pip install -r a.txt", "npx x", "sudo apt-get install -y jq", "docker run alpine", "go install x@latest"):
             with self.subTest(line=line):
                 self.assertEqual(1, len(pc.unpinned_installs(line)))
 

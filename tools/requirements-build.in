@@ -1,0 +1,7 @@
+--only-binary=:all:
+# pip-tools writes the lock files. actionlint-py has no ready-made package, and pip needs the others to build it.
+pip-tools==7.7.0
+requests==2.34.2
+semver==3.2.2
+setuptools==84.2.1
+wheel==0.48.0

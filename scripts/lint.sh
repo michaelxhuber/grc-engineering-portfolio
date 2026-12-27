@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Static checks for Python, shell scripts and GitHub workflows.
-# Install the pinned tools first: pip install -r tools/requirements-dev.txt
+# Install the pinned tools first, as described in QA.md.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -10,7 +10,7 @@ for tool in ruff shellcheck actionlint; do
   command -v "$tool" >/dev/null 2>&1 || missing+=("$tool")
 done
 if (( ${#missing[@]} )); then
-  echo "Missing: ${missing[*]}. Run: pip install -r tools/requirements-dev.txt" >&2
+  echo "Missing: ${missing[*]}. Install the tools in tools/requirements-dev.txt as described in QA.md." >&2
   exit 127
 fi
 

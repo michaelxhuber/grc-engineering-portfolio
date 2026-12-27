@@ -94,7 +94,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m venv "$RUNNER_TEMP/oscal-schema-venv"
-          "$RUNNER_TEMP/oscal-schema-venv/bin/pip" install --quiet -r tools/requirements-dev.txt
+          "$RUNNER_TEMP/oscal-schema-venv/bin/pip" install --quiet --require-hashes -r engineering/compliance-pipeline/oscal/requirements.txt
           schema="$RUNNER_TEMP/oscal_assessment-results_schema.json"
           curl --fail --silent --show-error --location \
             "https://github.com/usnistgov/OSCAL/releases/download/v1.2.2/oscal_assessment-results_schema.json" \
@@ -135,7 +135,8 @@ jobs:
       - name: Install the pinned tools
         run: |
           python3 -m venv "$RUNNER_TEMP/dev-venv"
-          "$RUNNER_TEMP/dev-venv/bin/pip" install --quiet -r tools/requirements-dev.txt
+          "$RUNNER_TEMP/dev-venv/bin/pip" install --quiet --require-hashes -r tools/requirements-build.txt
+          "$RUNNER_TEMP/dev-venv/bin/pip" install --quiet --require-hashes --no-build-isolation -r tools/requirements-dev.txt
           echo "$RUNNER_TEMP/dev-venv/bin" >> "$GITHUB_PATH"
 
       - name: Check Python, shell scripts and workflows
@@ -294,9 +295,10 @@ jobs:
       - name: Check Python requirements and their dependencies
         run: |
           python3 -m venv "$RUNNER_TEMP/audit"
-          "$RUNNER_TEMP/audit/bin/pip" install --quiet -r tools/requirements-audit.txt
-          "$RUNNER_TEMP/audit/bin/pip-audit" --strict \
+          "$RUNNER_TEMP/audit/bin/pip" install --quiet --require-hashes -r tools/requirements-audit.txt
+          "$RUNNER_TEMP/audit/bin/pip-audit" --strict --require-hashes --disable-pip \
             -r tools/requirements-audit.txt \
+            -r tools/requirements-build.txt \
             -r tools/requirements-dev.txt \
             -r engineering/compliance-pipeline/oscal/requirements.txt \
             -r engineering/grc-labs/iam-audit/requirements.txt
@@ -304,7 +306,8 @@ jobs:
       - name: Compare the licence of every package with the approved list
         run: |
           python3 -m venv "$RUNNER_TEMP/licences"
-          "$RUNNER_TEMP/licences/bin/pip" install --quiet -r engineering/compliance-pipeline/oscal/requirements.txt -r engineering/grc-labs/iam-audit/requirements.txt -r tools/requirements-audit.txt -r tools/requirements-dev.txt
+          "$RUNNER_TEMP/licences/bin/pip" install --quiet --require-hashes -r engineering/compliance-pipeline/oscal/requirements.txt -r engineering/grc-labs/iam-audit/requirements.txt -r tools/requirements-audit.txt -r tools/requirements-build.txt
+          "$RUNNER_TEMP/licences/bin/pip" install --quiet --require-hashes --no-build-isolation -r tools/requirements-dev.txt
           "$RUNNER_TEMP/licences/bin/python" -B tools/licence_check.py
 
       - name: Check the locked policy lab dependencies

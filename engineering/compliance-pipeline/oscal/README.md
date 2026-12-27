@@ -5,7 +5,7 @@ Run these commands from the compliance pipeline directory with Python 3.13.
 ```bash
 cd oscal
 python3.13 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m pip install --require-hashes -r requirements.txt
 .venv/bin/python validate_models.py
 ```
 

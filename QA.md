@@ -107,13 +107,14 @@ The [pull request template](.github/pull_request_template.md) asks for the secur
 
 Resolve merge conflicts before relying on a PR run. A fork may need a maintainer to authorize its first run. Never switch to a privileged trigger to execute proposed code.
 
-[`pipeline_check.py`](tools/pipeline_check.py) checks the trigger block, job dependencies, success rule, suite commands, action references, download checksums, Python pins, npm lock file and audited manifests. It also checks that the search for security mistakes covers all Python code and that every accepted finding has a reason. It also checks that Dependabot covers every folder with dependencies. These are the checks for parts of A.5.21, A.8.8, A.8.25 and A.8.28 on the [process page](portfolio/controls.md). It reads files and can't see GitHub's settings. [`test_qa_gates.py`](tools/test_qa_gates.py) checks the job table and runs the success rule with failed, skipped and missing jobs. The audit includes transitive Python packages resolved for the runner. Transitive versions can change between runs. Advisory checks cannot rule out unknown issues.
+[`pipeline_check.py`](tools/pipeline_check.py) checks the trigger block, job dependencies, success rule, suite commands, action references, download checksums, Python and npm lock files and audited manifests. It also checks that the search for security mistakes covers all Python code and that every accepted finding has a reason. It also checks that Dependabot covers every folder with dependencies. These are the checks for parts of A.5.21, A.8.8, A.8.25 and A.8.28 on the [process page](portfolio/controls.md). It reads files and can't see GitHub's settings. [`test_qa_gates.py`](tools/test_qa_gates.py) checks the job table and runs the success rule with failed, skipped and missing jobs. The audit includes every Python package in the lock files, also the indirect ones. Advisory checks cannot rule out unknown issues.
 
 ## Run the checks yourself
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install -r tools/requirements-dev.txt
+.venv/bin/pip install --require-hashes -r tools/requirements-build.txt
+.venv/bin/pip install --require-hashes --no-build-isolation -r tools/requirements-dev.txt
 PATH="$PWD/.venv/bin:$PATH" ./scripts/verify-all.sh
 ```
 
@@ -123,8 +124,9 @@ To repeat the online dependency checks from a clean checkout, use a separate env
 
 ```bash
 python3 -m venv tools/.venv
-tools/.venv/bin/pip install -r tools/requirements-audit.txt
-tools/.venv/bin/pip-audit --strict -r tools/requirements-audit.txt -r tools/requirements-dev.txt \
+tools/.venv/bin/pip install --require-hashes -r tools/requirements-audit.txt
+tools/.venv/bin/pip-audit --strict --require-hashes --disable-pip -r tools/requirements-audit.txt \
+  -r tools/requirements-build.txt -r tools/requirements-dev.txt \
   -r engineering/compliance-pipeline/oscal/requirements.txt \
   -r engineering/grc-labs/iam-audit/requirements.txt
 (cd engineering/grc-labs/grc-policy-as-code && npm audit --ignore-scripts --audit-level=low)
@@ -132,6 +134,20 @@ python3 tools/tool_advisories.py
 ```
 
 [`try_reviews.py`](tools/try_reviews.py) adds a root account and other risky changes. It runs only on a runner that GitHub hosts and deletes after the job.
+
+### Python packages with checksums
+
+Each `requirements*.in` file names the packages that this repository uses directly. The `requirements*.txt` file next to it is the lock file. It lists every package with its version and SHA-256 checksums. pip stops if a package is missing from the list or its file differs. The checksums come from PyPI, so they notice a file that was swapped later. They don't notice a version that was harmful from the start.
+
+To change a package, edit the `.in` file and write all lock files again. The lock files are made for Python 3.12, the version of the CI runner, and need Python 3.12 or newer.
+
+```bash
+python3.12 -m venv .venv
+.venv/bin/pip install --require-hashes -r tools/requirements-build.txt
+PATH="$PWD/.venv/bin:$PATH" ./scripts/lock-python.sh
+```
+
+`actionlint-py` has no ready-made package, so pip builds it. `requirements-build.txt` locks the tools for that, and `--no-build-isolation` makes pip use them. The pip that comes with Python itself has no checksum here.
 
 For the licences, follow the steps at the top of [`licence_check.py`](tools/licence_check.py). If a package isn't approved, replace it, or add its licence to the list in a pull request that says why. If the licence can't be read, read the package's licence file and add the result with the SHA-256 of the file under `reviewed`.
 

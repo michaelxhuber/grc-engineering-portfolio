@@ -29,7 +29,7 @@ def collect_live(profile: str | None = None, region: str = "us-east-1") -> Inven
         import boto3
         from botocore.exceptions import BotoCoreError, ClientError
     except ImportError as exc:
-        raise RuntimeError("Install boto3 first: python3 -m pip install -r requirements.txt") from exc
+        raise RuntimeError("Install boto3 first: python3 -m pip install --require-hashes -r requirements.txt") from exc
 
     session = boto3.Session(profile_name=profile, region_name=region)
     sts = session.client("sts")

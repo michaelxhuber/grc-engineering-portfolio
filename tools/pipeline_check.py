@@ -129,8 +129,15 @@ def unpinned_installs(text: str) -> list[str]:
     text = re.sub(r"^\s*(?:- )?name:.*", "", joined(text), flags=re.M)
     installs = re.findall(r"\bpip3?\"? [^\n]*\binstall\b[^\n]*|\bpip3?\"? install\b[^\n]*", text)
     return [line for line in installs
-            if not re.fullmatch(r"pip3?\"? install (?:--quiet )?-r [^\s\"]+(?: -r [^\s\"]+)*(?:\" >&2)?", line)
+            if not re.fullmatch(r"pip3?\"? install (?:--quiet )?--require-hashes (?:--no-build-isolation )?"
+                                r"-r [^\s\"]+(?: -r [^\s\"]+)*(?:\" >&2)?", line)
             ] + re.findall(OTHER_INSTALLERS + r"[^\n]*", text)
+
+
+def isolated_builds(text: str) -> list[str]:
+    """Installs that build a package, for which pip would fetch build tools without a checksum."""
+    return [line.strip() for line in joined(text).splitlines() if re.search(r"\bpip3?\"? install\b", line)
+            and any(f"-r {name}" in line for name in BUILT_HERE) and "--no-build-isolation" not in line]
 
 
 def unverified_downloads(text: str) -> list[str]:
@@ -190,6 +197,32 @@ def lock_problems(name: str, text: str) -> list[str]:
             or not str(value.get("resolved", "")).startswith("https://registry.npmjs.org/")]
 
 
+PIN = r"[a-z0-9-]+==[0-9]+(?:\.[0-9]+)*"
+ONLY_READY_MADE = "--only-binary=:all:"
+# Building a package runs its code with build tools that a lock file for the package doesn't cover. This one has no
+# ready-made file. Its build tools have their own lock file, and --no-build-isolation makes pip use them.
+BUILT_HERE = {"tools/requirements-dev.txt": "--no-binary=actionlint-py"}
+
+
+def python_lock_problems(name: str, text: str, source: str) -> list[str]:
+    """Every package in the lock file has a version and a checksum, and the .in file asks for the same versions."""
+    if not source:
+        return [f"{name}: the .in file with the direct packages is missing"]
+    settings = [ONLY_READY_MADE] + ([BUILT_HERE[name]] if name in BUILT_HERE else [])
+    lines = [line.strip() for line in joined(text).splitlines() if line.strip()]
+    wanted = [line.split("#")[0].strip() for line in commands(source).splitlines() if line.strip()]
+    pins = {line.split()[0] for line in lines}
+    problems = [f"{name}: no version with a checksum: {line[:80]}" for line in lines[len(settings):]
+                if not re.fullmatch(rf"{PIN}(?: --hash=sha256:[0-9a-f]{{64}})+", line)]
+    if [line.replace(" ", "=") for line in lines[:len(settings)]] != settings or wanted[:len(settings)] != settings:
+        problems.append(f"{name}: both files must start with: {' '.join(settings)}")
+    if not wanted[len(settings):]:
+        problems.append(f"{name}: no requirements found")
+    problems += [f"{name}: differs from the .in file: {line}" for line in wanted[len(settings):]
+                 if not re.fullmatch(PIN, line) or line not in pins]
+    return problems
+
+
 TOOL_AUDIT_STEP = ("      - name: Check pinned tool releases with OSV\n"
                    "        run: python3 tools/tool_advisories.py")
 SCHEMA_URL = re.compile(
@@ -231,7 +264,8 @@ def pinned_supply_chain(root: Path = ROOT) -> list[str]:
     for name in workflows + tracked(root, "*.sh", "*Makefile", ".github/actions/*"):
         text = (root / name).read_text(encoding="utf-8")
         problems += [f"{name}: action without a fixed commit: {use}" for use in unpinned_actions(text)]
-        problems += [f"{name}: install without a fixed version: {line}" for line in unpinned_installs(text)]
+        problems += [f"{name}: install without fixed versions and checksums: {line}" for line in unpinned_installs(text)]
+        problems += [f"{name}: build tools without checksums: {line}" for line in isolated_builds(text)]
         problems += unaudited_downloads(name, text)
         problems += [f"{name}: download without a checksum test, or a checksum from the same place as the file: {line}"
                      for line in unverified_downloads(text)]
@@ -248,7 +282,7 @@ def pinned_supply_chain(root: Path = ROOT) -> list[str]:
     if not (root / "tools/tool_advisories.py").is_file():
         problems.append("tools/tool_advisories.py is missing")
     checks = joined(workflow)
-    audited = " ".join(re.findall(r'^\s*"\$RUNNER_TEMP/audit/bin/pip-audit" --strict((?: -r \S+)+)$',
+    audited = " ".join(re.findall(r'^\s*"\$RUNNER_TEMP/audit/bin/pip-audit" --strict --require-hashes --disable-pip((?: -r \S+)+)$',
                                   checks, flags=re.M)).split()
     requirements = tracked(root, "*requirements*.txt")
     if not requirements:
@@ -256,11 +290,11 @@ def pinned_supply_chain(root: Path = ROOT) -> list[str]:
     for name in requirements:
         if ("-r", name) not in zip(audited, audited[1:], strict=False):
             problems.append(f"{name}: CI doesn't audit this file")
-        lines = [line for line in commands((root / name).read_text(encoding="utf-8")).splitlines() if line.strip()]
-        if not lines:
-            problems.append(f"{name}: no requirements found")
-        problems += [f"{name}: no fixed version: {line}" for line in lines
-                     if not re.fullmatch(r"[a-z0-9-]+==[0-9]+(?:\.[0-9]+)*", line)]
+        source = root / name.replace(".txt", ".in")
+        problems += python_lock_problems(name, (root / name).read_text(encoding="utf-8"),
+                                         source.read_text(encoding="utf-8") if source.is_file() else "")
+    problems += [f"{name}: no lock file with checksums" for name in tracked(root, "*requirements*.in")
+                 if name.replace(".in", ".txt") not in requirements]
     locks = tracked(root, "*package-lock.json")
     if locks != [f"{POLICY_LAB}/package-lock.json"]:
         problems.append(f"expected one npm lock file, in {POLICY_LAB}, but found: {', '.join(locks) or 'none'}")
