@@ -164,11 +164,12 @@ def from_exports(data: object, known: dict[str, dict], as_of: dt.date) -> tuple[
             why.append((SOON, f"{name}: the result is old, with a list from {oldest}"))
         for control in dict.fromkeys(controls):
             found[control] = found.get(control, []) + why
-    left_out = [rule for rule in export_rules() if rule not in ran]
+    rules = export_rules()
+    left_out = [rule for rule in rules if rule not in ran]
     for rule in left_out:
-        for control in export_rules()[rule]:
+        for control in rules[rule]:
             found.setdefault(control, []).append((LATER, f"nobody ran the rule {rule} for exported lists"))
-    for rule, controls in export_rules().items():
+    for rule, controls in rules.items():
         for control in controls - ran.get(rule, controls):
             found.setdefault(control, []).append((SOON, f"the export report leaves out this control for the rule {rule}"))
     return found, left_out
@@ -182,9 +183,10 @@ def from_tests(report: dict, tests: dict[str, dict]) -> tuple[dict[str, list[tup
     """Open findings, records with gaps and due tests of the manual routine, and entries without a known control."""
     found: dict[str, list[tuple[int, str]]] = {}
     unknown = []
+    known_controls = {row["control"] for row in report["controls"]}
 
     def add(control: object, level: int, why: str) -> None:
-        if isinstance(control, str) and control in {row["control"] for row in report["controls"]}:
+        if isinstance(control, str) and control in known_controls:
             found.setdefault(control, []).append((level, why))
         else:
             unknown.append(why)
@@ -236,7 +238,7 @@ def files_of(paths: dict[str, Path | None], register: dict | None, exports: dict
 
 
 def evaluate(register: object, exports: object, log: dict | None, as_of: dt.date, invented_register: bool = False) -> dict:
-    known = manual_tests.controls()
+    known = manual_tests.controls(with_steps=log is not None)
     kinds = {}
     if register is not None:
         marked = isinstance(register, dict) and register.get("data") == "invented"

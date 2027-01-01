@@ -141,13 +141,14 @@ def find_control(catalog_path: Path, raw_id: str) -> dict[str, Any]:
         group_id = group.get("id", "")
         group_title = group.get("title", "")
         for ctrl in group.get("controls", []):
-            base_params = _build_param_map(ctrl.get("params", []))
             if ctrl.get("id") == oscal_id:
+                base_params = _build_param_map(ctrl.get("params", []))
                 return _format_control_record(
                     ctrl, display_id, group_id, group_title, base_params, meta
                 )
             for enh in ctrl.get("controls", []):
                 if enh.get("id") == oscal_id:
+                    base_params = _build_param_map(ctrl.get("params", []))
                     merged_params = {}
                     for sibling in ctrl["controls"]:  # SC-42(2) uses a parameter of SC-42(1)
                         merged_params.update(_build_param_map(sibling.get("params", [])))

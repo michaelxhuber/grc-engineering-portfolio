@@ -122,8 +122,11 @@ class ControlRecords(unittest.TestCase):
         )
         with tempfile.TemporaryDirectory() as folder:
             tmp = Path(folder)
-            (tmp / "sample.md").write_text(md, encoding="utf-8")
+            sample = tmp / "sample.md"
+            sample.write_text(md, encoding="utf-8")
             self.assertEqual(cr.test_steps(tmp, "sample.md#test-procedure"), {1, 2})
+            sample.write_text(md.replace("2. Second real step", "2. Second real step\n3. Third real step"), encoding="utf-8")
+            self.assertEqual(cr.test_steps(tmp, "sample.md#test-procedure"), {1, 2, 3})
 
     def test_a_current_check_needs_a_traceability_entry(self):
         self.record("A.5.1")["script"]["checks_now"] = "Whether the policy exists"

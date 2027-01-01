@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import functools
 import json
 import re
 import sys
@@ -31,6 +32,10 @@ RISKS = "portfolio/risk-register.json"
 RISK_PAGE = "risk-register.md"
 PLACEHOLDERS = {"", "tbd", "tba", "todo", "na", "none", "null", "nil", "x", "xx", "xxx", "unknown", "pending"}
 ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+SLUG_DROP = re.compile(r"[^\w\- ]")
+FENCE = re.compile(r"^[ \t]{0,3}(`{3,}|~{3,})(.*)$")
+HEADING = re.compile(r"^(#{1,6}) (.+)$", re.M)
+STEP = re.compile(r"^(\d+)\. ", re.M)
 
 THEMES = {"A.5": ("Organizational controls", 37), "A.6": ("People controls", 8),
           "A.7": ("Physical controls", 14), "A.8": ("Technological controls", 34)}
@@ -70,7 +75,7 @@ def recorded_checks(root: Path) -> dict[str, list[dict]]:
 
 
 def slug(heading: str) -> str:
-    return re.sub(r"[^\w\- ]", "", heading.strip().lower()).replace(" ", "-")
+    return SLUG_DROP.sub("", heading.strip().lower()).replace(" ", "-")
 
 
 def strip_fences(text: str) -> str:
@@ -78,7 +83,7 @@ def strip_fences(text: str) -> str:
     out: list[str] = []
     fence: tuple[str, int] | None = None
     for line in text.splitlines(keepends=True):
-        match = re.match(r"^[ \t]{0,3}(`{3,}|~{3,})(.*)$", line.rstrip("\r\n"))
+        match = FENCE.match(line.rstrip("\r\n"))
         if fence is None:
             if match:
                 char = match.group(1)[0]
@@ -94,10 +99,8 @@ def strip_fences(text: str) -> str:
     return "".join(out)
 
 
-def section(text: str, anchor: str, *, stop_at_any_heading: bool = False) -> str | None:
-    """The text below the heading with this GitHub anchor, up to the next heading of the same or a higher level."""
-    clean = strip_fences(text)
-    headings = list(re.finditer(r"^(#{1,6}) (.+)$", clean, re.M))
+def _section_clean(clean: str, anchor: str, *, stop_at_any_heading: bool = False) -> str | None:
+    headings = list(HEADING.finditer(clean))
     for index, heading in enumerate(headings):
         if slug(heading[2]) == anchor:
             end = next(
@@ -106,6 +109,24 @@ def section(text: str, anchor: str, *, stop_at_any_heading: bool = False) -> str
             )
             return clean[heading.end():end]
     return None
+
+
+def section(text: str, anchor: str, *, stop_at_any_heading: bool = False) -> str | None:
+    """The text below the heading with this GitHub anchor, up to the next heading of the same or a higher level."""
+    return _section_clean(strip_fences(text), anchor, stop_at_any_heading=stop_at_any_heading)
+
+
+@functools.lru_cache(maxsize=256)
+def _steps_in_text(raw: str, anchor: str) -> frozenset[int]:
+    """Step numbers under `anchor` in Markdown text. Changed text is parsed again."""
+    clean = strip_fences(raw)
+    if anchor == "test-procedure":
+        text = _section_clean(clean, anchor, stop_at_any_heading=True)
+    else:
+        text = _section_clean(clean, anchor)
+        if text is not None:
+            text = _section_clean(text, "test-procedure", stop_at_any_heading=True)
+    return frozenset(int(number) for number in STEP.findall(text or ""))
 
 
 def manual_test_belongs(control: str, link: str, mapped: set[str]) -> bool:
@@ -124,14 +145,7 @@ def test_steps(root: Path, link: str) -> set[int]:
     file = (root / path).resolve()
     if not file.is_relative_to(root.resolve()) or not file.is_file():
         raise ValueError(f"manual test file {path!r} doesn't exist")
-    raw = file.read_text(encoding="utf-8")
-    if anchor == "test-procedure":
-        text = section(raw, anchor, stop_at_any_heading=True)
-    else:
-        text = section(raw, anchor)
-        if text is not None:
-            text = section(text, "test-procedure", stop_at_any_heading=True)
-    steps = {int(number) for number in re.findall(r"^(\d+)\. ", text or "", re.M)}
+    steps = set(_steps_in_text(file.read_text(encoding="utf-8"), anchor))
     if not steps:
         raise ValueError(f"manual test {link!r} has no numbered test procedure")
     return steps
