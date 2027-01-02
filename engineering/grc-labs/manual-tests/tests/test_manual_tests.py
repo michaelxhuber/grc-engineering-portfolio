@@ -532,6 +532,17 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(93, len(found["controls"]))
         self.assertTrue(all(control["steps"] for control in tool.controls().values()))
 
+    def test_controls_without_steps_fail_closed_in_step_validation(self):
+        without_steps = tool.controls(with_steps=False)
+        self.assertEqual(93, len(without_steps))
+        self.assertTrue(all(control["steps"] is None for control in without_steps.values()))
+        untested = test(control="A.8.13", steps=[])
+        with self.assertRaisesRegex(tool.CannotRead, "no loaded test steps"):
+            tool.test_problems(untested, without_steps, AS_OF)
+        with self.assertRaisesRegex(tool.CannotRead, "no loaded test steps"):
+            tool.evaluate({"data": "invented", "tests": {"T-1": untested}, "findings": {}, "not_applicable": []},
+                          without_steps, AS_OF)
+
     def test_a_log_that_cannot_be_read_gives_no_report(self):
         good = json.loads(self.EXAMPLE.read_text(encoding="utf-8"))
         double, unnamed = copy.deepcopy(good), copy.deepcopy(good)

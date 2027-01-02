@@ -19,6 +19,7 @@ another machine.
 """
 import argparse
 import datetime as dt
+import functools
 import hashlib
 import hmac
 import json
@@ -54,10 +55,15 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None  # a signed request goes only to the address in the settings
 
 
+@functools.cache
+def _opener():
+    return urllib.request.build_opener(NoRedirect)
+
+
 def send(request):
     """(status, body). An error of the server is an answer too."""
     try:
-        with urllib.request.build_opener(NoRedirect).open(request, timeout=60) as response:
+        with _opener().open(request, timeout=60) as response:
             return response.status, response.read(MAX_ANSWER)
     except urllib.error.HTTPError as exc:
         with exc:
