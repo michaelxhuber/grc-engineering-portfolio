@@ -85,15 +85,16 @@ def load_log(path: Path) -> dict:
             "not_applicable": entries_left_out(log.get("not_applicable", []))}
 
 
-def controls() -> dict[str, dict]:
+def controls(*, with_steps: bool = True) -> dict[str, dict]:
     """For each control: title, manual test, the steps it needs, the extra step, the longest time between tests and optional owner."""
     found = {}
     for record in read_json(ROOT / DATA)["controls"]:
         manual = record["manual"]
         owner = record.get("owner") if answered(record.get("owner")) else manual.get("owner")
+        steps = set(manual["steps"] or test_steps(ROOT, manual["test"])) if with_steps else None
         found[record["control"]] = {
             "title": record["title"], "test": manual["test"], "extra_step": manual["extra_step"],
-            "steps": set(manual["steps"] or test_steps(ROOT, manual["test"])), "max_age_days": manual["max_age_days"],
+            "steps": steps, "max_age_days": manual["max_age_days"],
             "owner": owner if answered(owner) else None}
     return found
 
@@ -136,6 +137,8 @@ def test_problems(test: dict, known: dict[str, dict], as_of: dt.date) -> list[st
     elif same_person(test["tester"], test["control_owner"]):
         found.append("the tester owns the control")
     steps = test["steps"]
+    if not control.get("steps"):
+        raise CannotRead(f"{test['control']} has no loaded test steps")
     if not isinstance(steps, list) or not all(type(step) is int for step in steps):
         found.append("steps must be a list of numbers")
     elif missing := sorted(control["steps"] - set(steps)):
@@ -421,7 +424,9 @@ def needs_work(report: dict) -> bool:
 def printable(value: object) -> str:
     """Text on one line. Characters that control a terminal or the direction of writing become spaces."""
     text = "" if value is None else str(value)
-    return " ".join("".join(char if char.isprintable() else " " for char in text).split())
+    if not text.isprintable():
+        text = "".join(char if char.isprintable() else " " for char in text)
+    return " ".join(text.split())
 
 
 def cell(value: object) -> str:
